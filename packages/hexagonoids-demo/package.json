@@ -58,6 +58,7 @@
     "lint": "biome lint",
     "demo": "node ./bin/index.js",
     "profile": "node ./scripts/profile.js",
+    "compare:worktrees": "node ./scripts/compare-linked-worktrees.js",
     "profile:analyze": "node ./scripts/analyze-profile.js",
     "profile:sim-analyze": "node ./scripts/analyze-sim-profile.js",
     "bench": "vitest bench --run",

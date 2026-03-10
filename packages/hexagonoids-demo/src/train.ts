@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
@@ -43,7 +43,10 @@ import {
 const DEFAULT_OUTPUT_DIR = fileURLToPath(new URL('../../', import.meta.url))
 const DEFAULT_METHOD: SupportedAlgorithm = 'NEAT'
 const DEFAULT_BASE_SEED = 'hexagonoids-phase03'
-const CREATE_ENVIRONMENT_PATHNAME = '@heygrady/hexagonoids-environment/node'
+const CREATE_ENVIRONMENT_PATHNAME = resolve(
+  DEFAULT_OUTPUT_DIR,
+  '../hexagonoids-environment/dist/esm/node.js'
+)
 const CREATE_EXECUTOR_PATHNAME = '@neat-evolution/executor'
 
 const toRunConfig = (options: TrainOptions) => {
