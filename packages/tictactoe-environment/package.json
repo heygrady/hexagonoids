@@ -51,7 +51,7 @@
     "@neat-evolution/environment": "^0.5.6",
     "@neat-evolution/executor": "^0.3.11",
     "@neat-evolution/utils": "^0.4.0",
-    "@swc/helpers": "^0.5.17"
+    "@swc/helpers": "^0.5.19"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.2",

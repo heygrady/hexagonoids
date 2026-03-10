@@ -52,7 +52,7 @@
     "martinez-polygon-clipping": "^0.7.3",
     "nanostores": "^0.9.5",
     "p-defer": "^4.0.1",
-    "quick-lru": "^7.0.0",
+    "quick-lru": "^7.3.0",
     "quickhull3d": "^2.1.0",
     "solid-js": "^1.9.11",
     "tailwindcss": "^4.1.17",

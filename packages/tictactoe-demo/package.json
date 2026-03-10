@@ -64,7 +64,7 @@
     "@neat-evolution/worker-evaluator": "^0.7.6",
     "@neat-evolution/worker-reproducer": "^0.7.6",
     "@neat-evolution/worker-threads": "^0.4.4",
-    "@swc/helpers": "^0.5.17"
+    "@swc/helpers": "^0.5.19"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.2",
