@@ -1640,7 +1640,7 @@ __metadata:
     "@heygrady/tsconfig-bases": "npm:^1.0.7"
     "@swc/cli": "npm:^0.7.9"
     "@swc/core": "npm:^1.15.3"
-    "@swc/helpers": "npm:^0.5.17"
+    "@swc/helpers": "npm:^0.5.19"
     "@types/rimraf": "npm:^4"
     "@typescript/native-preview": "npm:latest"
     "@vitest/coverage-v8": "npm:^4.0.14"
@@ -1703,7 +1703,7 @@ __metadata:
     martinez-polygon-clipping: "npm:^0.7.3"
     nanostores: "npm:^0.9.5"
     p-defer: "npm:^4.0.1"
-    quick-lru: "npm:^7.0.0"
+    quick-lru: "npm:^7.3.0"
     quickhull3d: "npm:^2.1.0"
     solid-js: "npm:^1.9.11"
     tailwindcss: "npm:^4.1.17"
@@ -1762,12 +1762,12 @@ __metadata:
     "@neat-evolution/utils": "npm:^0.4.0"
     "@swc/cli": "npm:^0.7.9"
     "@swc/core": "npm:^1.15.3"
-    "@swc/helpers": "npm:^0.5.17"
+    "@swc/helpers": "npm:^0.5.19"
     "@typescript/native-preview": "npm:latest"
     "@vitest/coverage-v8": "npm:^4.0.14"
     concurrently: "npm:^9.2.1"
     nodemon: "npm:^3.0.1"
-    quick-lru: "npm:^7.0.0"
+    quick-lru: "npm:^7.3.0"
     rimraf: "npm:^5.0.5"
     solid-js: "npm:^1.9.11"
     turbo: "npm:^2.6.1"
@@ -1801,7 +1801,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:^4.0.14"
     concurrently: "npm:^9.2.1"
     nodemon: "npm:^3.0.1"
-    quick-lru: "npm:^7.0.0"
+    quick-lru: "npm:^7.3.0"
     rimraf: "npm:^5.0.5"
     turbo: "npm:^2.6.1"
     typescript: "npm:^5.9.3"
@@ -1835,7 +1835,7 @@ __metadata:
     "@heygrady/tsconfig-bases": "npm:^1.0.7"
     "@swc/cli": "npm:^0.7.9"
     "@swc/core": "npm:^1.15.3"
-    "@swc/helpers": "npm:^0.5.17"
+    "@swc/helpers": "npm:^0.5.19"
     "@typescript/native-preview": "npm:latest"
     "@vitest/coverage-v8": "npm:^4.0.14"
     concurrently: "npm:^9.2.1"
@@ -1870,7 +1870,7 @@ __metadata:
     "@neat-evolution/worker-threads": "npm:^0.4.4"
     "@swc/cli": "npm:^0.7.9"
     "@swc/core": "npm:^1.15.3"
-    "@swc/helpers": "npm:^0.5.17"
+    "@swc/helpers": "npm:^0.5.19"
     "@typescript/native-preview": "npm:latest"
     "@vitest/coverage-v8": "npm:^4.0.14"
     concurrently: "npm:^9.2.1"
@@ -1896,7 +1896,7 @@ __metadata:
     "@neat-evolution/utils": "npm:^0.4.0"
     "@swc/cli": "npm:^0.7.9"
     "@swc/core": "npm:^1.15.3"
-    "@swc/helpers": "npm:^0.5.17"
+    "@swc/helpers": "npm:^0.5.19"
     "@typescript/native-preview": "npm:latest"
     "@vitest/coverage-v8": "npm:^4.0.14"
     concurrently: "npm:^9.2.1"
@@ -1918,12 +1918,12 @@ __metadata:
     "@neat-evolution/utils": "npm:^0.4.0"
     "@swc/cli": "npm:^0.7.9"
     "@swc/core": "npm:^1.15.3"
-    "@swc/helpers": "npm:^0.5.17"
+    "@swc/helpers": "npm:^0.5.19"
     "@typescript/native-preview": "npm:latest"
     "@vitest/coverage-v8": "npm:^4.0.14"
     concurrently: "npm:^9.2.1"
     nodemon: "npm:^3.0.1"
-    quick-lru: "npm:^7.0.0"
+    quick-lru: "npm:^7.3.0"
     rimraf: "npm:^5.0.5"
     turbo: "npm:^2.6.1"
     typescript: "npm:^5.9.3"
@@ -1942,7 +1942,7 @@ __metadata:
     "@neat-evolution/utils": "npm:^0.4.0"
     "@swc/cli": "npm:^0.7.9"
     "@swc/core": "npm:^1.15.3"
-    "@swc/helpers": "npm:^0.5.17"
+    "@swc/helpers": "npm:^0.5.19"
     "@typescript/native-preview": "npm:latest"
     "@vitest/coverage-v8": "npm:^4.0.14"
     concurrently: "npm:^9.2.1"
@@ -2616,230 +2616,214 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@neat-evolution/core@npm:^0.3.9":
-  version: 0.3.9
-  resolution: "@neat-evolution/core@npm:0.3.9::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fcore%2F0.3.9%2F366156d0e47f45a5eda259c956afba437da2e17b"
+"@neat-evolution/core@portal:/Users/heygrady/projects/neat-js/packages/core::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/core@portal:/Users/heygrady/projects/neat-js/packages/core::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@neat-evolution/utils": "npm:^0.4.0"
-    "@swc/helpers": "npm:^0.5.17"
+    "@neat-evolution/utils": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
+  languageName: node
+  linkType: soft
+
+"@neat-evolution/cppn@portal:/Users/heygrady/projects/neat-js/packages/cppn::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/cppn@portal:/Users/heygrady/projects/neat-js/packages/cppn::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  dependencies:
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/evaluator": "workspace:^"
+    "@neat-evolution/evolution": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@neat-evolution/neat": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
+  languageName: node
+  linkType: soft
+
+"@neat-evolution/des-hyperneat@portal:/Users/heygrady/projects/neat-js/packages/des-hyperneat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/des-hyperneat@portal:/Users/heygrady/projects/neat-js/packages/des-hyperneat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  dependencies:
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/cppn": "workspace:^"
+    "@neat-evolution/es-hyperneat": "workspace:^"
+    "@neat-evolution/evaluator": "workspace:^"
+    "@neat-evolution/evolution": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@neat-evolution/hyperneat": "workspace:^"
+    "@neat-evolution/neat": "workspace:^"
+    "@neat-evolution/utils": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
+  languageName: node
+  linkType: soft
+
+"@neat-evolution/environment@portal:/Users/heygrady/projects/neat-js/packages/environment::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/environment@portal:/Users/heygrady/projects/neat-js/packages/environment::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  dependencies:
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@neat-evolution/utils": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
+  languageName: node
+  linkType: soft
+
+"@neat-evolution/es-hyperneat@portal:/Users/heygrady/projects/neat-js/packages/es-hyperneat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/es-hyperneat@portal:/Users/heygrady/projects/neat-js/packages/es-hyperneat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  dependencies:
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/cppn": "workspace:^"
+    "@neat-evolution/evaluator": "workspace:^"
+    "@neat-evolution/evolution": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@neat-evolution/hyperneat": "workspace:^"
+    "@neat-evolution/neat": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
+  languageName: node
+  linkType: soft
+
+"@neat-evolution/evaluation-strategy@portal:/Users/heygrady/projects/neat-js/packages/evaluation-strategy::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/evaluation-strategy@portal:/Users/heygrady/projects/neat-js/packages/evaluation-strategy::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  dependencies:
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/environment": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@neat-evolution/worker-actions": "workspace:^"
+    "@neat-evolution/worker-threads": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
+  languageName: node
+  linkType: soft
+
+"@neat-evolution/evaluator@portal:/Users/heygrady/projects/neat-js/packages/evaluator::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/evaluator@portal:/Users/heygrady/projects/neat-js/packages/evaluator::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  dependencies:
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/environment": "workspace:^"
+    "@neat-evolution/evaluation-strategy": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
+  languageName: node
+  linkType: soft
+
+"@neat-evolution/evolution@portal:/Users/heygrady/projects/neat-js/packages/evolution::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/evolution@portal:/Users/heygrady/projects/neat-js/packages/evolution::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  dependencies:
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/evaluator": "workspace:^"
+    "@neat-evolution/utils": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
     quick-lru: "npm:^7.3.0"
-  checksum: 10/339bcb414286c6a83a775c0fa085409607d464484bb5fbcb7a7c40fb2faf7521dd872f725238bbd9c0814030fb42294c730720f2a5d0045d56f96718b34b2519
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"@neat-evolution/cppn@npm:^0.6.6":
-  version: 0.6.6
-  resolution: "@neat-evolution/cppn@npm:0.6.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fcppn%2F0.6.6%2Ff81cda3dc7e48629ef060b0ae9ead5c84093dd83"
+"@neat-evolution/executor@portal:/Users/heygrady/projects/neat-js/packages/executor::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/executor@portal:/Users/heygrady/projects/neat-js/packages/executor::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/evaluator": "npm:^0.5.6"
-    "@neat-evolution/evolution": "npm:^0.5.6"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@neat-evolution/neat": "npm:^0.6.6"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/7c12a49f01c7314270cd5b7b38f525ea1f4d0fad2d33a8083a574f48f50fc2eda551024252ed9e57e23872932384bc52b2bef13ccf5b9de10597c6f197e59a16
+    "@neat-evolution/core": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"@neat-evolution/des-hyperneat@npm:^0.6.6":
-  version: 0.6.6
-  resolution: "@neat-evolution/des-hyperneat@npm:0.6.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fdes-hyperneat%2F0.6.6%2F69f9711d09a9061b094b87559359c1c2f722b6f9"
+"@neat-evolution/hyperneat@portal:/Users/heygrady/projects/neat-js/packages/hyperneat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/hyperneat@portal:/Users/heygrady/projects/neat-js/packages/hyperneat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/cppn": "npm:^0.6.6"
-    "@neat-evolution/es-hyperneat": "npm:^0.6.6"
-    "@neat-evolution/evaluator": "npm:^0.5.6"
-    "@neat-evolution/evolution": "npm:^0.5.6"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@neat-evolution/hyperneat": "npm:^0.6.6"
-    "@neat-evolution/neat": "npm:^0.6.6"
-    "@neat-evolution/utils": "npm:^0.4.0"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/7720f62c1a860c16d8941d0909d11d239fb8412970fc97b942a84c493483913244004aa963e9506ac88bb0b7ba87b85cd7cf443cb4ea59f845f5e17048770e85
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/cppn": "workspace:^"
+    "@neat-evolution/evaluator": "workspace:^"
+    "@neat-evolution/evolution": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@neat-evolution/neat": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"@neat-evolution/environment@npm:^0.5.6":
-  version: 0.5.6
-  resolution: "@neat-evolution/environment@npm:0.5.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fenvironment%2F0.5.6%2F818b5e8579dd53f372803b29fe72a3babce447ae"
+"@neat-evolution/neat@portal:/Users/heygrady/projects/neat-js/packages/neat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/neat@portal:/Users/heygrady/projects/neat-js/packages/neat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@neat-evolution/utils": "npm:^0.4.0"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/2d5c6fb433592dca2854cb5afa5e77376de51f4c2f7f5218dcfa8c771cd420aaf96b8a9bc75e19aed7bc918866c4cb7b01e352e4283a2d8c14497a43ae5301d3
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/evaluator": "workspace:^"
+    "@neat-evolution/evolution": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"@neat-evolution/es-hyperneat@npm:^0.6.6":
-  version: 0.6.6
-  resolution: "@neat-evolution/es-hyperneat@npm:0.6.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fes-hyperneat%2F0.6.6%2F3ae44a23900fdb61b33cac0c48905883825423bb"
+"@neat-evolution/utils@portal:/Users/heygrady/projects/neat-js/packages/utils::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/utils@portal:/Users/heygrady/projects/neat-js/packages/utils::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/cppn": "npm:^0.6.6"
-    "@neat-evolution/evaluator": "npm:^0.5.6"
-    "@neat-evolution/evolution": "npm:^0.5.6"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@neat-evolution/hyperneat": "npm:^0.6.6"
-    "@neat-evolution/neat": "npm:^0.6.6"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/c50dc56ef92d46c481fbd0955d8477a79a7c558f91a574e5a13f2cd3a801a72098bd558bfc58f3ca048e0c222e6d5e23b91edf402934e8efb51a10bbd612b7e7
+    "@swc/helpers": "npm:^0.5.19"
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"@neat-evolution/evaluation-strategy@npm:^0.3.10":
-  version: 0.3.10
-  resolution: "@neat-evolution/evaluation-strategy@npm:0.3.10::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevaluation-strategy%2F0.3.10%2F576ce742d3d1901cfd31cc5b27009d80b73603be"
+"@neat-evolution/worker-actions@portal:/Users/heygrady/projects/neat-js/packages/worker-actions::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/worker-actions@portal:/Users/heygrady/projects/neat-js/packages/worker-actions::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/environment": "npm:^0.5.6"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@neat-evolution/worker-actions": "npm:^0.4.4"
-    "@neat-evolution/worker-threads": "npm:^0.4.4"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/ddf3ddb9b10cdf5d56cd9e93aa09114d0c1abfb122820daec3e5d2cc4dca5783ff9f0f22fd3e24d40b1ad392650b0f3316972842e60692ff42bc507a3dd425da
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/evaluator@npm:^0.5.6":
-  version: 0.5.6
-  resolution: "@neat-evolution/evaluator@npm:0.5.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevaluator%2F0.5.6%2F4ddd7788eb89896f98241cd89934281fa831ffa8"
-  dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/environment": "npm:^0.5.6"
-    "@neat-evolution/evaluation-strategy": "npm:^0.3.10"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/15b192b6934774d0fd0c9f1129e9ba87b916dd21c097e6eb02b623c0125e0f488010522433872311daa714c32275939762c45296c24705f082312f0d323de00f
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/evolution@npm:^0.5.6":
-  version: 0.5.6
-  resolution: "@neat-evolution/evolution@npm:0.5.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevolution%2F0.5.6%2F465dcbfc727926f75beee6e53496e5791fd1ee60"
-  dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/evaluator": "npm:^0.5.6"
-    "@neat-evolution/utils": "npm:^0.4.0"
-    "@swc/helpers": "npm:^0.5.17"
-    quick-lru: "npm:^7.3.0"
-  checksum: 10/8adf64ab1e1964dc39d331320da08aef34b1b00ded4296592c1469c42dedd5e028f781579d83caf67e540374ffe324902020ef7e24968f1f6655446d409e4264
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/executor@npm:^0.3.11":
-  version: 0.3.11
-  resolution: "@neat-evolution/executor@npm:0.3.11::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fexecutor%2F0.3.11%2Ff0232110cf98e1d3847f3774cfa7fe32cbf433b5"
-  dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/28cb2661b64f9c01041aa4df1b34319f6dcd76dddccfc49b6119f8a1c168049ac552b2207c084ec907cb0e4b654f3ff12b1dbeaa4342c966766b8ccedf190f4a
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/hyperneat@npm:^0.6.6":
-  version: 0.6.6
-  resolution: "@neat-evolution/hyperneat@npm:0.6.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fhyperneat%2F0.6.6%2F707e57b148a0584183a744826e07550d7d12534c"
-  dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/cppn": "npm:^0.6.6"
-    "@neat-evolution/evaluator": "npm:^0.5.6"
-    "@neat-evolution/evolution": "npm:^0.5.6"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@neat-evolution/neat": "npm:^0.6.6"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/a0776bf325559ae854a08c6d1ef6c80349ce25f7aa7f46141eecf7eb9ce7c94c5451b5a0926bf286b496c8749da05c08cab392b08061551d823027b4c0371518
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/neat@npm:^0.6.6":
-  version: 0.6.6
-  resolution: "@neat-evolution/neat@npm:0.6.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fneat%2F0.6.6%2F7690f53729e9017df62c73b6137a2ec060737c01"
-  dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/evaluator": "npm:^0.5.6"
-    "@neat-evolution/evolution": "npm:^0.5.6"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/c58abb873fb7215b38db8c356971cac3d7d2355d9b20084abb71b6164e3fd7e5816a5d46baa7d12a1f850a09a8448b55cb0ddc5d00193b8bc002a5fed90dca63
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/utils@npm:^0.4.0":
-  version: 0.4.0
-  resolution: "@neat-evolution/utils@npm:0.4.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Futils%2F0.4.0%2F7d0d7d1051ec25d4f704e8f4f1fe14162b4b10d8"
-  dependencies:
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/aa7d516ac0ad8d23bc426818709ffe8677f59f7e1fc6dfad290c11bbeb7f5874c819ec2f59636b1f4e50068bcf7527eb5acd332b2f89148f6b0c9f7663160b5b
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/worker-actions@npm:^0.4.4":
-  version: 0.4.4
-  resolution: "@neat-evolution/worker-actions@npm:0.4.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-actions%2F0.4.4%2F215566d10b3ea2fbdc865cebf36a4e36184c75c3"
-  dependencies:
-    "@neat-evolution/worker-pool": "npm:^0.4.4"
-    "@neat-evolution/worker-threads": "npm:^0.4.4"
-    "@swc/helpers": "npm:^0.5.17"
+    "@neat-evolution/worker-pool": "workspace:^"
+    "@neat-evolution/worker-threads": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
     p-defer: "npm:^4.0.1"
-  checksum: 10/f8b339d30feff31dbf342c0f77b4fd855422f05ff499ecb8b945d6b96243cb2cc37ea17892c2d82437ec37e73d0eceff0b47d50066b5bbbc13a88e77a25727e5
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"@neat-evolution/worker-evaluator@npm:^0.7.6":
-  version: 0.7.6
-  resolution: "@neat-evolution/worker-evaluator@npm:0.7.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-evaluator%2F0.7.6%2F42aae948a0fbad88a02c4d5d9de94e3822b33ed2"
+"@neat-evolution/worker-evaluator@portal:/Users/heygrady/projects/neat-js/packages/worker-evaluator::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/worker-evaluator@portal:/Users/heygrady/projects/neat-js/packages/worker-evaluator::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/environment": "npm:^0.5.6"
-    "@neat-evolution/evaluation-strategy": "npm:^0.3.10"
-    "@neat-evolution/evaluator": "npm:^0.5.6"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@neat-evolution/utils": "npm:^0.4.0"
-    "@neat-evolution/worker-actions": "npm:^0.4.4"
-    "@neat-evolution/worker-pool": "npm:^0.4.4"
-    "@neat-evolution/worker-threads": "npm:^0.4.4"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/d4e59c39af11ed7caad826be15e864e8db05818828ecd4a9fd173f54b69ed5ce9943b75f4a706dbda6c757e2dcef61b05d89643c0f7d3da31ea0d4def0e6f929
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/environment": "workspace:^"
+    "@neat-evolution/evaluation-strategy": "workspace:^"
+    "@neat-evolution/evaluator": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@neat-evolution/utils": "workspace:^"
+    "@neat-evolution/worker-actions": "workspace:^"
+    "@neat-evolution/worker-pool": "workspace:^"
+    "@neat-evolution/worker-threads": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
+    quick-lru: "npm:^7.3.0"
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"@neat-evolution/worker-pool@npm:^0.4.4":
-  version: 0.4.4
-  resolution: "@neat-evolution/worker-pool@npm:0.4.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-pool%2F0.4.4%2Fce621721bfbc821f3a6ea9e41d5acdb7fb519298"
+"@neat-evolution/worker-pool@portal:/Users/heygrady/projects/neat-js/packages/worker-pool::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/worker-pool@portal:/Users/heygrady/projects/neat-js/packages/worker-pool::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@neat-evolution/worker-threads": "npm:^0.4.4"
-    "@swc/helpers": "npm:^0.5.17"
+    "@neat-evolution/worker-threads": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
     async-sema: "npm:^3.1.1"
-  checksum: 10/076fe8f6fb6d9fdbbaefa574b36e4715a9e51600fed044cb5dd56eaac240b5a814f4dde519403fe9bb434c17cf70e39af43621ebc59ec09eb67d698039c2f3fa
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"@neat-evolution/worker-reproducer@npm:^0.7.6":
-  version: 0.7.6
-  resolution: "@neat-evolution/worker-reproducer@npm:0.7.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-reproducer%2F0.7.6%2Fc0da9eb39e6b4659040ea844aab2c865d73eb742"
+"@neat-evolution/worker-reproducer@portal:/Users/heygrady/projects/neat-js/packages/worker-reproducer::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/worker-reproducer@portal:/Users/heygrady/projects/neat-js/packages/worker-reproducer::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@neat-evolution/core": "npm:^0.3.9"
-    "@neat-evolution/evaluator": "npm:^0.5.6"
-    "@neat-evolution/evolution": "npm:^0.5.6"
-    "@neat-evolution/executor": "npm:^0.3.11"
-    "@neat-evolution/utils": "npm:^0.4.0"
-    "@neat-evolution/worker-actions": "npm:^0.4.4"
-    "@neat-evolution/worker-pool": "npm:^0.4.4"
-    "@neat-evolution/worker-threads": "npm:^0.4.4"
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/b3d9783d522a39a20652e3dbe98c8db21df50ee0717b5bad9286909ebb7daad4b47c5c6414a09b0234b00c0ee5d1759946d8ea1ecc3ea4139f8dc4f6b6ced82f
+    "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/evaluator": "workspace:^"
+    "@neat-evolution/evolution": "workspace:^"
+    "@neat-evolution/executor": "workspace:^"
+    "@neat-evolution/utils": "workspace:^"
+    "@neat-evolution/worker-actions": "workspace:^"
+    "@neat-evolution/worker-pool": "workspace:^"
+    "@neat-evolution/worker-threads": "workspace:^"
+    "@swc/helpers": "npm:^0.5.19"
+    quick-lru: "npm:^7.3.0"
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"@neat-evolution/worker-threads@npm:^0.4.4":
-  version: 0.4.4
-  resolution: "@neat-evolution/worker-threads@npm:0.4.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-threads%2F0.4.4%2Fc784d21ebfcdcfdf984996d9e05910cfb417ae9c"
+"@neat-evolution/worker-threads@portal:/Users/heygrady/projects/neat-js/packages/worker-threads::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/worker-threads@portal:/Users/heygrady/projects/neat-js/packages/worker-threads::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
-    "@swc/helpers": "npm:^0.5.17"
-  checksum: 10/4cd385bdea2e1dd0feb01577e0967aea1e853c6c80469ad888a442c9dd5bdf34059e86a6816a740fc6723df44af763b133a2c43d7a58001f19fe1ed6fa893819
+    "@swc/helpers": "npm:^0.5.19"
   languageName: node
-  linkType: hard
+  linkType: soft
 
 "@nodelib/fs.scandir@npm:2.1.5":
   version: 2.1.5
@@ -3509,16 +3493,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@swc/helpers@npm:^0.5.12, @swc/helpers@npm:^0.5.17":
-  version: 0.5.17
-  resolution: "@swc/helpers@npm:0.5.17"
-  dependencies:
-    tslib: "npm:^2.8.0"
-  checksum: 10/1fc8312a78f1f99c8ec838585445e99763eeebff2356100738cdfdb8ad47d2d38df678ee6edd93a90fe319ac52da67adc14ac00eb82b606c5fb8ebc5d06ec2a2
-  languageName: node
-  linkType: hard
-
-"@swc/helpers@npm:^0.5.19":
+"@swc/helpers@npm:^0.5.12, @swc/helpers@npm:^0.5.19":
   version: 0.5.19
   resolution: "@swc/helpers@npm:0.5.19"
   dependencies:
@@ -12006,13 +11981,6 @@ __metadata:
   version: 5.1.1
   resolution: "quick-lru@npm:5.1.1"
   checksum: 10/a516faa25574be7947969883e6068dbe4aa19e8ef8e8e0fd96cddd6d36485e9106d85c0041a27153286b0770b381328f4072aa40d3b18a19f5f7d2b78b94b5ed
-  languageName: node
-  linkType: hard
-
-"quick-lru@npm:^7.0.0":
-  version: 7.0.0
-  resolution: "quick-lru@npm:7.0.0"
-  checksum: 10/4ed222a906f99c7a10bc679cb92bf164eaf1a40cb5203d103af9161f0d67702c74fda0332382b28a02c5b70b556a3aa2f4a8719d855682c742e0e3ac9c5dc6ad
   languageName: node
   linkType: hard
 

@@ -21,19 +21,26 @@
     "coverage": "turbo run coverage",
     "coverage:ci": "turbo run coverage --concurrency=2 -- --passWithNoTests --run",
     "demo": "turbo run build --filter=@heygrady/hexagonoids-demo... && yarn workspace @heygrady/hexagonoids-demo demo",
+    "demo:linked": "NODE_OPTIONS=--preserve-symlinks yarn demo",
     "dev": "yarn workspace @heygrady/hexagonoids-app dev:workspace",
+    "dev:linked": "NODE_OPTIONS=--preserve-symlinks yarn dev",
     "format": "turbo run format",
     "gemini": "yarn dlx @google/gemini-cli",
+    "link:neat-js": "yarn link ../.. --all",
+    "relink:neat-js": "yarn unlink ../.. --all && yarn link ../.. --all",
     "lint": "turbo run lint",
     "play": "yarn workspace @heygrady/tictactoe-demo play",
+    "play:linked": "NODE_OPTIONS=--preserve-symlinks yarn play",
     "prepare": "husky",
     "preview": "yarn workspace @heygrady/hexagonoids-app preview",
+    "preview:linked": "NODE_OPTIONS=--preserve-symlinks yarn preview",
     "release": "yarn build && changeset publish",
     "test": "turbo run test",
     "test:ci": "turbo run test --concurrency=2 -- --passWithNoTests --run",
+    "unlink:neat-js": "yarn unlink ../.. --all",
     "vercel-build": "./scripts/inject-npm-auth.sh && yarn install && yarn build",
     "version": "changeset version && yarn install",
-    "work-session": "node ../tone-studio/scripts/work-session/bin/index.js"
+    "work-session": "node ../../../tone-studio/scripts/work-session/bin/index.js"
   },
   "packageManager": "yarn@4.12.0",
   "volta": {
@@ -60,5 +67,26 @@
   },
   "dependencies": {
     "agent-browser": "^0.14.0"
+  },
+  "resolutions": {
+    "@neat-evolution/core": "portal:/Users/heygrady/projects/neat-js/packages/core",
+    "@neat-evolution/cppn": "portal:/Users/heygrady/projects/neat-js/packages/cppn",
+    "@neat-evolution/dataset-environment": "portal:/Users/heygrady/projects/neat-js/packages/dataset-environment",
+    "@neat-evolution/demo": "portal:/Users/heygrady/projects/neat-js/packages/demo",
+    "@neat-evolution/des-hyperneat": "portal:/Users/heygrady/projects/neat-js/packages/des-hyperneat",
+    "@neat-evolution/environment": "portal:/Users/heygrady/projects/neat-js/packages/environment",
+    "@neat-evolution/es-hyperneat": "portal:/Users/heygrady/projects/neat-js/packages/es-hyperneat",
+    "@neat-evolution/evaluation-strategy": "portal:/Users/heygrady/projects/neat-js/packages/evaluation-strategy",
+    "@neat-evolution/evaluator": "portal:/Users/heygrady/projects/neat-js/packages/evaluator",
+    "@neat-evolution/evolution": "portal:/Users/heygrady/projects/neat-js/packages/evolution",
+    "@neat-evolution/executor": "portal:/Users/heygrady/projects/neat-js/packages/executor",
+    "@neat-evolution/hyperneat": "portal:/Users/heygrady/projects/neat-js/packages/hyperneat",
+    "@neat-evolution/neat": "portal:/Users/heygrady/projects/neat-js/packages/neat",
+    "@neat-evolution/utils": "portal:/Users/heygrady/projects/neat-js/packages/utils",
+    "@neat-evolution/worker-actions": "portal:/Users/heygrady/projects/neat-js/packages/worker-actions",
+    "@neat-evolution/worker-evaluator": "portal:/Users/heygrady/projects/neat-js/packages/worker-evaluator",
+    "@neat-evolution/worker-pool": "portal:/Users/heygrady/projects/neat-js/packages/worker-pool",
+    "@neat-evolution/worker-reproducer": "portal:/Users/heygrady/projects/neat-js/packages/worker-reproducer",
+    "@neat-evolution/worker-threads": "portal:/Users/heygrady/projects/neat-js/packages/worker-threads"
   }
 }
