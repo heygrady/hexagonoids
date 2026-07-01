@@ -3,6 +3,7 @@ import {
   createContext,
   createSignal,
   type JSX,
+  onCleanup,
   type Setter,
   useContext,
 } from 'solid-js'
@@ -10,6 +11,13 @@ import {
 import type { AppMode } from '../types'
 
 const PLAYER_ID_KEY = 'hexagonoids-playerId'
+const VALID_APP_MODES = new Set<AppMode>([
+  'play',
+  'observe',
+  'record',
+  'playback',
+  'spawn-debug',
+])
 
 interface AppModeContextValue {
   appMode: Accessor<AppMode>
@@ -42,6 +50,18 @@ interface AppModeContextValue {
 
 const AppModeContext = createContext<AppModeContextValue>()
 
+function getAppModeFromPathname(pathname: string): AppMode | undefined {
+  const [, first, second] = pathname.split('/')
+  if (first !== 'mode' || second == null) return undefined
+  return VALID_APP_MODES.has(second as AppMode)
+    ? (second as AppMode)
+    : undefined
+}
+
+function getPathnameForAppMode(mode: AppMode): string {
+  return mode === 'play' ? '/' : `/mode/${mode}`
+}
+
 export function useAppMode(): AppModeContextValue {
   const ctx = useContext(AppModeContext)
   if (ctx == null) {
@@ -63,9 +83,13 @@ export function AppModeProvider(props: {
   children: JSX.Element
   initialAppMode?: AppMode
 }) {
-  const [appMode, setAppMode] = createSignal<AppMode>(
-    props.initialAppMode ?? 'play'
-  )
+  const initialAppMode =
+    props.initialAppMode ??
+    (typeof window !== 'undefined'
+      ? getAppModeFromPathname(window.location.pathname)
+      : undefined) ??
+    'play'
+  const [appMode, setAppMode] = createSignal<AppMode>(initialAppMode)
   const [recordCountdownMs, setRecordCountdownMs] = createSignal(0)
   const [recordRoundIndex, setRecordRoundIndex] = createSignal(0)
   const [observeTrainingGeneration, setObserveTrainingGeneration] =
@@ -97,11 +121,40 @@ export function AppModeProvider(props: {
     _setPlayerId(slug)
   }
 
+  const setAppModeWithUrl: Setter<AppMode> = (value) => {
+    let nextMode = appMode()
+    setAppMode((prev) => {
+      nextMode = typeof value === 'function' ? value(prev) : value
+      return nextMode
+    })
+
+    if (typeof window !== 'undefined') {
+      const nextPathname = getPathnameForAppMode(nextMode)
+      if (window.location.pathname !== nextPathname) {
+        window.history.pushState({}, '', nextPathname)
+      }
+    }
+
+    return nextMode
+  }
+
+  if (typeof window !== 'undefined') {
+    const handlePopState = () => {
+      const mode = getAppModeFromPathname(window.location.pathname) ?? 'play'
+      setAppMode(mode)
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    onCleanup(() => {
+      window.removeEventListener('popstate', handlePopState)
+    })
+  }
+
   return (
     <AppModeContext.Provider
       value={{
         appMode,
-        setAppMode,
+        setAppMode: setAppModeWithUrl,
         playerId,
         setPlayerId,
         recordCountdownMs,
