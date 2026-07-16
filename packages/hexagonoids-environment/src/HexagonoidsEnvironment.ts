@@ -355,6 +355,7 @@ function createNoopStepAgent(): StepAgent {
     completeStep(): void {},
     startEpisode(): void {},
     endEpisode(): void {},
+    finalize(): void {},
   }
 }
 
@@ -440,12 +441,14 @@ export class HexagonoidsEnvironment
     const stats = context?.stats
     const evaluationRng =
       context?.rng != null ? context.rng.derive('evaluation') : undefined
-    return this.evaluateGauntlet({
+    const fitness = this.evaluateGauntlet({
       evaluationRng,
       agent,
       gameAgent,
       stats,
     })
+    agent.finalize()
+    return fitness
   }
 
   evaluateBatch(
