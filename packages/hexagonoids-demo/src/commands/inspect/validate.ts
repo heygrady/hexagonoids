@@ -3,6 +3,11 @@ import { trainLikeFlags } from '../../command-base/shared-flags.js'
 import { TrainLikeCommand } from '../../command-base/train-like-command.js'
 import { runRewardValidation } from '../../features/inspect/rewardScreen.js'
 import { resolveRewardConfig } from '../../features/runtime/buildEnvironmentOptions.js'
+import {
+  createSearchExperimentContext,
+  createSearchValidationPolicy,
+  createValidationPrescreenPolicy,
+} from '../../features/search/index.js'
 
 function parseCsv(value: string | undefined): string[] | undefined {
   if (value == null || value.trim().length === 0) return undefined
@@ -14,7 +19,7 @@ function parseCsv(value: string | undefined): string[] | undefined {
 
 export default class InspectValidateCommand extends TrainLikeCommand {
   static override summary =
-    'Run the longer reward-validation comparison across fixed seeds.'
+    'Run the human-facing longer reward-validation comparison across fixed seeds.'
 
   static override description =
     'Runs 15-generation-style validation comparing vanilla, A2C, and PPO across fixed seeds for the selected reward candidates and prints a recommendation. When --candidates is omitted, the command first shortlists the top candidates with a compact pre-screen.'
@@ -78,17 +83,27 @@ export default class InspectValidateCommand extends TrainLikeCommand {
 
     this.logResolvedProfile(profile, mergedOptions)
     await runRewardValidation({
-      seed:
-        typeof flags.seed === 'string' ? flags.seed : 'reward-validate-001',
+      seed: typeof flags.seed === 'string' ? flags.seed : 'reward-validate-001',
       method:
         typeof flags.method === 'string'
           ? flags.method
           : ((mergedOptions.method as string | undefined) ?? 'HyperNEAT'),
-      iterations: flags.iterations,
-      populationSize: flags.populationSize,
-      seeds: parseCsv(flags.seeds) ?? ['seed-a', 'seed-b', 'seed-c'],
+      policy: createSearchValidationPolicy({
+        iterations: flags.iterations,
+        populationSize: flags.populationSize,
+        seeds: parseCsv(flags.seeds) ?? ['seed-a', 'seed-b', 'seed-c'],
+        prescreen: createValidationPrescreenPolicy({
+          iterations: flags.iterations,
+          populationSize: flags.populationSize,
+          shortlistLimit: 2,
+        }),
+      }),
       candidateLabels: parseCsv(flags.candidates),
-      profileConfig: mergedOptions,
+      experiment: createSearchExperimentContext({
+        surface: 'inspect-validate',
+        profile,
+        trainOptions: mergedOptions,
+      }),
       baseRewardConfig: resolveRewardConfig(mergedOptions),
     })
   }

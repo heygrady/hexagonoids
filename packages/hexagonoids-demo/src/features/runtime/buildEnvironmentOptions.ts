@@ -1,7 +1,7 @@
 import {
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
-  type HexagonoidsEnvironmentConfig,
   DEFAULT_REWARD_CONFIG,
+  type HexagonoidsEnvironmentConfig,
   type RewardConfig,
   type ScenarioSnapshot,
   type SimulationConfig,

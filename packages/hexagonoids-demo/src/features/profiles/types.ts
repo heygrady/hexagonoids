@@ -20,7 +20,9 @@ export type TrainingProfileConfig = Omit<
   Partial<TrainOptions & LabSpecificOptions>,
   'fitnessWeights' | 'gateConfig' | 'behavioralGateConfig' | 'runtimeHooks'
 > & {
-  fitnessWeights?: Partial<NonNullable<TrainOptions['fitnessWeights']>> | undefined
+  fitnessWeights?:
+    | Partial<NonNullable<TrainOptions['fitnessWeights']>>
+    | undefined
   gateConfig?: Partial<NonNullable<TrainOptions['gateConfig']>> | undefined
   behavioralGateConfig?: ProfileBehavioralGateConfig | undefined
   runtimeHooks?: Partial<RuntimeScoringHooksConfig> | undefined

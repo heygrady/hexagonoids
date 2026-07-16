@@ -1,8 +1,8 @@
 import {
   createGame,
   type GameState,
-  type PlayerInputs,
   type PlayerInputState,
+  type PlayerInputs,
   RADIUS,
   ROCK_WAVE_SIZES,
   startPlayer,
@@ -114,10 +114,7 @@ export interface SimulationSnapshot {
 }
 
 export interface SimulationHooks {
-  onAfterTick?(
-    deltas: TickDeltas,
-    snapshot: SimulationSnapshot
-  ): void
+  onAfterTick?(deltas: TickDeltas, snapshot: SimulationSnapshot): void
 }
 
 export type RewardMode = 'scenarios' | 'fullGame' | 'curriculum'
@@ -236,9 +233,9 @@ export function simulateGame(
 
     // Get agent inputs
     const rawInputs = agent(state, PLAYER_ID, context)
-    const diagnostics = context.memory[
-      MEMORY_ACTION_DIAGNOSTICS
-    ] as TurnInputDiagnostics | undefined
+    const diagnostics = context.memory[MEMORY_ACTION_DIAGNOSTICS] as
+      | TurnInputDiagnostics
+      | undefined
     const turnConflict =
       diagnostics?.turnConflict === true || detectTurnConflict(rawInputs)
     const turnAmbiguous = diagnostics?.turnAmbiguous === true

@@ -80,8 +80,8 @@ describe('computeBehavioralProfile', () => {
       rightFrames: 100,
     })
     const profile = computeBehavioralProfile(metrics, 1)
-    // idle = 1000 - max(200, 300, 100) = 700
-    expect(profile.movement.idlePct).toBe(0.7)
+    // idle = 1000 - max(thrust=200, turn=400) = 600
+    expect(profile.movement.idlePct).toBe(0.6)
   })
 
   it('averages distance and cells by seed count', () => {

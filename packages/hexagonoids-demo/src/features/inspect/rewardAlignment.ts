@@ -1,13 +1,13 @@
+import type {
+  GauntletBreakdown,
+  RewardBreakdown,
+  RewardCategory,
+  RewardComponent,
+} from '@heygrady/hexagonoids-environment'
 import {
   REWARD_CATEGORY_COMPONENTS,
   REWARD_COMPONENTS,
   rewardCategoryTotal,
-} from '@heygrady/hexagonoids-environment'
-import type {
-  GauntletBreakdown,
-  RewardCategory,
-  RewardComponent,
-  RewardBreakdown,
 } from '@heygrady/hexagonoids-environment'
 
 export interface AlignmentSummaryOptions {
@@ -57,9 +57,10 @@ export function rewardComponentEntries(
   breakdown: RewardBreakdown
 ): Array<[RewardComponent | 'total', number]> {
   return [
-    ...REWARD_COMPONENTS.map(
-      (key): [RewardComponent, number] => [key, breakdown[key]]
-    ),
+    ...REWARD_COMPONENTS.map((key): [RewardComponent, number] => [
+      key,
+      breakdown[key],
+    ]),
     ['total', breakdown.total],
   ]
 }
@@ -203,7 +204,9 @@ export function summarizeGenerationAlignment(
       'previewBias',
     ]
     const parts = viewKeys.map((key) => {
-      const values = breakdowns.map((breakdown) => fitnessViewValue(breakdown, key))
+      const values = breakdowns.map((breakdown) =>
+        fitnessViewValue(breakdown, key)
+      )
       return `${fitnessViewLabel(key)}:${fmtNum(
         pearsonCorrelation(values, totalRewards),
         2
@@ -256,10 +259,7 @@ export function summarizeGenerationAlignment(
           )} raw*turn=${fmtNum(
             fitnessViewValue(breakdown, 'previewTurn'),
             3
-          )} raw*bias=${fmtNum(
-            fitnessViewValue(breakdown, 'previewBias'),
-            3
-          )}`
+          )} raw*bias=${fmtNum(fitnessViewValue(breakdown, 'previewBias'), 3)}`
         )
         lines.push(
           `      gates: thrust=${fmtNum(breakdown.gates.thrust, 3)} fire=${fmtNum(

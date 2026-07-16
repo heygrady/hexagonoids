@@ -839,6 +839,7 @@ describe('computeGateBreakdown', () => {
       leftFrames: 3000,
       rightFrames: 3000,
       turnConflictFrames: 0,
+      turnAmbiguousFrames: 0,
       aliveFrames: 10000,
     }
     const gb = computeGateBreakdown(frames, defaultBehavioralConfig)
@@ -857,6 +858,7 @@ describe('computeGateBreakdown', () => {
       leftFrames: 3000,
       rightFrames: 3000,
       turnConflictFrames: 0,
+      turnAmbiguousFrames: 0,
       aliveFrames: 10000,
     }
     const gb = computeGateBreakdown(frames, defaultBehavioralConfig)
@@ -872,6 +874,7 @@ describe('computeGateBreakdown', () => {
       leftFrames: 3000,
       rightFrames: 3000,
       turnConflictFrames: 0,
+      turnAmbiguousFrames: 0,
       aliveFrames: 10000,
     }
     const gb = computeGateBreakdown(frames, defaultBehavioralConfig)

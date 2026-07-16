@@ -14,14 +14,14 @@ import type {
   GateEasing,
   TurnBiasGateConfig,
 } from '../HexagonoidsEnvironmentConfig.js'
-import type {
-  RuntimeHookAnnotations,
-  RuntimeScoringHooksConfig,
-} from '../runtimeHooksTypes.js'
 import {
   DEFAULT_BEHAVIORAL_GATE_CONFIG,
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
 } from '../HexagonoidsEnvironmentConfig.js'
+import type {
+  RuntimeHookAnnotations,
+  RuntimeScoringHooksConfig,
+} from '../runtimeHooksTypes.js'
 import { SOI_ANGULAR_RADIUS } from '../utils/constants.js'
 import type { RawMetrics } from './RawMetrics.js'
 import { computePossibleDeaths } from './scenarioContext.js'
@@ -522,10 +522,7 @@ export const REWARD_COMPONENTS = [
 
 export type RewardComponent = (typeof REWARD_COMPONENTS)[number]
 
-export type RewardCategory =
-  | 'sparseObjective'
-  | 'denseShaping'
-  | 'behaviorCost'
+export type RewardCategory = 'sparseObjective' | 'denseShaping' | 'behaviorCost'
 
 export const REWARD_CATEGORY_COMPONENTS: Record<
   RewardCategory,

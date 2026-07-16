@@ -8,8 +8,7 @@ import {
 import { resolveRewardConfig } from '../../features/runtime/buildEnvironmentOptions.js'
 
 export default class InspectRewardsCommand extends TrainLikeCommand {
-  static override summary =
-    'Inspect reward-fitness alignment during training.'
+  static override summary = 'Inspect reward-fitness alignment during training.'
 
   static override description =
     'Runs a training loop and reports per-generation alignment between structured reward components and fitness.'

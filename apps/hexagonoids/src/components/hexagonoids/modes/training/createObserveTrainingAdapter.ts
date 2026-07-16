@@ -149,7 +149,12 @@ function algorithmConfig(method: SupportedAlgorithm): ErasedManagerConfig {
 function buildPPOExecutionConfig(
   workerConfig: ReturnType<typeof createBrowserWorkerConfig>,
   config: ObserveTrainingConfig
-): { createExecutionManager: string; executionManagerFactoryOptions: Record<string, unknown> } | undefined {
+):
+  | {
+      createExecutionManager: string
+      executionManagerFactoryOptions: Record<string, unknown>
+    }
+  | undefined {
   const evalConfig = workerConfig.evaluatorConfig as Record<string, unknown>
   const ppoPathname = evalConfig.createPPOExecutionManagerPathname as
     | string
@@ -269,10 +274,7 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
 
       // Build algorithm config, overriding output activation for RL
       const algoConfig = algorithmConfig(method)
-      if (
-        rlMode === 'ppo' &&
-        algoConfig.algorithm.genomeOptions != null
-      ) {
+      if (rlMode === 'ppo' && algoConfig.algorithm.genomeOptions != null) {
         const genomeOpts = algoConfig.algorithm.genomeOptions as Record<
           string,
           unknown
@@ -284,8 +286,9 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
       const evalConfig = workerConfig.evaluatorConfig as Record<string, unknown>
       const evaluatorOptions = { ...workerConfig.evaluatorConfig }
       if (rlMode === 'ppo') {
-        const backpropPathname =
-          evalConfig.createExecutorBackpropPathname as string | undefined
+        const backpropPathname = evalConfig.createExecutorBackpropPathname as
+          | string
+          | undefined
         if (backpropPathname != null) {
           evaluatorOptions.createExecutorPathname = backpropPathname
         }

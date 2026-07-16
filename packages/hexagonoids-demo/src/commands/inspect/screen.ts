@@ -3,10 +3,14 @@ import { trainLikeFlags } from '../../command-base/shared-flags.js'
 import { TrainLikeCommand } from '../../command-base/train-like-command.js'
 import { runRewardScreen } from '../../features/inspect/rewardScreen.js'
 import { resolveRewardConfig } from '../../features/runtime/buildEnvironmentOptions.js'
+import {
+  createSearchExperimentContext,
+  createSearchScreenPolicy,
+} from '../../features/search/index.js'
 
 export default class InspectScreenCommand extends TrainLikeCommand {
   static override summary =
-    'Run a short reward-screening matrix across candidate configs.'
+    'Run the human-facing short reward-screening matrix across candidate configs.'
 
   static override description =
     'Runs a compact 3-generation screening loop comparing the carry-forward baseline, access-first shaping, and control-first shaping using inspect-style and RL-diagnostic-style metrics.'
@@ -73,17 +77,23 @@ export default class InspectScreenCommand extends TrainLikeCommand {
 
     this.logResolvedProfile(profile, mergedOptions)
     await runRewardScreen({
-      seed:
-        typeof flags.seed === 'string' ? flags.seed : 'reward-screen-001',
+      seed: typeof flags.seed === 'string' ? flags.seed : 'reward-screen-001',
       method:
         typeof flags.method === 'string'
           ? flags.method
           : ((mergedOptions.method as string | undefined) ?? 'HyperNEAT'),
-      inspectIterations: flags.inspectIterations,
-      inspectPopulationSize: flags.inspectPopulationSize,
-      rlIterations: flags.rlIterations,
-      rlPopulationSize: flags.rlPopulationSize,
-      profileConfig: mergedOptions,
+      policy: createSearchScreenPolicy({
+        inspectIterations: flags.inspectIterations,
+        inspectPopulationSize: flags.inspectPopulationSize,
+        rlIterations: flags.rlIterations,
+        rlPopulationSize: flags.rlPopulationSize,
+        shortlistLimit: 2,
+      }),
+      experiment: createSearchExperimentContext({
+        surface: 'inspect-screen',
+        profile,
+        trainOptions: mergedOptions,
+      }),
       baseRewardConfig: resolveRewardConfig(mergedOptions),
     })
   }

@@ -191,9 +191,9 @@ export function simulateCurriculumScenario(
 
     // Get agent inputs
     const rawInputs = agent(state, PLAYER_ID, context)
-    const diagnostics = context.memory[
-      MEMORY_ACTION_DIAGNOSTICS
-    ] as TurnInputDiagnostics | undefined
+    const diagnostics = context.memory[MEMORY_ACTION_DIAGNOSTICS] as
+      | TurnInputDiagnostics
+      | undefined
     const turnConflict =
       diagnostics?.turnConflict === true || detectTurnConflict(rawInputs)
     const turnAmbiguous = diagnostics?.turnAmbiguous === true

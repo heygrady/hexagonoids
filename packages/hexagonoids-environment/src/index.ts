@@ -89,13 +89,13 @@ export {
   type FitnessContext,
   type GateBreakdown,
   type GauntletBreakdown,
-  type RewardCategory,
-  type RewardComponent,
-  type RewardBreakdown,
-  type RewardBreakdownByMode,
   REWARD_CATEGORY_COMPONENTS,
   REWARD_COMPONENT_CATEGORY,
   REWARD_COMPONENTS,
+  type RewardBreakdown,
+  type RewardBreakdownByMode,
+  type RewardCategory,
+  type RewardComponent,
   rewardCategoryTotal,
   weightedFitnessSum,
   zScore,
@@ -113,32 +113,14 @@ export { createMetricsCollector } from './evaluation/RawMetrics.js'
 export { computePossibleDeaths } from './evaluation/scenarioContext.js'
 export {
   DEFAULT_REWARD_CONFIG,
-  SHAPING_TERM_SEMANTICS,
   type RewardConfig,
   type RewardMode,
-  type SimulationSnapshot,
+  SHAPING_TERM_SEMANTICS,
   type SimulationHooks,
+  type SimulationSnapshot,
   simulateGame,
   type TickDeltas,
 } from './evaluation/simulateGame.js'
-export {
-  getRuntimeScoringHookModule,
-  registerRuntimeScoringHookModule,
-  resolveRuntimeScoringHooks,
-  type FitnessHookContext,
-  type FitnessHookResult,
-  type ResolvedRuntimeScoringHooks,
-  type RewardHookContext,
-  type RewardHookResult,
-  type RuntimeFitnessHook,
-  type RuntimeRewardHook,
-  type RuntimeScoringHookModule,
-} from './runtimeHooks.js'
-export type {
-  RuntimeHookAnnotationValue,
-  RuntimeHookAnnotations,
-  RuntimeScoringHooksConfig,
-} from './runtimeHooksTypes.js'
 export {
   detectTurnConflict,
   normalizeExclusiveTurnInput,
@@ -161,6 +143,24 @@ export {
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
   mergeConfig,
 } from './HexagonoidsEnvironmentConfig.js'
+export {
+  type FitnessHookContext,
+  type FitnessHookResult,
+  getRuntimeScoringHookModule,
+  type ResolvedRuntimeScoringHooks,
+  type RewardHookContext,
+  type RewardHookResult,
+  type RuntimeFitnessHook,
+  type RuntimeRewardHook,
+  type RuntimeScoringHookModule,
+  registerRuntimeScoringHookModule,
+  resolveRuntimeScoringHooks,
+} from './runtimeHooks.js'
+export type {
+  RuntimeHookAnnotations,
+  RuntimeHookAnnotationValue,
+  RuntimeScoringHooksConfig,
+} from './runtimeHooksTypes.js'
 // Scenarios
 export { captureSnapshot } from './scenarios/captureSnapshot.js'
 export type { CompactScenarioBankDocument } from './scenarios/codec.js'

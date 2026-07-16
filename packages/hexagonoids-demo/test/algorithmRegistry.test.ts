@@ -146,7 +146,7 @@ describe('algorithmRegistry', () => {
 
   it('uses cone8 x rock2 encoding with 90 inputs and 4 outputs', () => {
     expect(HEXAGONOIDS_IO.inputs).toBe(90)
-    expect(HEXAGONOIDS_IO.outputs).toBe(4)
+    expect(HEXAGONOIDS_IO.outputs).toBe(7)
   })
 
   it('all definitions expose stable method metadata', () => {

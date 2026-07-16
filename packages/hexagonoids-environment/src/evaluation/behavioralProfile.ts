@@ -65,7 +65,8 @@ export function computeBehavioralProfile(
   const entropy = shannonEntropy(fractions)
 
   // Movement profile
-  const idleFrames = alive - Math.max(aggregated.thrustFrames, aggregated.turnFrames)
+  const idleFrames =
+    alive - Math.max(aggregated.thrustFrames, aggregated.turnFrames)
   const idlePct = Math.max(0, idleFrames) / alive
 
   // Engagement (fraction is scale-invariant)

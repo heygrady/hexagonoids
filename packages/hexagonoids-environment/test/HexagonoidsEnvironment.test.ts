@@ -16,10 +16,10 @@ import { DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG } from '../src/HexagonoidsEnviro
 function createMidpointExecutor(): StaticExecutor {
   return {
     forward(_inputs: Inputs): Outputs {
-      return new Array(4).fill(0.5)
+      return new Array(7).fill(0.5)
     },
     forwardBatch(batch: BatchInputs): BatchOutputs {
-      return batch.map((_inputs) => new Array(4).fill(0.5))
+      return batch.map((_inputs) => new Array(7).fill(0.5))
     },
   }
 }
@@ -35,6 +35,9 @@ function createRandomExecutor(): StaticExecutor {
         Math.sin(i * 2.3) * 0.5 + 0.5,
         Math.sin(i * 3.7) * 0.5 + 0.5,
         Math.sin(i * 4.1) * 0.5 + 0.5,
+        Math.sin(i * 5.3) * 0.5 + 0.5,
+        Math.sin(i * 6.7) * 0.5 + 0.5,
+        Math.sin(i * 7.9) * 0.5 + 0.5,
       ]
     },
     forwardBatch(batch: BatchInputs): BatchOutputs {
@@ -45,6 +48,9 @@ function createRandomExecutor(): StaticExecutor {
           Math.sin(i * 2.3) * 0.5 + 0.5,
           Math.sin(i * 3.7) * 0.5 + 0.5,
           Math.sin(i * 4.1) * 0.5 + 0.5,
+          Math.sin(i * 5.3) * 0.5 + 0.5,
+          Math.sin(i * 6.7) * 0.5 + 0.5,
+          Math.sin(i * 7.9) * 0.5 + 0.5,
         ]
       })
     },
@@ -53,8 +59,6 @@ function createRandomExecutor(): StaticExecutor {
 
 describe('HexagonoidsEnvironment', () => {
   const simulationOverrides = {
-    curriculumEnabled:
-      DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.curriculumEnabled,
     curriculumCount:
       DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.curriculumCount,
     scenariosPerOrganism:
@@ -65,7 +69,7 @@ describe('HexagonoidsEnvironment', () => {
 
   it('has correct description', () => {
     const env = new HexagonoidsEnvironment()
-    expect(env.description).toEqual({ inputs: INPUT_COUNT, outputs: 4 })
+    expect(env.description).toEqual({ inputs: INPUT_COUNT, outputs: 7 })
   })
 
   it('isAsync is false', () => {
@@ -101,9 +105,11 @@ describe('HexagonoidsEnvironment', () => {
     const makeRng = (): RNG => {
       const rng: RNG = {
         gen: () => 0.42,
-        genRange: (min: number, _max: number) => min,
+        genIntRange: (min: number, _max: number) => min,
         genBool: () => true,
+        genGaussian: () => 0,
         derive: () => rng,
+        deriveInt: () => rng,
         toSeed: () => '__rng:0',
       }
       return rng
@@ -163,7 +169,7 @@ describe('HexagonoidsEnvironment', () => {
 
   it('createEnvironment with undefined uses defaults', () => {
     const env = createEnvironment(undefined)
-    expect(env.description).toEqual({ inputs: INPUT_COUNT, outputs: 4 })
+    expect(env.description).toEqual({ inputs: INPUT_COUNT, outputs: 7 })
     expect(typeof env.evaluate(createMidpointExecutor())).toBe('number')
   })
 })

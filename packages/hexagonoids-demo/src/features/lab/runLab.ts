@@ -10,8 +10,8 @@ import {
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../../../..', import.meta.url))
 
-import { defaultProfile } from '../profiles/index.js'
 import {
+  defaultProfile,
   formatResolvedProfileSummary,
   mergeTrainingProfileConfig,
 } from '../profiles/index.js'

@@ -1,14 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-
-import { Flags } from '@oclif/core'
-import { createMemoryRecorder } from '@neat-evolution/stats'
 import {
   DEFAULT_REWARD_CONFIG,
+  type GauntletBreakdown,
   METRIC_GAUNTLET_BREAKDOWN,
   SHAPING_TERM_SEMANTICS,
-  type GauntletBreakdown,
 } from '@heygrady/hexagonoids-environment'
+import { createMemoryRecorder } from '@neat-evolution/stats'
+import { Flags } from '@oclif/core'
 
 import { formatNumber } from '../command-base/output.js'
 import { trainLikeFlags } from '../command-base/shared-flags.js'
@@ -149,8 +148,9 @@ export default class RlDiagnosticCommand extends TrainLikeCommand {
           )
           const populationSize = options.populationSize ?? 100
           const genBreakdowns =
-            allBreakdowns?.slice(Math.max(0, allBreakdowns.length - populationSize)) ??
-            []
+            allBreakdowns?.slice(
+              Math.max(0, allBreakdowns.length - populationSize)
+            ) ?? []
           if (genBreakdowns.length === 0) return
           const pop = population as { species: { size: number } }
           for (const line of summarizeGenerationAlignment(

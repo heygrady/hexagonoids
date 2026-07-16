@@ -1,4 +1,3 @@
-import type { HexagonoidsEnvironmentConfig } from './HexagonoidsEnvironmentConfig.js'
 import type {
   GauntletBreakdown,
   RewardBreakdown,
@@ -10,6 +9,7 @@ import type {
   SimulationSnapshot,
   TickDeltas,
 } from './evaluation/simulateGame.js'
+import type { HexagonoidsEnvironmentConfig } from './HexagonoidsEnvironmentConfig.js'
 import type {
   RuntimeHookAnnotations,
   RuntimeScoringHooksConfig,

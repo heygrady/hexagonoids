@@ -153,10 +153,12 @@ export const groupedCategoricalDecoder: ActionDecoder = (outputs) =>
   decodeGroupedCategorical(outputs).input
 
 /** Legacy Vanilla + AC: 4 binary actions × [2, Softmax]. */
-export const pairedDecoder: ActionDecoder = (outputs) => decodePaired(outputs).input
+export const pairedDecoder: ActionDecoder = (outputs) =>
+  decodePaired(outputs).input
 
 /** Legacy QL / 4-output controllers: 4 thresholded binary actions. */
-export const binaryDecoder: ActionDecoder = (outputs) => decodeBinary(outputs).input
+export const binaryDecoder: ActionDecoder = (outputs) =>
+  decodeBinary(outputs).input
 
 export function decodeActionOutputs(outputs: ArrayLike<number>): DecodedAction {
   if (outputs.length === 7) return decodeGroupedCategorical(outputs)

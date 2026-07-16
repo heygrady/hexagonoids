@@ -81,7 +81,10 @@ export async function resolveProfile(
           loadedBase = loadedByRef.get(profile.base)
         }
         if (loadedBase == null) {
-          loadedBase = await loadProfileWithSource(profile.base, profile.__sourcePath)
+          loadedBase = await loadProfileWithSource(
+            profile.base,
+            profile.__sourcePath
+          )
           if (loadedBase.__sourcePath != null) {
             loadedByPath.set(loadedBase.__sourcePath, loadedBase)
           }

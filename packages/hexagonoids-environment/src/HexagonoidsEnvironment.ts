@@ -24,9 +24,9 @@ import { INPUT_COUNT } from './encoding/encodingPresets.js'
 import { computeFireTimeAimReward } from './evaluation/bulletAimReward.js'
 import {
   type ActionFrames,
-  computeGateBreakdown,
   applyBehavioralGates,
   computeFitnessBreakdown,
+  computeGateBreakdown,
   type FitnessBreakdown,
   type FitnessContext,
   type GauntletBreakdown,
@@ -44,8 +44,8 @@ import {
   DEFAULT_REWARD_CONFIG,
   type RewardConfig,
   type RewardMode,
-  type SimulationSnapshot,
   type SimulationHooks,
+  type SimulationSnapshot,
   simulateGame,
   type TickDeltas,
 } from './evaluation/simulateGame.js'
@@ -55,10 +55,13 @@ import {
   mergeConfig,
 } from './HexagonoidsEnvironmentConfig.js'
 import {
-  resolveRuntimeScoringHooks,
+  applyRewardHookAdjustments,
+  mergeRuntimeHookAnnotations,
+} from './runtimeHooks/shared.js'
+import {
   type ResolvedRuntimeScoringHooks,
+  resolveRuntimeScoringHooks,
 } from './runtimeHooks.js'
-import { applyRewardHookAdjustments, mergeRuntimeHookAnnotations } from './runtimeHooks/shared.js'
 import type { RuntimeHookAnnotations } from './runtimeHooksTypes.js'
 import { simulateScenario } from './scenarios/simulateScenario.js'
 import {
@@ -171,9 +174,7 @@ function computeTargetAccessPotential(
   const focus = Math.max(0, summary.bestAccess - 0.5 * summary.secondAccess)
   return Math.min(
     1,
-    0.55 * summary.bestAccess +
-      0.25 * summary.averageAccess +
-      0.2 * focus
+    0.55 * summary.bestAccess + 0.25 * summary.averageAccess + 0.2 * focus
   )
 }
 
@@ -186,18 +187,14 @@ function computeEncounterControlPotential(
   const summary = summarizeVisibleRocks(rockPerception)
   const burdenRelief = 1 / (1 + Math.max(0, rockCount) / 3)
   const localSimplicity =
-    summary.visibleCount <= 1
-      ? 1
-      : 1 / (1 + (summary.visibleCount - 1) / 2)
+    summary.visibleCount <= 1 ? 1 : 1 / (1 + (summary.visibleCount - 1) / 2)
   const focus = Math.max(0, summary.bestAccess - 0.5 * summary.secondAccess)
   const localControl =
     summary.visibleCount === 0
       ? 0.2
       : Math.min(
           1,
-          0.55 * focus +
-            0.25 * localSimplicity +
-            0.2 * summary.averageAccess
+          0.55 * focus + 0.25 * localSimplicity + 0.2 * summary.averageAccess
         )
 
   return Math.min(
@@ -247,7 +244,12 @@ function summarizeVisibleRocks(
       distance > 1e-9 ? Math.max(0, rock.localY / distance) : 1
     const centeredness = 1 - Math.min(1, Math.abs(rock.localX))
     const sizeBonus = Math.min(1, rock.radius / 0.055)
-    const attackLane = 1 - Math.min(1, Math.abs(rock.localX) / (0.08 + 2.5 * rock.radius + 0.35 * distance))
+    const attackLane =
+      1 -
+      Math.min(
+        1,
+        Math.abs(rock.localX) / (0.08 + 2.5 * rock.radius + 0.35 * distance)
+      )
     const access = Math.min(
       1,
       proximity *
@@ -539,7 +541,9 @@ export class HexagonoidsEnvironment
         fullGameBreakdowns,
         curriculumBreakdowns: [],
         aggregatedFrames: { ...frames },
-        rewardBreakdown: cloneRewardBreakdown(rewardAccumulator.breakdown.total),
+        rewardBreakdown: cloneRewardBreakdown(
+          rewardAccumulator.breakdown.total
+        ),
         rewardBreakdownByMode: cloneRewardBreakdownByMode(
           rewardAccumulator.breakdown
         ),
@@ -691,7 +695,8 @@ export class HexagonoidsEnvironment
         }
         reward += rewardTerms.survival + rewardTerms.thrust
         if (deltas.scoreDelta !== 0) {
-          rewardTerms.score += deltas.scoreDelta * resolvedRewardConfig.scoreScale
+          rewardTerms.score +=
+            deltas.scoreDelta * resolvedRewardConfig.scoreScale
           reward += rewardTerms.score
         }
         if (deltas.rocksDestroyed > 0) {

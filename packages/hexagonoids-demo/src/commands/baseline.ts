@@ -2,11 +2,11 @@ import { Flags } from '@oclif/core'
 
 import { formatNumber } from '../command-base/output.js'
 import { trainLikeFlags } from '../command-base/shared-flags.js'
+import { TrainLikeCommand } from '../command-base/train-like-command.js'
 import {
   defaultInspectFitnessOptions,
   runInspectFitness,
 } from '../features/inspect/inspectFitness.js'
-import { TrainLikeCommand } from '../command-base/train-like-command.js'
 import { train } from '../features/training/train.js'
 
 export default class BaselineCommand extends TrainLikeCommand {

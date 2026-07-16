@@ -3,13 +3,6 @@ export interface RuntimeScoringHooksConfig {
   fitness?: string | undefined
 }
 
-export type RuntimeHookAnnotationValue =
-  | string
-  | number
-  | boolean
-  | null
+export type RuntimeHookAnnotationValue = string | number | boolean | null
 
-export type RuntimeHookAnnotations = Record<
-  string,
-  RuntimeHookAnnotationValue
->
+export type RuntimeHookAnnotations = Record<string, RuntimeHookAnnotationValue>

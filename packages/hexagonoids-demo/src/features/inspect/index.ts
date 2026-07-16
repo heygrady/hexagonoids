@@ -8,3 +8,23 @@ export {
   type InspectInputsOptions,
   runInspectInputs,
 } from './inspectInputs.js'
+export type {
+  RewardScreenArtifactConfig,
+  RewardScreenEvaluationResult,
+  RewardScreenOptions,
+  RewardValidationArtifactConfig,
+  RewardValidationCandidateResult,
+  RewardValidationEvaluationResult,
+  RewardValidationOptions,
+  ScreenCandidateSummary,
+} from './rewardScreen.js'
+export {
+  createRewardScreenArtifactBundle,
+  createRewardValidationArtifactBundle,
+  evaluateRewardScreen,
+  evaluateRewardValidation,
+  formatRewardScreenArtifactSummary,
+  formatRewardValidationArtifactSummary,
+  runRewardScreen,
+  runRewardValidation,
+} from './rewardScreen.js'

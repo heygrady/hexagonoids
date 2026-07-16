@@ -5,8 +5,8 @@ import {
   formatTrainingProfileHooks,
   mergeTrainingProfileConfig,
   SUPPORTED_ALGORITHMS,
-  summarizeResolvedProfileConfig,
   type SupportedAlgorithm,
+  summarizeResolvedProfileConfig,
   type TrainOptions,
 } from '@heygrady/hexagonoids-demo'
 import { MAX_DELTA, restartGame } from '@heygrady/hexagonoids-engine'
@@ -103,7 +103,8 @@ export function ObserveController() {
   const profileName = searchParams.get('profile') ?? 'default'
   const resolvedProfile =
     getObserveProfile(profileName) ?? getObserveProfile('default')
-  const profileOptions = (resolvedProfile?.config ?? {}) as Partial<TrainOptions>
+  const profileOptions = (resolvedProfile?.config ??
+    {}) as Partial<TrainOptions>
   if (resolvedProfile == null && profileName !== 'default') {
     console.log(`[OBSERVE] profile=${profileName} (not found)`)
   }
@@ -138,7 +139,8 @@ export function ObserveController() {
   const rlBulletAim = parseFloatParam('rlRewardBulletAim')
   if (rlBulletAim != null) urlOverrides.rlRewardBulletAim = rlBulletAim
   const rlMissDemerit = parseFloatParam('rlRewardBulletMissDemerit')
-  if (rlMissDemerit != null) urlOverrides.rlRewardBulletMissDemerit = rlMissDemerit
+  if (rlMissDemerit != null)
+    urlOverrides.rlRewardBulletMissDemerit = rlMissDemerit
   const rlDeath = parseFloatParam('rlRewardDeath')
   if (rlDeath != null) urlOverrides.rlRewardDeath = rlDeath
   const rlThrust = parseFloatParam('rlRewardThrust')
@@ -153,14 +155,20 @@ export function ObserveController() {
     console.groupCollapsed(
       `[OBSERVE] profile=${profileName} resolved=${resolvedProfile.label}`
     )
-    for (const line of formatResolvedProfileSummary(resolvedProfile, observeConfig)) {
+    for (const line of formatResolvedProfileSummary(
+      resolvedProfile,
+      observeConfig
+    )) {
       console.log(line)
     }
     console.log(
       'URL overrides:',
       Object.keys(urlOverrides).length > 0 ? urlOverrides : '(none)'
     )
-    console.log('Resolved key config:', summarizeResolvedProfileConfig(observeConfig))
+    console.log(
+      'Resolved key config:',
+      summarizeResolvedProfileConfig(observeConfig)
+    )
     console.log(
       'Resolved hooks:',
       formatTrainingProfileHooks(resolvedProfile.hooks) ?? '(none)'
@@ -224,14 +232,12 @@ export function ObserveController() {
   let curriculumTicksRemaining = 0
 
   // Parse RL mode from URL
-  let observeRLMode: TrainOptions['rlMode'] = undefined
+  let observeRLMode: TrainOptions['rlMode']
   const rlParam = searchParams.get('rl')
   if (rlParam === 'ppo') {
     observeRLMode = 'ppo'
   } else if (rlParam != null && rlParam !== 'none') {
-    console.warn(
-      `[OBSERVE] Unsupported RL mode "${rlParam}", using none`
-    )
+    console.warn(`[OBSERVE] Unsupported RL mode "${rlParam}", using none`)
   }
 
   // Parse RL warmup generations from URL

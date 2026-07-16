@@ -34,7 +34,9 @@ function mergeBehavioralGateConfig(
       const band = source[key]
       if (isRecord(band)) {
         merged[key] = {
-          ...(isRecord(merged[key]) ? (merged[key] as Record<string, unknown>) : {}),
+          ...(isRecord(merged[key])
+            ? (merged[key] as Record<string, unknown>)
+            : {}),
           ...band,
         }
       }
@@ -159,14 +161,18 @@ export function finalizeResolvedTrainingProfile(
     throw new Error('Cannot finalize an empty profile chain.')
   }
 
-  const meta = mergeTrainingProfileMetadata(...chain.map((profile) => profile.meta))
+  const meta = mergeTrainingProfileMetadata(
+    ...chain.map((profile) => profile.meta)
+  )
 
   return {
     name: selected.name,
     label: meta.label ?? selected.name,
     selected,
     chain,
-    config: mergeTrainingProfileConfig(...chain.map((profile) => profile.config)),
+    config: mergeTrainingProfileConfig(
+      ...chain.map((profile) => profile.config)
+    ),
     hooks: mergeTrainingProfileHooks(...chain.map((profile) => profile.hooks)),
     meta,
   }

@@ -5,18 +5,21 @@
  * how structured reward components align with raw and gated fitness.
  */
 import {
+  type BehavioralGateConfig,
   computeGateBreakdown,
   DEFAULT_BEHAVIORAL_GATE_CONFIG,
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
+  type GauntletBreakdown,
   METRIC_GAUNTLET_BREAKDOWN,
   mergeConfig,
-  SHAPING_TERM_SEMANTICS,
-  type BehavioralGateConfig,
-  type GauntletBreakdown,
   type RewardConfig,
+  SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
 import { createMemoryRecorder } from '@neat-evolution/stats'
-import { buildEnvironmentOptions, resolveRewardConfig } from '../runtime/buildEnvironmentOptions.js'
+import {
+  buildEnvironmentOptions,
+  resolveRewardConfig,
+} from '../runtime/buildEnvironmentOptions.js'
 import type { TrainOptions } from '../training/train.js'
 import { train } from '../training/train.js'
 import {
@@ -154,9 +157,7 @@ export async function runInspectRewards(
     scenariosPerOrganism: pc.scenariosPerOrganism ?? 128,
     scenarioMaxTicks: pc.scenarioMaxTicks ?? 64,
     maxTicks: pc.maxTicks ?? 2048,
-    dtMs:
-      pc.dtMs ??
-      DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.dtMs,
+    dtMs: pc.dtMs ?? DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.dtMs,
     curriculumCount: pc.curriculumCount ?? 48,
     scenarioWeight: pc.scenarioWeight ?? 0.3,
     fullGameWeight: pc.fullGameWeight ?? 0.4,

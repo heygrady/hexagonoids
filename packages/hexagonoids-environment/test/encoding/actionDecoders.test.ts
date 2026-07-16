@@ -8,47 +8,47 @@ import {
 
 describe('groupedCategoricalDecoder', () => {
   it('chooses left from the turn category', () => {
-    expect(groupedCategoricalDecoder([0.8, 0.2, 0.9, 0.1, 0.7, 0.2, 0.1])).toEqual(
-      {
-        thrust: true,
-        fire: true,
-        left: true,
-        right: false,
-      }
-    )
+    expect(
+      groupedCategoricalDecoder([0.8, 0.2, 0.9, 0.1, 0.7, 0.2, 0.1])
+    ).toEqual({
+      thrust: true,
+      fire: true,
+      left: true,
+      right: false,
+    })
   })
 
   it('chooses none when none wins the turn category', () => {
-    expect(groupedCategoricalDecoder([0.2, 0.8, 0.1, 0.9, 0.2, 0.7, 0.1])).toEqual(
-      {
-        thrust: false,
-        fire: false,
-        left: false,
-        right: false,
-      }
-    )
+    expect(
+      groupedCategoricalDecoder([0.2, 0.8, 0.1, 0.9, 0.2, 0.7, 0.1])
+    ).toEqual({
+      thrust: false,
+      fire: false,
+      left: false,
+      right: false,
+    })
   })
 
   it('chooses right from the turn category', () => {
-    expect(groupedCategoricalDecoder([0.5, 0.5, 0.5, 0.5, 0.2, 0.1, 0.7])).toEqual(
-      {
-        thrust: true,
-        fire: true,
-        left: false,
-        right: true,
-      }
-    )
+    expect(
+      groupedCategoricalDecoder([0.5, 0.5, 0.5, 0.5, 0.2, 0.1, 0.7])
+    ).toEqual({
+      thrust: true,
+      fire: true,
+      left: false,
+      right: true,
+    })
   })
 
   it('ties fall back to none', () => {
-    expect(groupedCategoricalDecoder([0.5, 0.5, 0.5, 0.5, 0.4, 0.4, 0.4])).toEqual(
-      {
-        thrust: true,
-        fire: true,
-        left: false,
-        right: false,
-      }
-    )
+    expect(
+      groupedCategoricalDecoder([0.5, 0.5, 0.5, 0.5, 0.4, 0.4, 0.4])
+    ).toEqual({
+      thrust: true,
+      fire: true,
+      left: false,
+      right: false,
+    })
   })
 })
 

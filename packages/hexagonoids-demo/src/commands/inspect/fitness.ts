@@ -1,5 +1,5 @@
-import { TrainLikeCommand } from '../../command-base/train-like-command.js'
 import { inspectFitnessFlags } from '../../command-base/shared-flags.js'
+import { TrainLikeCommand } from '../../command-base/train-like-command.js'
 import {
   defaultInspectFitnessOptions,
   runInspectFitness,
@@ -35,7 +35,8 @@ export default class InspectFitnessCommand extends TrainLikeCommand {
       scenariosPerOrganism:
         typeof flags.scenariosPerOrganism === 'number'
           ? flags.scenariosPerOrganism
-          : (mergedOptions.scenariosPerOrganism ?? defaults.scenariosPerOrganism),
+          : (mergedOptions.scenariosPerOrganism ??
+            defaults.scenariosPerOrganism),
       scenarioMaxTicks:
         typeof flags.scenarioMaxTicks === 'number'
           ? flags.scenarioMaxTicks

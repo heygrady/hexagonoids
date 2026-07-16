@@ -1,6 +1,6 @@
 import {
-  resolveRegisteredProfile,
   type ResolvedTrainingProfile,
+  resolveRegisteredProfile,
 } from '@heygrady/hexagonoids-demo'
 
 export function getObserveProfile(

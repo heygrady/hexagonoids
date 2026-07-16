@@ -7,8 +7,8 @@ import {
 
 import { randomAgent } from '../agents/randomAgent.js'
 import type { AgentContext, AgentFn } from '../agents/types.js'
-import type { SimulationConfig } from '../HexagonoidsEnvironmentConfig.js'
 import { normalizeExclusiveTurnInput } from '../evaluation/turnInputs.js'
+import type { SimulationConfig } from '../HexagonoidsEnvironmentConfig.js'
 import { SOI_ANGULAR_RADIUS } from '../utils/constants.js'
 
 import { captureSnapshot } from './captureSnapshot.js'

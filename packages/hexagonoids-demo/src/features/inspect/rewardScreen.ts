@@ -1,11 +1,22 @@
 import {
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
-  METRIC_GAUNTLET_BREAKDOWN,
-  SHAPING_TERM_SEMANTICS,
   type GauntletBreakdown,
+  METRIC_GAUNTLET_BREAKDOWN,
   type RewardConfig,
+  SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
 import { createMemoryRecorder } from '@neat-evolution/stats'
+import {
+  buildRewardCandidateSpecs,
+  formatSearchSurfaceLabel,
+  type MaterializedRewardSearchCandidate,
+  materializeRewardCandidates,
+  type SearchArtifactBundle,
+  type SearchExperimentContext,
+  type SearchScreenPolicy,
+  type SearchValidationPolicy,
+  selectRewardCandidates,
+} from '../search/index.js'
 import type { TrainOptions } from '../training/train.js'
 import { train } from '../training/train.js'
 import { pearsonCorrelation } from './rewardAlignment.js'
@@ -16,27 +27,17 @@ type ActiveRlMode = NonNullable<TrainOptions['rlMode']>
 export interface RewardScreenOptions {
   seed: string
   method: string
-  inspectIterations: number
-  inspectPopulationSize: number
-  rlIterations: number
-  rlPopulationSize: number
-  profileConfig?: Partial<TrainOptions> | undefined
+  policy: SearchScreenPolicy
+  experiment: SearchExperimentContext
   baseRewardConfig: RewardConfig
-}
-
-interface CandidateSpec {
-  label: string
-  rewardConfig: RewardConfig
 }
 
 export interface RewardValidationOptions {
   seed: string
   method: string
-  iterations: number
-  populationSize: number
-  seeds: string[]
+  policy: SearchValidationPolicy
   candidateLabels?: string[] | undefined
-  profileConfig?: Partial<TrainOptions> | undefined
+  experiment: SearchExperimentContext
   baseRewardConfig: RewardConfig
 }
 
@@ -62,22 +63,67 @@ interface RlScreenSummary {
   topRewardGate: number
 }
 
-interface ScreenCandidateSummary {
-  candidate: CandidateSpec
+export interface ScreenCandidateSummary {
+  candidate: MaterializedRewardSearchCandidate
   inspect: ReturnType<typeof summarizeStats>
   a2c: RlScreenSummary
   ppo: RlScreenSummary
   score: number
 }
 
-const SHORTLIST_CANDIDATE_LIMIT = 2
+export interface RewardScreenEvaluationResult {
+  candidates: ScreenCandidateSummary[]
+}
+
+interface AggregateValidation {
+  bestDeltaMean: number
+  meanDeltaMean: number | null
+  rawCorrelationMean: number
+  fitCorrelationMean: number
+  topRewardGateMean: number
+}
+
+export interface RewardValidationCandidateResult {
+  candidate: MaterializedRewardSearchCandidate
+  a2c: AggregateValidation
+  ppo: AggregateValidation
+  score: number
+}
+
+export interface RewardValidationEvaluationResult {
+  candidates: RewardValidationCandidateResult[]
+  shortlistedCandidates?: MaterializedRewardSearchCandidate[] | undefined
+  shortlistSummaries?: ScreenCandidateSummary[] | undefined
+  bestCandidate?: RewardValidationCandidateResult | undefined
+}
+
+export interface RewardScreenArtifactConfig {
+  kind: 'reward-screen'
+  surface: SearchExperimentContext['surface']
+  profile: {
+    name: string
+    label: string
+  }
+  method: string
+  seed: string
+  policy: SearchScreenPolicy
+}
+
+export interface RewardValidationArtifactConfig {
+  kind: 'reward-validation'
+  surface: SearchExperimentContext['surface']
+  profile: {
+    name: string
+    label: string
+  }
+  method: string
+  seed: string
+  policy: SearchValidationPolicy
+  candidateLabels?: string[] | undefined
+}
 
 function fmtNum(n: number, decimals = 3): string {
   return n.toFixed(decimals)
-}
-
-function clampRewardCoefficient(value: number): number {
-  return Math.max(-1, Math.min(1, value))
 }
 
 function rewardConfigSummary(config: RewardConfig): string {
@@ -91,47 +137,6 @@ function rewardConfigSummary(config: RewardConfig): string {
     `turnConflict=${config.turnConflictPenalty}`,
     `shotPenalty=${config.shotPenalty}`,
   ].join(' ')
-}
-
-export function buildRewardCandidates(
-  baseRewardConfig: RewardConfig
-): CandidateSpec[] {
-  const carryForwardActionBand =
-    baseRewardConfig.actionBandCost > 0 ? baseRewardConfig.actionBandCost : 0.006
-  const engagementBase =
-    baseRewardConfig.engagementReward !== 0
-      ? baseRewardConfig.engagementReward
-      : 0.01
-  const progressBase =
-    baseRewardConfig.progressReward !== 0 ? baseRewardConfig.progressReward : 0.05
-
-  const current: CandidateSpec = {
-    label: 'carry-forward-baseline',
-    rewardConfig: {
-      ...baseRewardConfig,
-      actionBandCost: carryForwardActionBand,
-    },
-  }
-
-  const accessFirst: CandidateSpec = {
-    label: 'access-first',
-    rewardConfig: {
-      ...current.rewardConfig,
-      engagementReward: clampRewardCoefficient(engagementBase * 2),
-      progressReward: clampRewardCoefficient(progressBase * 0.7),
-    },
-  }
-
-  const controlFirst: CandidateSpec = {
-    label: 'control-first',
-    rewardConfig: {
-      ...current.rewardConfig,
-      engagementReward: clampRewardCoefficient(engagementBase * 0.8),
-      progressReward: clampRewardCoefficient(progressBase * 1.5),
-    },
-  }
-
-  return [current, accessFirst, controlFirst]
 }
 
 function generationStats(breakdowns: GauntletBreakdown[]): GenerationStats {
@@ -218,8 +223,7 @@ async function runTrainingSummary({
     scenarioMaxTicks: options.scenarioMaxTicks ?? 64,
     maxTicks: options.maxTicks ?? 2048,
     dtMs:
-      options.dtMs ??
-      DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.dtMs,
+      options.dtMs ?? DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.dtMs,
     curriculumCount: options.curriculumCount ?? 48,
     scenarioWeight: options.scenarioWeight ?? 0.3,
     fullGameWeight: options.fullGameWeight ?? 0.4,
@@ -278,6 +282,18 @@ function printInspectSummary(
   )
 }
 
+function formatScreenCandidateSummaryLine(
+  summary: ScreenCandidateSummary
+): string {
+  return [
+    `inspectFitCorr=${fmtNum(summary.inspect.meanFitCorrelation)}`,
+    `topRewardGate=${fmtNum(summary.inspect.finalTopRewardGate)}`,
+    `a2cBestDelta=${fmtNum(summary.a2c.bestDelta)}`,
+    `ppoBestDelta=${fmtNum(summary.ppo.bestDelta)}`,
+    `score=${fmtNum(summary.score)}`,
+  ].join(' ')
+}
+
 function summarizeRlScreen(
   rl: TrainingSummary,
   vanilla: TrainingSummary
@@ -313,19 +329,17 @@ function scoreScreenCandidate(summary: ScreenCandidateSummary): number {
 async function runScreenCandidateSummary({
   candidate,
   options,
-  profileOptions,
 }: {
-  candidate: CandidateSpec
+  candidate: MaterializedRewardSearchCandidate
   options: RewardScreenOptions
-  profileOptions: Partial<TrainOptions>
 }): Promise<ScreenCandidateSummary> {
   const inspectSummary = await runTrainingSummary({
     method: options.method,
     seed: `${options.seed}:${candidate.label}:inspect`,
     rewardConfig: candidate.rewardConfig,
-    options: profileOptions,
-    iterations: options.inspectIterations,
-    populationSize: options.inspectPopulationSize,
+    options: candidate.trainOptions,
+    iterations: options.policy.inspectIterations,
+    populationSize: options.policy.inspectPopulationSize,
     rlMode: 'none',
   })
   const inspect = summarizeStats(inspectSummary.generations)
@@ -334,9 +348,9 @@ async function runScreenCandidateSummary({
     method: options.method,
     seed: `${options.seed}:${candidate.label}:vanilla`,
     rewardConfig: candidate.rewardConfig,
-    options: profileOptions,
-    iterations: options.rlIterations,
-    populationSize: options.rlPopulationSize,
+    options: candidate.trainOptions,
+    iterations: options.policy.rlIterations,
+    populationSize: options.policy.rlPopulationSize,
     rlMode: 'none',
   })
 
@@ -344,9 +358,9 @@ async function runScreenCandidateSummary({
     method: options.method,
     seed: `${options.seed}:${candidate.label}:a2c`,
     rewardConfig: candidate.rewardConfig,
-    options: profileOptions,
-    iterations: options.rlIterations,
-    populationSize: options.rlPopulationSize,
+    options: candidate.trainOptions,
+    iterations: options.policy.rlIterations,
+    populationSize: options.policy.rlPopulationSize,
     rlMode: 'a2c',
   })
 
@@ -354,9 +368,9 @@ async function runScreenCandidateSummary({
     method: options.method,
     seed: `${options.seed}:${candidate.label}:ppo`,
     rewardConfig: candidate.rewardConfig,
-    options: profileOptions,
-    iterations: options.rlIterations,
-    populationSize: options.rlPopulationSize,
+    options: candidate.trainOptions,
+    iterations: options.policy.rlIterations,
+    populationSize: options.policy.rlPopulationSize,
     rlMode: 'ppo',
   })
 
@@ -371,82 +385,88 @@ async function runScreenCandidateSummary({
   return summary
 }
 
-async function shortlistValidationCandidates(
+async function evaluateValidationShortlist(
   options: RewardValidationOptions,
-  candidates: CandidateSpec[],
-  profileOptions: Partial<TrainOptions>
-): Promise<CandidateSpec[]> {
+  candidates: MaterializedRewardSearchCandidate[]
+): Promise<{
+  summaries: ScreenCandidateSummary[]
+  shortlisted: MaterializedRewardSearchCandidate[]
+}> {
+  const prescreenPolicy = options.policy.prescreen
   const screenOptions: RewardScreenOptions = {
     seed: `${options.seed}:prescreen`,
     method: options.method,
-    inspectIterations: Math.min(3, Math.max(1, options.iterations)),
-    inspectPopulationSize: Math.min(100, Math.max(5, options.populationSize)),
-    rlIterations: Math.min(3, Math.max(1, options.iterations)),
-    rlPopulationSize: Math.min(100, Math.max(5, options.populationSize)),
-    profileConfig: profileOptions,
+    policy: prescreenPolicy,
+    experiment: options.experiment,
     baseRewardConfig: options.baseRewardConfig,
   }
 
-  console.log('=== Validation Shortlist Screen ===')
-  console.log(
-    `Inspect: iterations=${screenOptions.inspectIterations} population=${screenOptions.inspectPopulationSize}`
-  )
-  console.log(
-    `RL diagnostic: iterations=${screenOptions.rlIterations} population=${screenOptions.rlPopulationSize}`
-  )
-
   const summaries: ScreenCandidateSummary[] = []
   for (const candidate of candidates) {
-    console.log(`  screening ${candidate.label}...`)
-    const summary = await runScreenCandidateSummary({
-      candidate,
-      options: screenOptions,
-      profileOptions,
-    })
-    summaries.push(summary)
-    console.log(
-      `    inspectFitCorr=${fmtNum(summary.inspect.meanFitCorrelation)} topRewardGate=${fmtNum(summary.inspect.finalTopRewardGate)} a2cBestDelta=${fmtNum(summary.a2c.bestDelta)} ppoBestDelta=${fmtNum(summary.ppo.bestDelta)} score=${fmtNum(summary.score)}`
+    summaries.push(
+      await runScreenCandidateSummary({
+        candidate,
+        options: screenOptions,
+      })
     )
   }
 
   summaries.sort((a, b) => b.score - a.score)
-  const shortlisted = summaries
-    .slice(0, Math.min(SHORTLIST_CANDIDATE_LIMIT, summaries.length))
-    .map((summary) => summary.candidate)
+  return {
+    summaries,
+    shortlisted: summaries
+      .slice(0, Math.min(prescreenPolicy.shortlistLimit, summaries.length))
+      .map((summary) => summary.candidate),
+  }
+}
 
-  console.log(
-    `Shortlisted: ${shortlisted.map((candidate) => candidate.label).join(', ')}`
+export async function evaluateRewardScreen(
+  options: RewardScreenOptions,
+  candidates = materializeRewardCandidates(
+    options.experiment,
+    buildRewardCandidateSpecs(options.baseRewardConfig)
   )
-  console.log()
-  return shortlisted
+): Promise<RewardScreenEvaluationResult> {
+  const summaries: ScreenCandidateSummary[] = []
+  for (const candidate of candidates) {
+    summaries.push(
+      await runScreenCandidateSummary({
+        candidate,
+        options,
+      })
+    )
+  }
+  return { candidates: summaries }
 }
 
 export async function runRewardScreen(
   options: RewardScreenOptions
 ): Promise<void> {
-  const profileOptions = (options.profileConfig ?? {}) as Partial<TrainOptions>
-  const candidates = buildRewardCandidates(options.baseRewardConfig)
+  const candidates = materializeRewardCandidates(
+    options.experiment,
+    buildRewardCandidateSpecs(options.baseRewardConfig)
+  )
+  const result = await evaluateRewardScreen(options, candidates)
 
   console.log('\n=== Reward Screen ===')
   console.log(
-    `Inspect: iterations=${options.inspectIterations} population=${options.inspectPopulationSize}`
+    `Execution surface: ${formatSearchSurfaceLabel(options.experiment.surface)}`
   )
   console.log(
-    `RL diagnostic: iterations=${options.rlIterations} population=${options.rlPopulationSize}`
+    `Inspect: iterations=${options.policy.inspectIterations} population=${options.policy.inspectPopulationSize}`
+  )
+  console.log(
+    `RL diagnostic: iterations=${options.policy.rlIterations} population=${options.policy.rlPopulationSize}`
   )
   console.log(`Candidates: ${candidates.map((c) => c.label).join(', ')}`)
   console.log()
 
-  for (const candidate of candidates) {
-    console.log(`=== Candidate: ${candidate.label} ===`)
-    console.log(`Config: ${rewardConfigSummary(candidate.rewardConfig)}`)
-
-    const summary = await runScreenCandidateSummary({
-      candidate,
-      options,
-      profileOptions,
-    })
-    printInspectSummary(candidate.label, summary.inspect)
+  for (const summary of result.candidates) {
+    console.log(`=== Candidate: ${summary.candidate.label} ===`)
+    console.log(
+      `Config: ${rewardConfigSummary(summary.candidate.rewardConfig)}`
+    )
+    printInspectSummary(summary.candidate.label, summary.inspect)
     console.log(
       `  a2c: bestDelta=${fmtNum(summary.a2c.bestDelta)} meanDelta=${summary.a2c.meanDelta == null ? 'n/a' : fmtNum(summary.a2c.meanDelta)} meanRawCorr=${fmtNum(summary.a2c.meanRawCorrelation)} topRewardGate=${fmtNum(summary.a2c.topRewardGate)}`
     )
@@ -455,14 +475,6 @@ export async function runRewardScreen(
     )
     console.log()
   }
-}
-
-interface AggregateValidation {
-  bestDeltaMean: number
-  meanDeltaMean: number | null
-  rawCorrelationMean: number
-  fitCorrelationMean: number
-  topRewardGateMean: number
 }
 
 function aggregateValidation(
@@ -481,11 +493,12 @@ function aggregateValidation(
     }
   }
   const bestDeltaMean =
-    rows.reduce((sum, row) => sum + (row.rl.bestFitness - row.vanilla.bestFitness), 0) /
-    rows.length
+    rows.reduce(
+      (sum, row) => sum + (row.rl.bestFitness - row.vanilla.bestFitness),
+      0
+    ) / rows.length
   const meanRows = rows.filter(
-    (row) =>
-      row.rl.populationMean != null && row.vanilla.populationMean != null
+    (row) => row.rl.populationMean != null && row.vanilla.populationMean != null
   )
   const meanDeltaMean =
     meanRows.length > 0
@@ -539,59 +552,191 @@ function printValidationSummary(
   )
 }
 
-export async function runRewardValidation(
+export function createRewardScreenArtifactBundle(
+  options: RewardScreenOptions,
+  result: RewardScreenEvaluationResult
+): SearchArtifactBundle<
+  RewardScreenArtifactConfig,
+  RewardScreenEvaluationResult
+> {
+  return {
+    config: {
+      kind: 'reward-screen',
+      surface: options.experiment.surface,
+      profile: {
+        name: options.experiment.profile.name,
+        label: options.experiment.profile.label,
+      },
+      method: options.method,
+      seed: options.seed,
+      policy: options.policy,
+    },
+    results: result,
+    summary: formatRewardScreenArtifactSummary(options, result),
+  }
+}
+
+export function formatRewardScreenArtifactSummary(
+  options: RewardScreenOptions,
+  result: RewardScreenEvaluationResult
+): string {
+  const lines: string[] = []
+  lines.push('Reward Screen Summary')
+  lines.push('====================')
+  lines.push('')
+  lines.push(`Surface: ${formatSearchSurfaceLabel(options.experiment.surface)}`)
+  lines.push(
+    `Profile: ${options.experiment.profile.label} (${options.experiment.profile.name})`
+  )
+  lines.push(`Method: ${options.method}`)
+  lines.push(`Seed: ${options.seed}`)
+  lines.push(
+    `Inspect: iterations=${options.policy.inspectIterations} population=${options.policy.inspectPopulationSize}`
+  )
+  lines.push(
+    `RL diagnostic: iterations=${options.policy.rlIterations} population=${options.policy.rlPopulationSize}`
+  )
+  lines.push('')
+
+  for (const summary of result.candidates) {
+    lines.push(`Candidate: ${summary.candidate.label}`)
+    lines.push(
+      `  Config: ${rewardConfigSummary(summary.candidate.rewardConfig)}`
+    )
+    lines.push(`  ${formatScreenCandidateSummaryLine(summary)}`)
+    lines.push('')
+  }
+
+  return `${lines.join('\n')}\n`
+}
+
+export function createRewardValidationArtifactBundle(
+  options: RewardValidationOptions,
+  result: RewardValidationEvaluationResult
+): SearchArtifactBundle<
+  RewardValidationArtifactConfig,
+  RewardValidationEvaluationResult
+> {
+  return {
+    config: {
+      kind: 'reward-validation',
+      surface: options.experiment.surface,
+      profile: {
+        name: options.experiment.profile.name,
+        label: options.experiment.profile.label,
+      },
+      method: options.method,
+      seed: options.seed,
+      policy: options.policy,
+      candidateLabels: options.candidateLabels,
+    },
+    results: result,
+    summary: formatRewardValidationArtifactSummary(options, result),
+  }
+}
+
+export function formatRewardValidationArtifactSummary(
+  options: RewardValidationOptions,
+  result: RewardValidationEvaluationResult
+): string {
+  const lines: string[] = []
+  lines.push('Reward Validation Summary')
+  lines.push('=========================')
+  lines.push('')
+  lines.push(`Surface: ${formatSearchSurfaceLabel(options.experiment.surface)}`)
+  lines.push(
+    `Profile: ${options.experiment.profile.label} (${options.experiment.profile.name})`
+  )
+  lines.push(`Method: ${options.method}`)
+  lines.push(`Seed prefix: ${options.seed}`)
+  lines.push(
+    `Validation: iterations=${options.policy.iterations} population=${options.policy.populationSize} seeds=${options.policy.seeds.join(', ')}`
+  )
+  lines.push('')
+
+  if (
+    result.shortlistedCandidates != null &&
+    result.shortlistSummaries != null &&
+    options.candidateLabels == null
+  ) {
+    lines.push('Shortlist Screen')
+    lines.push('--------------')
+    lines.push(
+      `Inspect: iterations=${options.policy.prescreen.inspectIterations} population=${options.policy.prescreen.inspectPopulationSize}`
+    )
+    lines.push(
+      `RL diagnostic: iterations=${options.policy.prescreen.rlIterations} population=${options.policy.prescreen.rlPopulationSize}`
+    )
+    for (const summary of result.shortlistSummaries) {
+      lines.push(
+        `  ${summary.candidate.label}: ${formatScreenCandidateSummaryLine(summary)}`
+      )
+    }
+    lines.push(
+      `Shortlisted: ${result.shortlistedCandidates.map((candidate) => candidate.label).join(', ')}`
+    )
+    lines.push('')
+  }
+
+  for (const entry of result.candidates) {
+    lines.push(`Candidate: ${entry.candidate.label}`)
+    lines.push(`  Config: ${rewardConfigSummary(entry.candidate.rewardConfig)}`)
+    lines.push(
+      `  a2c: bestDeltaMean=${fmtNum(entry.a2c.bestDeltaMean)} meanDeltaMean=${entry.a2c.meanDeltaMean == null ? 'n/a' : fmtNum(entry.a2c.meanDeltaMean)} rawCorrMean=${fmtNum(entry.a2c.rawCorrelationMean)} fitCorrMean=${fmtNum(entry.a2c.fitCorrelationMean)} topRewardGateMean=${fmtNum(entry.a2c.topRewardGateMean)}`
+    )
+    lines.push(
+      `  ppo: bestDeltaMean=${fmtNum(entry.ppo.bestDeltaMean)} meanDeltaMean=${entry.ppo.meanDeltaMean == null ? 'n/a' : fmtNum(entry.ppo.meanDeltaMean)} rawCorrMean=${fmtNum(entry.ppo.rawCorrelationMean)} fitCorrMean=${fmtNum(entry.ppo.fitCorrelationMean)} topRewardGateMean=${fmtNum(entry.ppo.topRewardGateMean)}`
+    )
+    lines.push('')
+  }
+
+  if (result.bestCandidate != null) {
+    lines.push(`Recommendation: ${result.bestCandidate.candidate.label}`)
+  }
+
+  return `${lines.join('\n')}\n`
+}
+
+export async function evaluateRewardValidation(
   options: RewardValidationOptions
-): Promise<void> {
-  const profileOptions = (options.profileConfig ?? {}) as Partial<TrainOptions>
-  const allCandidates = buildRewardCandidates(options.baseRewardConfig)
-  let candidates =
-    options.candidateLabels != null && options.candidateLabels.length > 0
-      ? allCandidates.filter((candidate) =>
-          options.candidateLabels?.includes(candidate.label)
-        )
-      : allCandidates
+): Promise<RewardValidationEvaluationResult> {
+  const allCandidates = materializeRewardCandidates(
+    options.experiment,
+    buildRewardCandidateSpecs(options.baseRewardConfig)
+  )
+  let candidates = selectRewardCandidates(
+    allCandidates,
+    options.candidateLabels
+  )
   if (candidates.length === 0) {
     throw new Error('No reward candidates selected for validation.')
   }
 
+  let shortlistSummaries: ScreenCandidateSummary[] | undefined
+  let shortlistedCandidates: MaterializedRewardSearchCandidate[] | undefined
   if (options.candidateLabels == null || options.candidateLabels.length === 0) {
-    candidates = await shortlistValidationCandidates(
-      options,
-      candidates,
-      profileOptions
-    )
+    const shortlist = await evaluateValidationShortlist(options, candidates)
+    shortlistSummaries = shortlist.summaries
+    shortlistedCandidates = shortlist.shortlisted
+    candidates = shortlist.shortlisted
   }
 
-  console.log('\n=== Reward Validation ===')
-  console.log(
-    `Iterations=${options.iterations} population=${options.populationSize} seeds=${options.seeds.join(', ')}`
-  )
-  console.log(`Candidates: ${candidates.map((c) => c.label).join(', ')}`)
-  console.log()
-
-  let bestCandidate:
-    | {
-        candidate: CandidateSpec
-        a2c: AggregateValidation
-        ppo: AggregateValidation
-      }
-    | undefined
+  const results: RewardValidationCandidateResult[] = []
+  let bestCandidate: RewardValidationCandidateResult | undefined
 
   for (const candidate of candidates) {
-    console.log(`=== Candidate: ${candidate.label} ===`)
-    console.log(`Config: ${rewardConfigSummary(candidate.rewardConfig)}`)
-
     const a2cRows: Array<{ vanilla: TrainingSummary; rl: TrainingSummary }> = []
     const ppoRows: Array<{ vanilla: TrainingSummary; rl: TrainingSummary }> = []
+    const validationPolicy = options.policy
 
-    for (const seed of options.seeds) {
+    for (const seed of validationPolicy.seeds) {
       const vanilla = await runTrainingSummary({
         method: options.method,
         seed: `${options.seed}:${candidate.label}:${seed}:vanilla`,
         rewardConfig: candidate.rewardConfig,
-        options: profileOptions,
-        iterations: options.iterations,
-        populationSize: options.populationSize,
+        options: candidate.trainOptions,
+        iterations: validationPolicy.iterations,
+        populationSize: validationPolicy.populationSize,
         rlMode: 'none',
       })
       for (const rlMode of ['a2c', 'ppo'] as const) {
@@ -599,9 +744,9 @@ export async function runRewardValidation(
           method: options.method,
           seed: `${options.seed}:${candidate.label}:${seed}:${rlMode}`,
           rewardConfig: candidate.rewardConfig,
-          options: profileOptions,
-          iterations: options.iterations,
-          populationSize: options.populationSize,
+          options: candidate.trainOptions,
+          iterations: validationPolicy.iterations,
+          populationSize: validationPolicy.populationSize,
           rlMode,
         })
         if (rlMode === 'a2c') {
@@ -612,29 +757,90 @@ export async function runRewardValidation(
       }
     }
 
-    const a2c = aggregateValidation(a2cRows)
-    const ppo = aggregateValidation(ppoRows)
-    printValidationSummary(candidate.label, 'a2c', a2c)
-    printValidationSummary(candidate.label, 'ppo', ppo)
-
-    const candidateScore = validationScore(a2c, ppo)
-    const bestScore =
-      bestCandidate == null
-        ? Number.NEGATIVE_INFINITY
-        : validationScore(bestCandidate.a2c, bestCandidate.ppo)
-    if (candidateScore > bestScore) {
-      bestCandidate = { candidate, a2c, ppo }
+    const result: RewardValidationCandidateResult = {
+      candidate,
+      a2c: aggregateValidation(a2cRows),
+      ppo: aggregateValidation(ppoRows),
+      score: validationScore(
+        aggregateValidation(a2cRows),
+        aggregateValidation(ppoRows)
+      ),
     }
+    results.push(result)
+
+    const bestScore =
+      bestCandidate == null ? Number.NEGATIVE_INFINITY : bestCandidate.score
+    if (result.score > bestScore) {
+      bestCandidate = result
+    }
+  }
+
+  return {
+    candidates: results,
+    shortlistedCandidates,
+    shortlistSummaries,
+    bestCandidate,
+  }
+}
+
+export async function runRewardValidation(
+  options: RewardValidationOptions
+): Promise<void> {
+  const result = await evaluateRewardValidation(options)
+
+  console.log('\n=== Reward Validation ===')
+  console.log(
+    `Execution surface: ${formatSearchSurfaceLabel(options.experiment.surface)}`
+  )
+  console.log(
+    `Iterations=${options.policy.iterations} population=${options.policy.populationSize} seeds=${options.policy.seeds.join(', ')}`
+  )
+  console.log(
+    `Candidates: ${result.candidates.map((entry) => entry.candidate.label).join(', ')}`
+  )
+  console.log()
+
+  if (
+    result.shortlistedCandidates != null &&
+    result.shortlistSummaries != null &&
+    options.candidateLabels == null
+  ) {
+    const prescreenPolicy = options.policy.prescreen
+    console.log('=== Validation Shortlist Screen ===')
+    console.log(
+      `Inspect: iterations=${prescreenPolicy.inspectIterations} population=${prescreenPolicy.inspectPopulationSize}`
+    )
+    console.log(
+      `RL diagnostic: iterations=${prescreenPolicy.rlIterations} population=${prescreenPolicy.rlPopulationSize}`
+    )
+    for (const summary of result.shortlistSummaries) {
+      console.log(`  screening ${summary.candidate.label}...`)
+      console.log(
+        `    inspectFitCorr=${fmtNum(summary.inspect.meanFitCorrelation)} topRewardGate=${fmtNum(summary.inspect.finalTopRewardGate)} a2cBestDelta=${fmtNum(summary.a2c.bestDelta)} ppoBestDelta=${fmtNum(summary.ppo.bestDelta)} score=${fmtNum(summary.score)}`
+      )
+    }
+    console.log(
+      `Shortlisted: ${result.shortlistedCandidates.map((candidate) => candidate.label).join(', ')}`
+    )
     console.log()
   }
 
-  if (bestCandidate == null) return
+  for (const entry of result.candidates) {
+    console.log(`=== Candidate: ${entry.candidate.label} ===`)
+    console.log(`Config: ${rewardConfigSummary(entry.candidate.rewardConfig)}`)
+    printValidationSummary(entry.candidate.label, 'a2c', entry.a2c)
+    printValidationSummary(entry.candidate.label, 'ppo', entry.ppo)
+    console.log()
+  }
 
-  const actionBand = bestCandidate.candidate.rewardConfig.actionBandCost
-  const turnConflict = bestCandidate.candidate.rewardConfig.turnConflictPenalty
+  if (result.bestCandidate == null) return
+
+  const actionBand = result.bestCandidate.candidate.rewardConfig.actionBandCost
+  const turnConflict =
+    result.bestCandidate.candidate.rewardConfig.turnConflictPenalty
   console.log('=== Recommendation ===')
   console.log(
-    `Reward design: ${bestCandidate.candidate.label} (${rewardConfigSummary(bestCandidate.candidate.rewardConfig)})`
+    `Reward design: ${result.bestCandidate.candidate.label} (${rewardConfigSummary(result.bestCandidate.candidate.rewardConfig)})`
   )
   console.log(
     `Behavior cost: ${actionBand > 0 || turnConflict > 0 ? `actionBand=${actionBand} turnConflict=${turnConflict}` : 'disabled'}`
@@ -643,6 +849,6 @@ export async function runRewardValidation(
     `Short-run screen: demo inspect screen --profile default --inspectIterations 3 --inspectPopulationSize 100 --rlIterations 3 --rlPopulationSize 100`
   )
   console.log(
-    `15-gen validation: demo inspect validate --profile default --iterations 15 --populationSize ${options.populationSize} --seeds ${options.seeds.join(',')} --candidates ${bestCandidate.candidate.label}`
+    `15-gen validation: demo inspect validate --profile default --iterations 15 --populationSize ${options.policy.populationSize} --seeds ${options.policy.seeds.join(',')} --candidates ${result.bestCandidate.candidate.label}`
   )
 }

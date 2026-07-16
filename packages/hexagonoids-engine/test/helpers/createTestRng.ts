@@ -10,10 +10,12 @@ export function createTestRng(): RNG {
   const next = () => values[i++ % values.length] ?? 0.5
   const rng: RNG = {
     gen: () => next(),
-    genRange: (min: number, max: number) =>
+    genIntRange: (min: number, max: number) =>
       Math.floor(next() * (max - min)) + min,
     genBool: () => next() < 0.5,
+    genGaussian: () => next(),
     derive: () => rng,
+    deriveInt: () => rng,
     toSeed: () => '__rng:0',
   }
   return rng

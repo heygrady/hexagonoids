@@ -13,7 +13,6 @@ import { HexagonoidsEnvironment } from '../src/HexagonoidsEnvironment.js'
 
 describe('HexagonoidsEnvironment parity', () => {
   const simulationOverrides = {
-    curriculumEnabled: false,
     curriculumCount: 0,
     scenariosPerOrganism: 0,
     scenarioMaxTicks: 16,
@@ -21,10 +20,10 @@ describe('HexagonoidsEnvironment parity', () => {
 
   const createMidpointExecutor = (): StaticExecutor => ({
     forward(_inputs: Inputs): Outputs {
-      return new Array(4).fill(0.5)
+      return new Array(7).fill(0.5)
     },
     forwardBatch(batch: BatchInputs): BatchOutputs {
-      return batch.map(() => new Array(4).fill(0.5))
+      return batch.map(() => new Array(7).fill(0.5))
     },
   })
 
@@ -32,9 +31,11 @@ describe('HexagonoidsEnvironment parity', () => {
     let next = 0
     const rng: RNG = {
       gen: () => `agent-${next++}` as unknown as number,
-      genRange: (min: number) => min,
+      genIntRange: (min: number) => min,
       genBool: () => true,
+      genGaussian: () => 0,
       derive: () => rng,
+      deriveInt: () => rng,
       toSeed: () => '__rng:0',
     }
     return rng
