@@ -21,14 +21,16 @@ import {
   type WorkerEvaluationBackendConfig,
 } from '@neat-evolution/evolution-session'
 import type {
+  PPOStepAgentConfig,
+  TrajectoryBatchCollectorConfig,
+} from '@neat-evolution/rl-core'
+import type {
   A2CStepAgentConfig,
   ActorCriticStepAgentConfig,
   DeepQLearningStepAgentConfig,
-  PPOStepAgentConfig,
   QLearningStepAgentConfig,
   StepRolloutBufferConfig,
-  TrajectoryBatchCollectorConfig,
-} from '@neat-evolution/rl-core'
+} from '@neat-evolution/rl-core/experimental'
 import { createRNG } from '@neat-evolution/utils'
 import { hardwareConcurrency } from '@neat-evolution/worker-runtime'
 import {
@@ -549,7 +551,7 @@ function buildRLLearningConfig(
       },
       learner: {
         kind: 'module',
-        moduleSpecifier: '@neat-evolution/rl-core/actor-critic',
+        moduleSpecifier: '@neat-evolution/rl-core/experimental/actor-critic',
         inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
         options: { config: acConfig },
       },
@@ -582,7 +584,7 @@ function buildRLLearningConfig(
       },
       learner: {
         kind: 'module',
-        moduleSpecifier: '@neat-evolution/rl-core/a2c',
+        moduleSpecifier: '@neat-evolution/rl-core/experimental/a2c',
         inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
         options: { config: a2cConfig },
       },
@@ -611,7 +613,7 @@ function buildRLLearningConfig(
       },
       learner: {
         kind: 'module',
-        moduleSpecifier: '@neat-evolution/rl-core/q-learning',
+        moduleSpecifier: '@neat-evolution/rl-core/experimental/q-learning',
         inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
         options: { config: qlConfig },
       },
@@ -643,7 +645,7 @@ function buildRLLearningConfig(
       },
       learner: {
         kind: 'module',
-        moduleSpecifier: '@neat-evolution/rl-core/dql',
+        moduleSpecifier: '@neat-evolution/rl-core/experimental/dqn',
         inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
         options: { config: dqlConfig },
       },
@@ -660,16 +662,26 @@ function buildRLLearningConfig(
       batchTransitions: config.rlBatchTransitions,
     }
     const ppoConfig: PPOStepAgentConfig = {
-      optimizer: { kind: 'sgd', learningRate: config.rlLearningRate },
-      actionCount: GROUPED_ACTION_FACTOR_COUNT,
-      actionFactorSizes: GROUPED_ACTION_FACTOR_SIZES,
-      multiDiscrete: true,
+      optimizer: {
+        kind: 'sgd',
+        learningRate: config.rlLearningRate,
+        clipGlobalNorm: 1,
+      },
+      policy: {
+        kind: 'multi-categorical',
+        factors: GROUPED_ACTION_FACTOR_SIZES,
+      },
       discountFactor: 0.99,
-      clipEpsilon: 0.2,
+      clipRange: 0.2,
       entropyCoefficient: 0.01,
       valueLossCoefficient: 0.5,
+      valueClipRange: 0.2,
+      targetKL: 0.03,
       gaeLambda: 0.95,
       normalizeAdvantages: true,
+      normalization: {
+        observations: { clip: 10, epsilon: 1e-8 },
+      },
       minibatchSize: config.rlMinibatchSize,
       epochs: config.rlEpochs,
       trajectoryConfig,
