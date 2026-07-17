@@ -278,4 +278,22 @@ describe('hotpath performance', () => {
       warmupTime: 0,
     }
   )
+
+  bench(
+    'simulateGame short episode with step hooks',
+    () => {
+      simulateGame(
+        doNothingAgent,
+        { maxTicks: 400, dtMs: 33 },
+        'hotpath-sim-v1',
+        { onAfterTick() {} }
+      )
+    },
+    {
+      iterations: BENCH_ITERATIONS,
+      warmupIterations: BENCH_WARMUP,
+      time: 0,
+      warmupTime: 0,
+    }
+  )
 })

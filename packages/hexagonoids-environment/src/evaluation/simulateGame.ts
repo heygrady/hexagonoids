@@ -114,6 +114,7 @@ export interface SimulationSnapshot {
 }
 
 export interface SimulationHooks {
+  onBeforeTick?(snapshot: SimulationSnapshot): void
   onAfterTick?(deltas: TickDeltas, snapshot: SimulationSnapshot): void
 }
 
@@ -175,6 +176,7 @@ export function simulateGame(
   const visitedBuckets = new Set<number>()
   let prevScore = trackedPlayer?.score ?? 0
   let prevLives = trackedPlayer?.lives ?? 0
+  let hasPostTickPerception = false
 
   // 4. Game loop
   let tick = 0
@@ -221,14 +223,18 @@ export function simulateGame(
     // Track bullet count before step to detect new shots
     const bulletsBefore = state.bullets.size
 
-    const rockPerception =
-      ship?.alive === true
+    const rockPerception = hasPostTickPerception
+      ? (context.memory[MEMORY_ROCK_PERCEPTION] as
+          | ReturnType<typeof buildRockPerceptionPrecompute>
+          | undefined)
+      : ship?.alive === true
         ? buildRockPerceptionPrecompute(
             ship.position,
             yawToBearing(ship.yaw),
             engine
           )
         : undefined
+    hasPostTickPerception = false
     context.memory[MEMORY_ROCK_PERCEPTION] = rockPerception
 
     // Get agent inputs
@@ -240,6 +246,21 @@ export function simulateGame(
       diagnostics?.turnConflict === true || detectTurnConflict(rawInputs)
     const turnAmbiguous = diagnostics?.turnAmbiguous === true
     const inputs: PlayerInputState = normalizeExclusiveTurnInput(rawInputs)
+    const simulationSnapshot: SimulationSnapshot | undefined =
+      hooks != null
+        ? {
+            state,
+            playerId: PLAYER_ID,
+            inputs,
+            rawInputs,
+            turnConflict,
+            turnAmbiguous,
+            context,
+          }
+        : undefined
+    if (simulationSnapshot != null) {
+      hooks?.onBeforeTick?.(simulationSnapshot)
+    }
 
     // Track action usage per live frame
     collector.addActionFrame(inputs, ship?.alive === true, {
@@ -301,7 +322,16 @@ export function simulateGame(
     // Get rocks destroyed this tick (resets counter)
     const tickRocks = collector.getTickRocksDestroyed()
 
-    if (hooks?.onAfterTick != null) {
+    if (hooks?.onAfterTick != null && simulationSnapshot != null) {
+      context.memory[MEMORY_ROCK_PERCEPTION] =
+        liveShip?.alive === true
+          ? buildRockPerceptionPrecompute(
+              liveShip.position,
+              yawToBearing(liveShip.yaw),
+              engine
+            )
+          : undefined
+      hasPostTickPerception = true
       hooks.onAfterTick(
         {
           tick,
@@ -315,16 +345,13 @@ export function simulateGame(
           truncated,
           thrustActive: inputs.thrust,
         },
-        {
-          state,
-          playerId: PLAYER_ID,
-          inputs,
-          rawInputs,
-          turnConflict,
-          turnAmbiguous,
-          context,
-        }
+        simulationSnapshot
       )
+    }
+
+    if (terminated || truncated) {
+      tick += 1
+      break
     }
   }
 

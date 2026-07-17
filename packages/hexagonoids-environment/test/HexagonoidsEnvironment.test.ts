@@ -5,6 +5,11 @@ import type {
   Outputs,
   StaticExecutor,
 } from '@neat-evolution/executor'
+import type {
+  StepAgent,
+  StepEpisodeResult,
+  StepOutcome,
+} from '@neat-evolution/rl-core'
 import type { RNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vitest'
 import { createEnvironment } from '../src/createEnvironment.js'
@@ -171,5 +176,124 @@ describe('HexagonoidsEnvironment', () => {
     const env = createEnvironment(undefined)
     expect(env.description).toEqual({ inputs: INPUT_COUNT, outputs: 7 })
     expect(typeof env.evaluate(createMidpointExecutor())).toBe('number')
+  })
+
+  it('pairs every action with its post-action observation and truthful episode totals', () => {
+    const observations: Float64Array[] = []
+    const outcomes: StepOutcome[] = []
+    const episodeResults: StepEpisodeResult[] = []
+    const agent: StepAgent = {
+      act(observation) {
+        observations.push(Float64Array.from(observation))
+        return Float64Array.from([1, 0, 0, 1, 0, 1, 0])
+      },
+      completeStep(outcome) {
+        outcomes.push({
+          ...outcome,
+          nextState: Float64Array.from(outcome.nextState),
+        })
+      },
+      startEpisode() {},
+      endEpisode(result) {
+        episodeResults.push(result)
+      },
+      finalize() {},
+    }
+    const env = new HexagonoidsEnvironment({
+      simulation: {
+        maxTicks: 3,
+        dtMs: 33,
+        useFastThrust: true,
+        ...simulationOverrides,
+      },
+      scenarioWeight: 0,
+      fullGameWeight: 1,
+      curriculumWeight: 0,
+    })
+
+    env.evaluateStepAgent(agent)
+
+    expect(outcomes).toHaveLength(3)
+    expect(observations).toHaveLength(3)
+    const firstOutcome = outcomes[0]
+    const firstObservation = observations[0]
+    const secondObservation = observations[1]
+    const lastOutcome = outcomes.at(-1)
+    expect(firstOutcome).toBeDefined()
+    expect(firstObservation).toBeDefined()
+    expect(secondObservation).toBeDefined()
+    expect(lastOutcome).toBeDefined()
+    if (
+      firstOutcome == null ||
+      firstObservation == null ||
+      secondObservation == null ||
+      lastOutcome == null
+    ) {
+      throw new Error('Expected three complete transitions')
+    }
+    expect(Array.from(firstOutcome.nextState)).toEqual(
+      Array.from(secondObservation)
+    )
+    expect(Array.from(firstOutcome.nextState)).not.toEqual(
+      Array.from(firstObservation)
+    )
+    expect(episodeResults).toHaveLength(1)
+    const episodeResult = episodeResults[0]
+    expect(episodeResult).toBeDefined()
+    if (episodeResult == null) throw new Error('Expected one episode result')
+    expect(episodeResult).toMatchObject({
+      totalSteps: outcomes.length,
+      terminated: lastOutcome.terminated,
+      truncated: lastOutcome.truncated,
+    })
+    expect(episodeResult.episodeReturn).toBeCloseTo(
+      outcomes.reduce((sum, outcome) => sum + outcome.reward, 0)
+    )
+  })
+
+  it('credits the first action with its tactical potential change', () => {
+    const rewards: number[] = []
+    const agent: StepAgent = {
+      act() {
+        return Float64Array.from([1, 0, 0, 1, 0, 1, 0])
+      },
+      completeStep(outcome) {
+        rewards.push(outcome.reward)
+      },
+      startEpisode() {},
+      endEpisode() {},
+      finalize() {},
+    }
+    const env = new HexagonoidsEnvironment({
+      simulation: {
+        maxTicks: 1,
+        dtMs: 33,
+        useFastThrust: true,
+        ...simulationOverrides,
+      },
+      scenarioWeight: 0,
+      fullGameWeight: 1,
+      curriculumWeight: 0,
+      rewardConfig: {
+        survivalReward: 0,
+        thrustReward: 0,
+        engagementReward: 1,
+        progressReward: 1,
+        actionBandCost: 0,
+        turnConflictPenalty: 0,
+        scoreScale: 0,
+        shotPenalty: 0,
+        deathPenalty: 0,
+        rockReward: 0,
+        bulletAimReward: 0,
+        bulletAimOutOfRangeScale: 0,
+        bulletMissDemerit: 0,
+      },
+    })
+
+    env.evaluateStepAgent(agent)
+
+    expect(rewards).toHaveLength(1)
+    expect(rewards[0]).not.toBe(0)
   })
 })

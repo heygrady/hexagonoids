@@ -15,7 +15,10 @@ import { buildRockPerceptionPrecompute } from '../encoding/collectObservations.j
 import { findBucketXYZ } from '../evaluation/icosahedralBuckets.js'
 import type { RawMetrics } from '../evaluation/RawMetrics.js'
 import { createMetricsCollector } from '../evaluation/RawMetrics.js'
-import type { SimulationHooks } from '../evaluation/simulateGame.js'
+import type {
+  SimulationHooks,
+  SimulationSnapshot,
+} from '../evaluation/simulateGame.js'
 import {
   detectTurnConflict,
   normalizeExclusiveTurnInput,
@@ -170,6 +173,7 @@ export function simulateScenario(
   const visitedBuckets = new Set<number>()
   let prevScore = 0
   let prevLives = trackedPlayer?.lives ?? 0
+  let hasPostTickPerception = false
 
   // 4. Game loop
   let tick = 0
@@ -216,14 +220,18 @@ export function simulateScenario(
     // Track bullet count before step to detect new shots
     const bulletsBefore = state.bullets.size
 
-    const rockPerception =
-      ship?.alive === true
+    const rockPerception = hasPostTickPerception
+      ? (context.memory[MEMORY_ROCK_PERCEPTION] as
+          | ReturnType<typeof buildRockPerceptionPrecompute>
+          | undefined)
+      : ship?.alive === true
         ? buildRockPerceptionPrecompute(
             ship.position,
             yawToBearing(ship.yaw),
             engine
           )
         : undefined
+    hasPostTickPerception = false
     context.memory[MEMORY_ROCK_PERCEPTION] = rockPerception
 
     // Get agent inputs
@@ -235,6 +243,21 @@ export function simulateScenario(
       diagnostics?.turnConflict === true || detectTurnConflict(rawInputs)
     const turnAmbiguous = diagnostics?.turnAmbiguous === true
     const inputs = normalizeExclusiveTurnInput(rawInputs)
+    const simulationSnapshot: SimulationSnapshot | undefined =
+      hooks != null
+        ? {
+            state,
+            playerId: PLAYER_ID,
+            inputs,
+            rawInputs,
+            turnConflict,
+            turnAmbiguous,
+            context,
+          }
+        : undefined
+    if (simulationSnapshot != null) {
+      hooks?.onBeforeTick?.(simulationSnapshot)
+    }
 
     // Track action usage per live frame
     collector.addActionFrame(inputs, ship?.alive === true, {
@@ -313,7 +336,16 @@ export function simulateScenario(
 
     const tickRocks = collector.getTickRocksDestroyed()
 
-    if (hooks?.onAfterTick != null) {
+    if (hooks?.onAfterTick != null && simulationSnapshot != null) {
+      context.memory[MEMORY_ROCK_PERCEPTION] =
+        liveShip?.alive === true
+          ? buildRockPerceptionPrecompute(
+              liveShip.position,
+              yawToBearing(liveShip.yaw),
+              engine
+            )
+          : undefined
+      hasPostTickPerception = true
       hooks.onAfterTick(
         {
           tick,
@@ -327,19 +359,14 @@ export function simulateScenario(
           truncated,
           thrustActive: inputs.thrust,
         },
-        {
-          state,
-          playerId: PLAYER_ID,
-          inputs,
-          rawInputs,
-          turnConflict,
-          turnAmbiguous,
-          context,
-        }
+        simulationSnapshot
       )
     }
 
-    if (earlyStop) break
+    if (terminated || truncated) {
+      tick += 1
+      break
+    }
   }
 
   // Final distance update

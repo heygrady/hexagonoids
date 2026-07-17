@@ -11,7 +11,7 @@ export default class ReplayCommand extends BaseCommand {
   static override summary = 'Replay a saved genome artifact.'
 
   static override description =
-    'Runs the legacy replay feature through the normalized oclif command surface. The command wiring is current, but the underlying replay behavior may still fail if old feature assumptions no longer hold.'
+    'Loads a serialized organism and replays its saved policy head in a deterministic simulation.'
 
   static override examples = [
     '<%= config.bin %> replay ./path/to/genome.json --method NEAT --seed replay-1',

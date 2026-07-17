@@ -37,6 +37,11 @@ Runs evolution and writes artifacts (`best-*.json`, heroes log).
 yarn workspace @heygrady/hexagonoids-demo demo train --method NEAT --profile default
 ```
 
+PPO is the supported RL mode. Actor-Critic, A2C, Q-learning, and DQL remain
+experimental until their numeric and efficacy gates are completed. The
+`--evaluationSeedsPerOrganism` option sets the default seed count for both
+scenario and full-game evaluation; the mode-specific seed options override it.
+
 Example with options:
 
 ```bash
@@ -65,7 +70,8 @@ yarn workspace @heygrady/hexagonoids-demo demo replay \
   --dtMs 33
 ```
 
-`replay` is wired into the CLI correctly, but it is still an older feature and may fail if its underlying assumptions have drifted.
+New training artifacts include an explicit policy-head schema. Replay uses it
+to exclude an actor/critic value output from action decoding.
 
 ### Lab
 

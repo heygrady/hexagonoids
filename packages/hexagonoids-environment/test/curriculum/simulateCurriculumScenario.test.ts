@@ -89,4 +89,30 @@ describe('simulateCurriculumScenario', () => {
       expect(typeof metrics.rocksDestroyed).toBe('number')
     }
   })
+
+  it('emits no transitions after a terminal or truncated completion', () => {
+    const boundaries: Array<{ terminated: boolean; truncated: boolean }> = []
+    const metrics = simulateCurriculumScenario(
+      doNothingAgent,
+      makeParams(),
+      'boundary-seed',
+      33,
+      {
+        onAfterTick(deltas) {
+          expect(boundaries.at(-1)?.terminated).not.toBe(true)
+          expect(boundaries.at(-1)?.truncated).not.toBe(true)
+          boundaries.push({
+            terminated: deltas.terminated,
+            truncated: deltas.truncated,
+          })
+        },
+      }
+    )
+
+    expect(boundaries).toHaveLength(metrics.elapsedTicks)
+    expect(
+      boundaries.at(-1)?.terminated === true ||
+        boundaries.at(-1)?.truncated === true
+    ).toBe(true)
+  })
 })

@@ -137,13 +137,9 @@ export const trainLikeFlags = {
   )(),
   rl: Flags.option({
     options: RL_MODES,
-    summary: 'Reinforcement-learning mode',
+    summary: 'RL mode (PPO supported; AC/A2C/QL/DQL experimental)',
   })(),
   rlLearningRate: floatFlag('rlLearningRate', 'Reinforcement-learning rate')(),
-  rlRewardThreshold: floatFlag(
-    'rlRewardThreshold',
-    'Reward threshold for rollout capture'
-  )(),
   rlEpsilon: floatFlag('rlEpsilon', 'Initial epsilon for Q-learning')(),
   rlEpsilonDecay: floatFlag('rlEpsilonDecay', 'Epsilon decay for Q-learning')(),
   rlEpsilonMin: floatFlag('rlEpsilonMin', 'Minimum epsilon for Q-learning')(),
@@ -251,7 +247,7 @@ export const trainLikeFlags = {
   }),
   rlWarmupGenerations: Flags.integer({
     min: 0,
-    summary: 'Pure-evolution generations before enabling RL',
+    summary: 'Baldwinian RL generations before Lamarckian write-back',
   }),
   rlLamarckian: Flags.boolean({
     summary: 'Enable Lamarckian write-back',

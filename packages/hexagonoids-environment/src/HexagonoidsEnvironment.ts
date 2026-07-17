@@ -79,6 +79,22 @@ interface RewardAccumulator {
   breakdown: RewardBreakdownByMode
 }
 
+interface EpisodeProgress {
+  episodeReturn: number
+  totalSteps: number
+  terminated: boolean
+  truncated: boolean
+}
+
+function createEpisodeProgress(): EpisodeProgress {
+  return {
+    episodeReturn: 0,
+    totalSteps: 0,
+    terminated: false,
+    truncated: false,
+  }
+}
+
 function createEmptyRewardBreakdown(): RewardBreakdown {
   return {
     survival: 0,
@@ -668,6 +684,7 @@ export class HexagonoidsEnvironment
     agent: StepAgent,
     gameAgent: GameAgent,
     rewardMode: RewardMode,
+    episodeProgress: EpisodeProgress,
     rewardConfig?: Partial<RewardConfig>,
     situationClass?: number
   ): SimulationHooks {
@@ -683,6 +700,16 @@ export class HexagonoidsEnvironment
     let previousPotentials: TacticalPotentials | undefined
     const actionWindow = createRollingActionWindow()
     return {
+      onBeforeTick: (snapshot: SimulationSnapshot) => {
+        if (previousPotentials != null) return
+        const rockPerception = snapshot.context.memory[
+          MEMORY_ROCK_PERCEPTION
+        ] as RockPerceptionPrecompute | undefined
+        previousPotentials = computeTacticalPotentials(
+          rockPerception,
+          snapshot.state.rocks.size
+        )
+      },
       onAfterTick: (deltas: TickDeltas, snapshot: SimulationSnapshot) => {
         // Capture game time on first tick to filter pre-existing bullets
         if (episodeStartTime === undefined) {
@@ -857,6 +884,10 @@ export class HexagonoidsEnvironment
           PLAYER_ID,
           snapshot.context
         )
+        episodeProgress.episodeReturn += reward
+        episodeProgress.totalSteps += 1
+        episodeProgress.terminated ||= deltas.terminated
+        episodeProgress.truncated ||= deltas.truncated
         agent.completeStep({
           reward,
           nextState,
@@ -990,6 +1021,7 @@ export class HexagonoidsEnvironment
   ): number {
     const { curriculumCount } = this.config.simulation
     const dtMs = this.config.simulation.dtMs
+    const episodeProgress: EpisodeProgress[] = []
 
     const hooksFactory = (index: number): SimulationHooks => {
       const episodeIndex = nextEpisodeIndex()
@@ -998,10 +1030,13 @@ export class HexagonoidsEnvironment
         type: 'curriculum',
         metadata: { index, seed: `${seed}:curriculum:${index}` },
       })
+      const progress = createEpisodeProgress()
+      episodeProgress[index] = progress
       return this.buildSimulationHooks(
         agent,
         gameAgent,
         'curriculum',
+        progress,
         this.config.rewardConfig
       )
     }
@@ -1034,14 +1069,13 @@ export class HexagonoidsEnvironment
       const fitness = this.scoreMetricsWithBreakdown(metrics, breakdowns, stats)
       fitnessSum += fitness
 
-      const terminated =
-        metrics.livesRemaining <= 0 ||
-        metrics.elapsedTicks < this.config.simulation.maxTicks
+      const progress = episodeProgress[index]
+      if (progress == null) {
+        throw new Error(`Missing curriculum episode progress at index ${index}`)
+      }
       agent.endEpisode({
         fitness,
-        episodeReturn: 0,
-        totalSteps: metrics.elapsedTicks,
-        terminated,
+        ...progress,
         metadata: { index, seed: `${seed}:curriculum:${index}` },
       })
       gameAgent.resetMemory()
@@ -1141,10 +1175,12 @@ export class HexagonoidsEnvironment
       metadata: { seed },
     })
 
+    const episodeProgress = createEpisodeProgress()
     const hooks = this.buildSimulationHooks(
       agent,
       gameAgent,
       'fullGame',
+      episodeProgress,
       this.config.rewardConfig
     )
     const metrics = simulateGame(
@@ -1169,13 +1205,9 @@ export class HexagonoidsEnvironment
       stats,
       this.config.simulation.maxTicks
     )
-    const terminated = metrics.livesRemaining <= 0
-
     agent.endEpisode({
       fitness,
-      episodeReturn: 0,
-      totalSteps: metrics.elapsedTicks,
-      terminated,
+      ...episodeProgress,
       metadata: { seed },
     })
     gameAgent.resetMemory()
@@ -1220,10 +1252,12 @@ export class HexagonoidsEnvironment
         metadata: { id: scenario.id, seed: scenarioSeed },
       })
 
+      const episodeProgress = createEpisodeProgress()
       const hooks = this.buildSimulationHooks(
         agent,
         gameAgent,
         'scenarios',
+        episodeProgress,
         this.config.rewardConfig,
         scenario.necklace ?? undefined
       )
@@ -1250,13 +1284,9 @@ export class HexagonoidsEnvironment
         stats,
         this.config.simulation.scenarioMaxTicks
       )
-      const terminated = metrics.livesRemaining <= 0
-
       agent.endEpisode({
         fitness,
-        episodeReturn: 0,
-        totalSteps: metrics.elapsedTicks,
-        terminated,
+        ...episodeProgress,
         metadata: { id: scenario.id, seed: scenarioSeed },
       })
       gameAgent.resetMemory()

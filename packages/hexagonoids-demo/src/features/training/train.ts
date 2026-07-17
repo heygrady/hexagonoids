@@ -54,6 +54,7 @@ import { buildEnvironmentOptions } from '../runtime/buildEnvironmentOptions.js'
 import { summarizeBaselineAgent } from './evaluation/baselines.js'
 import { mean, median } from './evaluation/metrics.js'
 import { generationSeedPack } from './evaluation/seedSchedule.js'
+import type { SerializedPolicySchema } from './serialization/serializedOrganism.js'
 
 const DEFAULT_OUTPUT_DIR = DEFAULT_ARTIFACTS_DIR
 const DEFAULT_METHOD: SupportedAlgorithm = 'NEAT'
@@ -62,14 +63,19 @@ const CREATE_ENVIRONMENT_PATHNAME = resolve(
   PACKAGE_ROOT,
   '../hexagonoids-environment/dist/esm/node.js'
 )
-const toRunConfig = (options: TrainOptions) => {
-  return {
+export const resolveTrainingConfig = (options: TrainOptions) => {
+  const evaluationSeedsPerOrganism = options.evaluationSeedsPerOrganism ?? 1
+  const hasExplicitEvaluationMix =
+    options.scenarioWeight != null ||
+    options.fullGameWeight != null ||
+    options.curriculumWeight != null
+  const config = {
     method: options.method ?? DEFAULT_METHOD,
     populationSize: options.populationSize ?? 100,
     iterations: options.iterations ?? 50,
     secondsLimit: options.secondsLimit ?? 900,
     earlyStopPatience: options.earlyStopPatience ?? 18,
-    evaluationSeedsPerOrganism: options.evaluationSeedsPerOrganism ?? 1,
+    evaluationSeedsPerOrganism,
     maxTicks: options.maxTicks ?? 1024,
     dtMs: options.dtMs ?? 33,
     useFastThrust: options.useFastThrust ?? true,
@@ -82,13 +88,17 @@ const toRunConfig = (options: TrainOptions) => {
     signal: options.signal,
     scenariosPerOrganism: options.scenariosPerOrganism ?? 64,
     scenarioMaxTicks: options.scenarioMaxTicks ?? 32,
-    scenarioWeight: options.scenarioWeight,
-    fullGameWeight: options.fullGameWeight,
-    curriculumWeight: options.curriculumWeight,
+    scenarioWeight: options.scenarioWeight ?? 0,
+    fullGameWeight:
+      options.fullGameWeight ?? (hasExplicitEvaluationMix ? 0 : 1),
+    curriculumWeight: options.curriculumWeight ?? 0,
+    scenarioSeedsPerOrganism:
+      options.scenarioSeedsPerOrganism ?? evaluationSeedsPerOrganism,
+    fullGameSeedsPerOrganism:
+      options.fullGameSeedsPerOrganism ?? evaluationSeedsPerOrganism,
     rlMode: options.rlMode ?? 'none',
     rlLearningRate: options.rlLearningRate ?? 0.001,
     rlIsLamarckian: options.rlIsLamarckian ?? true,
-    rlRewardThreshold: options.rlRewardThreshold ?? 0.1,
     rlEpsilon: options.rlEpsilon ?? 0.3,
     rlEpsilonDecay: options.rlEpsilonDecay ?? 0.95,
     rlEpsilonMin: options.rlEpsilonMin ?? 0.01,
@@ -103,6 +113,32 @@ const toRunConfig = (options: TrainOptions) => {
     speciationThreshold: options.speciationThreshold,
     speciationThresholdMoveAmount: options.speciationThresholdMoveAmount,
   }
+
+  const evaluationWeights = [
+    config.scenarioWeight,
+    config.fullGameWeight,
+    config.curriculumWeight,
+  ]
+  if (
+    evaluationWeights.some(
+      (weight) => !Number.isFinite(weight) || weight < 0
+    ) ||
+    evaluationWeights.every((weight) => weight === 0)
+  ) {
+    throw new Error(
+      'Evaluation weights must be finite, non-negative, and include at least one positive weight.'
+    )
+  }
+  if (config.rlWarmupGenerations > 0 && config.rlMode === 'none') {
+    throw new Error('RL warmup requires an RL mode.')
+  }
+  if (config.rlWarmupGenerations >= config.iterations) {
+    throw new Error(
+      'RL warmup generations must be less than total training iterations.'
+    )
+  }
+
+  return config
 }
 
 export interface TrainOptions {
@@ -140,7 +176,6 @@ export interface TrainOptions {
   rlMode?: 'none' | 'actor-critic' | 'q-learning' | 'a2c' | 'dql' | 'ppo'
   rlLearningRate?: number | undefined
   rlIsLamarckian?: boolean | undefined
-  rlRewardThreshold?: number | undefined
   rlEpsilon?: number | undefined
   rlEpsilonDecay?: number | undefined
   rlEpsilonMin?: number | undefined
@@ -384,6 +419,7 @@ function rlOutputConfig(
 ): {
   outputCount: number
   outputActivation: OutputActivationSpec
+  policySchema: SerializedPolicySchema
 } {
   if (rlMode === 'actor-critic') {
     return {
@@ -394,6 +430,12 @@ function rlOutputConfig(
         [3, Activation.Softmax],
         [1, Activation.Linear],
       ],
+      policySchema: {
+        actionLayout: 'grouped-categorical',
+        actionOutputCount: GROUPED_ACTION_OUTPUT_COUNT,
+        actionFactorSizes: [...GROUPED_ACTION_FACTOR_SIZES],
+        valueOutputIndex: GROUPED_ACTION_OUTPUT_COUNT,
+      },
     }
   }
   if (rlMode === 'a2c' || rlMode === 'ppo') {
@@ -406,18 +448,33 @@ function rlOutputConfig(
         [3, Activation.Softmax],
         [1, Activation.Linear],
       ],
+      policySchema: {
+        actionLayout: 'grouped-categorical',
+        actionOutputCount: GROUPED_ACTION_OUTPUT_COUNT,
+        actionFactorSizes: [...GROUPED_ACTION_FACTOR_SIZES],
+        valueOutputIndex: GROUPED_ACTION_OUTPUT_COUNT,
+      },
     }
   }
   if (rlMode === 'q-learning' && rlMultiDiscrete) {
     return {
       outputCount: GROUPED_ACTION_OUTPUT_COUNT,
       outputActivation: Activation.Linear,
+      policySchema: {
+        actionLayout: 'grouped-categorical',
+        actionOutputCount: GROUPED_ACTION_OUTPUT_COUNT,
+        actionFactorSizes: [...GROUPED_ACTION_FACTOR_SIZES],
+      },
     }
   }
   if (rlMode === 'q-learning') {
     return {
       outputCount: LEGACY_ACTION_COUNT,
       outputActivation: Activation.Linear,
+      policySchema: {
+        actionLayout: 'legacy-binary',
+        actionOutputCount: LEGACY_ACTION_COUNT,
+      },
     }
   }
   if (rlMode === 'dql') {
@@ -425,11 +482,20 @@ function rlOutputConfig(
       return {
         outputCount: GROUPED_ACTION_OUTPUT_COUNT,
         outputActivation: Activation.Linear,
+        policySchema: {
+          actionLayout: 'grouped-categorical',
+          actionOutputCount: GROUPED_ACTION_OUTPUT_COUNT,
+          actionFactorSizes: [...GROUPED_ACTION_FACTOR_SIZES],
+        },
       }
     }
     return {
       outputCount: LEGACY_ACTION_COUNT,
       outputActivation: Activation.Linear,
+      policySchema: {
+        actionLayout: 'legacy-binary',
+        actionOutputCount: LEGACY_ACTION_COUNT,
+      },
     }
   }
   // Vanilla: grouped categorical thrust(2) + fire(2) + turn(3)
@@ -440,6 +506,11 @@ function rlOutputConfig(
       [2, Activation.Softmax],
       [3, Activation.Softmax],
     ],
+    policySchema: {
+      actionLayout: 'grouped-categorical',
+      actionOutputCount: GROUPED_ACTION_OUTPUT_COUNT,
+      actionFactorSizes: [...GROUPED_ACTION_FACTOR_SIZES],
+    },
   }
 }
 
@@ -447,7 +518,9 @@ function rlOutputConfig(
  * Build RL evaluator config with pathname-based agent factory injection.
  * Workers dynamically import the agent factory and wire it into the environment.
  */
-function buildRLEvaluatorConfig(config: ReturnType<typeof toRunConfig>): {
+function buildRLEvaluatorConfig(
+  config: ReturnType<typeof resolveTrainingConfig>
+): {
   evaluation?: Partial<EvaluatorConfig>
   execution?: {
     createExecutionManager: string
@@ -625,7 +698,7 @@ function buildRLEvaluatorConfig(config: ReturnType<typeof toRunConfig>): {
 }
 
 export async function train(options: TrainOptions = {}): Promise<TrainResult> {
-  const config = toRunConfig(options)
+  const config = resolveTrainingConfig(options)
   const method = config.method
 
   if (config.baselineOnly) {
@@ -776,7 +849,8 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
       const genomeWrite = saveGenerationGenome(
         best,
         generation,
-        config.outputDir
+        config.outputDir,
+        rlOutputs.policySchema
       )
         .then(() => ({ ok: true }) as const)
         .catch((error) => ({ ok: false, error }) as const)
@@ -989,7 +1063,12 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
       populationFitnessMedian = median(fitnessValues)
     }
 
-    const bestFilePath = await saveGenome(method, best, config.outputDir)
+    const bestFilePath = await saveGenome(
+      method,
+      best,
+      config.outputDir,
+      rlOutputs.policySchema
+    )
 
     return {
       mode: 'training',

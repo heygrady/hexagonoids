@@ -4,9 +4,16 @@ import {
   evaluateFullGameFitness,
   simulateGame,
 } from '@heygrady/hexagonoids-environment'
-import { createVanillaStepAgent } from '@neat-evolution/rl-core'
+import type { StaticExecutor } from '@neat-evolution/executor'
+import { createVanillaStepAgent, type StepAgent } from '@neat-evolution/rl-core'
+import { loadGenome } from '../persistence/loadGenome.js'
 import type { SupportedAlgorithm } from '../registries/algorithmRegistry.js'
 import { hydrateToExecutor } from '../registries/hydrateGenome.js'
+import {
+  isSerializedOrganism,
+  resolveSerializedPolicySchema,
+  type SerializedPolicySchema,
+} from './serialization/serializedOrganism.js'
 
 export interface ReplayOptions {
   pathname: string
@@ -40,16 +47,44 @@ export interface ReplayResult {
   timeAlive: number
 }
 
+export function createReplayController(
+  executor: StaticExecutor,
+  policySchema?: SerializedPolicySchema
+): StepAgent {
+  const controller = createVanillaStepAgent(executor)
+  if (policySchema == null) return controller
+
+  return {
+    ...controller,
+    act(observation) {
+      const outputs = controller.act(observation)
+      if (outputs.length < policySchema.actionOutputCount) {
+        throw new Error(
+          `Policy produced ${outputs.length} outputs, but its saved schema requires ${policySchema.actionOutputCount}.`
+        )
+      }
+      return outputs.subarray(0, policySchema.actionOutputCount)
+    },
+  }
+}
+
 export async function replayGenome(
   options: ReplayOptions
 ): Promise<ReplayResult> {
   const executor = hydrateToExecutor(options.pathname, options.method)
+  const serialized = loadGenome(options.pathname)
+  if (!isSerializedOrganism(serialized)) {
+    throw new Error(`Invalid genome at ${options.pathname}`)
+  }
   const simulation = {
     maxTicks: options.maxTicks,
     dtMs: options.dtMs,
     useFastThrust: options.useFastThrust,
   }
-  const controller = createVanillaStepAgent(executor)
+  const controller = createReplayController(
+    executor,
+    resolveSerializedPolicySchema(serialized)
+  )
   const gameAgent = createGameAgent(controller)
   const metrics = simulateGame(gameAgent.agent, simulation, options.seed)
   const fitness = evaluateFullGameFitness(metrics)

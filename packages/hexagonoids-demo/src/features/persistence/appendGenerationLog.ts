@@ -2,7 +2,10 @@ import { appendFile, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 import type { SupportedAlgorithm } from '../registries/algorithmRegistry.js'
-import { ensureSerializedOrganismMarker } from '../training/serialization/serializedOrganism.js'
+import {
+  ensureSerializedOrganismMarker,
+  type SerializedPolicySchema,
+} from '../training/serialization/serializedOrganism.js'
 import { DEFAULT_ARTIFACTS_DIR } from './artifactPaths.js'
 
 const DEFAULT_OUTPUT_DIR = DEFAULT_ARTIFACTS_DIR
@@ -50,13 +53,17 @@ export async function appendGenerationLog(
 export async function saveGenerationGenome(
   organism: unknown,
   generation: number,
-  outputDir = DEFAULT_OUTPUT_DIR
+  outputDir = DEFAULT_OUTPUT_DIR,
+  policySchema?: SerializedPolicySchema
 ): Promise<string> {
   const genomesDir = join(outputDir, 'genomes')
   await mkdir(genomesDir, { recursive: true })
   const padded = String(generation).padStart(3, '0')
   const filePath = join(genomesDir, `gen-${padded}.json`)
-  const serialized = ensureSerializedOrganismMarker(toSerializable(organism))
+  const serialized = ensureSerializedOrganismMarker(
+    toSerializable(organism),
+    policySchema
+  )
   const json = JSON.stringify(serialized, null, 2)
   await writeFile(filePath, `${json}\n`, 'utf8')
   return filePath

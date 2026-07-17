@@ -236,9 +236,12 @@ export function ObserveController() {
   const rlParam = searchParams.get('rl')
   if (rlParam === 'ppo') {
     observeRLMode = 'ppo'
+  } else if (rlParam === 'none') {
+    observeRLMode = 'none'
   } else if (rlParam != null && rlParam !== 'none') {
     console.warn(`[OBSERVE] Unsupported RL mode "${rlParam}", using none`)
   }
+  const effectiveObserveRLMode = observeRLMode ?? observeConfig.rlMode
 
   // Parse RL warmup generations from URL
   const rlWarmupParam = searchParams.get('rlWarmup')
@@ -349,7 +352,16 @@ export function ObserveController() {
     setObserveSummary(null)
 
     // Create a new GameAgent wrapping the executor for this generation
-    const stepAgent = createVanillaStepAgent(executor)
+    const vanillaStepAgent = createVanillaStepAgent(executor)
+    const stepAgent =
+      effectiveObserveRLMode === 'ppo'
+        ? {
+            ...vanillaStepAgent,
+            act(observation: Float64Array) {
+              return vanillaStepAgent.act(observation).subarray(0, 7)
+            },
+          }
+        : vanillaStepAgent
     const gameAgent = createGameAgent(stepAgent)
     observeAgent = gameAgent.agent
     aiContext.memory = {}

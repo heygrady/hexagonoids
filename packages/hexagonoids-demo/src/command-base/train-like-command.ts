@@ -73,7 +73,6 @@ interface TrainLikeNumberFlags {
   throttleHigh?: number
   survivalGateFloor?: number
   rlLearningRate?: number
-  rlRewardThreshold?: number
   rlEpsilon?: number
   rlEpsilonDecay?: number
   rlEpsilonMin?: number
@@ -240,9 +239,6 @@ export abstract class TrainLikeCommand extends BaseCommand {
     if (flags.rl === 'none') options.rlMode = 'none'
     if (isNumber(flags.rlLearningRate)) {
       options.rlLearningRate = flags.rlLearningRate
-    }
-    if (isNumber(flags.rlRewardThreshold)) {
-      options.rlRewardThreshold = flags.rlRewardThreshold
     }
     if (isNumber(flags.rlEpsilon)) options.rlEpsilon = flags.rlEpsilon
     if (isNumber(flags.rlEpsilonDecay)) {

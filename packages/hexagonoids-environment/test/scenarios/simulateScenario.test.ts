@@ -169,6 +169,30 @@ describe('simulateScenario', () => {
     expect(metrics.aliveFrames).toBeGreaterThan(0)
   })
 
+  it('emits exactly one completion per elapsed tick and ends on truncation', () => {
+    const scenario = createScenario('sim-scenario-boundary')
+    const boundaries: Array<{ terminated: boolean; truncated: boolean }> = []
+    const metrics = simulateScenario(
+      doNothingAgent,
+      scenario,
+      { maxTicks: 4 },
+      'eval-seed-boundary',
+      {
+        onAfterTick(deltas) {
+          expect(boundaries.at(-1)?.terminated).not.toBe(true)
+          expect(boundaries.at(-1)?.truncated).not.toBe(true)
+          boundaries.push({
+            terminated: deltas.terminated,
+            truncated: deltas.truncated,
+          })
+        },
+      }
+    )
+
+    expect(boundaries).toHaveLength(metrics.elapsedTicks)
+    expect(boundaries.at(-1)?.truncated).toBe(true)
+  })
+
   it('pre-scenario bullets do not inflate metrics', () => {
     // Create a game and fire bullets so the snapshot has them
     resetIdCounter()
