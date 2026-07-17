@@ -161,17 +161,28 @@ function buildPPOLearnerConfig(
     optimizer: {
       kind: 'sgd' as const,
       learningRate: config.rlLearningRate ?? 0.001,
+      clipGlobalNorm: 1,
     },
-    actionCount: ACTION_COUNT,
-    multiDiscrete: true,
+    policy: {
+      kind: 'multi-categorical' as const,
+      factors: [2, 2, 2, 2],
+    },
     discountFactor: 0.99,
-    clipEpsilon: 0.2,
+    clipRange: 0.2,
     entropyCoefficient: 0.01,
     valueLossCoefficient: 0.5,
+    valueClipRange: 0.2,
+    targetKL: 0.03,
     gaeLambda: 0.95,
     normalizeAdvantages: true,
+    normalization: {
+      observations: { clip: 10, epsilon: 1e-8 },
+    },
+    minibatchSize: 32,
+    epochs: 4,
     trajectoryConfig: {
       rolloutLength: 'episode' as const,
+      batchTransitions: 128,
     },
   }
 
