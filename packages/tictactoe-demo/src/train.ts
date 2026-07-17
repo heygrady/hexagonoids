@@ -11,7 +11,7 @@ import {
   type EvolutionOptions,
 } from '@neat-evolution/evolution'
 import { EvolutionManager } from '@neat-evolution/evolution-manager'
-import { hardwareConcurrency } from '@neat-evolution/worker-threads'
+import { hardwareConcurrency } from '@neat-evolution/worker-runtime'
 
 import {
   getAlgorithmDefinition,

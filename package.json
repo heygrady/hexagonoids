@@ -77,12 +77,10 @@
     "@neat-evolution/logger": "portal:../../packages/logger",
     "@neat-evolution/neat": "portal:../../packages/neat",
     "@neat-evolution/rl-core": "portal:../../packages/rl-core",
-    "@neat-evolution/utils": "portal:../../packages/utils",
-    "@neat-evolution/worker-actions": "portal:../../packages/worker-actions",
-    "@neat-evolution/worker-evaluator": "portal:../../packages/worker-evaluator",
-    "@neat-evolution/worker-pool": "portal:../../packages/worker-pool",
-    "@neat-evolution/worker-reproducer": "portal:../../packages/worker-reproducer",
     "@neat-evolution/stats": "portal:../../packages/stats",
-    "@neat-evolution/worker-threads": "portal:../../packages/worker-threads"
+    "@neat-evolution/utils": "portal:../../packages/utils",
+    "@neat-evolution/worker-evaluator": "portal:../../packages/worker-evaluator",
+    "@neat-evolution/worker-reproducer": "portal:../../packages/worker-reproducer",
+    "@neat-evolution/worker-runtime": "portal:../../packages/worker-runtime"
   }
 }

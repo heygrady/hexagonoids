@@ -25,7 +25,7 @@ import {
   type EvolutionManagerOptions,
 } from '@neat-evolution/evolution-manager'
 import { createExecutor } from '@neat-evolution/executor'
-import { hardwareConcurrency } from '@neat-evolution/worker-threads'
+import { hardwareConcurrency } from '@neat-evolution/worker-runtime'
 import { createBrowserWorkerConfig } from '../../../shared/neatWorkers/createBrowserWorkerConfig.js'
 
 export interface ObserveGenerationBestEvent {

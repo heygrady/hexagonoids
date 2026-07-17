@@ -119,11 +119,9 @@ All `@neat-evolution/*` packages used by workers must be listed here. Vite's dep
 ```javascript
 optimizeDeps: {
   exclude: [
-    '@neat-evolution/worker-actions',
+    '@neat-evolution/worker-runtime',
     '@neat-evolution/worker-evaluator',
     '@neat-evolution/worker-reproducer',
-    '@neat-evolution/worker-pool',
-    '@neat-evolution/worker-threads',
     '@neat-evolution/neat',
     '@neat-evolution/cppn',
     '@neat-evolution/hyperneat',

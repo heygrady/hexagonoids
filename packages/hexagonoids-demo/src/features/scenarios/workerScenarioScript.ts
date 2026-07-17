@@ -1,4 +1,4 @@
-import { Handler } from '@neat-evolution/worker-actions'
+import { Handler } from '@neat-evolution/worker-runtime'
 
 import {
   evaluateScenarioWithAgent,

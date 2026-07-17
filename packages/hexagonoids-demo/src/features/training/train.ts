@@ -29,7 +29,7 @@ import type {
   TrajectoryBatchCollectorConfig,
 } from '@neat-evolution/rl-core'
 import { createRNG } from '@neat-evolution/utils'
-import { hardwareConcurrency } from '@neat-evolution/worker-threads'
+import { hardwareConcurrency } from '@neat-evolution/worker-runtime'
 import {
   appendGenerationLog,
   type GenerationLogEntry,

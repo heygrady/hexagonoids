@@ -10,7 +10,7 @@ import type { GlickoStrategyOptions } from '@heygrady/tournament-strategy'
 import type { AnyGenome } from '@neat-evolution/core'
 import type { PopulationOptions } from '@neat-evolution/evolution'
 import { EvolutionManager } from '@neat-evolution/evolution-manager'
-import { hardwareConcurrency } from '@neat-evolution/worker-threads'
+import { hardwareConcurrency } from '@neat-evolution/worker-runtime'
 
 import { createBrowserWorkerConfig } from '../shared/neatWorkers/createBrowserWorkerConfig.js'
 import { GLICKO_MAX_HISTORY } from './constants/glickoSettings.js'

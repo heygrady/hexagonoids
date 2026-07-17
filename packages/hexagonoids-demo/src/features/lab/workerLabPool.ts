@@ -2,9 +2,11 @@ import type {
   FitnessWeights,
   GateConfig,
 } from '@heygrady/hexagonoids-environment'
-import { Dispatcher } from '@neat-evolution/worker-actions'
-import { WorkerPool } from '@neat-evolution/worker-pool'
-import { hardwareConcurrency } from '@neat-evolution/worker-threads'
+import {
+  Dispatcher,
+  hardwareConcurrency,
+  WorkerPool,
+} from '@neat-evolution/worker-runtime'
 
 import type { SupportedAlgorithm } from '../registries/algorithmRegistry.js'
 import type { GenomeBehavior } from './types.js'

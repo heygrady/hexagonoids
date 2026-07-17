@@ -1,4 +1,4 @@
-import { createMessage } from '@neat-evolution/worker-actions'
+import { createMessage } from '@neat-evolution/worker-runtime'
 
 import type { SupportedAlgorithm } from '../registries/algorithmRegistry.js'
 import type { GenomeBehavior } from './types.js'

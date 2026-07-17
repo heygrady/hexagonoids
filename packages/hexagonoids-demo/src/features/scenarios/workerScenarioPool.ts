@@ -1,6 +1,8 @@
-import { Dispatcher } from '@neat-evolution/worker-actions'
-import { WorkerPool } from '@neat-evolution/worker-pool'
-import { hardwareConcurrency } from '@neat-evolution/worker-threads'
+import {
+  Dispatcher,
+  hardwareConcurrency,
+  WorkerPool,
+} from '@neat-evolution/worker-runtime'
 
 import { makeScenarioCandidate } from './candidates.js'
 import type {

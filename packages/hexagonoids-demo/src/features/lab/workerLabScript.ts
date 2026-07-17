@@ -8,7 +8,7 @@ import type {
   RawMetrics,
 } from '@heygrady/hexagonoids-environment'
 import type { StaticExecutor } from '@neat-evolution/executor'
-import { Handler } from '@neat-evolution/worker-actions'
+import { Handler } from '@neat-evolution/worker-runtime'
 
 import type { SupportedAlgorithm } from '../registries/algorithmRegistry.js'
 import {

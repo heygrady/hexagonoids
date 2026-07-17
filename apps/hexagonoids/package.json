@@ -38,7 +38,7 @@
     "@neat-evolution/neat": "^0.6.8",
     "@neat-evolution/worker-evaluator": "^0.9.0",
     "@neat-evolution/worker-reproducer": "^0.9.0",
-    "@neat-evolution/worker-threads": "^0.4.6",
+    "@neat-evolution/worker-runtime": "^0.1.0",
     "@solid-primitives/intersection-observer": "^2.1.3",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.1.17",

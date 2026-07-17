@@ -13,11 +13,9 @@ export default defineConfig({
     optimizeDeps: {
       include: ['async-sema'],
       exclude: [
-        '@neat-evolution/worker-actions',
         '@neat-evolution/worker-evaluator',
-        '@neat-evolution/worker-pool',
         '@neat-evolution/worker-reproducer',
-        '@neat-evolution/worker-threads',
+        '@neat-evolution/worker-runtime',
         '@neat-evolution/neat',
         '@neat-evolution/cppn',
         '@neat-evolution/hyperneat',
