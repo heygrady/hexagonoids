@@ -26,17 +26,17 @@ describe('TicTacToeEnvironment', () => {
     expect(environment.isAsync).toBe(false)
   })
 
-  describe('evaluateBatch', () => {
+  describe('evaluateGroup', () => {
     test('should throw an error if not exactly two executors are provided', () => {
       const execA = mockExecutor('A')
-      expect(() => environment.evaluateBatch([])).toThrow(
-        'TicTacToeEnvironment evaluateBatch expects 2 executors (a single match), but received 0.'
+      expect(() => environment.evaluateGroup([])).toThrow(
+        'TicTacToeEnvironment evaluateGroup expects 2 executors (a single match), but received 0.'
       )
-      expect(() => environment.evaluateBatch([execA])).toThrow(
-        'TicTacToeEnvironment evaluateBatch expects 2 executors (a single match), but received 1.'
+      expect(() => environment.evaluateGroup([execA])).toThrow(
+        'TicTacToeEnvironment evaluateGroup expects 2 executors (a single match), but received 1.'
       )
-      expect(() => environment.evaluateBatch([execA, execA, execA])).toThrow(
-        'TicTacToeEnvironment evaluateBatch expects 2 executors (a single match), but received 3.'
+      expect(() => environment.evaluateGroup([execA, execA, execA])).toThrow(
+        'TicTacToeEnvironment evaluateGroup expects 2 executors (a single match), but received 3.'
       )
     })
 
@@ -44,7 +44,7 @@ describe('TicTacToeEnvironment', () => {
       const execA = mockExecutor('A')
       const execB = mockExecutor('B')
 
-      const scores = environment.evaluateBatch([execA, execB])
+      const scores = environment.evaluateGroup([execA, execB])
       expect(scores).toHaveLength(2)
 
       // With uniform probability executors (low decisiveness):

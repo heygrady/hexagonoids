@@ -3,11 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { ParentEvaluationContext } from '@neat-evolution/evaluation-strategy'
-import type {
-  AnyGenome,
-  FitnessData,
-  GenomeEntry,
-} from '@neat-evolution/evaluator'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
 import { expect, test, vi } from 'vitest'
 
 import { toId } from '../../src/entities/toId.js'
@@ -54,18 +50,19 @@ test.skip('generate fixture: 1 generation evaluation', async () => {
 
   // Create deterministic mock context
   const mockContext = {
-    evaluateGenomeEntry: vi.fn(
-      async (entry: GenomeEntry<AnyGenome<any>>): Promise<FitnessData> => {
-        const fitness =
-          (entry[1] / populationSize) * (config.maxScore - config.minScore) +
-          config.minScore
-        return [entry[0], entry[1], fitness]
-      }
+    evaluateIndependent: vi.fn(),
+    evaluateIndependentBatch: vi.fn(
+      async (entries: Array<GenomeEntry<AnyGenome<any>>>) =>
+        entries.map((entry) => ({
+          speciesIndex: entry[0],
+          organismIndex: entry[1],
+          fitness:
+            (entry[1] / populationSize) * (config.maxScore - config.minScore) +
+            config.minScore,
+        }))
     ),
-    evaluateGenomeEntryBatch: vi.fn(
-      async (
-        entries: Array<GenomeEntry<AnyGenome<any>>>
-      ): Promise<FitnessData[]> => {
+    evaluateGroup: vi.fn(
+      async (entries: Array<GenomeEntry<AnyGenome<any>>>) => {
         if (entries.length === 2) {
           const [entryA, entryB] = entries
           if (entryA == null || entryB == null) return []
@@ -77,11 +74,23 @@ test.skip('generate fixture: 1 generation evaluation', async () => {
           const fitnessB = indexB > indexA ? 3 : indexB === indexA ? 1 : -0.25
 
           return [
-            [entryA[0], entryA[1], fitnessA],
-            [entryB[0], entryB[1], fitnessB],
+            {
+              speciesIndex: entryA[0],
+              organismIndex: entryA[1],
+              fitness: fitnessA,
+            },
+            {
+              speciesIndex: entryB[0],
+              organismIndex: entryB[1],
+              fitness: fitnessB,
+            },
           ]
         }
-        return entries.map((e): FitnessData => [e[0], e[1], 0])
+        return entries.map((entry) => ({
+          speciesIndex: entry[0],
+          organismIndex: entry[1],
+          fitness: 0,
+        }))
       }
     ),
   } as unknown as ParentEvaluationContext<AnyGenome<any>>
@@ -176,18 +185,19 @@ test.skip('generate fixture: 3 generation progression', async () => {
   const strategy = new GlickoStrategy(config)
 
   const mockContext = {
-    evaluateGenomeEntry: vi.fn(
-      async (entry: GenomeEntry<AnyGenome<any>>): Promise<FitnessData> => {
-        const fitness =
-          (entry[1] / populationSize) * (config.maxScore - config.minScore) +
-          config.minScore
-        return [entry[0], entry[1], fitness]
-      }
+    evaluateIndependent: vi.fn(),
+    evaluateIndependentBatch: vi.fn(
+      async (entries: Array<GenomeEntry<AnyGenome<any>>>) =>
+        entries.map((entry) => ({
+          speciesIndex: entry[0],
+          organismIndex: entry[1],
+          fitness:
+            (entry[1] / populationSize) * (config.maxScore - config.minScore) +
+            config.minScore,
+        }))
     ),
-    evaluateGenomeEntryBatch: vi.fn(
-      async (
-        entries: Array<GenomeEntry<AnyGenome<any>>>
-      ): Promise<FitnessData[]> => {
+    evaluateGroup: vi.fn(
+      async (entries: Array<GenomeEntry<AnyGenome<any>>>) => {
         if (entries.length === 2) {
           const [entryA, entryB] = entries
           if (entryA == null || entryB == null) return []
@@ -199,11 +209,23 @@ test.skip('generate fixture: 3 generation progression', async () => {
           const fitnessB = indexB > indexA ? 3 : indexB === indexA ? 1 : -0.25
 
           return [
-            [entryA[0], entryA[1], fitnessA],
-            [entryB[0], entryB[1], fitnessB],
+            {
+              speciesIndex: entryA[0],
+              organismIndex: entryA[1],
+              fitness: fitnessA,
+            },
+            {
+              speciesIndex: entryB[0],
+              organismIndex: entryB[1],
+              fitness: fitnessB,
+            },
           ]
         }
-        return entries.map((e): FitnessData => [e[0], e[1], 0])
+        return entries.map((entry) => ({
+          speciesIndex: entry[0],
+          organismIndex: entry[1],
+          fitness: 0,
+        }))
       }
     ),
   } as unknown as ParentEvaluationContext<AnyGenome<any>>

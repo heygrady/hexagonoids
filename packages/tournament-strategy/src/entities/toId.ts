@@ -1,16 +1,18 @@
-import type { FitnessData, GenomeEntry } from '@neat-evolution/evaluator'
+import type { EvaluationResult } from '@neat-evolution/core'
+
+type CoordinateTuple = [speciesIndex: number, organismIndex: number, unknown]
 
 /**
  * Generate a unique numeric ID from genome coordinates.
  * Combines speciesIndex and organismIndex into a single number.
  * Supports up to 67,108,863 species and 67,108,863 organisms per species.
  * Uses 26-bit allocation for each index to support hero ID mangling with 100,000 offset.
- * @param {GenomeEntry<any> | FitnessData} entry - GenomeEntry or FitnessData tuple
+ * @param entry - Genome entry, fitness tuple, or enriched evaluation result
  * @returns {number} Unique numeric identifier
  */
-export const toId = (entry: GenomeEntry<any> | FitnessData): number => {
-  const speciesIndex = entry[0]
-  const organismIndex = entry[1]
+export const toId = (entry: CoordinateTuple | EvaluationResult): number => {
+  const speciesIndex = Array.isArray(entry) ? entry[0] : entry.speciesIndex
+  const organismIndex = Array.isArray(entry) ? entry[1] : entry.organismIndex
 
   // 26 bits each: 0 to 67,108,863 (2^26 - 1)
   if (speciesIndex < 0 || speciesIndex >= 67_108_864) {

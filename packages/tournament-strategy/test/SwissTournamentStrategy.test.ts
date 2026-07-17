@@ -16,8 +16,9 @@ describe('SwissTournamentStrategy', () => {
   beforeEach(() => {
     strategy = new SwissTournamentStrategy()
     mockContext = {
-      evaluateGenomeEntry: vi.fn(),
-      evaluateGenomeEntryBatch: vi
+      evaluateIndependent: vi.fn(),
+      evaluateIndependentBatch: vi.fn(),
+      evaluateGroup: vi
         .fn()
         .mockImplementation(async (entries: Array<GenomeEntry<any>>) => {
           // Mock returns fitness data for each genome in the batch
@@ -25,7 +26,7 @@ describe('SwissTournamentStrategy', () => {
           return entries.map((entry, index) => {
             const [speciesIndex, organismIndex] = entry
             const score = index === 0 ? 3 : -0.25 // First player wins
-            return [speciesIndex, organismIndex, score] as FitnessData
+            return { speciesIndex, organismIndex, fitness: score }
           })
         }),
       dispatch: vi.fn(),
@@ -65,7 +66,7 @@ describe('SwissTournamentStrategy', () => {
     }
 
     // Verify that batch evaluation was called (for tournament matches)
-    expect(mockContext.evaluateGenomeEntryBatch).toHaveBeenCalled()
+    expect(mockContext.evaluateGroup).toHaveBeenCalled()
   })
 
   test('should evaluate individually for seeding when option is enabled', async () => {
@@ -74,18 +75,23 @@ describe('SwissTournamentStrategy', () => {
     })
 
     const mockContextWithSeeding = {
-      evaluateGenomeEntry: vi.fn().mockImplementation(async (entry) => {
-        const [speciesIndex, organismIndex] = entry
-        // Return individual fitness scores
-        return [speciesIndex, organismIndex, 0.5] as FitnessData
-      }),
-      evaluateGenomeEntryBatch: vi
+      evaluateIndependent: vi.fn(),
+      evaluateIndependentBatch: vi
+        .fn()
+        .mockImplementation(async (entries: Array<GenomeEntry<any>>) =>
+          entries.map(([speciesIndex, organismIndex]) => ({
+            speciesIndex,
+            organismIndex,
+            fitness: 0.5,
+          }))
+        ),
+      evaluateGroup: vi
         .fn()
         .mockImplementation(async (entries: Array<GenomeEntry<any>>) => {
           return entries.map((entry, index) => {
             const [speciesIndex, organismIndex] = entry
             const score = index === 0 ? 3 : -0.25
-            return [speciesIndex, organismIndex, score] as FitnessData
+            return { speciesIndex, organismIndex, fitness: score }
           })
         }),
       dispatch: vi.fn(),
@@ -104,9 +110,9 @@ describe('SwissTournamentStrategy', () => {
     }
 
     // Verify individual evaluation was called for each genome
-    expect(mockContextWithSeeding.evaluateGenomeEntry).toHaveBeenCalledTimes(
-      [...mockGenomeEntries].length
-    )
+    expect(
+      mockContextWithSeeding.evaluateIndependentBatch
+    ).toHaveBeenCalledTimes(1)
 
     // Verify results were returned for all genomes
     expect(yieldedFitnessData).toHaveLength([...mockGenomeEntries].length)
@@ -120,19 +126,24 @@ describe('SwissTournamentStrategy', () => {
 
     // Mock context with both individual and batch evaluation
     const mockContextWithSeeding = {
-      evaluateGenomeEntry: vi.fn().mockImplementation(async (entry) => {
-        const [speciesIndex, organismIndex] = entry
-        // All genomes get same seed score for simplicity
-        return [speciesIndex, organismIndex, 0.5] as FitnessData
-      }),
-      evaluateGenomeEntryBatch: vi
+      evaluateIndependent: vi.fn(),
+      evaluateIndependentBatch: vi
+        .fn()
+        .mockImplementation(async (entries: Array<GenomeEntry<any>>) =>
+          entries.map(([speciesIndex, organismIndex]) => ({
+            speciesIndex,
+            organismIndex,
+            fitness: 0.5,
+          }))
+        ),
+      evaluateGroup: vi
         .fn()
         .mockImplementation(async (entries: Array<GenomeEntry<any>>) => {
           // First player in match always wins
           return entries.map((entry, index) => {
             const [speciesIndex, organismIndex] = entry
             const score = index === 0 ? 3 : -0.25
-            return [speciesIndex, organismIndex, score] as FitnessData
+            return { speciesIndex, organismIndex, fitness: score }
           })
         }),
       dispatch: vi.fn(),

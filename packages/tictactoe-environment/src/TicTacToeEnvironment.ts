@@ -43,7 +43,7 @@ export class TicTacToeEnvironment
    * @param {PartialEvaluationContext} [context] - Optional evaluation context (provides rng)
    * @returns {number[]} Array of scores for each executor
    */
-  evaluateBatch(
+  evaluateGroup(
     executors: Executor[],
     context?: PartialEvaluationContext
   ): number[] {
@@ -51,7 +51,7 @@ export class TicTacToeEnvironment
     // The EvaluationStrategy should be configured with matchPlayerSize = 2.
     if (executors.length !== 2) {
       throw new Error(
-        `TicTacToeEnvironment evaluateBatch expects 2 executors (a single match), but received ${executors.length}. Ensure your EvaluationStrategy has matchPlayerSize = 2.`
+        `TicTacToeEnvironment evaluateGroup expects 2 executors (a single match), but received ${executors.length}. Ensure your EvaluationStrategy has matchPlayerSize = 2.`
       )
     }
 
@@ -114,9 +114,9 @@ export class TicTacToeEnvironment
     )
   }
 
-  async evaluateBatchAsync(_executors: Executor[]): Promise<number[]> {
+  async evaluateGroupAsync(_executors: Executor[]): Promise<number[]> {
     throw new Error(
-      'evaluateBatchAsync is not implemented for this synchronous environment.'
+      'evaluateGroupAsync is not implemented for this synchronous environment.'
     )
   }
 

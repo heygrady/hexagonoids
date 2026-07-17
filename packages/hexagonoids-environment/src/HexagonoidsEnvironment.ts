@@ -469,9 +469,11 @@ export class HexagonoidsEnvironment
 
   evaluateBatch(
     executors: StaticExecutor[],
-    context?: PartialEvaluationContext
+    contexts?: readonly PartialEvaluationContext[]
   ): number[] {
-    return executors.map((executor) => this.evaluate(executor, context))
+    return executors.map((executor, index) =>
+      this.evaluate(executor, contexts?.[index])
+    )
   }
 
   private evaluateGauntlet({
@@ -669,7 +671,7 @@ export class HexagonoidsEnvironment
 
   async evaluateBatchAsync(
     _executors: StaticExecutor[],
-    _context?: PartialEvaluationContext
+    _contexts?: readonly PartialEvaluationContext[]
   ): Promise<number[]> {
     throw new Error(
       'evaluateBatchAsync is not implemented for this synchronous environment.'

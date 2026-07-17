@@ -5,7 +5,10 @@ import {
 } from '@neat-evolution/des-hyperneat'
 import type { Environment } from '@neat-evolution/environment'
 import { createPopulation as createESHyperNEATPopulation } from '@neat-evolution/es-hyperneat'
-import type { Evaluator } from '@neat-evolution/evaluator'
+import {
+  createEvaluationTransaction,
+  type Evaluator,
+} from '@neat-evolution/evaluator'
 import { defaultPopulationOptions } from '@neat-evolution/evolution'
 import type { PartialEvaluationContext } from '@neat-evolution/execution-manager'
 import type { StaticExecutor } from '@neat-evolution/executor'
@@ -41,7 +44,7 @@ const createEvaluatorStub = (
     ) => 0,
     evaluateBatch: (
       _executors: StaticExecutor[],
-      _context?: PartialEvaluationContext
+      _contexts?: readonly PartialEvaluationContext[]
     ) => [] as number[],
     evaluateAsync: async (
       _executor: StaticExecutor,
@@ -49,7 +52,7 @@ const createEvaluatorStub = (
     ) => 0,
     evaluateBatchAsync: async (
       _executors: StaticExecutor[],
-      _context?: PartialEvaluationContext
+      _contexts?: readonly PartialEvaluationContext[]
     ) => [] as number[],
     toFactoryOptions: () => ({}),
   } satisfies Environment<Record<string, never>>
@@ -57,7 +60,11 @@ const createEvaluatorStub = (
   return {
     environment,
     initGenomeFactory: async () => {},
-    evaluate: async function* (_genomeEntries) {},
+    evaluate: (_genomeEntries, _rng) =>
+      createEvaluationTransaction({
+        async *results() {},
+        onCommit() {},
+      }),
   } satisfies Evaluator<Record<string, never>>
 }
 

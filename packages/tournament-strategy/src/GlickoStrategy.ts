@@ -1,3 +1,4 @@
+import { toFitnessData } from '@neat-evolution/core'
 import type {
   EvaluationStrategy,
   ParentEvaluationContext,
@@ -326,7 +327,11 @@ export class GlickoStrategy<G extends AnyGenome>
 
       const promises: Array<Promise<FitnessData[]>> = []
       for (const matchEntries of matches) {
-        promises.push(context.evaluateGenomeEntryBatch(matchEntries, roundSeed))
+        promises.push(
+          context
+            .evaluateGroup(matchEntries, roundSeed)
+            .then((results) => results.map(toFitnessData))
+        )
       }
       const matchResults = await Promise.all(promises)
 

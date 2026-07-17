@@ -1,3 +1,4 @@
+import { toFitnessData } from '@neat-evolution/core'
 import type {
   EvaluationStrategy,
   ParentEvaluationContext,
@@ -85,7 +86,11 @@ export class SwissTournamentStrategy<G extends AnyGenome>
       // Evaluate all matches in parallel
       const promises: Array<Promise<FitnessData[]>> = []
       for (const matchEntries of matches) {
-        promises.push(context.evaluateGenomeEntryBatch(matchEntries))
+        promises.push(
+          context
+            .evaluateGroup(matchEntries)
+            .then((results) => results.map(toFitnessData))
+        )
       }
 
       const matchResults = await Promise.all(promises)

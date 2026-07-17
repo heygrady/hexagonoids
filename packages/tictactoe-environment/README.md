@@ -153,7 +153,7 @@ function evaluateMatch(
   executorB: SyncExecutor
 ): [number, number] {
   // Returns [scoreA, scoreB] from the head-to-head match
-  const [scoreA, scoreB] = environment.evaluateBatch([executorA, executorB])
+  const [scoreA, scoreB] = environment.evaluateGroup([executorA, executorB])
   return [scoreA, scoreB]
 }
 ```

@@ -1,9 +1,5 @@
 import type { ParentEvaluationContext } from '@neat-evolution/evaluation-strategy'
-import type {
-  AnyGenome,
-  FitnessData,
-  GenomeEntry,
-} from '@neat-evolution/evaluator'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
 import { describe, expect, test, vi } from 'vitest'
 
 import { toId } from '../src/entities/toId.js'
@@ -27,12 +23,16 @@ describe('GlickoStrategy Integration - Multi-Component Scoring', () => {
   // Create deterministic mock context (win = 1.0, loss = 0)
   const createMockContext = (): ParentEvaluationContext<AnyGenome<any>> => {
     return {
-      evaluateGenomeEntry: vi.fn(async (entry: GenomeEntry<AnyGenome<any>>) => {
-        // Simple fitness: higher organism index = better
-        const fitness = entry[1] / 10
-        return [entry[0], entry[1], fitness] as FitnessData
-      }),
-      evaluateGenomeEntryBatch: vi.fn(
+      evaluateIndependent: vi.fn(),
+      evaluateIndependentBatch: vi.fn(
+        async (entries: Array<GenomeEntry<AnyGenome<any>>>) =>
+          entries.map((entry) => ({
+            speciesIndex: entry[0],
+            organismIndex: entry[1],
+            fitness: entry[1] / 10,
+          }))
+      ),
+      evaluateGroup: vi.fn(
         async (entries: Array<GenomeEntry<AnyGenome<any>>>) => {
           // Deterministic 2-player match: higher index wins
           if (entries.length === 2) {
@@ -46,11 +46,23 @@ describe('GlickoStrategy Integration - Multi-Component Scoring', () => {
             const fitnessB = indexB > indexA ? 3 : -0.25
 
             return [
-              [entryA![0], entryA![1], fitnessA],
-              [entryB![0], entryB![1], fitnessB],
-            ] as FitnessData[]
+              {
+                speciesIndex: entryA![0],
+                organismIndex: entryA![1],
+                fitness: fitnessA,
+              },
+              {
+                speciesIndex: entryB![0],
+                organismIndex: entryB![1],
+                fitness: fitnessB,
+              },
+            ]
           }
-          return entries.map((e) => [e[0], e[1], 0] as FitnessData)
+          return entries.map((entry) => ({
+            speciesIndex: entry[0],
+            organismIndex: entry[1],
+            fitness: 0,
+          }))
         }
       ),
       dispatch: vi.fn(),

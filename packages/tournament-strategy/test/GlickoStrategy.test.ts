@@ -1,25 +1,32 @@
 import type { ParentEvaluationContext } from '@neat-evolution/evaluation-strategy'
-import type {
-  AnyGenome,
-  FitnessData,
-  GenomeEntry,
-} from '@neat-evolution/evaluator'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
 import { describe, expect, test, vi } from 'vitest'
 import { GlickoStrategy } from '../src/GlickoStrategy.js'
 
 describe('GlickoStrategy', () => {
   const mockContext: ParentEvaluationContext<AnyGenome<any>> = {
-    evaluateGenomeEntry: vi.fn(
-      async (entry: GenomeEntry<AnyGenome<any>>, _seed?: string) =>
-        [entry[0], entry[1], Math.random()] as FitnessData
+    evaluateIndependent: vi.fn(
+      async (entry: GenomeEntry<AnyGenome<any>>, _seed?: string) => ({
+        speciesIndex: entry[0],
+        organismIndex: entry[1],
+        fitness: Math.random(),
+      })
     ),
-    evaluateGenomeEntryBatch: vi.fn(
+    evaluateIndependentBatch: vi.fn(
+      async (entries: Array<GenomeEntry<AnyGenome<any>>>, _seed?: string) =>
+        entries.map((entry) => ({
+          speciesIndex: entry[0],
+          organismIndex: entry[1],
+          fitness: Math.random(),
+        }))
+    ),
+    evaluateGroup: vi.fn(
       async (entries: Array<GenomeEntry<AnyGenome<any>>>, _seed?: string) => {
-        const results: FitnessData[] = []
-        for (const entry of entries) {
-          results.push([entry[0], entry[1], Math.random()])
-        }
-        return results
+        return entries.map((entry) => ({
+          speciesIndex: entry[0],
+          organismIndex: entry[1],
+          fitness: Math.random(),
+        }))
       }
     ),
     dispatch: vi.fn(),

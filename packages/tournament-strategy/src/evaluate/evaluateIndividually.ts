@@ -1,9 +1,5 @@
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/core'
 import type { ParentEvaluationContext } from '@neat-evolution/evaluation-strategy'
-import type {
-  AnyGenome,
-  FitnessData,
-  GenomeEntry,
-} from '@neat-evolution/evaluator'
 
 import { toId } from '../entities/toId.js'
 
@@ -20,18 +16,12 @@ export async function evaluateIndividually<G extends AnyGenome>(
   entries: Array<GenomeEntry<G>>,
   seed?: string | undefined
 ): Promise<Array<[number, number]>> {
-  const promises: Array<Promise<FitnessData>> = []
-  for (const entry of entries) {
-    promises.push(context.evaluateGenomeEntry(entry, seed))
-  }
-
-  const results = await Promise.all(promises)
+  const results = await context.evaluateIndependentBatch(entries, seed)
 
   const playerScores: Array<[number, number]> = []
-  for (const fitnessData of results) {
-    const entryId = toId(fitnessData)
-    const fitness = fitnessData[2]
-    playerScores.push([entryId, fitness])
+  for (const result of results) {
+    const entryId = toId(result)
+    playerScores.push([entryId, result.fitness])
   }
 
   return playerScores
