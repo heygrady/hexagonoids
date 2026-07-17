@@ -1728,6 +1728,7 @@ __metadata:
     "@neat-evolution/hyperneat": "npm:^0.6.8"
     "@neat-evolution/neat": "npm:^0.6.8"
     "@neat-evolution/rl-core": "npm:^0.0.1"
+    "@neat-evolution/stats": "npm:^0.1.0"
     "@neat-evolution/worker-runtime": "npm:^0.1.0"
     "@oclif/core": "npm:^4"
     "@swc/cli": "npm:^0.7.9"
@@ -2685,7 +2686,9 @@ __metadata:
   resolution: "@neat-evolution/evaluation-runtime@portal:../../packages/evaluation-runtime::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
     "@neat-evolution/executor": "workspace:*"
+    "@neat-evolution/optimizer": "workspace:*"
     "@neat-evolution/stats": "workspace:*"
+    "@neat-evolution/utils": "workspace:*"
     "@swc/helpers": "npm:^0.5.19"
   languageName: node
   linkType: soft
@@ -2733,6 +2736,7 @@ __metadata:
     "@neat-evolution/hyperneat": "workspace:*"
     "@neat-evolution/neat": "workspace:*"
     "@neat-evolution/stats": "workspace:*"
+    "@neat-evolution/utils": "workspace:*"
     "@neat-evolution/worker-evaluator": "workspace:*"
     "@neat-evolution/worker-reproducer": "workspace:*"
     "@neat-evolution/worker-runtime": "workspace:*"
@@ -2795,11 +2799,22 @@ __metadata:
   languageName: node
   linkType: soft
 
+"@neat-evolution/optimizer@portal:../../packages/optimizer::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/optimizer@portal:../../packages/optimizer::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  dependencies:
+    "@neat-evolution/core": "workspace:*"
+    "@swc/helpers": "npm:^0.5.19"
+  languageName: node
+  linkType: soft
+
 "@neat-evolution/rl-core@portal:../../packages/rl-core::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
   version: 0.0.0-use.local
   resolution: "@neat-evolution/rl-core@portal:../../packages/rl-core::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
+    "@neat-evolution/evaluation-runtime": "workspace:*"
     "@neat-evolution/executor": "workspace:*"
+    "@neat-evolution/optimizer": "workspace:*"
     "@neat-evolution/stats": "workspace:*"
     "@neat-evolution/utils": "workspace:*"
     "@swc/helpers": "npm:^0.5.19"

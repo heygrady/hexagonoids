@@ -2,11 +2,11 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   DEFAULT_REWARD_CONFIG,
-  type GauntletBreakdown,
+  type HexagonoidsMetricMap,
   METRIC_GAUNTLET_BREAKDOWN,
   SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
-import { createMemoryRecorder } from '@neat-evolution/stats'
+import { createMemoryMetricSink } from '@neat-evolution/stats'
 import { Flags } from '@oclif/core'
 
 import { formatNumber } from '../command-base/output.js'
@@ -89,7 +89,9 @@ export default class RlDiagnosticCommand extends TrainLikeCommand {
     const alignmentTopN =
       typeof flags.alignmentTopN === 'number' ? flags.alignmentTopN : 2
     const alignmentRecorder = inspectAlignment
-      ? createMemoryRecorder([METRIC_GAUNTLET_BREAKDOWN])
+      ? createMemoryMetricSink<HexagonoidsMetricMap>([
+          METRIC_GAUNTLET_BREAKDOWN,
+        ])
       : undefined
 
     this.logResolvedProfile(profile, options)
@@ -143,7 +145,7 @@ export default class RlDiagnosticCommand extends TrainLikeCommand {
       ...(alignmentRecorder != null && { stats: alignmentRecorder }),
       ...(inspectAlignment && {
         afterEvaluate: (population: unknown, iteration: number) => {
-          const allBreakdowns = alignmentRecorder?.get<GauntletBreakdown>(
+          const allBreakdowns = alignmentRecorder?.get(
             METRIC_GAUNTLET_BREAKDOWN
           )
           const populationSize = options.populationSize ?? 100

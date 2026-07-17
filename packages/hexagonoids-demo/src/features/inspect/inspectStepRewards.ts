@@ -9,13 +9,13 @@ import {
   computeGateBreakdown,
   DEFAULT_BEHAVIORAL_GATE_CONFIG,
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
-  type GauntletBreakdown,
+  type HexagonoidsMetricMap,
   METRIC_GAUNTLET_BREAKDOWN,
   mergeConfig,
   type RewardConfig,
   SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
-import { createMemoryRecorder } from '@neat-evolution/stats'
+import { createMemoryMetricSink } from '@neat-evolution/stats'
 import {
   buildEnvironmentOptions,
   resolveRewardConfig,
@@ -143,7 +143,9 @@ export async function runInspectRewards(
   }
   console.log()
 
-  const recorder = createMemoryRecorder([METRIC_GAUNTLET_BREAKDOWN])
+  const recorder = createMemoryMetricSink<HexagonoidsMetricMap>([
+    METRIC_GAUNTLET_BREAKDOWN,
+  ])
 
   const rawRewardCorrelations: number[] = []
   const gatedRewardCorrelations: number[] = []
@@ -184,9 +186,7 @@ export async function runInspectRewards(
     rlRewardThrust: rewardConfig.thrustReward,
     stats: recorder,
     afterEvaluate: (population: unknown, iteration: number) => {
-      const allBreakdowns = recorder.get<GauntletBreakdown>(
-        METRIC_GAUNTLET_BREAKDOWN
-      )
+      const allBreakdowns = recorder.get(METRIC_GAUNTLET_BREAKDOWN)
       const genBreakdowns = allBreakdowns.slice(
         Math.max(0, allBreakdowns.length - options.populationSize)
       )

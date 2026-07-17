@@ -158,7 +158,10 @@ function buildPPOLearnerConfig(
   }
 
   const ppoConfig = {
-    learningRate: config.rlLearningRate ?? 0.001,
+    optimizer: {
+      kind: 'sgd' as const,
+      learningRate: config.rlLearningRate ?? 0.001,
+    },
     actionCount: ACTION_COUNT,
     multiDiscrete: true,
     discountFactor: 0.99,

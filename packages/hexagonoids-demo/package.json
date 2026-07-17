@@ -97,6 +97,7 @@
     "@neat-evolution/hyperneat": "^0.6.8",
     "@neat-evolution/neat": "^0.6.8",
     "@neat-evolution/rl-core": "^0.0.1",
+    "@neat-evolution/stats": "^0.1.0",
     "@neat-evolution/worker-runtime": "^0.1.0",
     "@oclif/core": "^4",
     "@swc/helpers": "^0.5.19",

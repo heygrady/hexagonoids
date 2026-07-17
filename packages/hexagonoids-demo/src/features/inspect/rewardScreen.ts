@@ -1,11 +1,12 @@
 import {
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
   type GauntletBreakdown,
+  type HexagonoidsMetricMap,
   METRIC_GAUNTLET_BREAKDOWN,
   type RewardConfig,
   SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
-import { createMemoryRecorder } from '@neat-evolution/stats'
+import { createMemoryMetricSink } from '@neat-evolution/stats'
 import {
   buildRewardCandidateSpecs,
   formatSearchSurfaceLabel,
@@ -209,7 +210,9 @@ async function runTrainingSummary({
   populationSize: number
   rlMode: ActiveRlMode
 }): Promise<TrainingSummary> {
-  const recorder = createMemoryRecorder([METRIC_GAUNTLET_BREAKDOWN])
+  const recorder = createMemoryMetricSink<HexagonoidsMetricMap>([
+    METRIC_GAUNTLET_BREAKDOWN,
+  ])
   const generationSummaries: GenerationStats[] = []
 
   const result = await train({
@@ -250,9 +253,7 @@ async function runTrainingSummary({
     rlRewardThrust: rewardConfig.thrustReward,
     stats: recorder,
     afterEvaluate: () => {
-      const allBreakdowns = recorder.get<GauntletBreakdown>(
-        METRIC_GAUNTLET_BREAKDOWN
-      )
+      const allBreakdowns = recorder.get(METRIC_GAUNTLET_BREAKDOWN)
       const genBreakdowns = allBreakdowns.slice(
         Math.max(0, allBreakdowns.length - populationSize)
       )

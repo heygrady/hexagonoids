@@ -13,7 +13,7 @@ import {
   type StepAgentFactory,
   type StepAgentFactoryOptions,
 } from '@neat-evolution/rl-core'
-import type { StatsRecorder } from '@neat-evolution/stats'
+import type { MetricSink } from '@neat-evolution/stats'
 import { createRNG, type RNG } from '@neat-evolution/utils'
 import { createGameAgent, type GameAgent } from './agents/createGameAgent.js'
 import { MEMORY_ROCK_PERCEPTION } from './agents/types.js'
@@ -485,7 +485,7 @@ export class HexagonoidsEnvironment
     evaluationRng: RNG | undefined
     agent: StepAgent
     gameAgent: GameAgent
-    stats: StatsRecorder | undefined
+    stats: MetricSink | undefined
   }): number {
     const gauntletRng = evaluationRng?.derive('gauntlet')
     const seed = gauntletRng?.toSeed() ?? this.nextAgentSeed()
@@ -910,7 +910,7 @@ export class HexagonoidsEnvironment
   private scoreMetricsWithBreakdown(
     metrics: RawMetrics,
     breakdowns: FitnessBreakdown[] | undefined,
-    stats: StatsRecorder | undefined,
+    stats: MetricSink | undefined,
     maxTicks?: number
   ): number {
     const deathBudgetTicks = maxTicks ?? metrics.elapsedTicks
@@ -1018,7 +1018,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: StatsRecorder,
+    stats?: MetricSink,
     paramsOut?: CurriculumScenarioParams[]
   ): number {
     const { curriculumCount } = this.config.simulation
@@ -1094,7 +1094,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: StatsRecorder
+    stats?: MetricSink
   ): number {
     const count = this.config.scenarioSeedsPerOrganism
     if (count <= 1) {
@@ -1132,7 +1132,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: StatsRecorder
+    stats?: MetricSink
   ): number {
     const count = this.config.fullGameSeedsPerOrganism
     if (count <= 1) {
@@ -1168,7 +1168,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: StatsRecorder
+    stats?: MetricSink
   ): number {
     const episodeIndex = nextEpisodeIndex()
     agent.startEpisode({
@@ -1225,7 +1225,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: StatsRecorder
+    stats?: MetricSink
   ): number {
     const { scenariosPerOrganism, scenarioMaxTicks } = this.config.simulation
 

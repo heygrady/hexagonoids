@@ -104,6 +104,7 @@ export {
   BUCKET_SYSTEM,
   findBucketXYZ,
 } from './evaluation/icosahedralBuckets.js'
+export type { HexagonoidsMetricMap } from './evaluation/metrics.js'
 export {
   METRIC_EPISODE_FITNESS,
   METRIC_GAUNTLET_BREAKDOWN,

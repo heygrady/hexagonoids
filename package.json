@@ -76,6 +76,7 @@
     "@neat-evolution/hyperneat": "portal:../../packages/hyperneat",
     "@neat-evolution/logger": "portal:../../packages/logger",
     "@neat-evolution/neat": "portal:../../packages/neat",
+    "@neat-evolution/optimizer": "portal:../../packages/optimizer",
     "@neat-evolution/rl-core": "portal:../../packages/rl-core",
     "@neat-evolution/stats": "portal:../../packages/stats",
     "@neat-evolution/utils": "portal:../../packages/utils",

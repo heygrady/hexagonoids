@@ -203,7 +203,7 @@ export interface TrainOptions {
   rlWarmupGenerations?: number | undefined
   speciationThreshold?: number | undefined
   speciationThresholdMoveAmount?: number | undefined
-  stats?: import('@neat-evolution/stats').StatsRecorder | undefined
+  stats?: import('@neat-evolution/stats').MetricSink | undefined
   afterEvaluate?: (population: unknown, iteration: number) => void
 }
 
@@ -660,7 +660,7 @@ function buildRLLearningConfig(
       batchTransitions: config.rlBatchTransitions,
     }
     const ppoConfig: PPOStepAgentConfig = {
-      learningRate: config.rlLearningRate,
+      optimizer: { kind: 'sgd', learningRate: config.rlLearningRate },
       actionCount: GROUPED_ACTION_FACTOR_COUNT,
       actionFactorSizes: GROUPED_ACTION_FACTOR_SIZES,
       multiDiscrete: true,

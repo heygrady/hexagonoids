@@ -16,6 +16,7 @@ import {
   type GameAgent,
   type GauntletBreakdown,
   HexagonoidsEnvironment,
+  type HexagonoidsMetricMap,
   METRIC_EPISODE_FITNESS,
   METRIC_GAUNTLET_BREAKDOWN,
   mergeConfig,
@@ -23,7 +24,7 @@ import {
   SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
 import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtime'
-import { createMemoryRecorder } from '@neat-evolution/stats'
+import { createMemoryMetricSink } from '@neat-evolution/stats'
 import { createRNG } from '@neat-evolution/utils'
 import { loadScenarioBank } from '../../data/scenarios.js'
 import { defaultProfile } from '../profiles/index.js'
@@ -184,7 +185,7 @@ function evaluateWithRecorder(
   entry: AgentEntry,
   seed: string
 ): { fitness: number; breakdown: GauntletBreakdown } {
-  const recorder = createMemoryRecorder([
+  const recorder = createMemoryMetricSink<HexagonoidsMetricMap>([
     METRIC_GAUNTLET_BREAKDOWN,
     METRIC_EPISODE_FITNESS,
   ])
@@ -204,7 +205,7 @@ function evaluateWithRecorder(
     fitness = environment.evaluateGameAgent(gameAgent, context)
   }
 
-  const breakdowns = recorder.get<GauntletBreakdown>(METRIC_GAUNTLET_BREAKDOWN)
+  const breakdowns = recorder.get(METRIC_GAUNTLET_BREAKDOWN)
   if (breakdowns.length === 0) {
     throw new Error(`No gauntlet breakdown recorded for agent "${entry.name}"`)
   }
