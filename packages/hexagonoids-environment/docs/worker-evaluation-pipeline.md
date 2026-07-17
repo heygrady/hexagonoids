@@ -22,6 +22,11 @@ send worker messages directly.
 The session configuration names each independently hydrated module:
 
 ```ts
+import {
+  createModuleLearnerConfig,
+  EvolutionSession,
+} from '@neat-evolution/evolution-session'
+
 const session = new EvolutionSession({
   algorithm: { name: 'NEAT' },
   task: {
@@ -29,27 +34,27 @@ const session = new EvolutionSession({
     descriptor: environment,
     moduleSpecifier: '@heygrady/hexagonoids-environment',
   },
-  learner: {
-    kind: 'module',
+  learner: createModuleLearnerConfig({
     moduleSpecifier: '@neat-evolution/rl-core/ppo',
     inheritance: 'lamarckian',
     options: ppoOptions,
-  },
+  }),
   evaluation: {
     schedule: { kind: 'independent' },
     backend: {
       kind: 'workers',
-      algorithmModuleSpecifier: '@neat-evolution/neat',
-      executorModuleSpecifier: '@neat-evolution/executor/backprop',
       threadCount,
     },
   },
 })
 ```
 
-The browser supplies Vite-resolved URLs for those same semantic fields. Node
-training can use package names or absolute module specifiers. There is no
-generic pathname bag and no worker-specific field on the environment contract.
+`EvolutionSession` derives the built-in algorithm module from `algorithm.name`
+and selects the trainable executor whenever a learner is present. The browser
+supplies Vite-resolved URLs as explicit overrides because its worker modules
+must be bundled URLs. Node training can use package names or absolute module
+specifiers. There is no generic pathname bag and no worker-specific field on
+the environment contract.
 
 ## Hydration and evaluation
 
