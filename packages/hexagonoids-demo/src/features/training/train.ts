@@ -15,6 +15,7 @@ import { Activation, type OutputActivationSpec } from '@neat-evolution/core'
 import { IndependentEvaluationSchedule } from '@neat-evolution/evaluation-schedule'
 import { defaultEvolutionOptions } from '@neat-evolution/evolution'
 import {
+  createModuleLearnerConfig,
   EvolutionSession,
   type EvolutionSessionOptions,
   type LearnerConfig,
@@ -524,7 +525,6 @@ function rlOutputConfig(
 function buildRLLearningConfig(
   config: ReturnType<typeof resolveTrainingConfig>
 ): {
-  backend?: Partial<WorkerEvaluationBackendConfig>
   learner?: LearnerConfig
 } {
   const rolloutConfig: StepRolloutBufferConfig = {
@@ -546,15 +546,11 @@ function buildRLLearningConfig(
       rolloutConfig,
     }
     return {
-      backend: {
-        executorModuleSpecifier: '@neat-evolution/executor/backprop',
-      },
-      learner: {
-        kind: 'module',
+      learner: createModuleLearnerConfig({
         moduleSpecifier: '@neat-evolution/rl-core/experimental/actor-critic',
         inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
         options: { config: acConfig },
-      },
+      }),
     }
   }
 
@@ -579,15 +575,11 @@ function buildRLLearningConfig(
       trajectoryConfig,
     }
     return {
-      backend: {
-        executorModuleSpecifier: '@neat-evolution/executor/backprop',
-      },
-      learner: {
-        kind: 'module',
+      learner: createModuleLearnerConfig({
         moduleSpecifier: '@neat-evolution/rl-core/experimental/a2c',
         inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
         options: { config: a2cConfig },
-      },
+      }),
     }
   }
 
@@ -608,15 +600,11 @@ function buildRLLearningConfig(
       multiDiscrete: config.rlMultiDiscrete,
     }
     return {
-      backend: {
-        executorModuleSpecifier: '@neat-evolution/executor/backprop',
-      },
-      learner: {
-        kind: 'module',
+      learner: createModuleLearnerConfig({
         moduleSpecifier: '@neat-evolution/rl-core/experimental/q-learning',
         inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
         options: { config: qlConfig },
-      },
+      }),
     }
   }
 
@@ -640,15 +628,11 @@ function buildRLLearningConfig(
       targetSyncInterval: config.rlTargetSyncInterval,
     }
     return {
-      backend: {
-        executorModuleSpecifier: '@neat-evolution/executor/backprop',
-      },
-      learner: {
-        kind: 'module',
+      learner: createModuleLearnerConfig({
         moduleSpecifier: '@neat-evolution/rl-core/experimental/dqn',
         inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
         options: { config: dqlConfig },
-      },
+      }),
     }
   }
 
@@ -687,15 +671,11 @@ function buildRLLearningConfig(
       trajectoryConfig,
     }
     return {
-      backend: {
-        executorModuleSpecifier: '@neat-evolution/executor/backprop',
-      },
-      learner: {
-        kind: 'module',
+      learner: createModuleLearnerConfig({
         moduleSpecifier: '@neat-evolution/rl-core/ppo',
         inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
         options: { config: ppoConfig },
-      },
+      }),
     }
   }
 
@@ -804,7 +784,6 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
     kind: 'workers',
     taskCount: config.populationSize,
     threadCount: config.threadCount,
-    ...(runtimeConfig.backend ?? {}),
   }
 
   const schedule = new IndependentEvaluationSchedule()
@@ -896,13 +875,6 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
     // written back.  This selects for organisms that respond well to gradient
     // updates — a "learnability" filter — without the weight divergence that
     // breaks speciation.
-    const warmupBackend: WorkerEvaluationBackendConfig = {
-      kind: 'workers',
-      taskCount: config.populationSize,
-      threadCount: config.threadCount,
-      ...(runtimeConfig.backend ?? {}),
-    }
-
     const warmupLearner =
       runtimeConfig.learner != null
         ? {
@@ -929,7 +901,7 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
       },
       evaluation: {
         schedule: { kind: 'custom', schedule },
-        backend: warmupBackend,
+        backend: evaluatorBackend,
         ...(options.stats != null ? { stats: options.stats } : {}),
       },
       ...(warmupLearner != null ? { learner: warmupLearner } : {}),
