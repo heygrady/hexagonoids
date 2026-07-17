@@ -34,12 +34,11 @@ const session = new EvolutionSession({
     descriptor: environment,
     moduleSpecifier: workerConfig.taskModuleSpecifier,
   },
-  learner: {
-    kind: 'module',
+  learner: createModuleLearnerConfig({
     moduleSpecifier: workerConfig.ppoAgentModuleSpecifier!,
     inheritance: 'lamarckian',
     options: ppoOptions,
-  },
+  }),
   evaluation: {
     schedule: { kind: 'independent' },
     backend: {

@@ -21,6 +21,7 @@ import { defaultTopologyConfigOptions } from '@neat-evolution/des-hyperneat'
 import type { EnvironmentDescription } from '@neat-evolution/environment'
 import type { AnyErasedGenome } from '@neat-evolution/evaluator'
 import {
+  createModuleLearnerConfig,
   EvolutionSession,
   type EvolutionSessionOptions,
   type LearnerConfig,
@@ -186,12 +187,11 @@ function buildPPOLearnerConfig(
     },
   }
 
-  return {
-    kind: 'module',
+  return createModuleLearnerConfig({
     moduleSpecifier: ppoModuleSpecifier,
     inheritance: 'lamarckian',
     options: { config: ppoConfig },
-  }
+  })
 }
 
 export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
