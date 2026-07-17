@@ -1,5 +1,5 @@
 import type { InteractiveGame } from '@heygrady/tictactoe-demo'
-import type { EvolutionManager } from '@neat-evolution/evolution-manager'
+import type { EvolutionSession } from '@neat-evolution/evolution-session'
 import { Glicko2 } from 'glicko2'
 import { type MapStore, map } from 'nanostores'
 
@@ -18,7 +18,7 @@ export type GameStore = MapStore<GameState>
 export const createGameStore = (
   size: number,
   interactiveGame: InteractiveGame,
-  evolutionManager: EvolutionManager,
+  evolutionSession: EvolutionSession,
   $settings: SettingsStore
 ): GameStore => {
   if (size < 3) {
@@ -30,7 +30,7 @@ export const createGameStore = (
     players: [],
     playerIndex: 0,
     interactiveGame,
-    evolutionManager,
+    evolutionSession,
 
     // Generation entities
     committed: undefined,

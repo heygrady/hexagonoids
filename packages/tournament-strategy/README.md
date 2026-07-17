@@ -1,8 +1,8 @@
 # @heygrady/tournament-strategy
 
-Tournament and rating system implementations for evaluating NEAT genomes through competitive play. This package provides two evaluation strategies: a Swiss-style tournament system with Buchholz tiebreakers, and a Glicko-2 rating system that tracks skill uncertainty over generations.
+Tournament and rating system implementations for evaluating NEAT genomes through competitive play. This package provides two evaluation schedules: a Swiss-style tournament system with Buchholz tiebreakers, and a Glicko-2 rating system that tracks skill uncertainty over generations.
 
-These strategies integrate with the `@neat-evolution/evaluation-strategy` interface to provide sophisticated fitness evaluation that goes beyond simple win/loss counting.
+These schedules implement the `@neat-evolution/evaluation-schedule` contract to provide fitness evaluation that goes beyond simple win/loss counting.
 
 ## Purpose
 
@@ -13,7 +13,7 @@ These strategies integrate with the `@neat-evolution/evaluation-strategy` interf
 
 ## How it Fits into the Ecosystem
 
-- **@neat-evolution/evaluation-strategy**: Both strategies implement the `EvaluationStrategy<G>` interface
+- **@neat-evolution/evaluation-schedule**: Both classes implement the `EvaluationSchedule<G>` interface
 - **@heygrady/tictactoe-environment**: Uses these strategies to evaluate Tic-Tac-Toe playing agents
 - **@heygrady/tictactoe-demo**: Configures and runs training with these tournament strategies
 
@@ -78,7 +78,7 @@ npm install @heygrady/tournament-strategy
 ### Swiss Tournament Strategy
 
 ```typescript
-import type { EvaluationContext } from '@neat-evolution/evaluation-strategy'
+import type { EvaluationSchedulerContext } from '@neat-evolution/evaluation-schedule'
 import type { GenomeEntries, AnyGenome } from '@neat-evolution/evaluator'
 
 import { SwissTournamentStrategy } from '@heygrady/tournament-strategy'
@@ -94,7 +94,7 @@ const strategy = new SwissTournamentStrategy({
 
 // 2. Use with NEAT evaluation context
 async function evaluatePopulation<G extends AnyGenome<G>>(
-  context: EvaluationContext<G>,
+  context: EvaluationSchedulerContext<G>,
   genomes: GenomeEntries<G>
 ) {
   const results: Array<[number, number, number]> = []

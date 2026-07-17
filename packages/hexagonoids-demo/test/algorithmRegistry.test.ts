@@ -5,12 +5,12 @@ import {
 } from '@neat-evolution/des-hyperneat'
 import type { Environment } from '@neat-evolution/environment'
 import { createPopulation as createESHyperNEATPopulation } from '@neat-evolution/es-hyperneat'
+import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtime'
 import {
   createEvaluationTransaction,
   type Evaluator,
 } from '@neat-evolution/evaluator'
 import { defaultPopulationOptions } from '@neat-evolution/evolution'
-import type { PartialEvaluationContext } from '@neat-evolution/execution-manager'
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { createPopulation as createHyperNEATPopulation } from '@neat-evolution/hyperneat'
 import { createPopulation as createNEATPopulation } from '@neat-evolution/neat'

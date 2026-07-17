@@ -1,6 +1,6 @@
 import {
-  type CreateTictactoeManagerConfigOptions,
-  createTictactoeManagerConfig,
+  type CreateTictactoeSessionConfigOptions,
+  createTictactoeSessionConfig,
   DEFAULT_POPULATION_SIZE,
   InteractiveGame,
   type SupportedAlgorithm,
@@ -9,7 +9,7 @@ import type { TicTacToeEnvironmentConfig } from '@heygrady/tictactoe-environment
 import type { GlickoStrategyOptions } from '@heygrady/tournament-strategy'
 import type { AnyGenome } from '@neat-evolution/core'
 import type { PopulationOptions } from '@neat-evolution/evolution'
-import { EvolutionManager } from '@neat-evolution/evolution-manager'
+import { EvolutionSession } from '@neat-evolution/evolution-session'
 import { hardwareConcurrency } from '@neat-evolution/worker-runtime'
 
 import { createBrowserWorkerConfig } from '../shared/neatWorkers/createBrowserWorkerConfig.js'
@@ -35,10 +35,10 @@ const workerEvaluatorThreadLimit = Math.max(
 )
 const modules = import.meta.glob('./modules/*.ts')
 
-// --- EvolutionManager factory ---
+// --- EvolutionSession factory ---
 
-export interface CreateManagerOptions
-  extends CreateTictactoeManagerConfigOptions {
+export interface CreateSessionOptions
+  extends CreateTictactoeSessionConfigOptions {
   algorithm: SupportedAlgorithm
   environmentConfig?: Partial<TicTacToeEnvironmentConfig>
   populationOptions?: Partial<PopulationOptions>
@@ -48,12 +48,12 @@ export interface CreateManagerOptions
 }
 
 /**
- * Create a tictactoe EvolutionManager with the standard configuration.
+ * Create a tictactoe EvolutionSession with the standard configuration.
  * Used by both createGame (initial setup) and restart (algorithm/settings change).
  */
-export function createTictactoeEvolutionManager(
-  options: CreateManagerOptions
-): EvolutionManager {
+export function createTictactoeEvolutionSession(
+  options: CreateSessionOptions
+): EvolutionSession {
   const workerConfig = createBrowserWorkerConfig(
     modules,
     options.algorithm,
@@ -61,16 +61,16 @@ export function createTictactoeEvolutionManager(
     'TicTacToe browser'
   )
 
-  const managerConfig = createTictactoeManagerConfig({
+  const sessionConfig = createTictactoeSessionConfig({
     ...options,
-    createEnvironmentPathname: workerConfig.createEnvironmentPathname,
+    taskModuleSpecifier: workerConfig.taskModuleSpecifier,
   })
 
-  return new EvolutionManager({
-    ...managerConfig,
+  return new EvolutionSession({
+    ...sessionConfig,
     evaluation: {
-      ...managerConfig.evaluation,
-      options: workerConfig.evaluatorConfig,
+      ...sessionConfig.evaluation,
+      backend: workerConfig.backend,
     },
   })
 }
@@ -98,8 +98,8 @@ export const createGame = async (
   // Closure container for game store (populated after store is created)
   const localGameStoreContainer: { $game?: GameStore } = {}
 
-  // Create evolution manager with settings (and optional persisted population)
-  const evolutionManager = createTictactoeEvolutionManager({
+  // Create the evolution session with settings and optional persisted population.
+  const evolutionSession = createTictactoeEvolutionSession({
     algorithm: settings.algorithm,
     neatOptions:
       savedData?.populationData.config != null
@@ -138,7 +138,7 @@ export const createGame = async (
   const $game = createGameStore(
     size,
     interactiveGame,
-    evolutionManager,
+    evolutionSession,
     $settings
   )
 
@@ -164,10 +164,10 @@ export const createGame = async (
   if (savedData != null) {
     // Restore committed snapshot from current population state
     if (savedData.committedSnapshot?.bestOrganismData != null) {
-      const organism = evolutionManager.createOrganism(
+      const organism = evolutionSession.createOrganism(
         savedData.committedSnapshot.bestOrganismData
       )
-      const executor = evolutionManager.organismToExecutor(organism)
+      const executor = evolutionSession.organismToExecutor(organism)
 
       const committedSnapshot = {
         ...savedData.committedSnapshot,
@@ -178,10 +178,10 @@ export const createGame = async (
 
     // Restore best snapshot from historical best
     if (savedData.bestSnapshot?.bestOrganismData != null) {
-      const organism = evolutionManager.createOrganism(
+      const organism = evolutionSession.createOrganism(
         savedData.bestSnapshot.bestOrganismData
       )
-      const executor = evolutionManager.organismToExecutor(organism)
+      const executor = evolutionSession.organismToExecutor(organism)
 
       const bestSnapshot = {
         ...savedData.bestSnapshot,

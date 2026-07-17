@@ -2,7 +2,7 @@ import type {
   Environment,
   EnvironmentDescription,
 } from '@neat-evolution/environment'
-import type { PartialEvaluationContext } from '@neat-evolution/execution-manager'
+import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtime'
 import type { Executor } from '@neat-evolution/executor'
 
 import { evaluateGauntlet } from './evaluation/gauntletEvaluation.js'
@@ -38,7 +38,7 @@ export class TicTacToeEnvironment
   }
 
   /**
-   * Evaluates a single head-to-head match (the executors) provided by the EvaluationStrategy.
+   * Evaluates a single head-to-head match selected by an EvaluationSchedule.
    * @param {Executor[]} executors - A list of executors for a *single match*. This environment assumes executors.length === 2.
    * @param {PartialEvaluationContext} [context] - Optional evaluation context (provides rng)
    * @returns {number[]} Array of scores for each executor
@@ -48,10 +48,10 @@ export class TicTacToeEnvironment
     context?: PartialEvaluationContext
   ): number[] {
     // This environment only supports 2-player matches.
-    // The EvaluationStrategy should be configured with matchPlayerSize = 2.
+    // The EvaluationSchedule should be configured with matchPlayerSize = 2.
     if (executors.length !== 2) {
       throw new Error(
-        `TicTacToeEnvironment evaluateGroup expects 2 executors (a single match), but received ${executors.length}. Ensure your EvaluationStrategy has matchPlayerSize = 2.`
+        `TicTacToeEnvironment evaluateGroup expects 2 executors (a single match), but received ${executors.length}. Ensure your EvaluationSchedule has matchPlayerSize = 2.`
       )
     }
 

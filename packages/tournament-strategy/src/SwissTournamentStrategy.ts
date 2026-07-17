@@ -1,8 +1,8 @@
 import { toFitnessData } from '@neat-evolution/core'
 import type {
-  EvaluationStrategy,
-  ParentEvaluationContext,
-} from '@neat-evolution/evaluation-strategy'
+  EvaluationSchedule,
+  EvaluationSchedulerContext,
+} from '@neat-evolution/evaluation-schedule'
 import type {
   AnyGenome,
   FitnessData,
@@ -23,7 +23,7 @@ import type {
 } from './types.js'
 
 export class SwissTournamentStrategy<G extends AnyGenome>
-  implements EvaluationStrategy<G>
+  implements EvaluationSchedule<G>
 {
   public readonly options: SwissTournamentStrategyOptions<G>
   private readonly fillerIds = new Set<number>()
@@ -39,7 +39,7 @@ export class SwissTournamentStrategy<G extends AnyGenome>
   }
 
   async *evaluate(
-    context: ParentEvaluationContext<G>,
+    context: EvaluationSchedulerContext<G>,
     genomeEntries: GenomeEntries<G>
   ): AsyncIterable<FitnessData> {
     let entries = Array.from(genomeEntries)

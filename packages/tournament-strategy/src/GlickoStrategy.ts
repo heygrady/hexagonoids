@@ -1,8 +1,8 @@
 import { toFitnessData } from '@neat-evolution/core'
 import type {
-  EvaluationStrategy,
-  ParentEvaluationContext,
-} from '@neat-evolution/evaluation-strategy'
+  EvaluationSchedule,
+  EvaluationSchedulerContext,
+} from '@neat-evolution/evaluation-schedule'
 import type {
   AnyGenome,
   FitnessData,
@@ -37,7 +37,7 @@ import type {
 } from './score/types.js'
 
 export class GlickoStrategy<G extends AnyGenome>
-  implements EvaluationStrategy<G>
+  implements EvaluationSchedule<G>
 {
   public readonly options: GlickoStrategyOptions<G>
 
@@ -142,7 +142,7 @@ export class GlickoStrategy<G extends AnyGenome>
   }
 
   async *evaluate(
-    context: ParentEvaluationContext<G>,
+    context: EvaluationSchedulerContext<G>,
     genomeEntries: GenomeEntries<G>
   ): AsyncIterable<FitnessData> {
     // --- 1. State Initialization ---

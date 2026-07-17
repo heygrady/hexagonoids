@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import type { ParentEvaluationContext } from '@neat-evolution/evaluation-strategy'
+import type { EvaluationSchedulerContext } from '@neat-evolution/evaluation-schedule'
 import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
 import { expect, test, vi } from 'vitest'
 
@@ -93,7 +93,7 @@ test.skip('generate fixture: 1 generation evaluation', async () => {
         }))
       }
     ),
-  } as unknown as ParentEvaluationContext<AnyGenome<any>>
+  } as unknown as EvaluationSchedulerContext<AnyGenome<any>>
 
   const genomes: Array<GenomeEntry<AnyGenome<any>>> = Array.from(
     { length: populationSize },
@@ -228,7 +228,7 @@ test.skip('generate fixture: 3 generation progression', async () => {
         }))
       }
     ),
-  } as unknown as ParentEvaluationContext<AnyGenome<any>>
+  } as unknown as EvaluationSchedulerContext<AnyGenome<any>>
 
   let finalResults: GlickoResultData[] = []
   let finalHeroes: GlickoHeroData[] = []

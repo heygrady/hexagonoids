@@ -92,7 +92,7 @@
     "@neat-evolution/es-hyperneat": "^0.6.8",
     "@neat-evolution/evaluator": "^0.5.8",
     "@neat-evolution/evolution": "^0.7.0",
-    "@neat-evolution/evolution-manager": "^0.1.0",
+    "@neat-evolution/evolution-session": "^0.1.0",
     "@neat-evolution/executor": "^0.3.13",
     "@neat-evolution/hyperneat": "^0.6.8",
     "@neat-evolution/neat": "^0.6.8",

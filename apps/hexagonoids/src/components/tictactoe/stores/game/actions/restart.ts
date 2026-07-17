@@ -1,4 +1,4 @@
-import { createTictactoeEvolutionManager } from '../../../createGame.js'
+import { createTictactoeEvolutionSession } from '../../../createGame.js'
 import { setStatus } from '../GameSetters.js'
 import { EvolutionStatus, GameStatus } from '../GameState.js'
 import type { GameStore } from '../GameStore.js'
@@ -23,7 +23,7 @@ export const restart = async (
   const state = $game.get()
   const settingsState = state.$settings.get()
   const newSettings = settingsState.committed
-  const evolutionManager = state.evolutionManager
+  const evolutionSession = state.evolutionSession
 
   // Determine old settings (before apply) for correct save key
   // If previousAlgorithm/Activation are set, settings were just changed
@@ -66,8 +66,8 @@ export const restart = async (
   // 6. Clear all generation snapshots before loading new population
   clearGenerationSnapshots(gameSetters)
 
-  // 7. Terminate old evolution manager
-  await evolutionManager.terminate()
+  // 7. Terminate the old evolution session.
+  await evolutionSession.terminate()
 
   // 8. Try to load saved population for the NEW settings combo
   const savedData = await loadPopulationFromStorage(
@@ -75,9 +75,9 @@ export const restart = async (
     newSettings.activation
   )
 
-  // 9. Create new evolution manager with new settings
+  // 9. Create a new evolution session with the new settings.
   // Capture the onBestExecutorUpdate callback from the game store
-  const newManager = createTictactoeEvolutionManager({
+  const newSession = createTictactoeEvolutionSession({
     algorithm: newSettings.algorithm,
     neatOptions: savedData?.populationData.config,
     populationOptions: savedData?.populationData.populationOptions ?? {
@@ -103,11 +103,11 @@ export const restart = async (
       },
     },
   })
-  $game.setKey('evolutionManager', newManager)
+  $game.setKey('evolutionSession', newSession)
 
   // 10. Restore snapshots from saved data if available
   if (savedData != null) {
-    restoreSnapshotsFromStorage($game, gameSetters, savedData, newManager)
+    restoreSnapshotsFromStorage($game, gameSetters, savedData, newSession)
   }
 
   // 11. Clear previous settings after successful switch

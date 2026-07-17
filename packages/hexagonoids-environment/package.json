@@ -55,7 +55,7 @@
     "@babylonjs/core": "^8.52.0",
     "@heygrady/hexagonoids-engine": "workspace:^",
     "@neat-evolution/environment": "^0.5.8",
-    "@neat-evolution/execution-manager": "^0.1.0",
+    "@neat-evolution/evaluation-runtime": "^0.1.0",
     "@neat-evolution/executor": "^0.3.13",
     "@neat-evolution/rl-core": "^0.0.1",
     "@neat-evolution/stats": "^0.1.0",

@@ -21,9 +21,10 @@ import { defaultTopologyConfigOptions } from '@neat-evolution/des-hyperneat'
 import type { EnvironmentDescription } from '@neat-evolution/environment'
 import type { AnyErasedGenome } from '@neat-evolution/evaluator'
 import {
-  EvolutionManager,
-  type EvolutionManagerOptions,
-} from '@neat-evolution/evolution-manager'
+  EvolutionSession,
+  type EvolutionSessionOptions,
+  type LearnerConfig,
+} from '@neat-evolution/evolution-session'
 import { createExecutor } from '@neat-evolution/executor'
 import { hardwareConcurrency } from '@neat-evolution/worker-runtime'
 import { createBrowserWorkerConfig } from '../../../shared/neatWorkers/createBrowserWorkerConfig.js'
@@ -96,9 +97,9 @@ function buildEnvironmentConfig(
   }
 }
 
-type ErasedManagerConfig = Pick<EvolutionManagerOptions, 'algorithm'>
+type ErasedSessionConfig = Pick<EvolutionSessionOptions, 'algorithm'>
 
-function algorithmConfig(method: SupportedAlgorithm): ErasedManagerConfig {
+function algorithmConfig(method: SupportedAlgorithm): ErasedSessionConfig {
   switch (method) {
     case 'NEAT':
       return {
@@ -146,21 +147,13 @@ function algorithmConfig(method: SupportedAlgorithm): ErasedManagerConfig {
   }
 }
 
-function buildPPOExecutionConfig(
+function buildPPOLearnerConfig(
   workerConfig: ReturnType<typeof createBrowserWorkerConfig>,
   config: ObserveTrainingConfig
-):
-  | {
-      createExecutionManager: string
-      executionManagerFactoryOptions: Record<string, unknown>
-    }
-  | undefined {
-  const evalConfig = workerConfig.evaluatorConfig as Record<string, unknown>
-  const ppoPathname = evalConfig.createPPOExecutionManagerPathname as
-    | string
-    | undefined
-  if (ppoPathname == null) {
-    console.warn('[OBSERVE] PPO execution manager pathname not found')
+): LearnerConfig | undefined {
+  const ppoModuleSpecifier = workerConfig.ppoAgentModuleSpecifier
+  if (ppoModuleSpecifier == null) {
+    console.warn('[OBSERVE] PPO agent module specifier not found')
     return undefined
   }
 
@@ -180,11 +173,10 @@ function buildPPOExecutionConfig(
   }
 
   return {
-    createExecutionManager: ppoPathname,
-    executionManagerFactoryOptions: {
-      config: ppoConfig,
-      isLamarckian: true,
-    },
+    kind: 'module',
+    moduleSpecifier: ppoModuleSpecifier,
+    inheritance: 'lamarckian',
+    options: { config: ppoConfig },
   }
 }
 
@@ -195,7 +187,7 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
   let statusIntervalId: number | null = null
   let generationTarget = 1
   let startedAt = 0
-  let currentManager: EvolutionManager | null = null
+  let currentSession: EvolutionSession | null = null
 
   const bestListeners = new Set<(evt: ObserveGenerationBestEvent) => void>()
   const statusListeners = new Set<(evt: ObserveTrainingStatusEvent) => void>()
@@ -282,32 +274,29 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
         genomeOpts.outputActivation = PPO_OUTPUT_ACTIVATION
       }
 
-      // Build evaluator config — RL overrides the executor pathname
-      const evalConfig = workerConfig.evaluatorConfig as Record<string, unknown>
-      const evaluatorOptions = { ...workerConfig.evaluatorConfig }
+      // Build worker backend — RL selects the trainable executor module.
+      const backend = { ...workerConfig.backend }
       if (rlMode === 'ppo') {
-        const backpropPathname = evalConfig.createExecutorBackpropPathname as
-          | string
-          | undefined
-        if (backpropPathname != null) {
-          evaluatorOptions.createExecutorPathname = backpropPathname
+        if (workerConfig.executorBackpropModuleSpecifier != null) {
+          backend.executorModuleSpecifier =
+            workerConfig.executorBackpropModuleSpecifier
         }
       }
 
-      // Build execution config for RL
-      const executionConfig =
+      const learnerConfig =
         rlMode === 'ppo'
-          ? buildPPOExecutionConfig(workerConfig, config)
+          ? buildPPOLearnerConfig(workerConfig, config)
           : undefined
 
       // ── Shared helpers for warmup + main phase ──
 
-      const environmentOptions = {
-        config: {
+      const taskConfig = {
+        kind: 'module' as const,
+        descriptor: {
           description,
           toFactoryOptions: () => envConfig,
         },
-        pathname: workerConfig.createEnvironmentPathname,
+        moduleSpecifier: workerConfig.taskModuleSpecifier,
       }
 
       const createAfterEvaluate = (generationOffset: number) => {
@@ -342,21 +331,17 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
           `[OBSERVE] Running ${warmupGenerations} Baldwinian PPO warmup generations (no weight write-back)...`
         )
 
-        // Baldwinian execution: same PPO config but isLamarckian = false
-        const warmupExecution =
-          executionConfig != null
+        const warmupLearner =
+          learnerConfig != null
             ? {
-                createExecutionManager: executionConfig.createExecutionManager,
-                executionManagerFactoryOptions: {
-                  ...executionConfig.executionManagerFactoryOptions,
-                  isLamarckian: false,
-                },
+                ...learnerConfig,
+                inheritance: 'baldwinian' as const,
               }
             : undefined
 
-        const warmupManager = new EvolutionManager({
+        const warmupSession = new EvolutionSession({
           ...algoConfig,
-          environment: environmentOptions,
+          task: taskConfig,
           evolution: {
             iterations: warmupGenerations,
             earlyStop: false,
@@ -367,20 +352,20 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
             options: { populationSize },
           },
           evaluation: {
-            options: evaluatorOptions,
+            backend,
           },
-          ...(warmupExecution != null ? { execution: warmupExecution } : {}),
+          ...(warmupLearner != null ? { learner: warmupLearner } : {}),
           signal: abortController.signal,
         })
-        currentManager = warmupManager
+        currentSession = warmupSession
 
-        await warmupManager.evolve()
+        await warmupSession.evolve()
 
-        const popData = warmupManager.getPopulationData()
+        const popData = warmupSession.getPopulationData()
         restoredPopulationFactoryOptions = popData.factoryOptions
 
-        await warmupManager.terminate()
-        currentManager = null
+        await warmupSession.terminate()
+        currentSession = null
         console.log(
           `[OBSERVE] Baldwinian warmup complete. Switching to Lamarckian PPO for remaining ${iterations - warmupGenerations} generations...`
         )
@@ -399,9 +384,9 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
           ? { populationSize, speciationThreshold: 0.9 }
           : { populationSize }
 
-      const manager = new EvolutionManager({
+      const session = new EvolutionSession({
         ...algoConfig,
-        environment: environmentOptions,
+        task: taskConfig,
         evolution: {
           iterations: remainingIterations,
           ...(useWarmup ? { initialMutations: 0 } : {}),
@@ -415,14 +400,14 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
             : {}),
         },
         evaluation: {
-          options: evaluatorOptions,
+          backend,
         },
-        ...(executionConfig != null ? { execution: executionConfig } : {}),
+        ...(learnerConfig != null ? { learner: learnerConfig } : {}),
         signal: abortController.signal,
       })
-      currentManager = manager
+      currentSession = session
 
-      runPromise = manager
+      runPromise = session
         .evolve()
         .then(() => {
           if (disposed) return
@@ -444,8 +429,8 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
         })
         .finally(async () => {
           clearStatusTimer()
-          await manager.terminate()
-          currentManager = null
+          await session.terminate()
+          currentSession = null
           runPromise = null
           abortController = null
         })
@@ -457,9 +442,9 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
       abortController?.abort()
       if (runPromise != null) {
         await runPromise
-      } else if (currentManager != null) {
-        await currentManager.terminate()
-        currentManager = null
+      } else if (currentSession != null) {
+        await currentSession.terminate()
+        currentSession = null
       }
       emitStatus('stopped')
     },

@@ -10,7 +10,7 @@ import {
   defaultEvolutionOptions,
   type EvolutionOptions,
 } from '@neat-evolution/evolution'
-import { EvolutionManager } from '@neat-evolution/evolution-manager'
+import { EvolutionSession } from '@neat-evolution/evolution-session'
 import { hardwareConcurrency } from '@neat-evolution/worker-runtime'
 
 import {
@@ -18,9 +18,9 @@ import {
   type SupportedAlgorithm,
 } from './algorithmRegistry.js'
 import {
-  createTictactoeManagerConfig,
+  createTictactoeSessionConfig,
   DEFAULT_POPULATION_SIZE,
-} from './createManagerConfig.js'
+} from './createSessionConfig.js'
 import {
   handleHeroesUpdated,
   initializeHeroesLog,
@@ -35,7 +35,7 @@ import { writeJsonFile } from './utils/writeJsonFile.js'
 
 const workerThreadLimit = Math.ceil(hardwareConcurrency - 1)
 const method: SupportedAlgorithm = 'NEAT'
-const createEnvironmentPathname = new URL(
+const taskModuleSpecifier = new URL(
   '../../../tictactoe-environment/dist/esm/index.js',
   import.meta.url
 ).href
@@ -135,21 +135,23 @@ export const demo = async () => {
     earlyStopPatience: 150,
   }
 
-  const managerConfig = createTictactoeManagerConfig({
+  const sessionConfig = createTictactoeSessionConfig({
     algorithm: method,
-    createEnvironmentPathname,
+    taskModuleSpecifier,
     environmentConfig: environmentOptions,
     populationOptions: { populationSize: DEFAULT_POPULATION_SIZE },
     strategyOptions,
   })
 
-  const manager = new EvolutionManager({
-    ...managerConfig,
+  const session = new EvolutionSession({
+    ...sessionConfig,
     evolution: evolutionOptions,
     evaluation: {
-      ...managerConfig.evaluation,
-      options: {
-        algorithmPathname: getAlgorithmDefinition(method).algorithm.pathname,
+      ...sessionConfig.evaluation,
+      backend: {
+        kind: 'workers',
+        algorithmModuleSpecifier:
+          getAlgorithmDefinition(method).algorithm.moduleSpecifier,
         threadCount: workerThreadLimit,
         taskCount: DEFAULT_POPULATION_SIZE,
       },
@@ -158,9 +160,9 @@ export const demo = async () => {
 
   let best: any
   try {
-    best = await manager.evolve()
+    best = await session.evolve()
   } finally {
-    await manager.terminate()
+    await session.terminate()
   }
 
   const data = best?.toJSON() ?? null

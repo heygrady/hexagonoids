@@ -22,7 +22,7 @@ import {
   randomAgent,
   SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
-import type { PartialEvaluationContext } from '@neat-evolution/execution-manager'
+import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtime'
 import { createMemoryRecorder } from '@neat-evolution/stats'
 import { createRNG } from '@neat-evolution/utils'
 import { loadScenarioBank } from '../../data/scenarios.js'

@@ -30,7 +30,7 @@ import {
   getBuiltInEvolutionAlgorithmDefinitions,
   type SerializedGenomeData,
   SUPPORTED_EVOLUTION_ALGORITHMS,
-} from '@neat-evolution/evolution-manager'
+} from '@neat-evolution/evolution-session'
 import {
   defaultHyperNEATGenomeOptions,
   type HyperNEATGenomeOptions,

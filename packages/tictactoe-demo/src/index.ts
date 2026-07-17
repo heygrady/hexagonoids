@@ -11,9 +11,9 @@ export {
 } from './configDefaults.js'
 export {
   buildTictactoeGenomeOptions,
-  type CreateTictactoeManagerConfigOptions,
-  createTictactoeManagerConfig,
+  type CreateTictactoeSessionConfigOptions,
+  createTictactoeSessionConfig,
   DEFAULT_POPULATION_SIZE,
-} from './createManagerConfig.js'
+} from './createSessionConfig.js'
 export * from './InteractiveGame.js'
 export * from './types.js'

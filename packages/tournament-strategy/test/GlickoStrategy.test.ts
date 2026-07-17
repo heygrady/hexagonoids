@@ -1,10 +1,10 @@
-import type { ParentEvaluationContext } from '@neat-evolution/evaluation-strategy'
+import type { EvaluationSchedulerContext } from '@neat-evolution/evaluation-schedule'
 import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
 import { describe, expect, test, vi } from 'vitest'
 import { GlickoStrategy } from '../src/GlickoStrategy.js'
 
 describe('GlickoStrategy', () => {
-  const mockContext: ParentEvaluationContext<AnyGenome<any>> = {
+  const mockContext: EvaluationSchedulerContext<AnyGenome<any>> = {
     evaluateIndependent: vi.fn(
       async (entry: GenomeEntry<AnyGenome<any>>, _seed?: string) => ({
         speciesIndex: entry[0],
@@ -34,7 +34,7 @@ describe('GlickoStrategy', () => {
     broadcast: vi.fn(),
     addActionHandler: vi.fn(),
     removeActionHandler: vi.fn(),
-  } as unknown as ParentEvaluationContext<AnyGenome<any>>
+  } as unknown as EvaluationSchedulerContext<AnyGenome<any>>
 
   const mockGenomes: Array<GenomeEntry<AnyGenome<any>>> = Array.from(
     { length: 20 },

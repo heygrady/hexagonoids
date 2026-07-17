@@ -9,5 +9,5 @@ export const end = async ($game: GameStore) => {
   $game.get().abortController?.abort()
   // Cleanup handled in startBackgroundEvolution finally block,
   // but we can ensure immediate UI update if needed.
-  await $game.get().evolutionManager.terminate()
+  await $game.get().evolutionSession.terminate()
 }

@@ -12,7 +12,7 @@ import {
   defaultPopulationOptions,
   type PopulationOptions,
 } from '@neat-evolution/evolution'
-import type { EvolutionManagerOptions } from '@neat-evolution/evolution-manager'
+import type { EvolutionSessionOptions } from '@neat-evolution/evolution-session'
 
 import {
   allActivations,
@@ -26,22 +26,22 @@ import {
 } from './configDefaults.js'
 
 export const DEFAULT_POPULATION_SIZE = defaultPopulationOptions.populationSize
-const DEFAULT_ENVIRONMENT_PATHNAME = '@heygrady/tictactoe-environment'
+const DEFAULT_TASK_MODULE_SPECIFIER = '@heygrady/tictactoe-environment'
 
-export interface CreateTictactoeManagerConfigOptions {
+export interface CreateTictactoeSessionConfigOptions {
   algorithm: SupportedAlgorithm
-  createEnvironmentPathname?: string | undefined
+  taskModuleSpecifier?: string | undefined
   environmentConfig?: Partial<TicTacToeEnvironmentConfig>
   populationOptions?: Partial<PopulationOptions>
   genomeOptions?: Record<string, unknown>
   neatOptions?: Record<string, unknown>
   strategyOptions?: Partial<GlickoStrategyOptions<any>>
   populationFactoryOptions?: NonNullable<
-    EvolutionManagerOptions['population']
+    EvolutionSessionOptions['population']
   >['factoryOptions']
 }
 
-type TictactoeAlgorithmOptions = EvolutionManagerOptions['algorithm']
+type TictactoeAlgorithmOptions = EvolutionSessionOptions['algorithm']
 
 export function buildTictactoeGenomeOptions(
   algorithmName: SupportedAlgorithm,
@@ -107,9 +107,9 @@ function createAlgorithmOptions(
   }
 }
 
-export function createTictactoeManagerConfig(
-  options: CreateTictactoeManagerConfigOptions
-): EvolutionManagerOptions {
+export function createTictactoeSessionConfig(
+  options: CreateTictactoeSessionConfigOptions
+): EvolutionSessionOptions {
   const environment = createEnvironment({
     ...defaultEnvironmentConfig,
     ...options.environmentConfig,
@@ -128,10 +128,11 @@ export function createTictactoeManagerConfig(
       options.genomeOptions,
       options.neatOptions
     ),
-    environment: {
-      config: environment,
-      pathname:
-        options.createEnvironmentPathname ?? DEFAULT_ENVIRONMENT_PATHNAME,
+    task: {
+      kind: 'module',
+      descriptor: environment,
+      moduleSpecifier:
+        options.taskModuleSpecifier ?? DEFAULT_TASK_MODULE_SPECIFIER,
     },
     population: {
       options: {
@@ -145,7 +146,7 @@ export function createTictactoeManagerConfig(
         : {}),
     },
     evaluation: {
-      strategy,
+      schedule: { kind: 'custom', schedule: strategy },
     },
   }
 }

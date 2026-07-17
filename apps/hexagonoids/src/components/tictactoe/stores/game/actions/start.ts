@@ -19,7 +19,7 @@ import {
 } from './shared.js'
 
 export const start = async ($game: GameStore) => {
-  const evolutionManager = $game.get().evolutionManager
+  const evolutionSession = $game.get().evolutionSession
   const gameSetters = bindGameSetters($game)
   const interactiveGame = $game.get().interactiveGame
 
@@ -44,12 +44,12 @@ export const start = async ($game: GameStore) => {
   if (!hasRestoredState) {
     // Fresh start - mutate and evaluate population, create generation 0 snapshots
     console.log('[start] Calling initializePopulation...')
-    await evolutionManager.initializePopulation()
+    await evolutionSession.initializePopulation()
     console.log('[start] initializePopulation complete')
 
-    const bestExecutor = evolutionManager.getBestExecutor()
+    const bestExecutor = evolutionSession.getBestExecutor()
     console.log('[start] Got bestExecutor:', bestExecutor != null)
-    const best = evolutionManager.currentPopulation?.best()
+    const best = evolutionSession.currentPopulation?.best()
     console.log(
       '[start] Got best organism:',
       best != null,
@@ -76,8 +76,8 @@ export const start = async ($game: GameStore) => {
   } else {
     // Restored state - init (creates population from factory options) then evaluate
     console.log('[GameActions] Using restored population state, evaluating...')
-    await evolutionManager.init()
-    const population = evolutionManager.currentPopulation
+    await evolutionSession.init()
+    const population = evolutionSession.currentPopulation
     if (population == null) {
       throw new Error('Population not created after init')
     }

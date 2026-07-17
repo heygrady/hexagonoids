@@ -1667,7 +1667,7 @@ __metadata:
     "@neat-evolution/des-hyperneat": "npm:^0.6.8"
     "@neat-evolution/environment": "npm:^0.5.8"
     "@neat-evolution/es-hyperneat": "npm:^0.6.8"
-    "@neat-evolution/evolution-manager": "npm:^0.1.0"
+    "@neat-evolution/evolution-session": "npm:^0.1.0"
     "@neat-evolution/executor": "npm:^0.3.13"
     "@neat-evolution/hyperneat": "npm:^0.6.8"
     "@neat-evolution/neat": "npm:^0.6.8"
@@ -1723,7 +1723,7 @@ __metadata:
     "@neat-evolution/es-hyperneat": "npm:^0.6.8"
     "@neat-evolution/evaluator": "npm:^0.5.8"
     "@neat-evolution/evolution": "npm:^0.7.0"
-    "@neat-evolution/evolution-manager": "npm:^0.1.0"
+    "@neat-evolution/evolution-session": "npm:^0.1.0"
     "@neat-evolution/executor": "npm:^0.3.13"
     "@neat-evolution/hyperneat": "npm:^0.6.8"
     "@neat-evolution/neat": "npm:^0.6.8"
@@ -1786,7 +1786,7 @@ __metadata:
     "@heygrady/tsconfig-bases": "npm:^1.0.7"
     "@neat-evolution/core": "npm:^0.5.0"
     "@neat-evolution/environment": "npm:^0.5.8"
-    "@neat-evolution/execution-manager": "npm:^0.1.0"
+    "@neat-evolution/evaluation-runtime": "npm:^0.1.0"
     "@neat-evolution/executor": "npm:^0.3.13"
     "@neat-evolution/neat": "npm:^0.6.8"
     "@neat-evolution/rl-core": "npm:^0.0.1"
@@ -1860,7 +1860,7 @@ __metadata:
     "@neat-evolution/es-hyperneat": "npm:^0.6.8"
     "@neat-evolution/evaluator": "npm:^0.5.8"
     "@neat-evolution/evolution": "npm:^0.7.0"
-    "@neat-evolution/evolution-manager": "npm:^0.1.0"
+    "@neat-evolution/evolution-session": "npm:^0.1.0"
     "@neat-evolution/executor": "npm:^0.3.13"
     "@neat-evolution/hyperneat": "npm:^0.6.8"
     "@neat-evolution/neat": "npm:^0.6.8"
@@ -1888,7 +1888,7 @@ __metadata:
     "@heygrady/tsconfig-bases": "npm:^1.0.7"
     "@neat-evolution/core": "npm:^0.5.0"
     "@neat-evolution/environment": "npm:^0.5.8"
-    "@neat-evolution/execution-manager": "npm:^0.4.0"
+    "@neat-evolution/evaluation-runtime": "npm:^0.1.0"
     "@neat-evolution/executor": "npm:^0.3.13"
     "@neat-evolution/neat": "npm:^0.6.8"
     "@neat-evolution/utils": "npm:^0.6.0"
@@ -1935,7 +1935,7 @@ __metadata:
   dependencies:
     "@biomejs/biome": "npm:^2.4.2"
     "@heygrady/tsconfig-bases": "npm:^1.0.7"
-    "@neat-evolution/evaluation-strategy": "npm:^0.3.12"
+    "@neat-evolution/evaluation-schedule": "npm:^0.1.0"
     "@neat-evolution/evaluator": "npm:^0.5.8"
     "@neat-evolution/utils": "npm:^0.6.0"
     "@swc/cli": "npm:^0.7.9"
@@ -2658,7 +2658,7 @@ __metadata:
   resolution: "@neat-evolution/environment@portal:../../packages/environment::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
     "@neat-evolution/core": "workspace:^"
-    "@neat-evolution/execution-manager": "workspace:*"
+    "@neat-evolution/evaluation-runtime": "workspace:^"
     "@neat-evolution/executor": "workspace:^"
     "@neat-evolution/utils": "workspace:^"
     "@swc/helpers": "npm:^0.5.19"
@@ -2680,14 +2680,23 @@ __metadata:
   languageName: node
   linkType: soft
 
-"@neat-evolution/evaluation-strategy@portal:../../packages/evaluation-strategy::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+"@neat-evolution/evaluation-runtime@portal:../../packages/evaluation-runtime::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@neat-evolution/evaluation-strategy@portal:../../packages/evaluation-strategy::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  resolution: "@neat-evolution/evaluation-runtime@portal:../../packages/evaluation-runtime::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  dependencies:
+    "@neat-evolution/executor": "workspace:*"
+    "@neat-evolution/stats": "workspace:*"
+    "@swc/helpers": "npm:^0.5.19"
+  languageName: node
+  linkType: soft
+
+"@neat-evolution/evaluation-schedule@portal:../../packages/evaluation-schedule::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/evaluation-schedule@portal:../../packages/evaluation-schedule::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
     "@neat-evolution/core": "workspace:^"
-    "@neat-evolution/environment": "workspace:^"
-    "@neat-evolution/executor": "workspace:^"
     "@neat-evolution/stats": "workspace:^"
+    "@neat-evolution/utils": "workspace:^"
     "@neat-evolution/worker-runtime": "workspace:^"
     "@swc/helpers": "npm:^0.5.19"
   languageName: node
@@ -2699,28 +2708,27 @@ __metadata:
   dependencies:
     "@neat-evolution/core": "workspace:^"
     "@neat-evolution/environment": "workspace:^"
-    "@neat-evolution/evaluation-strategy": "workspace:^"
-    "@neat-evolution/execution-manager": "workspace:*"
+    "@neat-evolution/evaluation-runtime": "workspace:^"
+    "@neat-evolution/evaluation-schedule": "workspace:^"
     "@neat-evolution/executor": "workspace:^"
     "@neat-evolution/stats": "workspace:^"
-    "@neat-evolution/worker-runtime": "workspace:^"
     "@swc/helpers": "npm:^0.5.19"
   languageName: node
   linkType: soft
 
-"@neat-evolution/evolution-manager@portal:../../packages/evolution-manager::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+"@neat-evolution/evolution-session@portal:../../packages/evolution-session::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@neat-evolution/evolution-manager@portal:../../packages/evolution-manager::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  resolution: "@neat-evolution/evolution-session@portal:../../packages/evolution-session::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
     "@neat-evolution/core": "workspace:*"
     "@neat-evolution/cppn": "workspace:*"
     "@neat-evolution/des-hyperneat": "workspace:*"
     "@neat-evolution/environment": "workspace:*"
     "@neat-evolution/es-hyperneat": "workspace:*"
-    "@neat-evolution/evaluation-strategy": "workspace:*"
+    "@neat-evolution/evaluation-runtime": "workspace:^"
+    "@neat-evolution/evaluation-schedule": "workspace:^"
     "@neat-evolution/evaluator": "workspace:*"
     "@neat-evolution/evolution": "workspace:*"
-    "@neat-evolution/execution-manager": "workspace:*"
     "@neat-evolution/executor": "workspace:*"
     "@neat-evolution/hyperneat": "workspace:*"
     "@neat-evolution/neat": "workspace:*"
@@ -2743,17 +2751,6 @@ __metadata:
     "@neat-evolution/utils": "workspace:^"
     "@swc/helpers": "npm:^0.5.19"
     quick-lru: "npm:^7.3.0"
-  languageName: node
-  linkType: soft
-
-"@neat-evolution/execution-manager@portal:../../packages/execution-manager::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
-  version: 0.0.0-use.local
-  resolution: "@neat-evolution/execution-manager@portal:../../packages/execution-manager::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
-  dependencies:
-    "@neat-evolution/executor": "workspace:*"
-    "@neat-evolution/stats": "workspace:*"
-    "@neat-evolution/worker-runtime": "workspace:*"
-    "@swc/helpers": "npm:^0.5.19"
   languageName: node
   linkType: soft
 
@@ -2830,9 +2827,9 @@ __metadata:
   dependencies:
     "@neat-evolution/core": "workspace:^"
     "@neat-evolution/environment": "workspace:^"
-    "@neat-evolution/evaluation-strategy": "workspace:^"
+    "@neat-evolution/evaluation-runtime": "workspace:^"
+    "@neat-evolution/evaluation-schedule": "workspace:^"
     "@neat-evolution/evaluator": "workspace:^"
-    "@neat-evolution/execution-manager": "workspace:*"
     "@neat-evolution/executor": "workspace:^"
     "@neat-evolution/stats": "workspace:^"
     "@neat-evolution/utils": "workspace:^"

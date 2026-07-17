@@ -3,7 +3,7 @@ import {
   type BuiltInEvolutionAlgorithmDefinition,
   type BuiltInEvolutionAlgorithmName,
   getBuiltInEvolutionAlgorithmDefinition,
-} from '@neat-evolution/evolution-manager'
+} from '@neat-evolution/evolution-session'
 
 export type SupportedAlgorithm = BuiltInEvolutionAlgorithmName
 export type AlgorithmDefinition = BuiltInEvolutionAlgorithmDefinition

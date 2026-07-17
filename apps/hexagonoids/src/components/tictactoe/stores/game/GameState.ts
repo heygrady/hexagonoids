@@ -1,5 +1,5 @@
 import type { InteractiveGame } from '@heygrady/tictactoe-demo'
-import type { EvolutionManager } from '@neat-evolution/evolution-manager'
+import type { EvolutionSession } from '@neat-evolution/evolution-session'
 import type { Executor } from '@neat-evolution/executor'
 import type { Glicko2 } from 'glicko2'
 
@@ -95,7 +95,7 @@ export interface GameState {
   players: PlayerStore[]
   playerIndex: number
   interactiveGame: InteractiveGame
-  evolutionManager: EvolutionManager
+  evolutionSession: EvolutionSession
 
   // Generation tracking - cohesive entities
   committed?: GenerationSnapshot

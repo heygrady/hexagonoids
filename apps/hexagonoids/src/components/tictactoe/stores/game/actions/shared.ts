@@ -1,4 +1,4 @@
-import type { EvolutionManager } from '@neat-evolution/evolution-manager'
+import type { EvolutionSession } from '@neat-evolution/evolution-session'
 import pDefer from 'p-defer'
 
 import {
@@ -227,7 +227,7 @@ export const clearEvolutionController = (
 export const startBackgroundEvolution = ($game: GameStore) => {
   const gameSetters = bindGameSetters($game)
   const state = $game.get()
-  const evolutionManager = state.evolutionManager
+  const evolutionSession = state.evolutionSession
   const committedSettings = state.$settings.get().committed
   const generations = committedSettings.generationsPerMatch
 
@@ -250,7 +250,7 @@ export const startBackgroundEvolution = ($game: GameStore) => {
     opponent: $game.get().opponent?.generation,
   })
 
-  const promise = evolutionManager
+  const promise = evolutionSession
     .evolve({
       iterations: generations,
       signal: abortController.signal,
@@ -289,7 +289,7 @@ export const startBackgroundEvolution = ($game: GameStore) => {
             generation: currentGeneration,
             fitness: best.fitness,
             bestOrganismData: JSON.parse(JSON.stringify(best.toJSON())),
-            executor: evolutionManager.organismToExecutor(best),
+            executor: evolutionSession.organismToExecutor(best),
             glickoData:
               glickoData != null
                 ? {
@@ -352,7 +352,7 @@ export const startBackgroundEvolution = ($game: GameStore) => {
       // Save population to storage after successful evolution
       // Use captured settings (saveAlgorithm/saveActivation) to avoid race condition
       // when settings change mid-evolution
-      const populationData = evolutionManager.getPopulationData()
+      const populationData = evolutionSession.getPopulationData()
       // Save both committed and best snapshots
       // Use pending (just-finished training) since committed hasn't been promoted yet
       const committedSnapshot = $game.get().pending ?? $game.get().committed
@@ -682,22 +682,22 @@ export interface SavedPopulationData {
  * @param {GameStore} $game - The game store
  * @param {ReturnType<typeof bindGameSetters>} gameSetters - The game setters
  * @param {SavedPopulationData} savedData - The saved population data
- * @param {EvolutionManager} evolutionManager - The evolution manager
+ * @param {EvolutionSession} evolutionSession - The evolution session
  */
 export const restoreSnapshotsFromStorage = (
   $game: GameStore,
   gameSetters: ReturnType<typeof bindGameSetters>,
   savedData: SavedPopulationData,
-  evolutionManager: EvolutionManager
+  evolutionSession: EvolutionSession
 ) => {
   const newSettings = $game.get().$settings.get().committed
 
   // Restore committed snapshot
   if (savedData.committedSnapshot?.bestOrganismData != null) {
-    const organism = evolutionManager.createOrganism(
+    const organism = evolutionSession.createOrganism(
       savedData.committedSnapshot.bestOrganismData
     )
-    const executor = evolutionManager.organismToExecutor(organism)
+    const executor = evolutionSession.organismToExecutor(organism)
     const committedSnapshot = {
       ...savedData.committedSnapshot,
       executor,
@@ -712,10 +712,10 @@ export const restoreSnapshotsFromStorage = (
 
   // Restore best snapshot
   if (savedData.bestSnapshot?.bestOrganismData != null) {
-    const organism = evolutionManager.createOrganism(
+    const organism = evolutionSession.createOrganism(
       savedData.bestSnapshot.bestOrganismData
     )
-    const executor = evolutionManager.organismToExecutor(organism)
+    const executor = evolutionSession.organismToExecutor(organism)
     const bestSnapshot = {
       ...savedData.bestSnapshot,
       executor,

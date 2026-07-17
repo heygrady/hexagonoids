@@ -1,4 +1,4 @@
-import type { EvaluatorConfig } from '@neat-evolution/evolution-manager'
+import type { WorkerEvaluationBackendConfig } from '@neat-evolution/evolution-session'
 // eslint-disable-next-line import/default
 import workerEvaluatorScriptUrl from '@neat-evolution/worker-evaluator/workerEvaluatorScript?worker&url'
 // eslint-disable-next-line import/default
@@ -8,15 +8,15 @@ export interface BrowserWorkerModules {
   [key: string]: () => Promise<unknown>
 }
 
-export interface BrowserWorkerModulePathnames {
-  algorithmPathname: string
-  createEnvironmentPathname: string
-  createExecutorPathname: string
-  createExecutorBackpropPathname?: string
-  createPPOExecutionManagerPathname?: string
+export interface BrowserWorkerModuleSpecifiers {
+  algorithmModuleSpecifier: string
+  taskModuleSpecifier: string
+  executorModuleSpecifier: string
+  executorBackpropModuleSpecifier?: string
+  ppoAgentModuleSpecifier?: string
 }
 
-const extractModulePath = (
+const extractModuleSpecifier = (
   key: string,
   importFn: () => Promise<unknown>
 ): string => {
@@ -28,49 +28,44 @@ const extractModulePath = (
   return new URL(key, import.meta.url).href
 }
 
-export function resolveBrowserWorkerModulePathnames(
+export function resolveBrowserWorkerModuleSpecifiers(
   modules: BrowserWorkerModules,
   algorithmName: string,
   scopeLabel: string
-): BrowserWorkerModulePathnames {
-  const modulePathnames: BrowserWorkerModulePathnames = {
-    algorithmPathname: '',
-    createEnvironmentPathname: '',
-    createExecutorPathname: '',
+): BrowserWorkerModuleSpecifiers {
+  const specifiers: BrowserWorkerModuleSpecifiers = {
+    algorithmModuleSpecifier: '',
+    taskModuleSpecifier: '',
+    executorModuleSpecifier: '',
   }
-
-  const algorithmPathnameKey = `${algorithmName}AlgorithmPathname`
+  const algorithmKey = `${algorithmName}AlgorithmModuleSpecifier`
 
   for (const [key, importFn] of Object.entries(modules)) {
-    if (key.includes(algorithmPathnameKey)) {
-      modulePathnames.algorithmPathname = extractModulePath(key, importFn)
-    } else if (key.includes('createEnvironmentPathname')) {
-      modulePathnames.createEnvironmentPathname = extractModulePath(
+    if (key.includes(algorithmKey)) {
+      specifiers.algorithmModuleSpecifier = extractModuleSpecifier(
         key,
         importFn
       )
-    } else if (key.includes('createExecutorBackpropPathname')) {
-      modulePathnames.createExecutorBackpropPathname = extractModulePath(
+    } else if (key.includes('taskModuleSpecifier')) {
+      specifiers.taskModuleSpecifier = extractModuleSpecifier(key, importFn)
+    } else if (key.includes('createExecutorBackpropModuleSpecifier')) {
+      specifiers.executorBackpropModuleSpecifier = extractModuleSpecifier(
         key,
         importFn
       )
-    } else if (key.includes('createPPOExecutionManagerPathname')) {
-      modulePathnames.createPPOExecutionManagerPathname = extractModulePath(
-        key,
-        importFn
-      )
-    } else if (key.includes('createExecutorPathname')) {
-      modulePathnames.createExecutorPathname = extractModulePath(key, importFn)
+    } else if (key.includes('ppoAgentModuleSpecifier')) {
+      specifiers.ppoAgentModuleSpecifier = extractModuleSpecifier(key, importFn)
+    } else if (key.includes('createExecutorModuleSpecifier')) {
+      specifiers.executorModuleSpecifier = extractModuleSpecifier(key, importFn)
     }
   }
 
-  for (const [name, value] of Object.entries(modulePathnames)) {
+  for (const [name, value] of Object.entries(specifiers)) {
     if (value.length === 0) {
       throw new Error(`${scopeLabel}: missing ${name}`)
     }
   }
-
-  return modulePathnames
+  return specifiers
 }
 
 export function createBrowserWorkerConfig(
@@ -79,31 +74,35 @@ export function createBrowserWorkerConfig(
   threadCount: number,
   scopeLabel: string
 ): {
-  createEnvironmentPathname: string
-  evaluatorConfig: EvaluatorConfig
+  taskModuleSpecifier: string
+  backend: WorkerEvaluationBackendConfig
+  executorBackpropModuleSpecifier?: string
+  ppoAgentModuleSpecifier?: string
 } {
-  const pathnames = resolveBrowserWorkerModulePathnames(
+  const specifiers = resolveBrowserWorkerModuleSpecifiers(
     modules,
     algorithmName,
     scopeLabel
   )
 
   return {
-    createEnvironmentPathname: pathnames.createEnvironmentPathname,
-    evaluatorConfig: {
-      algorithmPathname: pathnames.algorithmPathname,
-      createExecutorPathname: pathnames.createExecutorPathname,
+    taskModuleSpecifier: specifiers.taskModuleSpecifier,
+    backend: {
+      kind: 'workers',
+      algorithmModuleSpecifier: specifiers.algorithmModuleSpecifier,
+      executorModuleSpecifier: specifiers.executorModuleSpecifier,
       evaluatorWorkerScriptUrl: workerEvaluatorScriptUrl,
       reproducerWorkerScriptUrl: workerReproducerScriptUrl,
       threadCount,
-      ...(pathnames.createExecutorBackpropPathname != null && {
-        createExecutorBackpropPathname:
-          pathnames.createExecutorBackpropPathname,
-      }),
-      ...(pathnames.createPPOExecutionManagerPathname != null && {
-        createPPOExecutionManagerPathname:
-          pathnames.createPPOExecutionManagerPathname,
-      }),
     },
+    ...(specifiers.executorBackpropModuleSpecifier != null
+      ? {
+          executorBackpropModuleSpecifier:
+            specifiers.executorBackpropModuleSpecifier,
+        }
+      : {}),
+    ...(specifiers.ppoAgentModuleSpecifier != null
+      ? { ppoAgentModuleSpecifier: specifiers.ppoAgentModuleSpecifier }
+      : {}),
   }
 }

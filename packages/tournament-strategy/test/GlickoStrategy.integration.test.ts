@@ -1,4 +1,4 @@
-import type { ParentEvaluationContext } from '@neat-evolution/evaluation-strategy'
+import type { EvaluationSchedulerContext } from '@neat-evolution/evaluation-schedule'
 import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -21,7 +21,7 @@ describe('GlickoStrategy Integration - Multi-Component Scoring', () => {
   }
 
   // Create deterministic mock context (win = 1.0, loss = 0)
-  const createMockContext = (): ParentEvaluationContext<AnyGenome<any>> => {
+  const createMockContext = (): EvaluationSchedulerContext<AnyGenome<any>> => {
     return {
       evaluateIndependent: vi.fn(),
       evaluateIndependentBatch: vi.fn(
@@ -70,7 +70,7 @@ describe('GlickoStrategy Integration - Multi-Component Scoring', () => {
       broadcast: vi.fn(),
       addActionHandler: vi.fn(),
       removeActionHandler: vi.fn(),
-    } as unknown as ParentEvaluationContext<AnyGenome<any>>
+    } as unknown as EvaluationSchedulerContext<AnyGenome<any>>
   }
 
   const createMockGenomes = (

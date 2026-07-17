@@ -1,4 +1,4 @@
-import type { ParentEvaluationContext } from '@neat-evolution/evaluation-strategy'
+import type { EvaluationSchedulerContext } from '@neat-evolution/evaluation-schedule'
 import type {
   FitnessData,
   GenomeEntries,
@@ -10,7 +10,7 @@ import { SwissTournamentStrategy } from '../src/index.js'
 
 describe('SwissTournamentStrategy', () => {
   let strategy: SwissTournamentStrategy<any>
-  let mockContext: ParentEvaluationContext<any>
+  let mockContext: EvaluationSchedulerContext<any>
   let mockGenomeEntries: GenomeEntries<any>
 
   beforeEach(() => {
@@ -34,7 +34,7 @@ describe('SwissTournamentStrategy', () => {
       broadcast: vi.fn(),
       addActionHandler: vi.fn(),
       removeActionHandler: vi.fn(),
-    } as unknown as ParentEvaluationContext<any>
+    } as unknown as EvaluationSchedulerContext<any>
     mockGenomeEntries = [
       [1, 1, {}] as GenomeEntry<any>,
       [1, 2, {}] as GenomeEntry<any>,
@@ -99,7 +99,7 @@ describe('SwissTournamentStrategy', () => {
       broadcast: vi.fn(),
       addActionHandler: vi.fn(),
       removeActionHandler: vi.fn(),
-    } as unknown as ParentEvaluationContext<any>
+    } as unknown as EvaluationSchedulerContext<any>
 
     const yieldedFitnessData: FitnessData[] = []
     for await (const fitnessData of seedingStrategy.evaluate(
@@ -151,7 +151,7 @@ describe('SwissTournamentStrategy', () => {
       broadcast: vi.fn(),
       addActionHandler: vi.fn(),
       removeActionHandler: vi.fn(),
-    } as unknown as ParentEvaluationContext<any>
+    } as unknown as EvaluationSchedulerContext<any>
 
     const entries: Array<GenomeEntry<any>> = [
       [0, 0, {}],

@@ -199,14 +199,14 @@ export interface ScenarioRunCounts {
   finalScenarios: number
 }
 
-interface EvolutionManager {
+interface ScenarioEvolutionController {
   hydrateToExecutor(
     genomePath: string,
     method: SupportedAlgorithm
   ): StaticExecutor
 }
 
-export interface ScenarioRuntime extends EvolutionManager {
+export interface ScenarioRuntime extends ScenarioEvolutionController {
   generateScenarios(config: {
     count: number
     baseSeed: string

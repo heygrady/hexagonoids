@@ -12,13 +12,14 @@ import {
 } from '@heygrady/hexagonoids-environment'
 import { createEnvironment } from '@heygrady/hexagonoids-environment/node'
 import { Activation, type OutputActivationSpec } from '@neat-evolution/core'
-import { IndividualStrategy } from '@neat-evolution/evaluation-strategy'
+import { IndependentEvaluationSchedule } from '@neat-evolution/evaluation-schedule'
 import { defaultEvolutionOptions } from '@neat-evolution/evolution'
 import {
-  type EvaluatorConfig,
-  EvolutionManager,
-  type EvolutionManagerOptions,
-} from '@neat-evolution/evolution-manager'
+  EvolutionSession,
+  type EvolutionSessionOptions,
+  type LearnerConfig,
+  type WorkerEvaluationBackendConfig,
+} from '@neat-evolution/evolution-session'
 import type {
   A2CStepAgentConfig,
   ActorCriticStepAgentConfig,
@@ -59,7 +60,7 @@ import type { SerializedPolicySchema } from './serialization/serializedOrganism.
 const DEFAULT_OUTPUT_DIR = DEFAULT_ARTIFACTS_DIR
 const DEFAULT_METHOD: SupportedAlgorithm = 'NEAT'
 const DEFAULT_BASE_SEED = 'hexagonoids-phase03'
-const CREATE_ENVIRONMENT_PATHNAME = resolve(
+const TASK_MODULE_SPECIFIER = resolve(
   PACKAGE_ROOT,
   '../hexagonoids-environment/dist/esm/node.js'
 )
@@ -346,11 +347,11 @@ async function writeWorkerProfiles(
   await Promise.all(writes)
 }
 
-// --- Algorithm config for EvolutionManager ---
+// --- Algorithm config for EvolutionSession ---
 
-type ErasedManagerConfig = Pick<EvolutionManagerOptions, 'algorithm'>
+type ErasedSessionConfig = Pick<EvolutionSessionOptions, 'algorithm'>
 
-function algorithmConfig(method: SupportedAlgorithm): ErasedManagerConfig {
+function algorithmConfig(method: SupportedAlgorithm): ErasedSessionConfig {
   switch (method) {
     case 'NEAT':
       return {
@@ -515,17 +516,14 @@ function rlOutputConfig(
 }
 
 /**
- * Build RL evaluator config with pathname-based agent factory injection.
+ * Build explicit worker-backend and learner configuration.
  * Workers dynamically import the agent factory and wire it into the environment.
  */
-function buildRLEvaluatorConfig(
+function buildRLLearningConfig(
   config: ReturnType<typeof resolveTrainingConfig>
 ): {
-  evaluation?: Partial<EvaluatorConfig>
-  execution?: {
-    createExecutionManager: string
-    executionManagerFactoryOptions: Record<string, unknown>
-  }
+  backend?: Partial<WorkerEvaluationBackendConfig>
+  learner?: LearnerConfig
 } {
   const rolloutConfig: StepRolloutBufferConfig = {
     rolloutLength: 32,
@@ -546,15 +544,14 @@ function buildRLEvaluatorConfig(
       rolloutConfig,
     }
     return {
-      evaluation: {
-        createExecutorPathname: '@neat-evolution/executor/backprop',
+      backend: {
+        executorModuleSpecifier: '@neat-evolution/executor/backprop',
       },
-      execution: {
-        createExecutionManager: '@neat-evolution/rl-core/actor-critic',
-        executionManagerFactoryOptions: {
-          config: acConfig,
-          isLamarckian: config.rlIsLamarckian,
-        },
+      learner: {
+        kind: 'module',
+        moduleSpecifier: '@neat-evolution/rl-core/actor-critic',
+        inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
+        options: { config: acConfig },
       },
     }
   }
@@ -580,15 +577,14 @@ function buildRLEvaluatorConfig(
       trajectoryConfig,
     }
     return {
-      evaluation: {
-        createExecutorPathname: '@neat-evolution/executor/backprop',
+      backend: {
+        executorModuleSpecifier: '@neat-evolution/executor/backprop',
       },
-      execution: {
-        createExecutionManager: '@neat-evolution/rl-core/a2c',
-        executionManagerFactoryOptions: {
-          config: a2cConfig,
-          isLamarckian: config.rlIsLamarckian,
-        },
+      learner: {
+        kind: 'module',
+        moduleSpecifier: '@neat-evolution/rl-core/a2c',
+        inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
+        options: { config: a2cConfig },
       },
     }
   }
@@ -610,15 +606,14 @@ function buildRLEvaluatorConfig(
       multiDiscrete: config.rlMultiDiscrete,
     }
     return {
-      evaluation: {
-        createExecutorPathname: '@neat-evolution/executor/backprop',
+      backend: {
+        executorModuleSpecifier: '@neat-evolution/executor/backprop',
       },
-      execution: {
-        createExecutionManager: '@neat-evolution/rl-core/q-learning',
-        executionManagerFactoryOptions: {
-          config: qlConfig,
-          isLamarckian: config.rlIsLamarckian,
-        },
+      learner: {
+        kind: 'module',
+        moduleSpecifier: '@neat-evolution/rl-core/q-learning',
+        inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
+        options: { config: qlConfig },
       },
     }
   }
@@ -643,15 +638,14 @@ function buildRLEvaluatorConfig(
       targetSyncInterval: config.rlTargetSyncInterval,
     }
     return {
-      evaluation: {
-        createExecutorPathname: '@neat-evolution/executor/backprop',
+      backend: {
+        executorModuleSpecifier: '@neat-evolution/executor/backprop',
       },
-      execution: {
-        createExecutionManager: '@neat-evolution/rl-core/dql',
-        executionManagerFactoryOptions: {
-          config: dqlConfig,
-          isLamarckian: config.rlIsLamarckian,
-        },
+      learner: {
+        kind: 'module',
+        moduleSpecifier: '@neat-evolution/rl-core/dql',
+        inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
+        options: { config: dqlConfig },
       },
     }
   }
@@ -681,15 +675,14 @@ function buildRLEvaluatorConfig(
       trajectoryConfig,
     }
     return {
-      evaluation: {
-        createExecutorPathname: '@neat-evolution/executor/backprop',
+      backend: {
+        executorModuleSpecifier: '@neat-evolution/executor/backprop',
       },
-      execution: {
-        createExecutionManager: '@neat-evolution/rl-core/ppo',
-        executionManagerFactoryOptions: {
-          config: ppoConfig,
-          isLamarckian: config.rlIsLamarckian,
-        },
+      learner: {
+        kind: 'module',
+        moduleSpecifier: '@neat-evolution/rl-core/ppo',
+        inheritance: config.rlIsLamarckian ? 'lamarckian' : 'baldwinian',
+        options: { config: ppoConfig },
       },
     }
   }
@@ -794,14 +787,15 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
     >
     genomeOpts.outputActivation = rlOutputs.outputActivation
   }
-  const runtimeConfig = buildRLEvaluatorConfig(config)
-  const evaluatorConfig: EvaluatorConfig = {
+  const runtimeConfig = buildRLLearningConfig(config)
+  const evaluatorBackend: WorkerEvaluationBackendConfig = {
+    kind: 'workers',
     taskCount: config.populationSize,
     threadCount: config.threadCount,
-    ...(runtimeConfig.evaluation ?? {}),
+    ...(runtimeConfig.backend ?? {}),
   }
 
-  const strategy = new IndividualStrategy()
+  const schedule = new IndependentEvaluationSchedule()
 
   // ── Shared helpers for warmup + main phase ──
 
@@ -872,9 +866,10 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
     }),
   }
 
-  const environmentConfig = {
-    config: environment,
-    pathname: CREATE_ENVIRONMENT_PATHNAME,
+  const taskConfig = {
+    kind: 'module' as const,
+    descriptor: environment,
+    moduleSpecifier: TASK_MODULE_SPECIFIER,
   }
 
   // ── Warmup phase: Baldwinian RL (evaluate with PPO but don't write back) ──
@@ -889,21 +884,18 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
     // written back.  This selects for organisms that respond well to gradient
     // updates — a "learnability" filter — without the weight divergence that
     // breaks speciation.
-    const warmupEvaluatorConfig: EvaluatorConfig = {
+    const warmupBackend: WorkerEvaluationBackendConfig = {
+      kind: 'workers',
       taskCount: config.populationSize,
       threadCount: config.threadCount,
-      ...(runtimeConfig.evaluation ?? {}),
+      ...(runtimeConfig.backend ?? {}),
     }
 
-    const warmupExecution =
-      runtimeConfig.execution != null
+    const warmupLearner =
+      runtimeConfig.learner != null
         ? {
-            createExecutionManager:
-              runtimeConfig.execution.createExecutionManager,
-            executionManagerFactoryOptions: {
-              ...runtimeConfig.execution.executionManagerFactoryOptions,
-              isLamarckian: false,
-            },
+            ...runtimeConfig.learner,
+            inheritance: 'baldwinian' as const,
           }
         : undefined
 
@@ -911,9 +903,9 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
       `[WARMUP] Running ${warmupGenerations} Baldwinian ${config.rlMode} generations (no weight write-back)...`
     )
 
-    const warmupManager = new EvolutionManager({
+    const warmupSession = new EvolutionSession({
       ...algorithmDetails,
-      environment: environmentConfig,
+      task: taskConfig,
       population: { options: populationOptions },
       evolution: {
         iterations: warmupGenerations,
@@ -924,23 +916,23 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
         afterEvaluate: createAfterEvaluate(0),
       },
       evaluation: {
-        strategy,
-        options: warmupEvaluatorConfig,
+        schedule: { kind: 'custom', schedule },
+        backend: warmupBackend,
         ...(options.stats != null ? { stats: options.stats } : {}),
       },
-      ...(warmupExecution != null ? { execution: warmupExecution } : {}),
+      ...(warmupLearner != null ? { learner: warmupLearner } : {}),
       ...(config.signal != null ? { signal: config.signal } : {}),
       rng: createRNG(config.baseSeed),
     })
 
-    await warmupManager.init()
-    await warmupManager.evolve()
+    await warmupSession.init()
+    await warmupSession.evolve()
 
-    const popData = warmupManager.getPopulationData()
+    const popData = warmupSession.getPopulationData()
     restoredPopulationFactoryOptions = popData.factoryOptions
     generationOffset = warmupGenerations
 
-    await warmupManager.terminate()
+    await warmupSession.terminate()
     console.log(
       `[WARMUP] Completed ${warmupGenerations} Baldwinian warmup generations. Switching to Lamarckian ${config.rlMode}...`
     )
@@ -959,9 +951,9 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
       ? { ...populationOptions, speciationThreshold: 0.9 }
       : populationOptions
 
-  const manager = new EvolutionManager({
+  const session = new EvolutionSession({
     ...algorithmDetails,
-    environment: environmentConfig,
+    task: taskConfig,
     population: {
       options: rlPopulationOptions,
       ...(restoredPopulationFactoryOptions != null
@@ -979,24 +971,24 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
       afterEvaluate: createAfterEvaluate(generationOffset),
     },
     evaluation: {
-      strategy,
-      options: evaluatorConfig,
+      schedule: { kind: 'custom', schedule },
+      backend: evaluatorBackend,
       ...(options.stats != null ? { stats: options.stats } : {}),
     },
-    ...(runtimeConfig.execution != null
+    ...(runtimeConfig.learner != null
       ? {
-          execution: runtimeConfig.execution,
+          learner: runtimeConfig.learner,
         }
       : {}),
     ...(config.signal != null ? { signal: config.signal } : {}),
     rng: createRNG(useWarmup ? `${config.baseSeed}:rl` : config.baseSeed),
   })
 
-  // Initialize the manager to create workers before starting CPU profiles
-  await manager.init()
+  // Initialize the session to create workers before starting CPU profiles.
+  await session.init()
 
   if (options.workerCpuProfiles || options.workerHeapProfiles) {
-    const population = manager.currentPopulation
+    const population = session.currentPopulation
     const evaluator = population != null ? population.evaluator : null
     const reproducer = population != null ? population.reproducer : null
     const profileStarts: Array<Promise<ActiveWorkerProfile[]>> = []
@@ -1019,9 +1011,9 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
   }
 
   try {
-    await manager.evolve()
+    await session.evolve()
 
-    const population = manager.currentPopulation
+    const population = session.currentPopulation
     const best = bestOrganism ?? population?.best()
     if (best == null) {
       throw new Error('No best organism available after evolution run')
@@ -1089,6 +1081,6 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
       await writeWorkerProfiles(workerProfiles, outputDir)
       workerProfiles = []
     }
-    await manager.terminate()
+    await session.terminate()
   }
 }

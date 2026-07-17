@@ -94,9 +94,9 @@ Play against a trained agent in your terminal. You'll be prompted for moves
 
 ### Exported Helpers
 
-- **`createTictactoeManagerConfig`**: Builds the shared
-  `@neat-evolution/evolution-manager` config for tictactoe environments,
-  strategy defaults, and algorithm-specific genome/config data
+- **`createTictactoeSessionConfig`**: Builds the shared
+  `@neat-evolution/evolution-session` config for the tictactoe task, tournament
+  schedule, and algorithm-specific genome/config data
 - **`InteractiveGame`**: Utilities for playing games with trained agents
 
 ### Training Configuration
@@ -114,11 +114,11 @@ The `train.ts` script configures:
 ### Running Custom Training
 
 ```typescript
-import { createTictactoeManagerConfig } from "@heygrady/tictactoe-demo";
-import { EvolutionManager } from "@neat-evolution/evolution-manager";
+import { createTictactoeSessionConfig } from "@heygrady/tictactoe-demo";
+import { EvolutionSession } from "@neat-evolution/evolution-session";
 
-const manager = new EvolutionManager({
-  ...createTictactoeManagerConfig({
+const session = new EvolutionSession({
+  ...createTictactoeSessionConfig({
     algorithm: "NEAT",
     environmentConfig: {
       gameOutcomeScores: { win: 1, draw: 0.5, loss: -0.1 },
@@ -131,9 +131,9 @@ const manager = new EvolutionManager({
   }),
 });
 
-const best = await manager.evolve({ iterations: 1000, earlyStop: true });
+const best = await session.evolve({ iterations: 1000, earlyStop: true });
 console.log(`Best fitness: ${best?.fitness}`);
-await manager.terminate();
+await session.terminate();
 ```
 
 ### Loading and Using a Trained Agent

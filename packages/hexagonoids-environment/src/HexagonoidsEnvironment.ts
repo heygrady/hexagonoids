@@ -3,9 +3,9 @@ import type {
   EnvironmentDescription,
 } from '@neat-evolution/environment'
 import type {
-  EnvironmentInitOptions,
+  EnvironmentRuntimeOptions,
   PartialEvaluationContext,
-} from '@neat-evolution/execution-manager'
+} from '@neat-evolution/evaluation-runtime'
 import type { StaticExecutor } from '@neat-evolution/executor'
 import {
   createVanillaStepAgent,
@@ -382,8 +382,8 @@ export class HexagonoidsEnvironment
   public readonly isAsync = false
   private readonly config: HexagonoidsEnvironmentConfig
   private readonly scenarioIndex?: StratifiedIndex
-  private readonly initOptions:
-    | EnvironmentInitOptions<StepAgentFactory, StepAgentFactoryOptions>
+  private readonly runtimeOptions:
+    | EnvironmentRuntimeOptions<StepAgentFactory, StepAgentFactoryOptions>
     | undefined
   private readonly runtimeHooks: ResolvedRuntimeScoringHooks
   private agentSeedCounter = 0
@@ -397,12 +397,12 @@ export class HexagonoidsEnvironment
 
   constructor(
     config?: Partial<HexagonoidsEnvironmentConfig>,
-    initOptions?: EnvironmentInitOptions
+    runtimeOptions?: EnvironmentRuntimeOptions
   ) {
     this.config = mergeConfig(config)
     this.runtimeHooks = resolveRuntimeScoringHooks(this.config.runtimeHooks)
-    this.initOptions = initOptions as
-      | EnvironmentInitOptions<StepAgentFactory, StepAgentFactoryOptions>
+    this.runtimeOptions = runtimeOptions as
+      | EnvironmentRuntimeOptions<StepAgentFactory, StepAgentFactoryOptions>
       | undefined
     const outputCount = this.config.outputCount ?? DEFAULT_OUTPUT_COUNT
     this.description = {
@@ -421,11 +421,11 @@ export class HexagonoidsEnvironment
     executor: StaticExecutor,
     context?: PartialEvaluationContext
   ): number {
-    const createExecutionManager =
-      this.initOptions?.createExecutionManager ?? createVanillaStepAgent
-    const options = (this.initOptions?.executionManagerFactoryOptions ??
+    const createAgent =
+      this.runtimeOptions?.createAgent ?? createVanillaStepAgent
+    const options = (this.runtimeOptions?.agentOptions ??
       {}) as StepAgentFactoryOptions
-    const agent = createExecutionManager(executor, options, context)
+    const agent = createAgent(executor, options, context)
     return this.evaluateStepAgent(agent, context)
   }
 
