@@ -12,6 +12,7 @@ import {
   type StaticExecutor,
 } from '@neat-evolution/executor'
 import {
+  createFrozenStepAgent,
   createVanillaStepAgent,
   type StepAgent,
   type StepAgentFactory,
@@ -470,6 +471,12 @@ export class HexagonoidsEnvironment
       gameAgent,
       stats,
     })
+    if (executor != null) {
+      context?.recordTelemetry?.(executor, 'hexagonoids.seedPack', {
+        adaptation:
+          evaluationRng?.derive('gauntlet').toSeed() ?? 'environment-local',
+      })
+    }
     if (executor == null || !isTrainableExecutor(executor)) {
       agent.finalize()
       return onlineAdaptationScore
@@ -481,7 +488,7 @@ export class HexagonoidsEnvironment
       onlineAdaptationScore,
       finalizeAdaptation: () => agent.finalize(),
       scoreCandidate: (candidateExecutor) => {
-        const finalAgent = createVanillaStepAgent(candidateExecutor)
+        const finalAgent = createFrozenStepAgent(agent, candidateExecutor)
         const score = this.evaluateGauntlet({
           evaluationRng: context?.rng.derive('redeveloped-final'),
           agent: finalAgent,
@@ -503,6 +510,13 @@ export class HexagonoidsEnvironment
       'hexagonoids.redevelopedFinalScore',
       redevelopedFinalScore
     )
+    context?.recordTelemetry?.(executor, 'hexagonoids.seedPack', {
+      adaptation:
+        evaluationRng?.derive('gauntlet').toSeed() ?? 'environment-local',
+      redevelopedFinal:
+        context?.rng.derive('redeveloped-final').derive('gauntlet').toSeed() ??
+        'environment-local',
+    })
     return redevelopedFinalScore
   }
 

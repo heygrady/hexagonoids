@@ -281,6 +281,7 @@ describe('HexagonoidsEnvironment', () => {
       applyGradients() {},
       zeroGradients() {},
       getParameterActions: () => [],
+      getOwnedParameters: () => [],
       getWeightGradients: () => new Float64Array(0),
       getOwnedGradients: () => [],
       applyOwnedGradients() {},
