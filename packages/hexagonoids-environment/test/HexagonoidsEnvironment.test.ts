@@ -1,16 +1,19 @@
+import { createGenomeUpdate } from '@neat-evolution/core'
+import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtime'
 import type {
   BatchInputs,
   BatchOutputs,
   Inputs,
   Outputs,
   StaticExecutor,
+  TrainableExecutor,
 } from '@neat-evolution/executor'
 import type {
   StepAgent,
   StepEpisodeResult,
   StepOutcome,
 } from '@neat-evolution/rl-core'
-import type { RNG } from '@neat-evolution/utils'
+import { createRNG, type RNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vitest'
 import { createEnvironment } from '../src/createEnvironment.js'
 import { INPUT_COUNT } from '../src/encoding/encodingPresets.js'
@@ -249,6 +252,81 @@ describe('HexagonoidsEnvironment', () => {
     expect(episodeResult.episodeReturn).toBeCloseTo(
       outcomes.reduce((sum, outcome) => sum + outcome.reward, 0)
     )
+  })
+
+  it('uses the redeveloped learner-disabled policy as canonical fitness', () => {
+    const env = new HexagonoidsEnvironment({
+      simulation: {
+        maxTicks: 2,
+        dtMs: 33,
+        useFastThrust: true,
+        ...simulationOverrides,
+      },
+      scenarioWeight: 0,
+      fullGameWeight: 1,
+      curriculumWeight: 0,
+    })
+    const candidateExecutor = createMidpointExecutor()
+    const update = createGenomeUpdate({
+      algorithm: 'hexagonoids-test',
+      sourceRevision: 0,
+      structuralSignature: 'hexagonoids-test',
+      parameters: [],
+    })
+    const trainable: TrainableExecutor = {
+      forward: () => new Float64Array(7).fill(0.5),
+      forwardBatch: (batch) => batch.map(() => new Float64Array(7).fill(0.5)),
+      backward() {},
+      accumulateBackward() {},
+      applyGradients() {},
+      zeroGradients() {},
+      getParameterActions: () => [],
+      getWeightGradients: () => new Float64Array(0),
+      getOwnedGradients: () => [],
+      applyOwnedGradients() {},
+      createSnapshot: () => candidateExecutor,
+      createRedevelopedCandidate: () => ({
+        id: 'hexagonoids-test-candidate',
+        executor: candidateExecutor,
+        update,
+      }),
+      getDevelopmentMetrics: () => ({
+        numericRefreshCount: 1,
+        fullRedevelopmentCount: 1,
+        zeroGradientUpdateCount: 0,
+        zeroDisplacementUpdateCount: 0,
+      }),
+    }
+    let phaseScores:
+      | {
+          onlineAdaptationScore: number
+          redevelopedFinalScore: number
+        }
+      | undefined
+    const context: PartialEvaluationContext = {
+      rng: createRNG('hexagonoids-topology-epoch'),
+      createRedevelopedCandidate: () => ({
+        id: 'hexagonoids-test-candidate',
+        executor: candidateExecutor,
+        update,
+      }),
+      recordLearningPhaseScores: (_executor, scores) => {
+        phaseScores = scores
+      },
+    }
+    const adaptingAgent: StepAgent = {
+      act: () => Float64Array.from([1, 0, 0, 1, 0, 1, 0]),
+      completeStep() {},
+      startEpisode() {},
+      endEpisode() {},
+      finalize() {},
+    }
+
+    const fitness = env.evaluateStepAgent(adaptingAgent, context, trainable)
+
+    if (phaseScores == null) throw new Error('Expected learning phase scores')
+    expect(fitness).toBe(phaseScores.redevelopedFinalScore)
+    expect(Number.isFinite(phaseScores.onlineAdaptationScore)).toBe(true)
   })
 
   it('credits the first action with its tactical potential change', () => {

@@ -6,7 +6,11 @@ import type {
   EnvironmentRuntimeOptions,
   PartialEvaluationContext,
 } from '@neat-evolution/evaluation-runtime'
-import type { StaticExecutor } from '@neat-evolution/executor'
+import { finalizeLearningEvaluation } from '@neat-evolution/evaluation-runtime'
+import {
+  isTrainableExecutor,
+  type StaticExecutor,
+} from '@neat-evolution/executor'
 import {
   createVanillaStepAgent,
   type StepAgent,
@@ -426,15 +430,16 @@ export class HexagonoidsEnvironment
     const options = (this.runtimeOptions?.agentOptions ??
       {}) as StepAgentFactoryOptions
     const agent = createAgent(executor, options, context)
-    return this.evaluateStepAgent(agent, context)
+    return this.evaluateStepAgent(agent, context, executor)
   }
 
   evaluateStepAgent(
     agent: StepAgent,
-    context?: PartialEvaluationContext
+    context?: PartialEvaluationContext,
+    executor?: StaticExecutor
   ): number {
     const gameAgent = createGameAgent(agent)
-    return this.evaluateControlledGameAgent(agent, gameAgent, context)
+    return this.evaluateControlledGameAgent(agent, gameAgent, context, executor)
   }
 
   evaluateGameAgent(
@@ -445,26 +450,60 @@ export class HexagonoidsEnvironment
     return this.evaluateControlledGameAgent(
       agent ?? createNoopStepAgent(),
       gameAgent,
-      context
+      context,
+      undefined
     )
   }
 
   private evaluateControlledGameAgent(
     agent: StepAgent,
     gameAgent: GameAgent,
-    context?: PartialEvaluationContext
+    context?: PartialEvaluationContext,
+    executor?: StaticExecutor
   ): number {
     const stats = context?.stats
     const evaluationRng =
       context?.rng != null ? context.rng.derive('evaluation') : undefined
-    const fitness = this.evaluateGauntlet({
+    const onlineAdaptationScore = this.evaluateGauntlet({
       evaluationRng,
       agent,
       gameAgent,
       stats,
     })
-    agent.finalize()
-    return fitness
+    if (executor == null || !isTrainableExecutor(executor)) {
+      agent.finalize()
+      return onlineAdaptationScore
+    }
+
+    const finalization = finalizeLearningEvaluation({
+      executor,
+      context,
+      onlineAdaptationScore,
+      finalizeAdaptation: () => agent.finalize(),
+      scoreCandidate: (candidateExecutor) => {
+        const finalAgent = createVanillaStepAgent(candidateExecutor)
+        const score = this.evaluateGauntlet({
+          evaluationRng: context?.rng.derive('redeveloped-final'),
+          agent: finalAgent,
+          gameAgent: createGameAgent(finalAgent),
+          stats,
+        })
+        finalAgent.finalize()
+        return { score, result: score }
+      },
+    })
+    const redevelopedFinalScore = finalization.redevelopedFinalScore
+    context?.recordTelemetry?.(
+      executor,
+      'hexagonoids.onlineAdaptationScore',
+      onlineAdaptationScore
+    )
+    context?.recordTelemetry?.(
+      executor,
+      'hexagonoids.redevelopedFinalScore',
+      redevelopedFinalScore
+    )
+    return redevelopedFinalScore
   }
 
   evaluateBatch(
