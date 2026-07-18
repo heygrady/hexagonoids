@@ -786,7 +786,7 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
     threadCount: config.threadCount,
   }
 
-  const schedule = new IndependentEvaluationSchedule()
+  const schedule = new IndependentEvaluationSchedule({ seedMode: 'shared' })
 
   // ── Shared helpers for warmup + main phase ──
 
