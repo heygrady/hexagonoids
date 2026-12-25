@@ -1,12 +1,13 @@
 # Strong tic-tac-toe agents
 
 **Question:** why do the tic-tac-toe agents stay weak, and what makes them strong?
-**Answer so far:** they start with almost no links between inputs and outputs, and their score hides who won.
-With all links from the start and a new kind of tournament, a sketch cut the losses to a random mover from
-14.8% to 1.6%. The tournament itself is not built yet. The owner approved the design below.
+**Answer:** they start with almost no links between inputs and outputs, their score hides who won, and a population
+that is all alike cannot close its last hole. With all links from the start, a new kind of tournament and four
+populations in place of one, all 24 trainings with the finished code gave an agent that cannot be beaten, after 100
+generations. Today's page gives one that loses 14.8% of its games to random moves.
 
 Tic-tac-toe is the small place to find this out. What works here goes to hexagonoids next, so the method
-must not need a perfect player or a perfect score.
+does not need a perfect player or a perfect score.
 
 ## Done means
 
@@ -128,7 +129,57 @@ Two changes to the rules were tried against it, on the same 24 seeds as above:
 | new games start after 0, 1 or 2 random moves       | 2.1%            | 23.0%, 23.8%                         | 20 of 24, worse (p = 0.15)   |
 | both                                               | 2.6%            | 27.5%, 23.1%                         | 24 of 24, worse (p = 0.02)   |
 
-The p is for the average against a perfect player. Why the hole stays open is the first question of phase 3.
+The p is for the average against a perfect player.
+
+### Why the hole stays open
+
+The 24 runs of the last sketch were run again and watched, generation by generation (`watch.mjs`). The lost
+matches are not forgotten and not outvoted. In the runs that got stuck, lost corner matches fill 350 to 640 of
+the 800 places. But **in their last 20 generations, not one of the 100 agents answers in the centre.** In the
+good runs, 80 to 100 of them do.
+
+About one new agent in eight has the right answer by chance. It is worse at everything else, so it dies out in
+the first few generations, and changing the weights a little does not bring it back. So the matches show the hole,
+and nobody is left who could close it.
+
+## What closes it
+
+**1. Shared credit.** Every match is worth 1, divided among those who do well in it. The few agents that win
+where nobody else can now get a lot for it, and they stay. 48 new seeds, 701 to 748, both kinds on each:
+
+| Lost games come back, and a win counts | Loses to random | Loses to perfect, average and middle | Runs that lose more than 10% | Never loses to perfect |
+| -------------------------------------- | --------------- | ------------------------------------ | ---------------------------- | ---------------------- |
+| the same always                        | 1.6%            | 17.6%, 3.2%                          | 13 of 48                     | 12 of 48               |
+| 1, shared among the winners            | 0.5%            | 2.0%, 0.0%                           | 2 of 48                      | 35 of 48               |
+
+Both p are at most 0.0001. An earlier test on seeds 601 to 624 pointed the same way (p = 0.085). Shared credit alone,
+without the lost games, had brought nothing in phase 2. It needs them: without them, the matches that show the hole are
+rare.
+
+**2. Several populations.** Four populations learn, each on its own. Then their champions play the same 2,000
+new matches against random movers, and the one that loses the fewest is taken. From 96 runs with shared
+credit, seeds 701 to 796:
+
+| Populations | Loses to random | Loses to perfect, average and worst | Unbeatable |
+| ----------- | --------------- | ----------------------------------- | ---------- |
+| 1           | 0.50%           | 2.6%, 74.5%                         | 52 of 96   |
+| 2           | 0.04%           | 0.0%, 0.2%                          | 38 of 48   |
+| 4           | 0.00%           | 0.0%, 0.2%                          | 23 of 24   |
+
+Choosing by points, with 0.8 for a draw, is worse: 21 of 24 with four populations, and without shared credit it
+kept two agents with a hole. A hole is rare, so it hardly shows in the points.
+
+**What could be left out,** 24 runs each on seeds 701 to 724, against the 24 with shared credit:
+
+| Change                                                              | Loses to random | Loses to perfect | Unbeatable |
+| ------------------------------------------------------------------- | --------------- | ---------------- | ---------- |
+| none                                                                | 0.5%            | 1.9%             | 13 of 24   |
+| agents of the same generation are no opponents, only old champions  | 0.6%            | 2.9% (p = 0.72)  | 18 of 24   |
+| no agents as opponents at all                                       | 1.1%            | 11.7% (p = 0.007) | 4 of 24   |
+| bring back what good agents did worse in than the best, not only lost | 1.1%          | 4.8% (p = 0.02)  | 1 of 24    |
+
+So the opponents are old champions and random movers. In the last row, matches that could have been won in place of
+drawn filled the memory and pushed the lost ones out.
 
 ### Checked and dropped
 
@@ -139,45 +190,94 @@ The p is for the average against a perfect player. Why the hole stays open is th
   [10 to 15 games in a rating period](https://www.glicko.net/glicko/glicko2.pdf), and brought little: the
   rank agreement with true strength went from 0.827 to 0.829 with random pairs, and from 0.832 to 0.846 with
   Swiss ones.
-- **More credit for beating an opponent that few others beat** (competitive fitness sharing). No clear gain
-  in four comparisons, two of them with 12 runs a side.
+- **Shared credit without lost games that come back.** No clear gain in four comparisons, two of them with 12
+  runs a side.
 - **A hall of fame and varied openings.** Each looked a little better than without in the first sketch, and
   neither clearly (12 runs a side). The hall stays in the design as a source of opponents.
 
-## The design for phase 3
+## What was built
 
-**Everybody plays the same matches, and the lost ones come back.** Working name: `ReplayTournament`. A match is
-an opponent, a side and the luck of every move, so it can be played again exactly.
+[`ReplayTournament`](../../../packages/tournament-strategy/README.md) scores one population. `Training` in
+`packages/tictactoe-demo` runs four of them, each in a worker of its own, and picks the champion.
 
-1. Take the matches that good agents lost in the last generation, the hardest first, up to half of all.
-2. Fill up with new ones: half against random movers, a quarter against agents of this generation, a
-   quarter against champions of earlier ones.
-3. Every agent plays every match. A win is worth 1, a draw 0.8, a loss 0. Fitness is the average.
-4. Remember the matches that the best quarter lost, but not those that everybody lost: they may be
-   impossible. The best agent joins the champions.
+- **Settings:** `matches`, 1,600 for each agent in a generation. 160 was not clearly worse (12 runs). Everything
+  else is a constant, because no value was clearly better: half of the matches may be old ones, half of the opponents are
+  champions, a champion moves at random a quarter of the time.
+- **More than two players:** a match has as many seats as the game needs, or one.
+- **A game must offer** one function: play these matches with these players, and say how well each did, from 0
+  to 1. The same seed must give the same match.
+- **All in one thread:** neat-js can only send genomes and a seed to its workers, not a list of matches. A
+  population plays 160,000 matches in a generation, and that takes about a quarter of a second, because an
+  agent's move in each position is worked out once and kept. So a worker runs a whole population.
+- **The start** with all links is added by `fullStart.ts` in `packages/tictactoe-demo`. The next neat-js does
+  this itself. Then the file goes.
 
-| Setting    | Default | What it does                                                | Measured                      |
-| ---------- | ------- | ----------------------------------------------------------- | ----------------------------- |
-| `matches`  | 1,600   | matches for each agent in a generation                      | 160 against 1,600, 12 runs: not clear |
-| `replayed` | 0.5     | the most of them that may be old ones                       | 0.5 against 0, 24 runs: helps |
-| `agents`   | 0.5     | the share of new matches against other agents               | 0.5 against 0, 24 runs: not clear |
-| `slips`    | 0.25    | how often an agent, as opponent, moves at random instead    | five values, 6 runs each: only a hint |
-| `draw`     | 0.8     | what a draw is worth                                        | 0.5, 0.8, 0.9, 6 runs each: not clear |
+## What it does
 
-- **More than two players:** a match then has more seats, and the result is the share of opponents that an
-  agent beat, with `draw` for a tie. With two players that is the same thing.
-- **What a game must offer:** play this match from this seed, and say who won. A player that moves at
-  random is any player that takes random allowed actions.
-- **Hexagonoids:** the same idea without an opponent. A match is the seed of a game, and the seeds where good
-  ships die early come back. That would replace scenarios chosen by hand.
-- **Speed:** 1,600 matches are only possible because an agent's move in each position is worked out once and
-  kept. That is 18 times faster here. Hexagonoids cannot do that, so it needs far fewer matches.
-- Glicko-2 can stay for what people see, such as a visitor's own rating.
+`product.mjs` trains with the finished code, in rounds of 10 generations as the page does. 24 trainings, each with
+four populations of 100 agents:
 
-**Phase 4.** The page keeps the agent with the best fitness of all generations. With this tournament that
-would be a disaster: the best of every generation scores about the same, and in all 96 runs it was the first
-generation that won, with 23% losses. A rematch between all champions fixes that, but it is no better than
-taking the best agent of the last generation (1.9% against 1.6%).
+| After generation | Loses to random, average and worst | Loses to perfect, average and worst | Cannot be beaten |
+| ---------------- | ---------------------------------- | ----------------------------------- | ---------------- |
+| 10               | 7.9%, 12.5%                        | 29.4%, 83.6%                        | 0 of 24          |
+| 30               | 1.5%, 4.4%                         | 4.5%, 12.8%                         | 0 of 24          |
+| 50               | 0.3%, 1.2%                         | 1.3%, 5.6%                          | 5 of 24          |
+| 70               | 0.1%, 1.0%                         | 0.2%, 3.2%                          | 18 of 24         |
+| 100              | 0%, 0%                             | 0%, 0%                              | 24 of 24         |
+
+- **100 generations take about 40 seconds** with four workers on a busy laptop.
+- None of 24 failed, so the real chance of a failure is below 12% (95% range). It is not zero.
+- **The choice between the populations is what makes it safe.** Each population alone ends with an agent that cannot be
+  beaten in 44 of 96 cases, and 17 of 96 keep a hole of more than 10%. That is more often than in the sketch, 5 of
+  96 (p = 0.01). The sketch also had agents of the same generation as opponents. With four populations it makes no
+  difference, so nobody looked further.
+- **A stuck population stays stuck for long.** 28 populations were followed for 300 generations. After 100, 16 had
+  had an agent that cannot be beaten, after 200 it was 19, and after 300 it was 22. To start a stuck one anew might be
+  faster, since half of the new ones get there in 100. That was built and taken out again: with four populations the
+  gain would be too small to measure. It may pay off where there is room for only one.
+- **They draw games that they could win.** Against random moves they get 0.82 points a game (a draw is 0.5), and a perfect
+  player gets 0.94. With 0.5 for a draw in training in place of 0.8 they get 0.85, but learn slower: 7.6% losses to
+  random in place of 1.3% after 30 generations (8 runs on the same seeds, p = 0.009), and 3 of 8 cannot be beaten
+  after 100. So it stays at 0.8.
+
+## What the visitor gets
+
+`page.mjs` opens the built page as a new visitor, with four workers, and clicks random squares without a pause for two
+minutes. Then it examines the next opponent. Each run is a new browser.
+
+| Page                              | Loses to random            | Loses to perfect             | Cannot be beaten | Generations |
+| --------------------------------- | -------------------------- | ---------------------------- | ---------------- | ----------- |
+| before this project, 6 runs       | 13.2% (5.4 to 16.9)        | 19.2% (11.4 to 27.6)         | 0 of 6           | 190 to 200  |
+| new, first build, 6 runs          | 0.1% (0 to 0.4)            | 4.1% (0 to 22.2)             | 4 of 6           | 450 to 490  |
+| new, seeds repaired, 12 runs      | 0%                         | 0%                           | 12 of 12         | 430 to 490  |
+
+The first two took turns, and the last one ran an hour later on the same laptop. In its 12 runs, 11 of the 48
+populations still had an agent that can be beaten, and 3 of those had a hole of 22%. The playoff kept every one of them
+from the visitor.
+
+The new page was measured twice, because the first time found a mistake. The four populations on the page were the same
+population four times: text added to a random seed does nothing
+([261225-agents-seed-suffix](../../tickets/open/261225-agents-seed-suffix.md)). The runs in Node had typed seeds, and
+there it works. So the first six runs show what one population does: four agents that cannot be beaten, and two with
+a hole.
+
+A visitor who plays at normal speed trains less than this, because the page trains 10 generations for each match. The
+setting "generations per match" goes up to 100.
+
+## The other methods
+
+The same as in "What it does", after 100 generations:
+
+| Method       | Runs | Loses to random      | Loses to perfect     | Cannot be beaten | Seconds a run |
+| ------------ | ---- | -------------------- | -------------------- | ---------------- | ------------- |
+| NEAT         | 24   | 0%                   | 0%                   | 24 of 24         | 40            |
+| CPPN         | 8    | 0%                   | 0%                   | 8 of 8           | 43            |
+| HyperNEAT    | 8    | 9.3%, 10.5% at worst | 16.4%, 22.5% at worst | 0 of 8          | 33            |
+| ES-HyperNEAT | 3    | 11.4%, 12.9% at worst | 24.5%, 44.9% at worst | 0 of 3         | 189           |
+| DES-HyperNEAT | 0   | not known            |                      |                  | over 900      |
+
+All five stay in the list on the page, because trying them is the point of it. The page says that the HyperNEAT ones play
+worse here. HyperNEAT stopped getting better after about 70 generations.
 
 ## Sources
 
@@ -199,11 +299,12 @@ taking the best agent of the last generation (1.9% against 1.6%).
 | #   | Ticket                                                                                    | State                    |
 | --- | ----------------------------------------------------------------------------------------- | ------------------------ |
 | 1   | [the exam](../../tickets/closed/261225-agents-ttt-exam.md)                                | done                     |
-| 2   | [what limits training](../../tickets/open/261225-agents-ttt-limits.md)                    | measured, not yet applied |
-| 3   | [one tournament](../../tickets/open/261225-agents-ttt-tournament.md)                      | the owner said yes, 2026-12-25 |
-| 4   | [the real champion](../../tickets/open/261225-agents-ttt-champion.md)                     | after 3                  |
+| 2   | [what limits training](../../tickets/closed/261225-agents-ttt-limits.md)                  | done                     |
+| 3   | [one tournament](../../tickets/closed/261225-agents-ttt-tournament.md)                    | done                     |
+| 4   | [the real champion](../../tickets/closed/261225-agents-ttt-champion.md)                   | done                     |
 
-Found on the way: [HyperNEAT cannot say no](../../tickets/open/261225-agents-ttt-hyperneat-signs.md).
+Found on the way, and fixed: [HyperNEAT cannot say no](../../tickets/closed/261225-agents-ttt-hyperneat-signs.md).
+Left: [use the new neat-js defaults](../../tickets/open/261225-agents-full-start.md).
 
 ## In this folder
 
@@ -216,15 +317,21 @@ Found on the way: [HyperNEAT cannot say no](../../tickets/open/261225-agents-ttt
 | `factorial.mjs`      | what lost matches and other agents each add, for `confirm3`                |
 | `lib.mjs`, `train.mjs` | the game as tables, and one training run                                 |
 | `pairs.mjs`, `shared-tests.mjs`, `hard-tests.mjs` | the three sketches, in the order they were made. Not product code |
-| `page-options.mjs`   | the page's tournament settings                                             |
+| `watch.mjs`          | why the hole stays open: who answers the corner, generation by generation  |
+| `paired.mjs`         | conditions against one of them, on the same seeds                          |
+| `playoff.mjs`        | several populations, and ways to choose between their champions            |
+| `product.mjs`, `product-table.mjs` | trains with the finished code, and prints the results        |
+| `page.mjs`           | plays on the built page for some time, and examines the next opponent      |
+| `page-options.mjs`   | the old page's tournament settings                                         |
 | `glicko.mjs`         | Glicko-2 against plain points                                              |
 
-The scripts need the released neat-js (`@neat-evolution/neat` 0.7), and this repo still installs 0.6. They run
-here once [the move to it](../../tickets/closed/261225-agents-neat-js-release.md) is done. A run repeats
-exactly from its seed, except with the page's score, which uses `Math.random`.
+A run repeats exactly from its seed, except with the old page's score, which uses `Math.random`. That score
+(`"score": "page"`) needs `GlickoStrategy`, which is in this repo up to commit f7473993.
 
 ## Not checked
 
-- Anything on the page itself, or in a browser. The runs are NEAT in Node, one thread for each run.
-- ES-HyperNEAT, DES-HyperNEAT and CPPN.
-- Whether any of this helps hexagonoids.
+- Phones and slow machines. The numbers are from one laptop.
+- Playing against people.
+- Whether any of this helps hexagonoids. That study has begun.
+- What neat-js could do to make this easier: send a list of matches along with the genomes to a worker. Then one
+  population could use all workers, and no session would have to run inside a worker.

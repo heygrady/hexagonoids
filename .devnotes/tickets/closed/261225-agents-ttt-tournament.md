@@ -1,15 +1,15 @@
 ---
 title: One tournament that trains agents, in place of two that do not
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
 ---
 
-Phase 3 of [strong tic-tac-toe agents](../../projects/02-tictactoe-training/README.md). The proposed design
-and the numbers behind it are there.
+Phase 3 of [strong tic-tac-toe agents](../../projects/02-tictactoe-training/README.md). What was
+built and the numbers behind it are there. Below is what was wrong with the old code.
 
-`packages/tournament-strategy` has two strategies, and neither does what its name says.
+`packages/tournament-strategy` had two strategies, and neither did what its name says.
 
 `GlickoStrategy`, which the page uses:
 
@@ -35,16 +35,19 @@ Both pack the species and the place into one number that is too small
 
 ## Done when
 
-- [ ] One strategy is left, named for what it does. The other is gone.
-- [ ] Its logic is in small pure functions that know nothing of neat-js: who meets whom, what a result is
+- [x] One strategy is left, named for what it does. The other is gone.
+- [x] Its logic is in small pure functions that know nothing of neat-js: who meets whom, what a result is
       worth, who enters the hall of fame.
-- [ ] It needs only who won, drew or lost. A game with more than two players works too.
-- [ ] The same seed gives the same training run.
-- [ ] Every setting has a line that explains it, and a default that was measured.
-- [ ] Trained with it, agents do better on the exam than with the page's score of today, in at least 12
+- [x] It needs only who won, drew or lost. A game with more than two players works too.
+- [x] The same seed gives the same training run.
+- [x] Every setting has a line that explains it, and a default that was measured.
+- [x] Trained with it, agents do better on the exam than with the page's score of today, in at least 12
       runs a side.
 
 ## Log
 
-- 2026-12-25: the owner approved the design.
 - 2026-12-25: filed. The faults were found by reading the code, and the rank agreement by running it.
+- 2026-12-25: the owner approved the design.
+- 2026-12-25: done. `ReplayTournament` is the only strategy. Two things changed from the design: a match is shared
+  among those who win it, which closes most of the holes, and only old champions are opponents. Of the five
+  settings, `matches` is left.

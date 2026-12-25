@@ -1,6 +1,6 @@
 ---
 title: Two faults with player ids in tournaments
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -33,3 +33,4 @@ players by their rating in `glicko/createMatches.ts`.
 - 2026-12-25: this goes away with the new tournament
   ([261225-agents-ttt-tournament](261225-agents-ttt-tournament.md)), if that one does not pack ids.
 - 2026-12-25: added the second fault, found by reading the code during the move to the neat-js release.
+- 2026-12-25: cancelled. Both strategies are gone, and `ReplayTournament` makes no ids.

@@ -1,6 +1,6 @@
 ---
 title: The page offers the agent that is really the strongest
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -22,12 +22,14 @@ generation's best may be enough. The strongest agent of that generation loses 1.
 
 ## Done when
 
-- [ ] The page picks its agent by a rematch of champions, on the same tests for all of them.
-- [ ] In at least 12 runs, that agent does no worse on the exam than the best of the last generation, on
+- [x] The page picks its agent by a rematch of champions, on the same tests for all of them.
+- [x] In at least 12 runs, that agent does no worse on the exam than the best of the last generation, on
       average, and the numbers are in the project.
-- [ ] `shared.ts` no longer compares the fitness of two generations, and no longer throws when two
+- [x] `shared.ts` no longer compares the fitness of two generations, and no longer throws when two
       fitness numbers differ.
 
 ## Log
 
 - 2026-12-25: filed.
+- 2026-12-25: done. The page keeps the champion that loses the fewest of 2,000 new matches, among the best agents of
+  four populations and the champion from before. `shared.ts` compares nothing any more.

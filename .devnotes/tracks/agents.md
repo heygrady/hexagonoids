@@ -21,9 +21,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
   directions. The ticket has the numbers and what to look at next
   ([261225-agents-observe-beats-random](../tickets/open/261225-agents-observe-beats-random.md)).
 - Tic-tac-toe is the place to find a method that trains strong agents
-  ([project](../projects/02-tictactoe-training/README.md)). What limits training is measured, and the
-  owner approved the design of a new tournament. Next: build it, apply the settings, then try both on
-  hexagonoids.
+  ([project](../projects/02-tictactoe-training/README.md)). It is found and built: after about 100
+  generations, the agent on the page usually cannot be beaten. Next: the same for hexagonoids.
 - Agents do not see rocks beyond the range of a bullet
   ([261225-agents-far-rocks-hidden](../tickets/open/261225-agents-far-rocks-hidden.md)).
 - Training runs on the released neat-js, in the browser and in Node
@@ -41,7 +40,7 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 - Train the agents again, under the new rules for rocks
   ([261225-agents-retrain](../tickets/open/261225-agents-retrain.md)).
 - [261225-agents-training-tools-drift](../tickets/open/261225-agents-training-tools-drift.md)
-- [261225-agents-tournament-ids](../tickets/open/261225-agents-tournament-ids.md)
-- [261225-agents-ttt-hyperneat-signs](../tickets/open/261225-agents-ttt-hyperneat-signs.md)
+- [261225-agents-full-start](../tickets/open/261225-agents-full-start.md)
+- [261225-agents-seed-suffix](../tickets/open/261225-agents-seed-suffix.md)
 - Parked: a companion pilot
   ([261225-agents-companion-pilot](../tickets/parked/261225-agents-companion-pilot.md)).

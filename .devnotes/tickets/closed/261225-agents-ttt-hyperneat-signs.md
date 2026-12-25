@@ -1,6 +1,6 @@
 ---
 title: HyperNEAT cannot say no in tic-tac-toe
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -21,9 +21,10 @@ The hexagonoids agents trained with HyperNEAT do not have this fault: they use n
 
 ## Done when
 
-- [ ] The two places no longer set `outputActivations` for the algorithms that make weights.
-- [ ] A test makes some networks with the demo's options and finds links of both signs.
+- [x] The two places no longer set `outputActivations` for the algorithms that make weights.
+- [x] A test makes some networks with the demo's options and finds links of both signs.
 
 ## Log
 
 - 2026-12-25: filed. Found while looking for what limits training.
+- 2026-12-25: done. The option is set for plain CPPN only. The test looks at all three HyperNEAT methods.

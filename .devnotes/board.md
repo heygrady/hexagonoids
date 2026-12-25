@@ -31,11 +31,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |
 | [261225-agents-retrain](tickets/open/261225-agents-retrain.md)                           | Train the hexagonoids agents again, under the new rules       |
 | [261225-agents-training-tools-drift](tickets/open/261225-agents-training-tools-drift.md) | Help text, scripts and comments that no longer match the code |
-| [261225-agents-tournament-ids](tickets/open/261225-agents-tournament-ids.md)             | Two faults with player ids in tournaments                     |
-| [261225-agents-ttt-limits](tickets/open/261225-agents-ttt-limits.md)                     | Tic-tac-toe, phase 2: a start from which agents can learn     |
-| [261225-agents-ttt-tournament](tickets/open/261225-agents-ttt-tournament.md)             | Tic-tac-toe, phase 3: one tournament in place of two          |
-| [261225-agents-ttt-champion](tickets/open/261225-agents-ttt-champion.md)                 | Tic-tac-toe, phase 4: offer the strongest agent               |
-| [261225-agents-ttt-hyperneat-signs](tickets/open/261225-agents-ttt-hyperneat-signs.md)   | HyperNEAT cannot say no in tic-tac-toe                        |
+| [261225-agents-full-start](tickets/open/261225-agents-full-start.md)                     | Use the new neat-js defaults for tic-tac-toe                  |
+| [261225-agents-seed-suffix](tickets/open/261225-agents-seed-suffix.md)                   | Text added to a random seed does nothing                      |
 
 ## repo
 

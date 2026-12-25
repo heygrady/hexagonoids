@@ -939,5 +939,133 @@
         "score": "exam"
       }
     }
+  },
+  "variety": {
+    "from": 601,
+    "runs": 24,
+    "common": {
+      "agents": 10000
+    },
+    "conditions": {
+      "shared credit": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5,
+          "share": true
+        }
+      }
+    }
+  },
+  "fresh": {
+    "from": 701,
+    "runs": 48,
+    "common": {
+      "agents": 10000
+    },
+    "conditions": {
+      "plain credit": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5
+        }
+      },
+      "shared credit": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5,
+          "share": true
+        }
+      }
+    }
+  },
+  "groups": {
+    "from": 749,
+    "runs": 48,
+    "common": {
+      "agents": 10000
+    },
+    "conditions": {
+      "shared credit": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5,
+          "share": true
+        }
+      }
+    }
+  },
+  "simpler": {
+    "from": 701,
+    "runs": 24,
+    "common": {
+      "agents": 10000
+    },
+    "conditions": {
+      "shared, no agents": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0,
+          "share": true
+        }
+      },
+      "shared, only champions": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5,
+          "share": true,
+          "hallOnly": true
+        }
+      },
+      "shared, regret": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5,
+          "share": true,
+          "regret": true
+        }
+      }
+    }
   }
 }

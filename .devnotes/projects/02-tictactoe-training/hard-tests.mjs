@@ -30,6 +30,8 @@ export const hardTests = (options) => {
     share: false,
     plies: 0,
     keepAll: false,
+    hallOnly: false,
+    regret: false,
     ...options.tournament,
   }
   const hall = []
@@ -40,11 +42,12 @@ export const hardTests = (options) => {
     const N = entries.length
     const agents = entries.map((e) => e.agent)
     const draw = rng.derive('draw')
-    const items = memory.map(({ test, side }) => ({ test, side }))
+    const items = memory.map(({ test, side }) => ({ test, side, old: true }))
     while (items.length < o.games) {
       let opponent = null
       if (draw.gen() < o.agents) {
-        const pool = hall.length > 0 && draw.gen() < 0.5 ? hall : agents
+        const pool =
+          hall.length > 0 && (o.hallOnly || draw.gen() < 0.5) ? hall : agents
         opponent = pool[Math.floor(draw.gen() * pool.length)]
       }
       const test = makeTest(opponent, draw, {
@@ -70,17 +73,38 @@ export const hardTests = (options) => {
     // What the best quarter still loses is worth keeping. What everybody loses may be impossible.
     const good = order.slice(0, Math.ceil(N / 4))
     memory = items
-      .map((item, t) => ({
-        ...item,
-        lost:
-          good.filter((i) => results[t][i] === o.points[2]).length /
-          good.length,
-        all: results[t].every((g) => g === o.points[2]),
-      }))
+      .map((item, t) => {
+        // regret: how far the good ones stay behind the best result that anybody had
+        if (o.regret) {
+          const top = Math.max(...results[t])
+          return {
+            ...item,
+            lost:
+              good.reduce((s, i) => s + top - results[t][i], 0) / good.length,
+            all: false,
+          }
+        }
+        return {
+          ...item,
+          lost:
+            good.filter((i) => results[t][i] === o.points[2]).length /
+            good.length,
+          all: results[t].every((g) => g === o.points[2]),
+        }
+      })
       .filter((m) => m.lost > 0 && (o.keepAll || !m.all))
       .sort((a, b) => b.lost - a.lost)
       .slice(0, cap)
     state.memory = memory.length
+    globalThis.watch?.({
+      items,
+      results,
+      order,
+      agents,
+      total,
+      o,
+      remembered: items.filter((i) => i.old).length,
+    })
     const top = total[order[0]]
     return Array.from(total, (t) => (top === 0 ? 0 : t / top))
   }

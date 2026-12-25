@@ -146,7 +146,20 @@ export const train = async (options, seed) => {
       gamesPerAgent: score.state.games / generations,
     }
   }
+  // every move of the last champion, as one 9-bit number for each position
+  const champion = score.state?.hall.at(-1)
+  const table =
+    champion &&
+    lib.positions
+      .map((key) =>
+        champion(key)
+          .reduce((m, sq) => m | (1 << sq), 0)
+          .toString(16)
+          .padStart(3, '0')
+      )
+      .join('')
   return {
+    table,
     ...last,
     ...pick,
     sitePerfect: site.exam.perfect,
