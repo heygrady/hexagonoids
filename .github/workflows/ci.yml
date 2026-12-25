@@ -42,7 +42,7 @@ jobs:
       - name: Test
         run: yarn test
 
-  # Draws one picture with WebGPU in software. The runner has no graphics card.
+  # Draws with WebGPU in software, because the runner has no graphics card, and trains on both pages.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15

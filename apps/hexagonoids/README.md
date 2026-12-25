@@ -92,8 +92,8 @@ src/
 │   │   └── *.tsx          # SolidJS/Babylon components
 │   ├── tictactoe/         # NEAT demo components
 │   │   ├── stores/        # Game and training state
-│   │   ├── modules/       # Worker thread modules
 │   │   ├── hooks/         # SolidJS hooks
+│   │   ├── train.worker.ts # Runs in the training workers
 │   │   └── *.tsx          # UI components
 │   └── solid-babylon/     # Babylon.js SolidJS integration
 ├── layouts/
@@ -106,8 +106,8 @@ src/
 
 More detail:
 
-- [docs/structure.md](docs/structure.md): how the game is put together, the modes and the observe-mode
-  options
+- [docs/structure.md](docs/structure.md): how the game is put together, the modes, the observe-mode
+  options, and training in the browser
 - [docs/testing.md](docs/testing.md): how to test Solid hooks and Babylon.js objects
 
 ## Key Dependencies
@@ -135,12 +135,6 @@ The app uses Astro with:
 - SolidJS integration for reactive components
 - Tailwind CSS for styling
 - Vercel adapter for deployment
-
-### Vite Config
-
-Custom Vite configuration for:
-
-- Worker thread support for NEAT training
 
 ## Deployment
 
