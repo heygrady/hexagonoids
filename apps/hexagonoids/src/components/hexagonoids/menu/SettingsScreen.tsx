@@ -6,12 +6,16 @@ import { MenuScreen } from './MenuScreen'
 import { useSettings } from './SettingsProvider'
 
 export const SettingsScreen: Component = () => {
-  const { soundOn, setSoundOn } = useSettings()
+  const { settings, change } = useSettings()
 
   return (
     <MenuScreen title="Settings">
       <div class="game-menu-rows">
-        <MenuSwitch label="Sound" on={soundOn()} onChange={setSoundOn} />
+        <MenuSwitch
+          label="Sound"
+          on={settings().sound}
+          onChange={(sound) => change({ sound })}
+        />
         <BackRow />
       </div>
     </MenuScreen>

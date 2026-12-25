@@ -1,4 +1,4 @@
-import { restartGame } from '@heygrady/hexagonoids-engine'
+import { restartGame, startArena } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import type { JSX } from '@solidjs/web'
 import {
@@ -17,11 +17,13 @@ import { moveCameraToShip } from '../ship/moveCameraToShip'
 import type { AppMode } from '../types'
 import { createHighScores, type HighScores } from './highScores'
 import {
+  type GameType,
   nextScreen,
   type ScreenEvent,
   type ScreenState,
   screenAt,
 } from './screenState'
+import { useSettings } from './SettingsProvider'
 
 /** The pieces of a ship fly for as long as a bullet, at most. */
 const LAST_CRASH_MS = BULLET_LIFETIME + 100
@@ -53,15 +55,19 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const scene = useScene()
   const inputs = useInputs()
   const { appMode, setAppMode, onAppModeChange } = useAppMode()
+  const { settings } = useSettings()
   const highScores = createHighScores()
   // A change of mode starts again from its first screen.
   const [screen, setScreen] = createSignal<ScreenState>(() =>
     screenAt(appMode() === 'play' ? 'title' : 'tool')
   )
 
-  const startGame = () => {
+  const startGame = (game: GameType) => {
     engine.mutate((state) => {
-      restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
+      if (game === 'arena') {
+        const { opponents } = settings()
+        startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng)
+      } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
     })
     moveCameraToShip(scene, engine.state, DEFAULT_PLAYER_ID)
   }
@@ -78,7 +84,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
 
   const result = (): ScreenEvent => {
     const score = engine.state.players.get(DEFAULT_PLAYER_ID)?.score ?? 0
-    const madeTheList = highScores.madeTheList(score)
+    const madeTheList = highScores.madeTheList(screen().game, score)
     return { type: 'end', score, madeTheList, at: performance.now() }
   }
 
@@ -95,7 +101,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     }
 
     inputs.reset()
-    if (event.type === 'start') startGame()
+    if (event.type === 'start') startGame(event.game)
     if (event.type === 'end') clearGame()
     setScreen(next)
   }

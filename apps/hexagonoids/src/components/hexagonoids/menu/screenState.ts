@@ -1,8 +1,11 @@
 /** What the player is doing. `tool` is observe mode or spawn debug. */
 export type Phase = 'title' | 'playing' | 'paused' | 'tool'
 
+/** The games that a player can start. Each has its own high scores. */
+export type GameType = 'play' | 'arena'
+
 /** A screen on top of the main menu. It always leads back there. */
-export type SubScreen = 'high-scores' | 'settings' | 'initials'
+export type SubScreen = 'arena' | 'high-scores' | 'settings' | 'initials'
 
 export interface LastGame {
   score: number
@@ -13,18 +16,21 @@ export interface LastGame {
 /** Everything that decides what is on screen, and who gets the keys. */
 export interface ScreenState {
   phase: Phase
+  /** The game that runs, or that ran last. */
+  game: GameType
   sub: SubScreen | null
   /** The screen that was just closed, so the menu can go back to its row. */
   from: SubScreen | null
-  /** Shown under the title until the next game. Null when nothing was scored. */
+  /** Shown where the game was started, until the next one. Null when nothing was scored. */
   lastGame: LastGame | null
   /** Menus ignore keys until this time. */
   quietUntil: number
 }
 
 export type ScreenEvent =
-  | { type: 'start' | 'pause' | 'resume' | 'back' }
-  | { type: 'open'; sub: 'high-scores' | 'settings' }
+  | { type: 'start'; game: GameType }
+  | { type: 'pause' | 'resume' | 'back' }
+  | { type: 'open'; sub: 'arena' | 'high-scores' | 'settings' }
   | { type: 'end'; score: number; madeTheList: boolean; at: number }
   | { type: 'initials-saved'; row: number | null }
   | { type: 'close-tool' }
@@ -32,8 +38,13 @@ export type ScreenEvent =
 /** How long the menu ignores keys that were meant for the game. */
 export const QUIET_MS = 500
 
-export function screenAt(phase: Phase): ScreenState {
-  return { phase, sub: null, from: null, lastGame: null, quietUntil: 0 }
+export function screenAt(phase: Phase, game: GameType = 'play'): ScreenState {
+  return { phase, game, sub: null, from: null, lastGame: null, quietUntil: 0 }
+}
+
+/** The screen that starts a game: the main menu, or a screen of its own. */
+function startScreen(game: GameType): 'arena' | null {
+  return game === 'arena' ? 'arena' : null
 }
 
 /**
@@ -44,23 +55,27 @@ export function nextScreen(
   state: ScreenState,
   event: ScreenEvent
 ): ScreenState {
-  const { phase, sub } = state
+  const { phase, game, sub } = state
   const atMainMenu = sub === null && !isFlying(state)
 
   switch (event.type) {
     case 'start':
-      return atMainMenu && phase === 'title' ? screenAt('playing') : state
+      return phase === 'title' && sub === startScreen(event.game)
+        ? screenAt('playing', event.game)
+        : state
     case 'pause':
-      return phase === 'playing' ? screenAt('paused') : state
+      return phase === 'playing' ? screenAt('paused', game) : state
     case 'resume':
-      return atMainMenu && phase === 'paused' ? screenAt('playing') : state
+      return atMainMenu && phase === 'paused'
+        ? screenAt('playing', game)
+        : state
     case 'end': {
       if (phase !== 'playing' && !(atMainMenu && phase === 'paused')) {
         return state
       }
       return {
-        ...screenAt('title'),
-        sub: event.madeTheList ? 'initials' : null,
+        ...screenAt('title', game),
+        sub: event.madeTheList ? 'initials' : startScreen(game),
         lastGame: event.score > 0 ? { score: event.score, row: null } : null,
         // In a pause nobody is flying, so no key can be meant for the game.
         quietUntil: phase === 'playing' ? event.at + QUIET_MS : 0,
@@ -70,16 +85,19 @@ export function nextScreen(
       return sub === 'initials' && state.lastGame !== null
         ? {
             ...state,
-            sub: null,
+            sub: startScreen(game),
             lastGame: { ...state.lastGame, row: event.row },
           }
         : state
     case 'open':
-      return atMainMenu ? { ...state, sub: event.sub } : state
+      if (!atMainMenu || (event.sub === 'arena' && phase === 'paused')) {
+        return state
+      }
+      return { ...state, sub: event.sub }
     case 'back':
-      return sub === 'high-scores' || sub === 'settings'
-        ? { ...state, sub: null, from: sub }
-        : state
+      return sub === null || sub === 'initials'
+        ? state
+        : { ...state, sub: null, from: sub }
     case 'close-tool':
       return phase === 'tool' ? screenAt('title') : state
   }

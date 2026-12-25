@@ -37,7 +37,7 @@ export const InitialsScreen: Component<InitialsScreenProps> = (props) => {
   let rows: HTMLElement | undefined
 
   const save = () => {
-    const row = highScores.add(entry().letters, score())
+    const row = highScores.add(screen().game, entry().letters, score())
     send({ type: 'initials-saved', row })
   }
 

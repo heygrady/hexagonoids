@@ -15,7 +15,7 @@ SceneCanvas                    the canvas, the Babylon engine and scene
     AppModeProvider            play, observe or spawn-debug, from the URL
       Globe
         InputBridgeProvider    which flight keys are down
-          SettingsProvider     sound on or off
+          SettingsProvider     sound on or off, and the number of opponents
             GameScreenProvider which screen is open, and the high scores
               NodeRegistryProvider
                 EngineGameLoop   connects the engine's hooks to the scene
@@ -37,17 +37,17 @@ The engine calls back into the app through hooks. `EngineGameLoop` sets four:
 
 | Hook                      | What the app does                                                            |
 | ------------------------- | ---------------------------------------------------------------------------- |
-| `getRegenerationPosition` | puts a new ship at the centre of the camera, so the player can see it        |
-| `verifyCollision`         | compares the drawn outlines of a ship and a rock before the crash counts     |
+| `getRegenerationPosition` | puts the player's new ship at the centre of the camera, where they can see it |
+| `verifyCollision`         | compares the drawn outlines before a ship crashes or is shot down            |
 | `isRockOnScreen`          | says whether the camera would see a rock, so that none appears in view       |
-| `onCollision`             | shows sparks for a hit rock and an explosion for a crashed ship; visual only |
+| `onCollision`             | shows sparks for a hit rock and an explosion for a lost ship; visual only    |
 
 `EngineGameLoop` also keeps rocks around the title screen while the game has no players. How rocks come
 in and come back is in [the engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md).
 
 The engine asks for the outline check in the middle of a tick, before the nodes have moved.
-`collision/createVerifyCollision.ts` moves the ship and the rock first, and turns the ship to its new
-heading. The check itself is in `collision/verifyShipRockCollision.ts`. It draws both outlines on a flat sheet
+`collision/createVerifyCollision.ts` moves the two things first, and turns ships to their new heading. The
+check itself is in `collision/outlineCollisions.ts`. It is the same for a rock, another ship and a bullet. It draws both outlines on a flat sheet
 that touches the globe under the ship, and looks for an overlap there. Straight edges stay straight on
 that sheet, so the answer is right everywhere. A map of latitude and longitude is wrong near the poles
 and the 180-degree line, and Babylon's own mesh test is not reliable for flat shapes on a sphere.
@@ -56,7 +56,7 @@ and the 180-degree line, and Babylon's own mesh test is not reliable for flat sh
 
 | Path                | Mode          | What advances the game                                                  |
 | ------------------- | ------------- | ----------------------------------------------------------------------- |
-| `/`                 | `play`        | `PlayModeGameLoop`, from the player's keys                              |
+| `/`                 | `play`        | `PlayModeGameLoop`, from the player's keys, and pilots in the arena     |
 | `/mode/observe`     | `observe`     | `modes/ObserveController.tsx`, from an agent that is training right now |
 | `/mode/spawn-debug` | `spawn-debug` | `modes/SpawnDebugController.tsx`, to look at how rocks appear           |
 
@@ -88,6 +88,17 @@ the run:
 The fixed settings are in `modes/constants.ts`. An agent plays for ten seconds, or until its game ends,
 before a newer one can take over.
 
+## Play and Arena
+
+These are two games in the same `play` mode of the page. `restartGame` starts Play, and `startArena` starts
+the arena, where other ships fly. The rules of the arena, its pilots and the numbers that tune it are in
+[the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
+
+- **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. To let trained agents fly,
+  give `createOpponentPilots` another pilot there.
+- **Looks.** Opponents have the same ship in a dimmer line. The two colours are in `ship/shipLook.ts`.
+- **Sound.** Other ships are quiet when they are near, and silent when they are far. See [Sound](#sound).
+
 ## Screens and menus
 
 The menus are HTML, drawn over the canvas by `menu/GameMenu.tsx`. The rows are real buttons, so the
@@ -96,18 +107,19 @@ the menu is not on the page at all.
 
 **One menu.** The main menu is the only one. Nothing is more than one step from it, and no other screen
 offers a choice that it already has. During a pause it is the same menu, with Resume and End game in place
-of Play. High scores, Settings and the initials screen hold only their own content and lead back to it. If
-a new screen needs a menu of its own, look for a simpler way first.
+of Play and Arena. High scores, Settings, the arena's screen and the initials screen hold only their own
+content and lead back to it. If a new screen needs a menu of its own, look for a simpler way first.
 
 **One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
-(`title`, `playing`, `paused`, or `tool` for a developer tool) and the open sub-screen (`high-scores`,
-`settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
+(`title`, `playing`, `paused`, or `tool` for a developer tool), the game (`play` or `arena`) and the open
+sub-screen (`arena`, `high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
 makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
 starts, pauses or ends a game, and it lets go of every key on the way. Another mode always starts from its
 own first screen: the title, or the tool.
 
 **Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
-entry.
+entry. It starts at once, like Play, or opens a screen if there is something to choose first, like Arena.
+Add it to `GameType`, and it gets high scores of its own.
 
 **Pause.** While a game is paused, the game loop does not call `engine.tick()`, so `engine.state.now`
 stands still. Sparks, explosions and the camera run on that clock (`engine/gameTimer.ts`), so they stop
@@ -118,8 +130,9 @@ The game also pauses by itself when the window loses the focus or the tab is hid
 pause.
 
 **The end of a game.** A game ends with the last crash, or with End game during a pause. After a crash the
-explosion plays out first. Then the main menu opens, with the score on a line under the title until the next
-game. A score that makes the list asks for the initials on the way, and the line then says its place too.
+explosion plays out first. Then the screen opens that started the game, with the score on a line under the
+title until the next one. For Play that is the main menu, for the arena its own screen. On both, Play is the
+first row, so one key starts the next game. A score that makes the list asks for the initials on the way, and the line then says its place too.
 There is no game-over screen. Developer tools never count.
 
 After a crash the menu ignores keys for half a second (`QUIET_MS`), so a key that was meant for the game
@@ -133,7 +146,7 @@ does not start a new one.
 | Goes to | When                                                                            |
 | ------- | ------------------------------------------------------------------------------- |
 | ship    | a flight key, while playing                                                     |
-| menu    | arrows, W and S, Space and Enter, and letters on the initials screen            |
+| menu    | arrows, W A S D, Space and Enter, and letters on the initials screen            |
 | back    | Escape: one step back, pause or resume                                          |
 | nobody  | a held key that repeats, or any menu key just after a game                      |
 | page    | everything else, shortcuts, and keys for a link or field elsewhere on the page  |
@@ -151,10 +164,10 @@ Two small keys in `localStorage`, and nothing else:
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
-| `hexagonoids:settings`   | sound on or off                                                               | about 15 bytes |
-| `hexagonoids:high-scores` | the last initials used, and the best 10 scores with their initials and date | under 1 KB    |
+| `hexagonoids:settings`   | sound on or off, and the number of opponents                                  | about 30 bytes |
+| `hexagonoids:high-scores` | the last initials used, and the best 10 scores of each game with their initials and date | under 2 KB    |
 
-The list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
+A list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
 as empty. When the browser blocks storage, the game keeps both in memory until the page closes.
 
 ## Sound
@@ -167,6 +180,10 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
   `sound/GameSound.tsx` loads Tone.js and the sounds only then, and not at all while the sound is off.
 - **The thruster** is held as long as the ship's engine burns. A crash, a pause and scrolling the game out
   of view all release it. A hidden tab draws no frames, so a pause does not wait for the next one.
+- **Other ships** have voices of their own, so ten of them never cut off a sound of the player's. The closer
+  they are, the louder, up to 0.4 of the player's own shots (`sound/loudness.ts`). From 28° away nothing is
+  heard. All their engines share one quiet sound. A ship that the player shoots down is as loud as the
+  player's own.
 - **When audio fails,** the page says so in the console and the game goes on in silence. That covers a
   browser without Web Audio, sounds that do not download and a sound that breaks while it plays.
 

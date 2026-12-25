@@ -12,7 +12,7 @@ export function focusFirstRow(menu: HTMLElement): void {
 }
 
 /**
- * Move through the rows, or pick one. `lastRow` stands in when the focus has
+ * Move through the rows, change a number, or pick a row. `lastRow` stands in when the focus has
  * left the menu, for example after a click on the text below the game.
  */
 export function pressRowKey(
@@ -26,6 +26,13 @@ export function pressRowKey(
 
   if (key === 'choose') {
     rows[Math.max(0, current)]?.click()
+    return
+  }
+  if (key === 'left' || key === 'right') {
+    // Only a row with a number has arrows.
+    rows[Math.max(0, current)]
+      ?.querySelector<HTMLElement>(`[data-arrow="${key}"]`)
+      ?.click()
     return
   }
   if (key !== 'up' && key !== 'down') return

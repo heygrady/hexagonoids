@@ -39,7 +39,8 @@
 
 .vector-text path,
 .game-menu-marker path,
-.game-menu-initial button path {
+.game-menu-initial button path,
+.game-menu-number button path {
   fill: currentColor;
   stroke: currentColor;
   stroke-width: 1px;
@@ -57,10 +58,6 @@
 
 .game-menu-score {
   font-size: calc(var(--u) * 6);
-}
-
-.game-menu-note {
-  font-size: calc(var(--u) * 5);
 }
 
 .game-menu-rows {
@@ -107,15 +104,60 @@
   font-size: inherit;
 }
 
-.game-menu-scores {
-  font-size: calc(var(--u) * 3.6);
+/* The arrows beside a number show on the focused row only, but always work. */
+.game-menu-number {
+  display: flex;
+  align-items: center;
 }
 
-.game-menu-scores td {
-  padding: calc(var(--u) * 0.6) calc(var(--u) * 2.5);
+.game-menu-number .vector-text {
+  min-width: 1.9em;
 }
 
-.game-menu-scores td:is(:first-child, :nth-child(3)) .vector-text svg {
+.game-menu-number .vector-text svg {
+  margin-inline: auto;
+}
+
+.game-menu-number button {
+  margin-bottom: 0.333em;
+  padding: 0.2em;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.game-menu-row:focus .game-menu-number button {
+  opacity: 1;
+}
+
+.game-menu-number button svg {
+  display: block;
+  height: 0.8em;
+}
+
+/* The two tables stand next to each other, or on top of each other on a tall screen. */
+.game-menu-tables {
+  display: flex;
+  gap: calc(var(--u) * 8);
+  min-height: calc(var(--u) * 48);
+  font-size: calc(var(--u) * 3.3);
+}
+
+.game-menu-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+}
+
+.game-menu-table h3 {
+  font-size: calc(var(--u) * 4.5);
+}
+
+.game-menu-table td {
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.6);
+}
+
+.game-menu-table td:is(:first-child, :nth-child(3)) .vector-text svg {
   margin-left: auto;
 }
 
@@ -139,7 +181,8 @@
   opacity: 0;
 }
 
-.game-menu-initial button path {
+.game-menu-initial button path,
+.game-menu-number button path {
   fill: none;
 }
 

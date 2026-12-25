@@ -1,4 +1,4 @@
-import { MAX_DELTA } from '@heygrady/hexagonoids-engine'
+import { createGame, MAX_DELTA } from '@heygrady/hexagonoids-engine'
 import { createRoot } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -23,6 +23,7 @@ const mockScene = {
 }
 
 const mockEngine = {
+  ...createGame({ seed: 'loop' }),
   tick: mockTick,
 }
 
