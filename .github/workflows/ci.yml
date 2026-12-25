@@ -19,19 +19,25 @@ jobs:
       YARN_NPM_AUTH_TOKEN: ${{ secrets.NEAT_EVOLUTION_TOKEN }}
     steps:
       - uses: actions/checkout@v6
-      - name: Enable Corepack
-        run: corepack enable
-      - uses: actions/setup-node@v6
+
+      # Yarn comes from .yarn/releases (yarnPath), Vite+ from the lockfile
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
         with:
-          node-version: 24
-          cache: 'yarn'
-      - name: Install
+          node-version-file: .node-version
+          cache: yarn
+
+      - name: Install dependencies
         run: yarn install --immutable
+
       - name: Build
         run: yarn build
-      - name: Type-check
+
+      - name: Check formatting
+        run: yarn fmt:check
+
+      - name: Check lint, types and workspaces
         run: yarn check
-      - name: Lint
-        run: yarn lint
+
       - name: Test
-        run: yarn test:ci
+        run: yarn test
