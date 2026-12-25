@@ -179,8 +179,10 @@ export function step(
       queries.invalidateSpatialIndex()
       spatialIndexDirty = false
     }
+    const isRockOnScreen = hooks?.isRockOnScreen
+    const options = isRockOnScreen != null ? { isRockOnScreen } : undefined
     for (const player of state.players.values()) {
-      checkWaveSpawn(state, player.id, rng, queries)
+      checkWaveSpawn(state, player.id, rng, queries, options)
     }
   }
 }

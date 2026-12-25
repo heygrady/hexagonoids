@@ -170,6 +170,8 @@ export interface SpawnWaveOptions {
   releasePaddingDegrees?: number
   /** Override `ROCK_SPAWN_INWARD_SPREAD_DEGREES`: how far a rock may head away from the centre. */
   inwardSpreadDegrees?: number
+  /** Whether the player would see a rock at this point. A rock that would be seen starts further out. */
+  isRockOnScreen?: (point: SpatialPoint) => boolean
 }
 
 export interface SpawnBorderPoint {
@@ -312,6 +314,33 @@ function headingTowardPoint(
   )
 }
 
+/** How much further out to look for a hidden place each time, and how far at most (degrees). */
+const HIDDEN_PLACE_STEP = 1
+const HIDDEN_PLACE_LIMIT = 90
+
+/**
+ * The point on the spawn border, or, if the player would see a rock there, the nearest hidden point further
+ * out. So a rock never starts closer to the player than the border.
+ */
+function sampleHiddenSpawnPoint(
+  centerPoint: SpatialPoint,
+  borderT: number,
+  options?: SpawnWaveOptions
+): SpawnBorderPoint {
+  let point = sampleSpawnBorderPoint(centerPoint, borderT, options)
+  if (options?.isRockOnScreen == null) return point
+  const padding = options.releasePaddingDegrees ?? ROCK_SPAWN_RELEASE_PADDING
+  let further = 0
+  while (further < HIDDEN_PLACE_LIMIT && options.isRockOnScreen(point)) {
+    further += HIDDEN_PLACE_STEP
+    point = sampleSpawnBorderPoint(centerPoint, borderT, {
+      ...options,
+      releasePaddingDegrees: padding + further,
+    })
+  }
+  return point
+}
+
 /**
  * Spawn a wave of rocks around a position.
  * By default, rocks spawn within a nearby gameplay radius around the center
@@ -333,7 +362,7 @@ export function spawnWave(
   for (let i = 0; i < count && game.rocks.size < MAX_ROCKS; i++) {
     // Stratified sampling avoids clumping all rocks at one side of the border.
     const borderT = (i + rng.gen()) / Math.max(1, count)
-    const point = sampleSpawnBorderPoint(centerPoint, borderT, options)
+    const point = sampleHiddenSpawnPoint(centerPoint, borderT, options)
     const inwardHeading =
       headingTowardPoint(point, centerPoint) +
       (rng.gen() * 2 - 1) * inwardSpreadRad

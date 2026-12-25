@@ -29,12 +29,13 @@ come first, so the engine moves before anything reads its state in that frame.
 
 ## Engine hooks
 
-The engine calls back into the app through hooks. `EngineGameLoop` sets three:
+The engine calls back into the app through hooks. `EngineGameLoop` sets four:
 
 | Hook                      | What the app does                                                            |
 | ------------------------- | ---------------------------------------------------------------------------- |
 | `getRegenerationPosition` | puts a new ship at the centre of the camera, so the player can see it        |
 | `verifyCollision`         | compares the drawn outlines of a ship and a rock before the crash counts     |
+| `isRockOnScreen`          | says whether the camera would see a new rock, which then starts further out  |
 | `onCollision`             | shows sparks for a hit rock and an explosion for a crashed ship; visual only |
 
 `EngineGameLoop` also adds rocks to the title screen while the game has no players.

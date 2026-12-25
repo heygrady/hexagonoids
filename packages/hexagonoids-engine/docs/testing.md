@@ -29,6 +29,7 @@ of the hooks are declared but **nothing calls them**:
 | `onCollision`, `onScoreChanged`                     | `onEntitySpawned`   |
 | `onPlayerDied`, `onPlayerRegenerated`, `onGameOver` | `onEntityDestroyed` |
 | `getRegenerationPosition`, `verifyCollision`        | `onWaveSpawned`     |
+| `isRockOnScreen`                                    |                     |
 
 To test a new wave, read `state.wave` after the step. To test a new or destroyed rock or bullet,
 compare `state.rocks.size` or `state.bullets.size` before and after.
