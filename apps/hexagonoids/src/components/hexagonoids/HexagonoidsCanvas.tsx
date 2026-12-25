@@ -5,7 +5,6 @@ import type { SceneOptions } from '@babylonjs/core/scene'
 import {
   type CollisionType,
   type EntityRef,
-  isOpponent,
   pointAround,
   ROCK_LARGE_SIZE,
   ROCK_MEDIUM_SIZE,
@@ -57,6 +56,7 @@ import { NodeRegistryProvider, useNodeRegistry } from './NodeRegistry'
 import { createIsRockOnScreen } from './rock/createIsRockOnScreen'
 import { Rocks } from './Rocks'
 import { Score } from './Score'
+import { lookOf } from './ship/lookOf'
 import { spawnExplosion } from './ship/spawnExplosion'
 import { ShipCamera } from './ShipCamera'
 import { Ships } from './Ships'
@@ -115,9 +115,7 @@ function EngineGameLoop() {
     const o = ship.orientation
     const orientation = new Quaternion(o.x, o.y, o.z, o.w)
     const globe = scene.getMeshByName('globe')
-    const player = engine.state.players.get(ship.playerId)
-    const look =
-      player !== undefined && isOpponent(player) ? 'opponent' : 'player'
+    const look = lookOf(engine.state.players.get(ship.playerId))
     spawnExplosion(scene, orientation, ship.yaw, globe, gameTime, look)
   }
   function onCollision(a: EntityRef, b: EntityRef, type: CollisionType): void {

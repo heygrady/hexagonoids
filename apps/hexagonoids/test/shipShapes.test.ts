@@ -1,0 +1,67 @@
+import type { Vector2 } from '@babylonjs/core/Maths/math.vector'
+import { defaultPlayerState, SHIP_RADIUS } from '@heygrady/hexagonoids-engine'
+import { describe, expect, it } from 'vite-plus/test'
+
+import { SHIP_SCALE } from '../src/components/hexagonoids/constants'
+import { lookOf } from '../src/components/hexagonoids/ship/lookOf'
+import {
+  OPPONENT_LOOKS,
+  SHIP_SHAPES,
+} from '../src/components/hexagonoids/ship/shipShapes'
+
+const isInside = ({ x, y }: Vector2, ring: Vector2[]) =>
+  ring.reduce((inside, a, i) => {
+    const b = ring.at(i - 1) ?? a
+    const crosses =
+      a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x
+    return crosses ? !inside : inside
+  }, false)
+
+describe.each(Object.entries(SHIP_SHAPES))('the %s', (_name, shape) => {
+  it('fits in the circle in which the engine looks for hits', () => {
+    const reach = Math.max(...shape.outline.map((corner) => corner.length()))
+    // The nose of the player's ship reaches 1 of 56 units further than the circle.
+    expect(reach).toBeLessThanOrEqual(SHIP_RADIUS / SHIP_SCALE + 1)
+  })
+
+  it('has its holes inside its outline', () => {
+    for (const corner of shape.holes.flat()) {
+      expect(isInside(corner, shape.outline)).toBe(true)
+    }
+  })
+
+  it('is the same on both sides', () => {
+    const corners = shape.outline.map(({ x, y }) => `${x} ${Math.abs(y)}`)
+    for (const { x, y } of shape.outline) {
+      const twins = corners.filter((c) => c === `${x} ${Math.abs(y)}`)
+      expect(twins).toHaveLength(y === 0 ? 1 : 2)
+    }
+  })
+})
+
+describe('lookOf', () => {
+  const opponents = (startedAt: number) =>
+    Array.from({ length: 10 }, (_, i) =>
+      lookOf({
+        ...defaultPlayerState,
+        id: `opponent-${i + 1}`,
+        lives: Number.POSITIVE_INFINITY,
+        startedAt,
+      })
+    )
+
+  it('gives neighbours different ships, and never the one of the player', () => {
+    const looks = opponents(1234.5)
+    expect(new Set(looks.slice(0, 6))).toEqual(new Set(OPPONENT_LOOKS))
+    expect(looks).not.toContain('player')
+  })
+
+  it('gives each game another mix, and keeps it', () => {
+    expect(opponents(1234.5)).toEqual(opponents(1234.5))
+    expect(opponents(1234.5)).not.toEqual(opponents(5678.9))
+  })
+
+  it('gives the player their own ship', () => {
+    expect(lookOf({ ...defaultPlayerState, id: 'player-1' })).toBe('player')
+  })
+})

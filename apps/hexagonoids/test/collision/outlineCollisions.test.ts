@@ -126,7 +126,7 @@ describe('ships in the arena', () => {
     const pool = createShipNodePool(scene)
     ship = pool.acquire()
     other = pool.acquire()
-    triangle = createShipNodePool(scene, null, 'opponent').acquire()
+    triangle = createShipNodePool(scene, null, 'triangle').acquire()
   })
 
   afterAll(() => {

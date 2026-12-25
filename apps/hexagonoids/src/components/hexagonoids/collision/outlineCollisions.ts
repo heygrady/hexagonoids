@@ -18,10 +18,12 @@ type SheetPoint = [right: number, forward: number]
 const toFlat3D = (outline: Vector2[]): Vector3[] =>
   outline.map((v) => new Vector3(v.x, 0, v.y))
 
-const SHIP_OUTLINES_3D = {
-  player: toFlat3D(SHIP_SHAPES.player.outline),
-  opponent: toFlat3D(SHIP_SHAPES.opponent.outline),
-}
+const SHIP_OUTLINES_3D = new Map(
+  Object.entries(SHIP_SHAPES).map(([look, { outline }]) => [
+    look,
+    toFlat3D(outline),
+  ])
+)
 
 const ROCK_OUTLINES_3D = [
   toFlat3D(ROCK_1),
@@ -45,11 +47,12 @@ function getRockOutline(rockMesh: AbstractMesh): Vector3[] {
   return ROCK_OUTLINES_3D[index] ?? ROCK_OUTLINES_3D[0]
 }
 
-/** The outline of a drawn ship. The opponents have another ship than the player. */
-const getShipOutline = (shipMesh: AbstractMesh): Vector3[] =>
-  SHIP_OUTLINES_3D[
+/** The outline of a drawn ship. The opponents have other ships than the player. */
+const getShipOutline = (shipMesh: AbstractMesh): Vector3[] => {
+  const look =
     shipMesh instanceof InstancedMesh ? getShipLook(shipMesh) : 'player'
-  ]
+  return SHIP_OUTLINES_3D.get(look) ?? []
+}
 
 /** The three directions that place the flat sheet. `up` goes from the globe's centre to the ship. */
 interface Sheet {

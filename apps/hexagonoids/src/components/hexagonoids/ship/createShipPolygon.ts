@@ -15,8 +15,6 @@ import { SHIP_SHAPES, type ShipLook } from './shipShapes'
 // see work-01-app-structure.md for the known limitation.
 const shipMasters = new Map<ShipLook, Mesh>()
 
-const NAME = 'shipMaster_'
-
 /** The mesh that all ships with one look are instances of. */
 const getShipMaster = (scene: Scene, look: ShipLook): Mesh => {
   const existing = shipMasters.get(look)
@@ -24,7 +22,7 @@ const getShipMaster = (scene: Scene, look: ShipLook): Mesh => {
 
   const { outline, holes } = SHIP_SHAPES[look]
   const builder = new PolygonMeshBuilder(
-    `${NAME}${look}`,
+    `shipMaster_${look}`,
     outline,
     scene,
     earcut
@@ -39,8 +37,12 @@ const getShipMaster = (scene: Scene, look: ShipLook): Mesh => {
 }
 
 /** What a drawn ship looks like. */
-export const getShipLook = ({ sourceMesh }: InstancedMesh): ShipLook =>
-  sourceMesh.name === `${NAME}opponent` ? 'opponent' : 'player'
+export const getShipLook = ({ sourceMesh }: InstancedMesh): ShipLook => {
+  for (const [look, master] of shipMasters) {
+    if (master === sourceMesh) return look
+  }
+  return 'player'
+}
 
 /**
  * Create a ship polygon.

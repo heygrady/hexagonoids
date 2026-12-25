@@ -96,7 +96,8 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
 
 - **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. To let trained agents fly,
   give `createOpponentPilots` another pilot there.
-- **Looks.** Opponents fly a triangle. No ship has a point or a line at its stern: that looks like a flame. Both ships are in `ship/shipShapes.ts`: the outline that
+- **Looks.** Opponents fly six kinds of ship, another mix in each game (`ship/lookOf.ts`). No ship has a line in
+  front of a pointed stern: that looks like a flame. Both ships are in `ship/shipShapes.ts`: the outline that
   counts for hits, the pieces they break into, and where the flame goes.
 - **Colours.** Ships, rocks, bullets and digits share one white material, and the lights colour it. The player's ship
   looks white where the spotlight is strong. Never dispose of a mesh together with its material: that takes it from

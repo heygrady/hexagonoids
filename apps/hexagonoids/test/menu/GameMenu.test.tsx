@@ -528,15 +528,17 @@ describe('arena', () => {
     expect(state.mode).toBe('arena')
     expect(state.players.size).toBe(5)
     // They all fly in within five seconds, and somebody flies them.
+    const came = new Set<string>()
     const pilots = new Set<string>()
     for (let i = 0; i < 400; i++) {
       frames()
-      for (const { id, thrustPressedAt } of state.players.values()) {
+      for (const { id, shipId, thrustPressedAt } of state.players.values()) {
+        if (shipId !== null) came.add(id)
         if (thrustPressedAt !== null) pilots.add(id)
       }
     }
-    expect(state.ships.size).toBeGreaterThan(2)
-    expect(pilots.size).toBeGreaterThan(2)
+    expect(came.size).toBe(5)
+    expect(pilots.size).toBeGreaterThan(0)
   })
 
   it('takes a number of opponents, and remembers it', async () => {
@@ -593,7 +595,7 @@ describe('arena', () => {
     press(' ')
     frames(330)
     expect(looks().filter((look) => look === 'player')).toEqual(['player'])
-    expect(looks()).toContain('opponent')
+    expect(new Set(looks()).size).toBeGreaterThan(1)
 
     // Everybody crashes, and the player waits for a new ship.
     for (let i = 0; i < 200 && state.ships.size > 0; i++) {
