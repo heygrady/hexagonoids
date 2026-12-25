@@ -6,6 +6,6 @@
       "destination": "/"
     }
   ],
-  "installCommand": "corepack enable && corepack prepare yarn@4.12.0 --activate && ./scripts/inject-npm-auth.sh && yarn install",
-  "buildCommand": "yarn turbo run build --force"
+  "installCommand": "corepack enable && ./scripts/inject-npm-auth.sh && yarn install",
+  "buildCommand": "yarn vercel-build"
 }
