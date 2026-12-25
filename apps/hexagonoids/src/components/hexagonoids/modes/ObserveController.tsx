@@ -181,12 +181,6 @@ export function ObserveController() {
       `agent=${agentMode}, playback=${playbackMode}, maxGenerations=${observeMaxGenerations}`
   )
 
-  setObserveTrainingGeneration(1)
-  setObserveTrainingElapsedSeconds(0)
-  setObserveRunningGeneration(null)
-  setObserveRunningFitness(null)
-  setObserveSummary(null)
-
   const startWaiting = (generationTarget: number, forceReset = false) => {
     const normalizedTarget = Math.max(1, generationTarget)
     if (
@@ -440,8 +434,6 @@ export function ObserveController() {
     }
   })
 
-  startWaiting(1)
-
   void adapter.start({
     ...profileOptions,
     ...urlOverrides,
@@ -563,9 +555,6 @@ export function ObserveController() {
     unbindBest()
     unbindStatus()
     void adapter.stop()
-    setObserveTrainingElapsedSeconds(0)
-    setObserveRunningGeneration(null)
-    setObserveRunningFitness(null)
   })
 
   return null
