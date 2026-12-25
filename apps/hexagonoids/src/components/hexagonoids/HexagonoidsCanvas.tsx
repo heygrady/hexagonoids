@@ -155,6 +155,7 @@ function EngineGameLoop() {
 
   // --- Collision effects hook ---
   // Spawns visual-only explosion/spark effects; does not affect game state.
+  const gameTime = () => engine.state.now
   function onCollision(a: EntityRef, b: EntityRef, type: CollisionType): void {
     const globe = scene.getMeshByName('globe')
 
@@ -179,7 +180,7 @@ function EngineGameLoop() {
             ? EXPLOSION_MEDIUM_LIFETIME
             : EXPLOSION_SMALL_LIFETIME
 
-      spawnSparks(scene, orientation, speed, lifetime, globe)
+      spawnSparks(scene, orientation, speed, lifetime, globe, gameTime)
     } else if (type === 'ship-rock') {
       // Ship segments + sparks at the ship position
       const ship = engine.state.ships.get(a.id)
@@ -188,7 +189,7 @@ function EngineGameLoop() {
       const o = ship.orientation
       const orientation = new Quaternion(o.x, o.y, o.z, o.w)
 
-      spawnExplosion(scene, orientation, ship.yaw, globe)
+      spawnExplosion(scene, orientation, ship.yaw, globe, gameTime)
     }
   }
   useEngineEvent('onCollision', onCollision)
