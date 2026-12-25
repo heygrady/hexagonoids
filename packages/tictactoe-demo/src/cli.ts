@@ -19,6 +19,11 @@ const oMark = '🌈' // '⭕'
 function loadChampion() {
   try {
     const champion = JSON.parse(readFileSync(championFile, 'utf-8'))
+    if (champion.genome.config.neat.mutateLinkWeightShare === undefined) {
+      throw new Error(
+        'It is from an older version, which read its inputs differently.'
+      )
+    }
     return championExecutor(algorithms[algorithm], champion)
   } catch (error) {
     console.error(

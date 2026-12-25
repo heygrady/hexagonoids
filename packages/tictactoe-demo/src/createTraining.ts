@@ -6,12 +6,7 @@ import {
   GlickoStrategy,
   type GlickoStrategyOptions,
 } from '@heygrady/tournament-strategy'
-import {
-  Activation,
-  type AnyGenome,
-  defaultNEATConfigOptions,
-} from '@neat-evolution/core'
-import { defaultTopologyConfigOptions } from '@neat-evolution/des-hyperneat'
+import { Activation, type AnyGenome } from '@neat-evolution/core'
 import {
   EvolutionSession,
   type EvolutionSessionOptions,
@@ -23,7 +18,6 @@ import {
 } from '@neat-evolution/evolution-session/algorithms'
 
 import {
-  allActivations,
   defaultEnvironmentConfig,
   defaultStrategyOptions,
 } from './configDefaults.js'
@@ -41,7 +35,7 @@ export interface TrainingOptions extends Pick<
   'checkpoint' | 'createWorker' | 'population' | 'seed' | 'threads'
 > {
   algorithm: AlgorithmName
-  /** The activation of hidden neurons. `CPPN` ignores it, and chooses from `allActivations`. */
+  /** The activation of hidden neurons. `CPPN` ignores it, and chooses its own. */
   hiddenActivation?: Activation
   /** Merged over `defaultEnvironmentConfig`. */
   environment?: Partial<TicTacToeEnvironmentConfig>
@@ -59,18 +53,15 @@ export interface TrainingOptions extends Pick<
  */
 export function createTraining({
   algorithm,
-  hiddenActivation = Activation.GELU,
+  hiddenActivation,
   environment,
   strategy,
   onGeneration,
   ...sessionOptions
 }: TrainingOptions): EvolutionSession {
   let championRating: Rating | undefined
-  const mutation = { ...defaultNEATConfigOptions, mutateOnlyOneLink: false }
-  const config =
-    algorithm === 'DES-HyperNEAT'
-      ? { neat: defaultTopologyConfigOptions, cppn: mutation }
-      : { neat: mutation }
+  // Nine numbers that add up to 1: how much the player likes each square.
+  const move = Activation.Softmax
 
   return new EvolutionSession({
     ...sessionOptions,
@@ -87,18 +78,12 @@ export function createTraining({
         strategy?.onBestExecutorUpdate?.(best)
       },
     }),
-    config,
-    genomeOptions:
-      algorithm === 'NEAT'
-        ? { hiddenActivation, outputActivation: Activation.Softmax }
-        : {
-            hiddenActivation,
-            hiddenActivations: allActivations,
-            outputActivations: [Activation.Softmax],
-            // The library's defaults, except that DES-HyperNEAT has 0 there.
-            mutateHiddenBiasProbability: 0.8,
-            mutateOutputBiasProbability: 0.8,
-          },
+    genomeOptions: {
+      ...(hiddenActivation != null && { hiddenActivation }),
+      ...(algorithm === 'CPPN'
+        ? { standaloneOutputActivation: move }
+        : { outputActivation: move }),
+    },
     onGeneration: async (generation) => {
       if (championRating == null) {
         throw new Error('The champion has no rating')
