@@ -2,8 +2,8 @@ import type {
   Environment,
   EnvironmentDescription,
 } from '@neat-evolution/environment'
-import type { Executor, SyncExecutor } from '@neat-evolution/executor'
-import type { RNG } from '@neat-evolution/utils'
+import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtime'
+import type { StaticExecutor } from '@neat-evolution/executor'
 
 import { evaluateGauntlet } from './evaluation/gauntletEvaluation.js'
 import { playMatch } from './evaluation/playMatch.js'
@@ -13,14 +13,6 @@ import {
 } from './TicTacToeEnvironmentConfig.js'
 import { calculateNormalizationBounds } from './types/scoring.js'
 import { createPlayerFromExecutor } from './utils/createPlayerFromExecutor.js'
-
-/**
- * Wraps a SyncExecutor in the PlayerFn interface.
- * This binds the executor to the neatAI function and adapts its
- * return type from [Board, number, number] to [Board, number].
- * @param {SyncExecutor} executor - The SyncExecutor to wrap
- * @returns {import('@heygrady/tictactoe-game').PlayerFn} A PlayerFn that uses the provided executor
- */
 
 export class TicTacToeEnvironment implements Environment<TicTacToeEnvironmentConfig> {
   public readonly description: EnvironmentDescription
@@ -36,21 +28,22 @@ export class TicTacToeEnvironment implements Environment<TicTacToeEnvironmentCon
   }
 
   /**
-   * Evaluates a single head-to-head match (the executors) provided by the EvaluationStrategy.
-   * @param {SyncExecutor[]} executors - A list of executors for a *single match*. This environment assumes executors.length === 2.
-   * @param {RNG} [rng] - Optional random number generator
+   * Plays one match between two networks, for a schedule that runs tournaments.
+   * @param {StaticExecutor[]} executors - The two players
+   * @param {PartialEvaluationContext} [context] - Has the random numbers for the match
    * @returns {number[]} Array of scores for each executor
    */
-  evaluateBatch(executors: SyncExecutor[], rng?: RNG): number[] {
-    // This environment only supports 2-player matches.
-    // The EvaluationStrategy should be configured with matchPlayerSize = 2.
+  evaluateGroup(
+    executors: StaticExecutor[],
+    context?: PartialEvaluationContext
+  ): number[] {
     if (executors.length !== 2) {
       throw new Error(
-        `TicTacToeEnvironment evaluateBatch expects 2 executors (a single match), but received ${executors.length}. Ensure your EvaluationStrategy has matchPlayerSize = 2.`
+        `A match has 2 players, but this one got ${executors.length}. Set matchPlayerSize to 2 in the schedule.`
       )
     }
 
-    const [execA, execB] = executors as [SyncExecutor, SyncExecutor]
+    const [execA, execB] = executors as [StaticExecutor, StaticExecutor]
 
     const playerA = createPlayerFromExecutor(execA)
     const playerB = createPlayerFromExecutor(execB)
@@ -69,7 +62,7 @@ export class TicTacToeEnvironment implements Environment<TicTacToeEnvironmentCon
       this.config.gameOutcomeScores,
       this.config.confidenceMultiplier,
       this.config.moveWeighting,
-      { rng }
+      { rng: context?.rng }
     )
 
     // Return scores in the *same order* as the executors were received.
@@ -80,11 +73,14 @@ export class TicTacToeEnvironment implements Environment<TicTacToeEnvironmentCon
    * Evaluates a single genome against a gauntlet of built-in AI opponents.
    * Uses soft min-max normalization to scale scores to approximately 0-1 range
    * while allowing outliers to exceed bounds.
-   * @param {SyncExecutor} executor - The executor to evaluate
-   * @param {RNG} [rng] - Optional random number generator
+   * @param {StaticExecutor} executor - The network to evaluate
+   * @param {PartialEvaluationContext} [context] - Has the random numbers for the games
    * @returns {number} Final weighted fitness score
    */
-  evaluate(executor: SyncExecutor, rng?: RNG): number {
+  evaluate(
+    executor: StaticExecutor,
+    context?: PartialEvaluationContext
+  ): number {
     const player = createPlayerFromExecutor(executor)
 
     return evaluateGauntlet(
@@ -94,24 +90,7 @@ export class TicTacToeEnvironment implements Environment<TicTacToeEnvironmentCon
       this.config.gameOutcomeScores,
       this.config.confidenceMultiplier,
       this.config.moveWeighting,
-      { rng }
-    )
-  }
-
-  // Required methods from Environment interface
-  close() {
-    return undefined
-  }
-
-  async evaluateAsync(_executor: Executor): Promise<number> {
-    throw new Error(
-      'evaluateAsync is not implemented for this synchronous environment.'
-    )
-  }
-
-  async evaluateBatchAsync(_executors: Executor[]): Promise<number[]> {
-    throw new Error(
-      'evaluateBatchAsync is not implemented for this synchronous environment.'
+      { rng: context?.rng }
     )
   }
 

@@ -2,7 +2,7 @@
 
 Tournament and rating system implementations for evaluating NEAT genomes through competitive play. This package provides two evaluation strategies: a Swiss-style tournament system with Buchholz tiebreakers, and a Glicko-2 rating system that tracks skill uncertainty over generations.
 
-These strategies integrate with the `@neat-evolution/evaluation-strategy` interface to provide sophisticated fitness evaluation that goes beyond simple win/loss counting.
+Both are an `EvaluationSchedule` of `@neat-evolution/evaluation-schedule`: they decide which genomes play each other, and turn the results into a fitness. Give one to an `EvolutionSession` as its `schedule`.
 
 ## Purpose
 
@@ -13,8 +13,8 @@ These strategies integrate with the `@neat-evolution/evaluation-strategy` interf
 
 ## How it Fits into the Ecosystem
 
-- **@neat-evolution/evaluation-strategy**: Both strategies implement the `EvaluationStrategy<G>` interface
-- **@heygrady/tictactoe-environment**: Uses these strategies to evaluate Tic-Tac-Toe playing agents
+- **@neat-evolution/evolution-session**: Runs the evolution, and calls the strategy once in each generation
+- **@heygrady/tictactoe-environment**: Plays the matches
 - **@heygrady/tictactoe-demo**: Configures and runs training with these tournament strategies
 
 ## Installation
@@ -75,112 +75,83 @@ npm install @heygrady/tournament-strategy
 
 ## Usage
 
-### Swiss Tournament Strategy
+### Swiss tournament
 
-```typescript
-import type { EvaluationContext } from '@neat-evolution/evaluation-strategy'
-import type { GenomeEntries, AnyGenome } from '@neat-evolution/evaluator'
-
+```ts
+// swiss.ts
+import { createEnvironment } from '@heygrady/tictactoe-environment'
 import { SwissTournamentStrategy } from '@heygrady/tournament-strategy'
+import { EvolutionSession } from '@neat-evolution/evolution-session'
+import { NEATAlgorithm } from '@neat-evolution/neat'
 
-// 1. Create the strategy with options
-const strategy = new SwissTournamentStrategy({
-  matchPlayerSize: 2,      // Head-to-head matches
-  rounds: 5,               // Number of tournament rounds
-  minScore: -0.25,         // Min score for normalization
-  maxScore: 3,             // Max score for normalization
-  individualSeeding: true, // Evaluate against AI before tournament
+const session = new EvolutionSession({
+  algorithm: NEATAlgorithm,
+  environment: createEnvironment({}),
+  schedule: new SwissTournamentStrategy({
+    matchPlayerSize: 2,
+    rounds: 5,
+    minScore: -0.25, // the lowest and the highest score of the environment
+    maxScore: 3,
+    individualSeeding: true, // also play the built-in players first
+  }),
+  onGeneration: ({ number, champion }) => console.log(number, champion.fitness),
 })
-
-// 2. Use with NEAT evaluation context
-async function evaluatePopulation<G extends AnyGenome<G>>(
-  context: EvaluationContext<G>,
-  genomes: GenomeEntries<G>
-) {
-  const results: Array<[number, number, number]> = []
-
-  // 3. The strategy yields fitness data for each genome
-  for await (const [speciesIndex, organismIndex, fitness] of strategy.evaluate(
-    context,
-    genomes
-  )) {
-    results.push([speciesIndex, organismIndex, fitness])
-    console.log(
-      `Species ${speciesIndex}, Organism ${organismIndex}: fitness = ${fitness.toFixed(3)}`
-    )
-  }
-
-  return results
-}
+await session.evolve({ generations: 3 })
 ```
 
-### Glicko-2 Strategy with Heroes
+### Glicko-2 ratings with heroes
 
-```typescript
-import type { AnyGenome } from '@neat-evolution/evaluator'
+```ts
+// glicko.ts
+import { createEnvironment } from '@heygrady/tictactoe-environment'
+import { GlickoStrategy } from '@heygrady/tournament-strategy'
+import { EvolutionSession } from '@neat-evolution/evolution-session'
+import { NEATAlgorithm } from '@neat-evolution/neat'
 
-import {
-  GlickoStrategy,
-  type GlickoStrategyOptions,
-  type HeroGenome,
-} from '@heygrady/tournament-strategy'
-
-// 1. Create strategy with hero tracking
-const strategy = new GlickoStrategy<MyGenome>({
+const schedule = new GlickoStrategy({
   matchPlayerSize: 2,
   rounds: 5,
-  individualSeeding: true,     // Run seed tournaments first
-  numSeedTournaments: 5,       // Games per AI opponent type
-  heroPoolRatio: 0.2,          // 20% of population size as heroes
-
-  // Glicko-2 settings
-  glickoSettings: {
-    tau: 0.5,      // System volatility constant
-    rating: 1500,  // Default rating
-    rd: 350,       // Default rating deviation
-    vol: 0.06,     // Default volatility
-  },
-
-  // Fitness component weights (must sum to 1.0)
+  individualSeeding: true, // rate everyone against the built-in players first
+  numSeedTournaments: 5,
+  heroPoolRatio: 0.2, // for 100 genomes, 20 earlier champions play too
+  // The weights must sum to 1.
   fitnessWeights: {
-    seedWeight: 0.2,         // Weight for AI tournament performance
-    envWeight: 0.3,          // Weight for environment score
-    glickoWeight: 0.25,      // Weight for raw Glicko rating
-    conservativeWeight: 0.25, // Weight for conservative rating (rating - 2*RD)
+    seedWeight: 0.2, // the games against the built-in players
+    envWeight: 0.3, // the scores of the matches
+    glickoWeight: 0.25, // the rating
+    conservativeWeight: 0.25, // the rating minus twice its uncertainty
   },
-
-  // Callbacks for tracking progress
-  onHeroesUpdated: (heroes: HeroGenome<MyGenome>[]) => {
-    console.log(`New hero added. Total heroes: ${heroes.length}`)
-  },
-  onBestExecutorUpdate: ({ entry, fitness, rating }) => {
-    console.log(`Best genome: fitness=${fitness.toFixed(3)}, rating=${rating}`)
-  },
+  onBestExecutorUpdate: ({ fitness, rating }) => console.log(fitness, rating),
 })
 
-// 2. The strategy maintains heroes across generations automatically
-// Each generation's best performer is added to the hero pool
-// Heroes are sampled uniformly across generations for diversity
+const session = new EvolutionSession({
+  algorithm: NEATAlgorithm,
+  environment: createEnvironment({}),
+  schedule,
+})
+await session.evolve({ generations: 3 })
 ```
+
+After each generation, its best genome becomes a hero. Later generations play a sample of the heroes, so
+a genome cannot win only by beating its own generation. The heroes are part of `session.checkpoint`.
 
 ### Custom Fitness Calculator
 
-```typescript
-import type { GenomeEntry, AnyGenome } from '@neat-evolution/evaluator'
-
+```ts
+// calculator.ts
 import {
-  SwissTournamentStrategy,
-  type ScoreComponents,
   type FitnessCalculator,
+  SwissTournamentStrategy,
 } from '@heygrady/tournament-strategy'
+import type { AnyGenome } from '@neat-evolution/core'
 
 // 1. Define custom fitness calculation logic
-const customFitnessCalculator: FitnessCalculator<MyGenome> = (
-  components: ScoreComponents,
-  entry: GenomeEntry<MyGenome>
-) => {
-  const { environmentScore, tournamentScore, buchholzScore, seedScore } =
-    components
+const customFitnessCalculator: FitnessCalculator<AnyGenome> = ({
+  environmentScore,
+  tournamentScore,
+  buchholzScore,
+  seedScore,
+}) => {
 
   // 2. Weight components according to your priorities
   // Example: Heavily favor tournament wins over raw environment scores

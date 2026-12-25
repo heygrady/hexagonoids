@@ -1,6 +1,6 @@
 import { type PlayerInputs, RADIUS } from '@heygrady/hexagonoids-engine'
 
-import type { AgentContext, AgentFn, SyncExecutor } from '../agents/types.js'
+import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
 import { MEMORY_ROCK_PERCEPTION, MEMORY_SEEN_ROCKS } from '../agents/types.js'
 import { buildRockPerceptionPrecompute } from '../encoding/collectObservations.js'
 import { findBucketXYZ } from '../evaluation/icosahedralBuckets.js'
@@ -22,7 +22,7 @@ export function simulateCurriculumScenario(
   params: CurriculumScenarioParams,
   seed: string,
   dtMs: number,
-  executor?: SyncExecutor
+  executor?: StaticExecutor
 ): RawMetrics {
   const { engine, maxTicks } = createCurriculumGameState(params, seed, dtMs)
   const { state, rng } = engine

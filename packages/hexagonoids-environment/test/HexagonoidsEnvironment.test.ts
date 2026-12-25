@@ -1,55 +1,25 @@
-import type {
-  BatchInputs,
-  BatchOutputs,
-  Inputs,
-  Outputs,
-  SyncExecutor,
-} from '@neat-evolution/executor'
+import type { StaticExecutor } from '@neat-evolution/executor'
+import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vite-plus/test'
 import { createEnvironment } from '../src/createEnvironment.js'
 import { INPUT_COUNT } from '../src/encoding/encodingPresets.js'
 import { HexagonoidsEnvironment } from '../src/HexagonoidsEnvironment.js'
 import { DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG } from '../src/HexagonoidsEnvironmentConfig.js'
 
-/** A trivial SyncExecutor that returns 0.5 for all outputs. */
-function createMidpointExecutor(): SyncExecutor {
-  return {
-    isAsync: false,
-    execute(_inputs: Inputs): Outputs {
-      return new Array(4).fill(0.5)
-    },
-    executeBatch(batch: BatchInputs): BatchOutputs {
-      return batch.map((_inputs) => new Array(4).fill(0.5))
-    },
-  }
+/** A network that returns 0.5 for all outputs. */
+function createMidpointExecutor(): StaticExecutor {
+  const forward = () => [0.5, 0.5, 0.5, 0.5]
+  return { forward, forwardBatch: (batch) => batch.map(forward) }
 }
 
-/** A SyncExecutor that returns pseudo-random outputs. */
-function createRandomExecutor(): SyncExecutor {
+/** A network that turns, thrusts and fires in a fixed pattern. */
+function createWaveExecutor(): StaticExecutor {
   let i = 0
-  return {
-    isAsync: false,
-    execute(_inputs: Inputs): Outputs {
-      i++
-      return [
-        Math.sin(i * 1.1) * 0.5 + 0.5,
-        Math.sin(i * 2.3) * 0.5 + 0.5,
-        Math.sin(i * 3.7) * 0.5 + 0.5,
-        Math.sin(i * 4.1) * 0.5 + 0.5,
-      ]
-    },
-    executeBatch(batch: BatchInputs): BatchOutputs {
-      return batch.map((_inputs) => {
-        i++
-        return [
-          Math.sin(i * 1.1) * 0.5 + 0.5,
-          Math.sin(i * 2.3) * 0.5 + 0.5,
-          Math.sin(i * 3.7) * 0.5 + 0.5,
-          Math.sin(i * 4.1) * 0.5 + 0.5,
-        ]
-      })
-    },
+  const forward = () => {
+    i++
+    return [1.1, 2.3, 3.7, 4.1].map((rate) => Math.sin(i * rate) * 0.5 + 0.5)
   }
+  return { forward, forwardBatch: (batch) => batch.map(forward) }
 }
 
 describe('HexagonoidsEnvironment', () => {
@@ -89,59 +59,19 @@ describe('HexagonoidsEnvironment', () => {
     expect(Number.isFinite(result)).toBe(true)
   })
 
-  it('same seed + same executor produces same result (determinism)', () => {
+  it('plays the same games for the same random numbers', () => {
     const env = new HexagonoidsEnvironment({
       simulation: {
-        maxTicks: 100,
+        maxTicks: 1000,
         dtMs: 33,
         useFastThrust: true,
         ...simulationOverrides,
       },
     })
-    // Use a fake RNG that returns the same value to produce identical seeds
-    const makeRng = () => {
-      return {
-        gen: () => 0.42,
-        genRange: (min: number, _max: number) => min,
-        genBool: () => true,
-      }
-    }
-    const executor1 = createMidpointExecutor()
-    const executor2 = createMidpointExecutor()
-    const result1 = env.evaluate(executor1, makeRng())
-    const result2 = env.evaluate(executor2, makeRng())
-    expect(result1).toBe(result2)
-  })
-
-  it('evaluateBatch returns array of numbers', () => {
-    const env = new HexagonoidsEnvironment({
-      simulation: {
-        maxTicks: 50,
-        dtMs: 33,
-        useFastThrust: true,
-        ...simulationOverrides,
-      },
-    })
-    const executors = [createMidpointExecutor(), createRandomExecutor()]
-    const results = env.evaluateBatch(executors)
-    expect(results).toHaveLength(2)
-    for (const r of results) {
-      expect(typeof r).toBe('number')
-    }
-  })
-
-  it('evaluateAsync throws', async () => {
-    const env = new HexagonoidsEnvironment()
-    await expect(env.evaluateAsync(createMidpointExecutor())).rejects.toThrow(
-      'evaluateAsync is not implemented'
-    )
-  })
-
-  it('evaluateBatchAsync throws', async () => {
-    const env = new HexagonoidsEnvironment()
-    await expect(
-      env.evaluateBatchAsync([createMidpointExecutor()])
-    ).rejects.toThrow('evaluateBatchAsync is not implemented')
+    const evaluate = (seed: string) =>
+      env.evaluate(createWaveExecutor(), { rng: createRNG(seed) })
+    expect(evaluate('a')).toBe(evaluate('a'))
+    expect(evaluate('b')).not.toBe(evaluate('a'))
   })
 
   it('toFactoryOptions → createEnvironment round-trip', () => {

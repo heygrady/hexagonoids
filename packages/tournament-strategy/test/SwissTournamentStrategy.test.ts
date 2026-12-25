@@ -1,39 +1,21 @@
-import type { EvaluationContext } from '@neat-evolution/evaluation-strategy'
 import type {
   FitnessData,
   GenomeEntries,
   GenomeEntry,
-} from '@neat-evolution/evaluator'
+} from '@neat-evolution/core'
 import { beforeEach, describe, expect, test, vi } from 'vite-plus/test'
 
 import { SwissTournamentStrategy } from '../src/index.js'
+import { createTestContext, firstWins } from './createTestContext.js'
 
 describe('SwissTournamentStrategy', () => {
   let strategy: SwissTournamentStrategy<any>
-  let mockContext: EvaluationContext<any>
+  let mockContext: ReturnType<typeof createTestContext>
   let mockGenomeEntries: GenomeEntries<any>
 
   beforeEach(() => {
     strategy = new SwissTournamentStrategy()
-    mockContext = {
-      evaluateGenomeEntry: vi.fn(),
-      evaluateGenomeEntryBatch: vi
-        .fn()
-        .mockImplementation(async (entries: Array<GenomeEntry<any>>) => {
-          // Mock returns fitness data for each genome in the batch
-          // Simulating game results: winner gets 3, loser gets -0.25
-          return entries.map((entry, index) => {
-            const [speciesIndex, organismIndex] = entry
-            const score = index === 0 ? 3 : -0.25 // First player wins
-            return [speciesIndex, organismIndex, score] as FitnessData
-          })
-        }),
-      dispatch: vi.fn(),
-      request: vi.fn(),
-      broadcast: vi.fn(),
-      addActionHandler: vi.fn(),
-      removeActionHandler: vi.fn(),
-    } as unknown as EvaluationContext<any>
+    mockContext = createTestContext({ match: firstWins })
     mockGenomeEntries = [
       [1, 1, {}] as GenomeEntry<any>,
       [1, 2, {}] as GenomeEntry<any>,
@@ -64,8 +46,8 @@ describe('SwissTournamentStrategy', () => {
       expect(data[2]).toBeLessThanOrEqual(1)
     }
 
-    // Verify that batch evaluation was called (for tournament matches)
-    expect(mockContext.evaluateGenomeEntryBatch).toHaveBeenCalled()
+    // Verify that matches were played
+    expect(mockContext.evaluateGroup).toHaveBeenCalled()
   })
 
   test('should evaluate individually for seeding when option is enabled', async () => {
@@ -73,40 +55,25 @@ describe('SwissTournamentStrategy', () => {
       individualSeeding: true,
     })
 
-    const mockContextWithSeeding = {
-      evaluateGenomeEntry: vi.fn().mockImplementation(async (entry) => {
-        const [speciesIndex, organismIndex] = entry
-        // Return individual fitness scores
-        return [speciesIndex, organismIndex, 0.5] as FitnessData
-      }),
-      evaluateGenomeEntryBatch: vi
-        .fn()
-        .mockImplementation(async (entries: Array<GenomeEntry<any>>) => {
-          return entries.map((entry, index) => {
-            const [speciesIndex, organismIndex] = entry
-            const score = index === 0 ? 3 : -0.25
-            return [speciesIndex, organismIndex, score] as FitnessData
-          })
-        }),
-      dispatch: vi.fn(),
-      request: vi.fn(),
-      broadcast: vi.fn(),
-      addActionHandler: vi.fn(),
-      removeActionHandler: vi.fn(),
-    } as unknown as EvaluationContext<any>
+    const contextWithSeeding = createTestContext({
+      alone: () => 0.5,
+      match: firstWins,
+    })
 
     const yieldedFitnessData: FitnessData[] = []
     for await (const fitnessData of seedingStrategy.evaluate(
-      mockContextWithSeeding,
+      contextWithSeeding,
       mockGenomeEntries
     )) {
       yieldedFitnessData.push(fitnessData)
     }
 
-    // Verify individual evaluation was called for each genome
-    expect(mockContextWithSeeding.evaluateGenomeEntry).toHaveBeenCalledTimes(
-      [...mockGenomeEntries].length
-    )
+    // Verify that each genome was evaluated on its own, all with one seed
+    const calls = contextWithSeeding.evaluateIndependentBatch.mock.calls
+    expect(calls.flatMap(([entries]) => entries)).toEqual([
+      ...mockGenomeEntries,
+    ])
+    expect(new Set(calls.flatMap(([, seeds]) => seeds)).size).toBe(1)
 
     // Verify results were returned for all genomes
     expect(yieldedFitnessData).toHaveLength([...mockGenomeEntries].length)
@@ -118,29 +85,11 @@ describe('SwissTournamentStrategy', () => {
       individualSeeding: true,
     })
 
-    // Mock context with both individual and batch evaluation
-    const mockContextWithSeeding = {
-      evaluateGenomeEntry: vi.fn().mockImplementation(async (entry) => {
-        const [speciesIndex, organismIndex] = entry
-        // All genomes get same seed score for simplicity
-        return [speciesIndex, organismIndex, 0.5] as FitnessData
-      }),
-      evaluateGenomeEntryBatch: vi
-        .fn()
-        .mockImplementation(async (entries: Array<GenomeEntry<any>>) => {
-          // First player in match always wins
-          return entries.map((entry, index) => {
-            const [speciesIndex, organismIndex] = entry
-            const score = index === 0 ? 3 : -0.25
-            return [speciesIndex, organismIndex, score] as FitnessData
-          })
-        }),
-      dispatch: vi.fn(),
-      request: vi.fn(),
-      broadcast: vi.fn(),
-      addActionHandler: vi.fn(),
-      removeActionHandler: vi.fn(),
-    } as unknown as EvaluationContext<any>
+    // All genomes get the same seed score, and the first player always wins
+    const contextWithSeeding = createTestContext({
+      alone: () => 0.5,
+      match: firstWins,
+    })
 
     const entries: Array<GenomeEntry<any>> = [
       [0, 0, {}],
@@ -151,7 +100,7 @@ describe('SwissTournamentStrategy', () => {
 
     const results: FitnessData[] = []
     for await (const fitness of strategy.evaluate(
-      mockContextWithSeeding,
+      contextWithSeeding,
       entries
     )) {
       results.push(fitness)

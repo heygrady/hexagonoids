@@ -1,14 +1,15 @@
+import {
+  type AnyGenome,
+  type FitnessData,
+  type GenomeEntries,
+  type GenomeEntry,
+  toFitnessData,
+} from '@neat-evolution/core'
 import type {
-  EvaluationContext,
-  EvaluationStrategy,
-} from '@neat-evolution/evaluation-strategy'
-import type {
-  AnyGenome,
-  FitnessData,
-  GenomeEntries,
-  GenomeEntry,
-} from '@neat-evolution/evaluator'
-import { shuffle, threadRNG } from '@neat-evolution/utils'
+  EvaluationSchedule,
+  EvaluationSchedulerContext,
+} from '@neat-evolution/evaluation-schedule'
+import { type RNG, shuffle } from '@neat-evolution/utils'
 
 import { addFillers } from './entities/addFillers.js'
 import { toId } from './entities/toId.js'
@@ -22,8 +23,8 @@ import type {
 } from './types.js'
 
 export class SwissTournamentStrategy<
-  G extends AnyGenome,
-> implements EvaluationStrategy<G> {
+  G extends AnyGenome = AnyGenome,
+> implements EvaluationSchedule<G> {
   public readonly options: SwissTournamentStrategyOptions<G>
   private readonly fillerIds = new Set<number>()
 
@@ -38,7 +39,7 @@ export class SwissTournamentStrategy<
   }
 
   async *evaluate(
-    context: EvaluationContext<G>,
+    context: EvaluationSchedulerContext<G>,
     genomeEntries: GenomeEntries<G>
   ): AsyncIterable<FitnessData> {
     let entries = Array.from(genomeEntries)
@@ -46,7 +47,12 @@ export class SwissTournamentStrategy<
     // Add filler genomes to complete incomplete batches
     const matchPlayerSize = this.options.matchPlayerSize ?? 2
     if (entries.length % matchPlayerSize !== 0) {
-      entries = addFillers(entries, matchPlayerSize, this.fillerIds)
+      entries = addFillers(
+        entries,
+        matchPlayerSize,
+        this.fillerIds,
+        context.rng.derive('fillers')
+      )
     }
 
     // Calculate number of rounds
@@ -65,7 +71,11 @@ export class SwissTournamentStrategy<
     // Optionally evaluate individually for seeding
     let seedScores: Map<number, number> | undefined
     if (this.options.individualSeeding === true) {
-      const playerScores = await evaluateIndividually(context, entries)
+      const playerScores = await evaluateIndividually(
+        context,
+        entries,
+        context.rng.derive('seeding').toSeed()
+      )
       seedScores = new Map(playerScores)
     }
 
@@ -76,22 +86,25 @@ export class SwissTournamentStrategy<
 
     // Run tournament rounds
     for (let round = 0; round < rounds; round++) {
+      const roundRNG = context.rng.derive(`round:${round}`)
       const matches = this.createMatches(
         entries,
         previousOpponents,
+        roundRNG,
         round === 0 ? undefined : Array.from(tournamentScores.entries())
       )
 
       // Evaluate all matches in parallel
-      const promises: Array<Promise<FitnessData[]>> = []
-      for (const matchEntries of matches) {
-        promises.push(context.evaluateGenomeEntryBatch(matchEntries))
-      }
-
-      const matchResults = await Promise.all(promises)
+      const roundSeed = roundRNG.toSeed()
+      const matchResults = await Promise.all(
+        matches.map((matchEntries) =>
+          context.evaluateGroup(matchEntries, roundSeed)
+        )
+      )
 
       // Process each match result
-      for (const result of matchResults) {
+      for (const evaluationResults of matchResults) {
+        const result = evaluationResults.map(toFitnessData)
         // Update environment scores (running total and count)
         for (const fitnessData of result) {
           const entryId = toId(fitnessData)
@@ -218,13 +231,15 @@ export class SwissTournamentStrategy<
    * @param {Set} remainingEntries - Set of unpaired entries
    * @param {Map} previousOpponents - Map tracking previous match-ups
    * @param {number} matchPlayerSize - Number of players per match
+   * @param {RNG} rng - Picks an opponent when all of them have been faced
    * @returns {Array} Array of matches
    */
   private pairEntriesFromList(
     entries: Array<GenomeEntry<G>>,
     remainingEntries: Set<GenomeEntry<G>>,
     previousOpponents: Map<number, Set<number>>,
-    matchPlayerSize: number
+    matchPlayerSize: number,
+    rng: RNG
   ): Array<Array<GenomeEntry<G>>> {
     const matches: Array<Array<GenomeEntry<G>>> = []
     let currentIndex = 0
@@ -272,7 +287,7 @@ export class SwissTournamentStrategy<
         if (opponent == null) {
           const remaining = Array.from(remainingEntries)
           if (remaining.length > 0) {
-            opponent = remaining[threadRNG().genRange(0, remaining.length)]
+            opponent = remaining[rng.genIntRange(0, remaining.length)]
           }
         }
 
@@ -299,6 +314,7 @@ export class SwissTournamentStrategy<
   private createMatches(
     entries: Array<GenomeEntry<G>>,
     previousOpponents: Map<number, Set<number>>,
+    rng: RNG,
     previousRound?: PlayerScore[]
   ): Array<Array<GenomeEntry<G>>> {
     const matchPlayerSize = this.options.matchPlayerSize ?? 2
@@ -309,13 +325,14 @@ export class SwissTournamentStrategy<
 
     // First round: random shuffle (no scores yet)
     if (previousRound == null) {
-      const shuffled = shuffle([...entries], threadRNG())
+      const shuffled = shuffle([...entries], rng)
       const remainingEntries = new Set(shuffled)
       return this.pairEntriesFromList(
         shuffled,
         remainingEntries,
         previousOpponents,
-        matchPlayerSize
+        matchPlayerSize,
+        rng
       )
     }
 
@@ -355,7 +372,8 @@ export class SwissTournamentStrategy<
         entriesForMatches, // The ordered list to pick from
         bracketSet, // The set of available players
         previousOpponents,
-        matchPlayerSize
+        matchPlayerSize,
+        rng
       )
 
       matches.push(...bracketMatches)
@@ -375,7 +393,8 @@ export class SwissTournamentStrategy<
         remainderEntries,
         finalSet,
         previousOpponents,
-        matchPlayerSize
+        matchPlayerSize,
+        rng
       )
       matches.push(...finalMatches)
     }

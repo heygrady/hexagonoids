@@ -1,4 +1,4 @@
-import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/core'
 
 import { toId } from '../entities/toId.js'
 

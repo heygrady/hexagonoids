@@ -6,7 +6,7 @@ import {
   startPlayer,
 } from '@heygrady/hexagonoids-engine'
 
-import type { AgentContext, AgentFn, SyncExecutor } from '../agents/types.js'
+import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
 import { MEMORY_ROCK_PERCEPTION } from '../agents/types.js'
 import { buildRockPerceptionPrecompute } from '../encoding/collectObservations.js'
 import {
@@ -28,7 +28,7 @@ export function simulateGame(
   agent: AgentFn,
   config: Partial<SimulationConfig>,
   seed: string,
-  executor?: SyncExecutor
+  executor?: StaticExecutor
 ): RawMetrics {
   const { maxTicks, dtMs, useFastThrust } = {
     ...DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation,

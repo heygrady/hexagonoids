@@ -1,4 +1,4 @@
-import type { FitnessData } from '@neat-evolution/evaluator'
+import type { FitnessData } from '@neat-evolution/core'
 
 import { toId } from '../entities/toId.js'
 
