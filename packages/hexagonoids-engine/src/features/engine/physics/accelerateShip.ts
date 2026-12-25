@@ -9,6 +9,7 @@ import {
 import type { ShipState } from '../types.js'
 
 import { clampAngularVelocity } from './quaternionPhysics.js'
+import { getShipAxes } from './shipAxes.js'
 
 /**
  * Easing function: quad out — t * (2 - t)
@@ -25,51 +26,10 @@ function getThrustAxisQuaternion(ship: ShipState): Vector3 {
   return Vector3.Cross(worldUp, worldHeading)
 }
 
+/** To push a ship forward is to turn it around the axis on its right. */
 function getThrustAxisFast(ship: ShipState): Vector3 {
-  // Derive world basis from orientation (not lat/lng) to avoid pole singularities.
-  const { x, y, z, w } = ship.orientation
-  const x2 = x + x
-  const y2 = y + y
-  const z2 = z + z
-  const xx = x * x2
-  const xy = x * y2
-  const xz = x * z2
-  const yy = y * y2
-  const yz = y * z2
-  const zz = z * z2
-  const wx = w * x2
-  const wy = w * y2
-  const wz = w * z2
-
-  // Rotated local up (0,1,0).
-  const upX = xy - wz
-  const upY = 1 - xx - zz
-  const upZ = yz + wx
-
-  // Rotated local forward (0,0,1) is yaw=0 heading.
-  const forwardX = xz + wy
-  const forwardY = yz - wx
-  const forwardZ = 1 - xx - yy
-
-  const sinYaw = Math.sin(ship.yaw)
-  const cosYaw = Math.cos(ship.yaw)
-
-  // Rotate heading in tangent plane around surface normal.
-  const crossX = upY * forwardZ - upZ * forwardY
-  const crossY = upZ * forwardX - upX * forwardZ
-  const crossZ = upX * forwardY - upY * forwardX
-  const dot = upX * forwardX + upY * forwardY + upZ * forwardZ
-  const oneMinusCos = 1 - cosYaw
-
-  const headingX = forwardX * cosYaw + crossX * sinYaw + upX * dot * oneMinusCos
-  const headingY = forwardY * cosYaw + crossY * sinYaw + upY * dot * oneMinusCos
-  const headingZ = forwardZ * cosYaw + crossZ * sinYaw + upZ * dot * oneMinusCos
-
-  // Acceleration axis: up × heading.
-  const axisX = upY * headingZ - upZ * headingY
-  const axisY = upZ * headingX - upX * headingZ
-  const axisZ = upX * headingY - upY * headingX
-  return new Vector3(axisX, axisY, axisZ)
+  const { rightX, rightY, rightZ } = getShipAxes(ship)
+  return new Vector3(rightX, rightY, rightZ)
 }
 
 export function getThrustAccelerationQuaternion(

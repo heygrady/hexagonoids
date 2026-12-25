@@ -61,7 +61,7 @@ export function captureSnapshot(
   }
 
   return {
-    version: 1,
+    version: 2,
     id,
     difficulty: options?.difficulty ?? 0,
     gameTime: state.now,
@@ -70,6 +70,12 @@ export function captureSnapshot(
       x: ship.x,
       y: ship.y,
       z: ship.z,
+      orientation: {
+        x: ship.orientation.x,
+        y: ship.orientation.y,
+        z: ship.orientation.z,
+        w: ship.orientation.w,
+      },
       yaw: ship.yaw,
       angularVelocityX: ship.angularVelocity.x,
       angularVelocityY: ship.angularVelocity.y,
