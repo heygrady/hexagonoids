@@ -1,7 +1,7 @@
 import type { EngineHooks } from '@heygrady/hexagonoids-engine'
 import { render } from '@solidjs/testing-library'
 import { createSignal, Show } from 'solid-js'
-import { expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vite-plus/test'
 import {
   EngineProvider,
   useEngineEvent,

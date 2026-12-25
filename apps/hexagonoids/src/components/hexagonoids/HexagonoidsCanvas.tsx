@@ -33,7 +33,6 @@ import {
 } from './constants'
 import { Culling } from './Culling'
 import { EndScreen } from './EndScreen'
-import { EntityVisualSync } from './EntityVisualSync'
 import {
   EngineProvider,
   useEngineEvent,
@@ -45,6 +44,7 @@ import {
   useInputBridge,
   useInputs,
 } from './engine/useInputBridge'
+import { EntityVisualSync } from './EntityVisualSync'
 import { Globe } from './Globe'
 import { Lights } from './Lights'
 import { AppModeProvider, useAppMode } from './modes/AppModeProvider'
@@ -62,8 +62,8 @@ import { Score } from './Score'
 import { spawnExplosion } from './ship/spawnExplosion'
 import { ShipCamera } from './ShipCamera'
 import { Ships } from './Ships'
-import { StartScreen } from './StartScreen'
 import { GameSound } from './sound'
+import { StartScreen } from './StartScreen'
 import type { AppMode } from './types'
 import { UI } from './UI'
 

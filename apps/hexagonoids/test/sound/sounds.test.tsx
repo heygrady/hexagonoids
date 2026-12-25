@@ -1,5 +1,5 @@
 import { hold, play, release } from '@heygrady/solid-tone-core'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { peakDb, renderSounds } from './renderSounds'
 
 /** Peaks must stay under this, so the browser never clips them. */

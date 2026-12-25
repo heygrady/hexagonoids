@@ -10,7 +10,7 @@ import type { LazyAudioProps } from '@heygrady/solid-tone-core'
 import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { map } from 'nanostores'
 import { createEffect } from 'solid-js'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
   appMode: 'play',
