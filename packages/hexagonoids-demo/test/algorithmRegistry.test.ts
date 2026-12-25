@@ -22,8 +22,8 @@ describe('algorithmRegistry', () => {
     expect(getAlgorithmDefinitions()).toHaveLength(5)
   })
 
-  it('trains DES-HyperNEAT by default', () => {
-    expect(DEFAULT_TRAINING_METHOD).toBe('DES-HyperNEAT')
+  it('trains HyperNEAT by default', () => {
+    expect(DEFAULT_TRAINING_METHOD).toBe('HyperNEAT')
     expect(defaultProfile.config?.method).toBe(DEFAULT_TRAINING_METHOD)
   })
 

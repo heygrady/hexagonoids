@@ -544,7 +544,7 @@ export const SUPPORTED_ALGORITHMS: SupportedAlgorithm[] = [
 ]
 
 /** Method used by training, replay, and Observe mode when none is chosen. */
-export const DEFAULT_TRAINING_METHOD: SupportedAlgorithm = 'DES-HyperNEAT'
+export const DEFAULT_TRAINING_METHOD: SupportedAlgorithm = 'HyperNEAT'
 
 export const getAlgorithmDefinition = (
   method: SupportedAlgorithm
