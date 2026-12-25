@@ -9,7 +9,7 @@ import {
   EXPLOSION_SMALL_SPEED,
   TURN_RATE,
 } from '../../components/hexagonoids/constants'
-import type { Rotation } from './instances'
+import type { Rotation } from '../../components/hexagonoids/render/instances'
 import { Quaternion, Vector3 } from './maths'
 
 const SPARKS = 6

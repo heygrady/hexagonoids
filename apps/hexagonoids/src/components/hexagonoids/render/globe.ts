@@ -1,6 +1,6 @@
 /**
- * EXPERIMENT, to be removed. The faceted ball. It has a file of its own because Node cannot load
- * `quickhull3d`, so tests stay away from it.
+ * The faceted ball. It has a file of its own because Node cannot load `quickhull3d`, so only the
+ * browser test covers it.
  */
 
 import {

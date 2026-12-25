@@ -10,7 +10,11 @@ import {
   CELL_VISITED_DURATION,
   RADIUS,
 } from '../../components/hexagonoids/constants'
-import { cellMatrices } from './shapes'
+import {
+  addCell,
+  type ColoredInstances,
+} from '../../components/hexagonoids/render/instances'
+import { cellMatrices } from '../../components/hexagonoids/render/shapes'
 
 const DEG = 180 / Math.PI
 
@@ -37,14 +41,12 @@ export function visit(
   cells.visitedAt.set(cell, now)
 }
 
-/** Write the lit cells into the arrays for one draw. Returns how many triangles there are. */
+/** Add the cells that are lit to the list. */
 export function writeCells(
   cells: Cells,
   now: number,
-  matrices: Float32Array,
-  colors: Float32Array
-): number {
-  let count = 0
+  list: ColoredInstances
+): void {
   for (const [cell, visitedAt] of cells.visitedAt) {
     const age = (now - visitedAt) / CELL_VISITED_DURATION
     if (age >= 1) {
@@ -56,15 +58,6 @@ export function writeCells(
       shape = cellMatrices(cell, RADIUS)
       cells.shapes.set(cell, shape)
     }
-    const triangles = shape.length / 16
-    if ((count + triangles) * 16 > matrices.length) break
-    matrices.set(shape, count * 16)
-    // The material holds the full opacity, so this is the share of it that is left.
-    colors.fill(1, count * 4, (count + triangles) * 4)
-    for (let i = 0; i < triangles; i++) {
-      colors[(count + i) * 4 + 3] = 1 - easeCubicIn(age)
-    }
-    count += triangles
+    addCell(list, shape, 1 - easeCubicIn(age))
   }
-  return count
 }

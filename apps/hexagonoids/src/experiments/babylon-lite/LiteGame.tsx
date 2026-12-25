@@ -9,8 +9,12 @@
 import { createSignal, Match, onSettled, Switch } from 'solid-js'
 
 import { ObjectPool } from '../../components/hexagonoids/pool/ObjectPool'
+import {
+  createRenderer,
+  NoWebGpuError,
+  type Renderer,
+} from '../../components/hexagonoids/render/renderer'
 import { createFrame, type GameFrame } from './game'
-import { createRenderer, type Renderer } from './renderer'
 
 const KEYS: Record<string, 'left' | 'right' | 'thrust' | 'fire'> = {
   ArrowLeft: 'left',
@@ -21,8 +25,6 @@ const KEYS: Record<string, 'left' | 'right' | 'thrust' | 'fire'> = {
 }
 
 export interface LiteGameProps {
-  /** Tint ships, rocks and the score by latitude. See `createRenderer`. */
-  tinted?: boolean
   /** For the comparison: called when the game is ready, with what is inside. */
   onReady?: (inside: Inside) => void
 }
@@ -58,13 +60,12 @@ function rockShapePool() {
 
 export function LiteGame(props: LiteGameProps) {
   let canvas: HTMLCanvasElement | undefined
-  const [status, setStatus] = createSignal<'starting' | 'running' | 'no-gpu'>(
-    'starting'
-  )
+  const [status, setStatus] = createSignal<
+    'starting' | 'running' | 'no-gpu' | 'failed'
+  >('starting')
 
   onSettled(() => {
     if (canvas === undefined) return
-    const tinted = props.tinted
     const inputs = { left: false, right: false, thrust: false, fire: false }
     const frame = createFrame(canvas.clientWidth, canvas.clientHeight, {
       pickRockShape: rockShapePool(),
@@ -86,18 +87,21 @@ export function LiteGame(props: LiteGameProps) {
     window.addEventListener('keydown', onKey)
     window.addEventListener('keyup', onKey)
 
+    const fail = (error: unknown) => {
+      console.error(error)
+      setStatus(error instanceof NoWebGpuError ? 'no-gpu' : 'failed')
+    }
     const begin = async (element: HTMLCanvasElement) => {
-      const made = await createRenderer(element, tinted)
+      const made = await createRenderer(element, fail)
       if (removed) return made.dispose()
       renderer = made
-      made.onFrame((milliseconds) => {
+      await made.start((milliseconds) => {
         frame.view.width = element.clientWidth
         frame.view.height = element.clientHeight
         if (!paused) frame.step(inputs, milliseconds)
-        frame.write(made)
-        made.commit(frame.view, frame.latitude)
+        frame.write(made.lists)
+        made.commit(frame.view.rotation, frame.spot())
       })
-      await made.start()
       setStatus('running')
       props.onReady?.({
         frame,
@@ -107,10 +111,7 @@ export function LiteGame(props: LiteGameProps) {
         },
       })
     }
-    begin(canvas).catch((error: unknown) => {
-      console.error(error)
-      setStatus('no-gpu')
-    })
+    begin(canvas).catch(fail)
 
     return () => {
       removed = true
@@ -126,6 +127,9 @@ export function LiteGame(props: LiteGameProps) {
       <Switch>
         <Match when={status() === 'no-gpu'}>
           <p>This game needs WebGPU, and this browser does not offer it.</p>
+        </Match>
+        <Match when={status() === 'failed'}>
+          <p>The picture stopped. Load the page again.</p>
         </Match>
       </Switch>
     </>

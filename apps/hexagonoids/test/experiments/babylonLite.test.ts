@@ -9,34 +9,22 @@ import { verifyShipRockCollision } from '../../src/components/hexagonoids/collis
 import { ROCK_LARGE_SCALE } from '../../src/components/hexagonoids/constants'
 import { createRockNodePool } from '../../src/components/hexagonoids/engine/rockNodePool'
 import { createShipNodePool } from '../../src/components/hexagonoids/engine/shipNodePool'
-import { outlinesTouch } from '../../src/experiments/babylon-lite/collision'
-import { createFrame } from '../../src/experiments/babylon-lite/game'
-import { createInstances } from '../../src/experiments/babylon-lite/instances'
-import { Quaternion } from '../../src/experiments/babylon-lite/maths'
+import { createLists } from '../../src/components/hexagonoids/render/instances'
 import {
   ROCK_1,
   ROCK_2,
   ROCK_3,
   ROCK_4,
-} from '../../src/experiments/babylon-lite/outlines'
-import {
-  DIGITS,
-  type ListName,
-  SHAPES,
-} from '../../src/experiments/babylon-lite/shapes'
+} from '../../src/components/hexagonoids/render/outlines'
+import { outlinesTouch } from '../../src/experiments/babylon-lite/collision'
+import { createFrame } from '../../src/experiments/babylon-lite/game'
+import { Quaternion } from '../../src/experiments/babylon-lite/maths'
 
 describe('Babylon Lite experiment', () => {
   it('works out a whole game of pictures without a graphics card', () => {
     const frame = createFrame(1280, 720)
-    const lists = Object.fromEntries(
-      Object.keys(SHAPES).map((name) => [name, createInstances(64)])
-    ) as Record<ListName, ReturnType<typeof createInstances>>
-    const digits = DIGITS.map(() => createInstances(16))
-    const cells = {
-      matrices: new Float32Array(1024 * 16),
-      colors: new Float32Array(1024 * 4),
-      count: 0,
-    }
+    const lists = createLists()
+    const { shapes, digits, cells } = lists
 
     frame.restart()
     for (let i = 0; i < 1200; i++) {
@@ -47,13 +35,13 @@ describe('Babylon Lite experiment', () => {
         fire: true,
       }
       frame.step(inputs, 1000 / 60)
-      frame.write({ lists, digits, cells })
-      for (const list of [...Object.values(lists), ...digits]) {
+      frame.write(lists)
+      for (const list of [...Object.values(shapes), ...digits, cells]) {
         const used = list.matrices.subarray(0, list.count * 16)
         expect(used.every(Number.isFinite)).toBe(true)
       }
       // The ship and the lives that are left, or the pieces of a ship.
-      expect(lists.ship.count + lists.segment0.count).toBeGreaterThan(0)
+      expect(shapes.ship.count + shapes.segment0.count).toBeGreaterThan(0)
       expect(cells.count).toBeGreaterThan(0)
     }
     expect(frame.state.players.size).toBe(1)

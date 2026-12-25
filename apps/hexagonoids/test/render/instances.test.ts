@@ -1,0 +1,87 @@
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { getRes0Cells, cellToChildren } from 'h3-js'
+import { describe, expect, it } from 'vite-plus/test'
+
+import {
+  addCell,
+  addInstance,
+  addTriangles,
+  createInstances,
+  createLists,
+  emptyLists,
+} from '../../src/components/hexagonoids/render/instances'
+import { cellMatrices } from '../../src/components/hexagonoids/render/shapes'
+
+describe('addInstance', () => {
+  it('gives the matrix that a tree of Babylon.js nodes would give', () => {
+    const list = createInstances(50)
+    for (let i = 0; i < 50; i++) {
+      const q = Quaternion.RotationYawPitchRoll(i * 1.7, i * 0.31, i * 0.77)
+      const [x, y, z, yaw, scale] = [i / 9, 5, -i / 7, i * 0.53, 0.01 * (i + 1)]
+      addInstance(list, q, x, y, z, yaw, scale)
+
+      const own = Matrix.Compose(
+        new Vector3(scale, scale, scale),
+        Quaternion.RotationAxis(Vector3.Up(), yaw),
+        new Vector3(x, y, z)
+      )
+      const round = new Matrix()
+      q.toRotationMatrix(round)
+      const expected = own.multiply(round).asArray()
+      for (const [k, value] of expected.entries()) {
+        expect(list.matrices[i * 16 + k]).toBeCloseTo(value, 5)
+      }
+    }
+    expect(list.count).toBe(50)
+  })
+
+  it('leaves out what does not fit', () => {
+    const list = createInstances(1)
+    const q = { x: 0, y: 0, z: 0, w: 1 }
+    addInstance(list, q, 0, 5, 0, 0, 1)
+    const first = Array.from(list.matrices)
+    addInstance(list, q, 1, 5, 0, 0, 1)
+    expect(list.count).toBe(1)
+    expect(Array.from(list.matrices)).toEqual(first)
+  })
+})
+
+describe('cells', () => {
+  it('have room for the whole globe, each with its own opacity', () => {
+    const { cells } = createLists()
+    const all = getRes0Cells().flatMap((cell) => cellToChildren(cell, 1))
+    expect(all).toHaveLength(842)
+    let expected = 0
+    for (const [i, cell] of all.entries()) {
+      const triangles = cellMatrices(cell, 5)
+      addCell(cells, triangles, i / 842)
+      expected += triangles.length / 16
+    }
+    expect(cells.count).toBe(expected)
+    expect(cells.count * 16).toBe(cells.matrices.length)
+    expect(Array.from(cells.colors.slice(0, 4))).toEqual([1, 1, 1, 0])
+    expect(cells.colors.at(-1)).toBeCloseTo(841 / 842, 5)
+  })
+
+  it('are left out whole when they do not fit', () => {
+    const list = createInstances(8)
+    const [cell = ''] = getRes0Cells()
+    const triangles = cellMatrices(cell, 5)
+    addTriangles(list, triangles)
+    addTriangles(list, triangles)
+    expect(list.count).toBe(triangles.length / 16)
+  })
+})
+
+it('empties every list', () => {
+  const lists = createLists()
+  const all = [
+    ...Object.values(lists.shapes),
+    ...lists.digits,
+    lists.cells,
+    lists.markers,
+  ]
+  for (const list of all) list.count = 3
+  emptyLists(lists)
+  expect(all.map((list) => list.count)).toEqual(all.map(() => 0))
+})

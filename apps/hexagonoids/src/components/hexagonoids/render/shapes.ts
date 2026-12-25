@@ -1,13 +1,13 @@
 /**
- * EXPERIMENT, to be removed. Triangles for every shape in the game, as plain arrays.
+ * Triangles for every shape in the game, as plain arrays.
  *
- * Every flat shape lies on y = 0 and faces up, and every solid is flat shaded, as in today's game.
+ * Every flat shape lies on y = 0 and faces up, and every solid is flat shaded.
  */
 
 import earcut from 'earcut'
 import { cellToLatLng, cellToVertexes, vertexToLatLng } from 'h3-js'
 
-import fontData from '../../components/hexagonoids/hud/AsteroidsFont.json'
+import fontData from '../hud/AsteroidsFont.json'
 import {
   type Outline,
   ROCK_1,
@@ -173,4 +173,4 @@ export const SHAPES = {
 
 export const DIGITS = Array.from('0123456789', digitShape)
 
-export type ListName = keyof typeof SHAPES
+export type ShapeName = keyof typeof SHAPES

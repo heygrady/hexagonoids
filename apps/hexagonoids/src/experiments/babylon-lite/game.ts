@@ -36,22 +36,25 @@ import {
   SHIP_SCALE,
   TAIL_BLINK_DURATION,
 } from '../../components/hexagonoids/constants'
+import { NUDGE } from '../../components/hexagonoids/render/camera'
+import {
+  addInstance,
+  emptyLists,
+  type Lists,
+} from '../../components/hexagonoids/render/instances'
+import {
+  ROCK_1,
+  ROCK_2,
+  ROCK_3,
+  ROCK_4,
+} from '../../components/hexagonoids/render/outlines'
+import type { SpotColor } from '../../components/hexagonoids/render/renderer'
+import { DIGITS } from '../../components/hexagonoids/render/shapes'
 import { createCells, visit, writeCells } from './cells'
 import { outlinesTouch } from './collision'
 import { addExplosion, addSparks, createEffects, moveEffects } from './effects'
-import { addInstance } from './instances'
 import { Vector3 } from './maths'
-import { ROCK_1, ROCK_2, ROCK_3, ROCK_4 } from './outlines'
-import type { LatitudeColor, Renderer } from './renderer'
-import { DIGITS } from './shapes'
-import {
-  createView,
-  follow,
-  lookAt,
-  NUDGE,
-  type View,
-  visibleTest,
-} from './view'
+import { createView, follow, lookAt, type View, visibleTest } from './view'
 
 const PLAYER = DEFAULT_PLAYER_ID
 const ROCK_OUTLINES = [ROCK_1, ROCK_2, ROCK_3, ROCK_4]
@@ -70,10 +73,10 @@ export interface FrameOptions {
 export interface GameFrame {
   view: View
   state: ReturnType<typeof createGame>['state']
-  latitude: LatitudeColor
+  spot(): SpotColor
   restart(): void
   step(inputs: PlayerInputState, milliseconds: number): void
-  write(renderer: Pick<Renderer, 'lists' | 'digits' | 'cells'>): void
+  write(lists: Lists): void
   rockShapes: ReadonlyMap<string, { shape: number }>
 }
 
@@ -93,11 +96,7 @@ export function createFrame(
   const cells = createCells()
   const effects = createEffects()
   const rockShapes = new Map<string, { shape: number; release: () => void }>()
-  const latitude: LatitudeColor = {
-    color: [0.5, 0.5, 1],
-    intensity: 3.7,
-    version: 0,
-  }
+  let spot: SpotColor = { color: [0.5, 0.5, 1], intensity: 3.7 }
   // Today's camera follows where the ship was one frame ago, and takes a new ship to be at the top of
   // the globe for one frame. That puts it about 7 pixels off the ship when a game starts. This does
   // the same, so that the two pictures can be compared.
@@ -188,15 +187,16 @@ export function createFrame(
     lightCell = cell
     // 1 at the north pole is teal, and 0 at the south pole is magenta.
     const north = (cellToLatLng(cell)[0] + 90) / 180
-    latitude.color = [1 - north, north, 1]
-    latitude.intensity = 3.7 * (1 - Math.abs((north - 0.5) * 2))
-    latitude.version++
+    spot = {
+      color: [1 - north, north, 1],
+      intensity: 3.7 * (1 - Math.abs((north - 0.5) * 2)),
+    }
   }
 
   return {
     view,
     state,
-    latitude,
+    spot: () => spot,
     rockShapes,
     restart() {
       game.mutate((s) => {
@@ -222,9 +222,9 @@ export function createFrame(
       isVisible = visibleTest(view)
       moveEffects(effects, state.now, milliseconds)
     },
-    write({ lists, digits, cells: cellList }) {
-      for (const list of Object.values(lists)) list.count = 0
-      for (const list of digits) list.count = 0
+    write(all) {
+      emptyLists(all)
+      const { shapes: lists, digits } = all
       const { now } = state
       const nextHidden = new Set<string>()
       const onScreen = (
@@ -295,12 +295,7 @@ export function createFrame(
           addInstance(lists.ship, q, left, HUD_HEIGHT, down, turn, LIFE_SCALE)
         }
       }
-      cellList.count = writeCells(
-        cells,
-        now,
-        cellList.matrices,
-        cellList.colors
-      )
+      writeCells(cells, now, all.cells)
     },
   }
 }

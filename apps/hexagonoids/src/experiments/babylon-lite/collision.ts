@@ -6,9 +6,13 @@
 import { intersection } from 'martinez-polygon-clipping'
 
 import { RADIUS, SHIP_SCALE } from '../../components/hexagonoids/constants'
-import { addInstance, createInstances, type Rotation } from './instances'
-import type { Outline } from './outlines'
-import { SHIP } from './outlines'
+import {
+  addInstance,
+  createInstances,
+  type Rotation,
+} from '../../components/hexagonoids/render/instances'
+import type { Outline } from '../../components/hexagonoids/render/outlines'
+import { SHIP } from '../../components/hexagonoids/render/outlines'
 
 type Ring = Array<[lat: number, lng: number]>
 

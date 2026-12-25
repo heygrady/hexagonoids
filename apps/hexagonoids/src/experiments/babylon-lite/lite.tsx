@@ -1,7 +1,7 @@
 /** EXPERIMENT, to be removed. The page that draws the game with Babylon Lite. */
 import { render } from '@solidjs/web'
 
-import type { Rotation } from './instances'
+import type { Rotation } from '../../components/hexagonoids/render/instances'
 import { LiteGame } from './LiteGame'
 import { Quaternion } from './maths'
 
@@ -16,7 +16,6 @@ if (box === null) throw new Error('No box for the game')
 render(
   () => (
     <LiteGame
-      tinted={new URLSearchParams(location.search).has('tinted')}
       onReady={({ frame, renderer, setPaused }) => {
         Object.assign(window, {
           /** Draw the same moment from another camera, without moving the game on. */
@@ -30,11 +29,14 @@ render(
             view.rotation = own
           },
           dump: () => {
-            const lists = Object.entries(renderer.lists).map(([name, list]) => [
-              name,
-              Array.from(list.matrices.subarray(0, list.count * 16)),
-            ])
-            const { view, state, latitude } = frame
+            const lists = Object.entries(renderer.lists.shapes).map(
+              ([name, list]) => [
+                name,
+                Array.from(list.matrices.subarray(0, list.count * 16)),
+              ]
+            )
+            const { view, state } = frame
+            const { color, intensity } = frame.spot()
             const { boxMin, boxMax, rotation } = view
             return {
               camera: {
@@ -44,8 +46,8 @@ render(
                 w: rotation.w,
               },
               box: [boxMin, boxMax].map(({ x, y, z }) => [x, y, z]),
-              light: [latitude.color, latitude.intensity],
-              cells: renderer.cells.count,
+              light: [color, intensity],
+              cells: renderer.lists.cells.count,
               now: state.now,
               score: state.players.values().next().value?.score,
               lists: Object.fromEntries(lists),

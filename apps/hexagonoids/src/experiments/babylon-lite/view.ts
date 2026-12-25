@@ -11,12 +11,12 @@ import {
   RADIUS,
   SCREEN_EDGE_BUFFER,
 } from '../../components/hexagonoids/constants'
-import type { Rotation } from './instances'
+import {
+  FIELD_OF_VIEW,
+  NUDGE,
+} from '../../components/hexagonoids/render/camera'
+import type { Rotation } from '../../components/hexagonoids/render/instances'
 import { Quaternion, Vector3 } from './maths'
-
-export const FIELD_OF_VIEW = 0.8
-/** Babylon moves a camera that looks straight down by this much, so that "up" has a meaning. */
-export const NUDGE = 0.001
 
 const PADDING_X = 150
 const PADDING_Y = 100

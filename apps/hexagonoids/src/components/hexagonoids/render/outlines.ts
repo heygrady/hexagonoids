@@ -1,6 +1,6 @@
 /**
- * EXPERIMENT, to be removed. The outlines of today's game as plain numbers, copied by a script from
- * the Babylon files, so nothing here needs a vector class.
+ * The outlines of the ship, its tail, the rocks and the pieces of a broken ship, as plain numbers.
+ * A script copied them from the Babylon.js builders in `ship/` and `rock/`, and a test compares them.
  */
 
 export type Outline = ReadonlyArray<readonly [x: number, y: number]>
