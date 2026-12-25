@@ -32,6 +32,11 @@ function chunkName(id) {
     const match = id.match(/@neat-evolution\/([^/]+)/)
     return match ? `neat-${match[1]}` : null
   }
+  // The training scenarios are 486 kB (gzip), and only observe mode reads them. Beside the rest of
+  // hexagonoids-demo, every visitor to the home page would download them.
+  if (id.includes('/hexagonoids-demo/') && id.includes('/scenarioBank.')) {
+    return 'scenario-bank'
+  }
   // All monorepo packages (packages/*) → neat-* chunks
   // This auto-detects any package added to packages/, no manual updates needed.
   if (id.includes('/packages/')) {

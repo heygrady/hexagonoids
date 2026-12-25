@@ -15,6 +15,8 @@ Code: everything at the root, `packages/template-ts`, `apps/hexagonoids/astro.co
 
 - The move to Vite+, one tool for formatting, linting, tests and builds, is in
   [pull request 26](https://github.com/heygrady/hexagonoids/pull/26).
+- The home page no longer downloads the training data
+  ([261225-repo-smaller-home-page](../tickets/closed/261225-repo-smaller-home-page.md)).
 
 ## Proven, not yet integrated
 
