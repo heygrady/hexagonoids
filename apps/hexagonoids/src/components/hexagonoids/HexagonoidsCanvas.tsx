@@ -52,6 +52,7 @@ import { ObserveOverlay } from './modes/ObserveOverlay'
 import { SpawnDebugController } from './modes/SpawnDebugController'
 import { CameraLighting } from './NewLights'
 import { NodeRegistryProvider, useNodeRegistry } from './NodeRegistry'
+import { createIsRockOnScreen } from './rock/createIsRockOnScreen'
 import { Rocks } from './Rocks'
 import { Score } from './Score'
 import { spawnExplosion } from './ship/spawnExplosion'
@@ -94,6 +95,9 @@ function EngineGameLoop() {
   hooks.getRegenerationPosition = getRegenerationPosition
 
   hooks.verifyCollision = createVerifyCollision(() => engine.state, registry)
+
+  const isRockOnScreen = createIsRockOnScreen(scene)
+  hooks.isRockOnScreen = isRockOnScreen
 
   // --- Collision effects hook ---
   // Spawns visual-only explosion/spark effects; does not affect game state.
@@ -161,7 +165,7 @@ function EngineGameLoop() {
     }
 
     engine.mutate((s) => {
-      spawnWave(s, { x: 1, y: 0, z: 0 }, engine.rng)
+      spawnWave(s, { x: 1, y: 0, z: 0 }, engine.rng, { isRockOnScreen })
     })
     attractNextWaveAt = state.now + nextWaveDelayMs(0)
   })

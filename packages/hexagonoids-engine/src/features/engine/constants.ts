@@ -162,7 +162,7 @@ export const ROCK_SPAWN_INWARD_SPREAD_DEGREES = 60
 /**
  * Moves the spawn border out by the radius of a large rock (degrees), so that a new rock does not start
  * with its edge on screen. The border is centred on the ship and lines up with north. The camera turns
- * and trails behind a fast ship, so it can still see some new rocks.
+ * and trails behind a fast ship, so the app's `isRockOnScreen` hook moves some rocks further out.
  */
 export const ROCK_SPAWN_RELEASE_PADDING =
   ((ROCK_LARGE_RADIUS / RADIUS) * 180) / Math.PI

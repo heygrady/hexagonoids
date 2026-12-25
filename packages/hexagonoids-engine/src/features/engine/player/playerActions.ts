@@ -27,7 +27,11 @@ import {
 import type { ManagedSpatialQueries } from '../createManagedSpatialQueries.js'
 import { defaultPlayerState } from '../defaults.js'
 import { elapsed } from '../gameTime.js'
-import { getSpawnBorderExtents, spawnWave } from '../rock/rockActions.js'
+import {
+  getSpawnBorderExtents,
+  type SpawnWaveOptions,
+  spawnWave,
+} from '../rock/rockActions.js'
 import { destroyShip, spawnShip } from '../ship/shipActions.js'
 import type { GameState } from '../types.js'
 
@@ -326,7 +330,11 @@ export function checkWaveSpawn(
   game: GameState,
   playerId: string,
   rng: RNG,
-  spatialQueries: Pick<ManagedSpatialQueries, 'hasRocksNear' | 'countRocksNear'>
+  spatialQueries: Pick<
+    ManagedSpatialQueries,
+    'hasRocksNear' | 'countRocksNear'
+  >,
+  spawnOptions?: SpawnWaveOptions
 ): void {
   const player = game.players.get(playerId)
   if (player == null || !player.alive) return
@@ -353,7 +361,7 @@ export function checkWaveSpawn(
     return
   }
 
-  spawnWave(game, ship, rng)
+  spawnWave(game, ship, rng, spawnOptions)
   player.waveSpawnedAt = game.now
   player.nextWaveCheckAt = game.now + nextWaveDelayMs(player.score)
 }
