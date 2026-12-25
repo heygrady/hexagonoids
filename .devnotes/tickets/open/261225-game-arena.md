@@ -20,7 +20,8 @@ Choices made here, for the owner to confirm by playing:
 - A kill is worth 1000 points.
 - After a game the arena's own screen opens, not the main menu, so that one key plays again.
 - High scores shows two tables next to each other, one for each game.
-- Opponents fly a kite, which the owner picked from six designs. The lights colour all ships like rocks: the
+- Opponents fly a triangle. The owner first picked a kite with a line across it from six designs, but its back
+  looked like a flame, as if it was always thrusting. The lights colour all ships like rocks: the
   player's is white because it is under the spotlight.
 - The goal is opponents that learn while the owner plays. The simple pilots stay until then.
 

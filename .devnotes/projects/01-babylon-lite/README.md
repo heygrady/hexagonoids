@@ -152,7 +152,7 @@ These are for the owner. Each phase below assumes the recommendation.
 
 1. **What colour are ships, rocks and the score?** Decided on 2026-12-25: a white material, and only the lights
    colour it. The game does so now, with Babylon.js. The other choice was a tint by latitude (`tinted` in the
-   experiment). Opponents in the arena fly a kite now, from `ship/shipShapes.ts`, so the port needs it too.
+   experiment). Opponents in the arena fly another ship now, from `ship/shipShapes.ts`, so the port needs it too.
 2. **Is a message enough for browsers without WebGPU?** Recommended: yes. Those players lose the game,
    which today falls back to WebGL. Keeping WebGL means keeping Babylon.js.
 3. **Draw sharply on high-density screens?** Recommended: not in this project, because it changes the

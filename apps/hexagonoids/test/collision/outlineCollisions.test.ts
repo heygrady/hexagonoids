@@ -118,7 +118,7 @@ describe('ships in the arena', () => {
   let scene: Scene
   let ship: ShipNodes
   let other: ShipNodes
-  let kite: ShipNodes
+  let triangle: ShipNodes
 
   beforeAll(() => {
     engine = new NullEngine()
@@ -126,7 +126,7 @@ describe('ships in the arena', () => {
     const pool = createShipNodePool(scene)
     ship = pool.acquire()
     other = pool.acquire()
-    kite = createShipNodePool(scene, null, 'opponent').acquire()
+    triangle = createShipNodePool(scene, null, 'opponent').acquire()
   })
 
   afterAll(() => {
@@ -209,12 +209,12 @@ describe('ships in the arena', () => {
   })
 
   it('are hit where they are drawn, whichever ship it is', () => {
-    // The kite is widest near its middle, and the player's ship at its tail.
-    const kiteCorner = [-6 * SHIP_SCALE, 30 * SHIP_SCALE] as const
-    expect(isShotAt(...kiteCorner, kite)).toEqual(new Set([true]))
-    expect(isShotAt(...kiteCorner, ship)).toEqual(new Set([false]))
+    // The triangle is widest at its stern. The player's ship is narrow there, and longer.
+    const sternCorner = [-18 * SHIP_SCALE, 31 * SHIP_SCALE] as const
+    expect(isShotAt(...sternCorner, triangle)).toEqual(new Set([true]))
+    expect(isShotAt(...sternCorner, ship)).toEqual(new Set([false]))
     const tailCorner = [-38 * SHIP_SCALE, 30 * SHIP_SCALE] as const
-    expect(isShotAt(...tailCorner, kite)).toEqual(new Set([false]))
+    expect(isShotAt(...tailCorner, triangle)).toEqual(new Set([false]))
     expect(isShotAt(...tailCorner, ship)).toEqual(new Set([true]))
   })
 })

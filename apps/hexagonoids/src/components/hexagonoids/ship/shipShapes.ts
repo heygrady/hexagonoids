@@ -37,26 +37,17 @@ export const SHIP_SHAPES: Record<ShipLook, ShipShape> = {
     ],
     flameShift: 0,
   },
-  /** A kite with a line across it, about as large as the player's ship. */
+  /**
+   * A triangle, shorter than the player's ship. Its stern is flat, so that it never looks like a flame.
+   */
   opponent: {
-    outline: polygon([54, 0], [-6, 32], [-36, 0], [-6, -32]),
-    holes: [
-      polygon([37, 0], [-2, 20.8], [-2, -20.8]),
-      polygon([-10, 16.1], [-25, 0], [-10, -16.1]),
-    ],
+    outline: polygon([42, 0], [-20, 32], [-20, -32]),
+    holes: [polygon([24.6, 0], [-12, 18.9], [-12, -18.9])],
     pieces: [
-      polygon([54, 0], [-6, 32], [-2, 20.8], [37, 0]),
-      polygon([54, 0], [-6, -32], [-2, -20.8], [37, 0]),
-      polygon(
-        [-6, 32],
-        [-36, 0],
-        [-6, -32],
-        [-10, -16.1],
-        [-25, 0],
-        [-10, 16.1]
-      ),
-      polygon([-10, 16.1], [-10, -16.1], [-2, -20.8], [-2, 20.8]),
+      polygon([42, 0], [-20, 32], [-12, 18.9], [24.6, 0]),
+      polygon([42, 0], [-20, -32], [-12, -18.9], [24.6, 0]),
+      polygon([-20, 32], [-20, -32], [-12, -18.9], [-12, 18.9]),
     ],
-    flameShift: -8,
+    flameShift: 4,
   },
 }
