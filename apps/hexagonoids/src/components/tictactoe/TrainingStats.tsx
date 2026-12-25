@@ -24,7 +24,7 @@ export function TrainingStats() {
       <div class="absolute top-2 right-2 z-10">
         <SettingsPanel />
       </div>
-      <div class="stats shadow w-full bg-base-200">
+      <div class="stats grid-cols-2 shadow w-full bg-base-200">
         {/* Opponent Status */}
         <div class="stat">
           <div class="stat-title">Opponent</div>
@@ -34,7 +34,9 @@ export function TrainingStats() {
           <div class="stat-desc">
             Rating: {(game().opponent?.glickoData.rating ?? 0).toFixed(0)}
           </div>
-          <div class="stat-desc">{describe(game().opponent)}</div>
+          <div class="stat-desc whitespace-normal">
+            {describe(game().opponent)}
+          </div>
         </div>
 
         {/* Training Status */}
@@ -50,7 +52,7 @@ export function TrainingStats() {
           <div class="stat-desc">
             Rating: {(next()?.glickoData.rating ?? 0).toFixed(0)}
           </div>
-          <div class="stat-desc">{describe(next())}</div>
+          <div class="stat-desc whitespace-normal">{describe(next())}</div>
         </div>
       </div>
     </div>
