@@ -7,7 +7,7 @@ import { PolygonMeshBuilder } from '@babylonjs/core/Meshes/polygonMesh'
 import type { Scene } from '@babylonjs/core/scene'
 import earcut from 'earcut'
 
-import { getShipMaterial, type ShipLook } from './shipLook'
+import { getCommonMaterial } from '../common/commonMaterial'
 
 export const SHIP_POLYGON = [
   new Vector2(-40, 32),
@@ -23,41 +23,50 @@ export const SHIP_HOLE_POLYGON = [
   new Vector2(-16, -14),
 ]
 
-// Module-level singletons: InstancedMesh requires its source (master) mesh to
-// remain alive for the lifetime of all instances, so a master cannot be
-// scoped to a factory closure. They persist across HMR reloads in dev —
+// Module-level singleton: InstancedMesh requires its source (master) mesh to
+// remain alive for the lifetime of all instances, so shipMaster cannot be
+// scoped to a factory closure. It persists across HMR reloads in dev —
 // see work-01-app-structure.md for the known limitation.
-const shipMasters = new Map<ShipLook, Mesh>()
+let shipMaster: Mesh | null = null
 
-/** The mesh that all ships with one look are instances of. */
-const getShipMaster = (scene: Scene, look: ShipLook): Mesh => {
-  const existing = shipMasters.get(look)
-  if (existing !== undefined) return existing
+/**
+ * Initialize the ship master mesh. This should be called once when the scene is set up.
+ * Creates a single master mesh that will be used to create ship instances.
+ * @param {Scene} scene - The scene
+ */
+export const initializeShipMaster = (scene: Scene): void => {
+  if (shipMaster !== null) {
+    return // Already initialized
+  }
 
   const builder = new PolygonMeshBuilder(
-    `shipMaster_${look}`,
+    'shipMaster',
     SHIP_POLYGON,
     scene,
     earcut
   )
   builder.addHole(SHIP_HOLE_POLYGON)
 
-  const master = builder.build()
-  master.isVisible = false // Hide the master mesh
-  master.material = getShipMaterial(scene, look) // Assign shared material
-  shipMasters.set(look, master)
-  return master
+  shipMaster = builder.build()
+  shipMaster.isVisible = false // Hide the master mesh
+  shipMaster.material = getCommonMaterial(scene) // Assign shared material
 }
 
 /**
  * Create a ship polygon.
  * @param {Scene} scene - The scene
  * @param {string} id - The ship ID
- * @param {ShipLook} look - Whose ship it is
  * @returns {InstancedMesh} The created ship mesh
  */
-export const createShipPolygon = (
-  scene: Scene,
-  id: string,
-  look: ShipLook = 'player'
-): InstancedMesh => getShipMaster(scene, look).createInstance(`ship_${id}`)
+export const createShipPolygon = (scene: Scene, id: string): InstancedMesh => {
+  // Lazy initialization: create master on first call if not already initialized
+  if (shipMaster === null) {
+    initializeShipMaster(scene)
+  }
+
+  // Create an instance of the master mesh
+  if (shipMaster == null) {
+    throw new Error('Ship master not initialized')
+  }
+  return shipMaster.createInstance(`ship_${id}`)
+}

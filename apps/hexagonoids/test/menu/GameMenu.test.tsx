@@ -581,36 +581,6 @@ describe('arena', () => {
     expect(row('Arena')).toHaveFocus()
   })
 
-  it('gives the player the same bright ship after every crash', async () => {
-    const { engine, state, scene, player, frames } = await start()
-    /** The looks of all ships in view of the game, by the name of their pool. */
-    const looks = () =>
-      scene.transformNodes
-        .filter((n) => n.name.startsWith('originNode_pool') && n.isEnabled())
-        .map(({ name }) => name.split('_')[2])
-        .toSorted()
-    openArena()
-    press(' ')
-    frames(330)
-    expect(looks().filter((look) => look === 'player')).toEqual(['player'])
-    expect(looks()).toContain('opponent')
-
-    // Everybody crashes, and the player waits for a new ship.
-    for (let i = 0; i < 200 && state.ships.size > 0; i++) {
-      engine.mutate((draft) => {
-        for (const ship of draft.ships.values()) {
-          spawnRock(draft, ship, 2, engine.rng)
-        }
-      })
-      frames()
-    }
-    expect(state.ships.size).toBe(0)
-    engine.mutate((draft) => draft.rocks.clear())
-    for (let i = 0; i < 400 && !player().alive; i++) frames()
-    frames(2)
-    expect(looks().filter((look) => look === 'player')).toEqual(['player'])
-  })
-
   it('pauses like any game', async () => {
     const { state, frames } = await start()
     openArena()

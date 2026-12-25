@@ -96,7 +96,8 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
 
 - **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. To let trained agents fly,
   give `createOpponentPilots` another pilot there.
-- **Looks.** Opponents have the same ship in a dimmer line. The two colours are in `ship/shipLook.ts`.
+- **Looks.** All ships are the same, and the lights colour them like rocks. The player's looks white because it is
+  under the spotlight.
 - **Sound.** Other ships are quiet when they are near, and silent when they are far. See [Sound](#sound).
 
 ## Screens and menus

@@ -5,17 +5,22 @@ import { PolygonMeshBuilder } from '@babylonjs/core/Meshes/polygonMesh'
 import type { Scene } from '@babylonjs/core/scene'
 import earcut from 'earcut'
 
-import { getShipMaterial, type ShipLook } from './shipLook'
+import { getCommonMaterial } from '../common/commonMaterial'
 
-const shipTailMasters = new Map<ShipLook, Mesh>()
+let shipTailMaster: Mesh | null = null
 
-/** The mesh that the flames of all ships with one look are instances of. */
-const getShipTailMaster = (scene: Scene, look: ShipLook): Mesh => {
-  const existing = shipTailMasters.get(look)
-  if (existing !== undefined) return existing
+/**
+ * Initialize the ship tail master mesh. This should be called once when the scene is set up.
+ * Creates a single master mesh that will be used to create ship tail instances.
+ * @param {Scene} scene - The scene
+ */
+export const initializeShipTailMaster = (scene: Scene): void => {
+  if (shipTailMaster !== null) {
+    return // Already initialized
+  }
 
   const builder = new PolygonMeshBuilder(
-    `shipTailMaster_${look}`,
+    'shipTailMaster',
     [new Vector2(-24, -16), new Vector2(-56, 0), new Vector2(-24, 16)],
     scene,
     earcut
@@ -26,23 +31,29 @@ const getShipTailMaster = (scene: Scene, look: ShipLook): Mesh => {
     new Vector2(-24, 8),
   ])
 
-  const master = builder.build()
-  master.isVisible = false // Hide the master mesh
-  master.material = getShipMaterial(scene, look) // Assign shared material
-  shipTailMasters.set(look, master)
-  return master
+  shipTailMaster = builder.build()
+  shipTailMaster.isVisible = false // Hide the master mesh
+  shipTailMaster.material = getCommonMaterial(scene) // Assign shared material
 }
 
 /**
  * Create a ship tail polygon.
  * @param {Scene} scene - The scene
  * @param {string} id - The ship ID
- * @param {ShipLook} look - Whose ship it is
  * @returns {InstancedMesh} The created ship tail mesh
  */
 export const createShipTailPolygon = (
   scene: Scene,
-  id: string,
-  look: ShipLook = 'player'
-): InstancedMesh =>
-  getShipTailMaster(scene, look).createInstance(`shipTail_${id}`)
+  id: string
+): InstancedMesh => {
+  // Lazy initialization: create master on first call if not already initialized
+  if (shipTailMaster === null) {
+    initializeShipTailMaster(scene)
+  }
+
+  // Create an instance of the master mesh
+  if (shipTailMaster == null) {
+    throw new Error('Ship tail master not initialized')
+  }
+  return shipTailMaster.createInstance(`shipTail_${id}`)
+}

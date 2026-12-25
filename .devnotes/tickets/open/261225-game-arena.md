@@ -20,8 +20,8 @@ Choices made here, for the owner to confirm by playing:
 - A kill is worth 1000 points.
 - After a game the arena's own screen opens, not the main menu, so that one key plays again.
 - High scores shows two tables next to each other, one for each game.
-- Opponents are a little dimmer than the player, who is white as before. No light falls on ships now, so these
-  colours are the same everywhere.
+- All ships look the same. The lights colour them like rocks, as the owner decided after playing: the player's
+  ship is white because it is under the spotlight.
 
 Simulated, with a stand-in for a decent player, 16 games each:
 

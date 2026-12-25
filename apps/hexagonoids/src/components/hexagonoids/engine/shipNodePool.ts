@@ -8,23 +8,21 @@ import { ObjectPool } from '../pool/ObjectPool'
 import { createShipPolygon } from '../ship/createShipPolygon'
 import { createShipTailPolygon } from '../ship/createShipTailPolygon'
 import { turnNodeBy } from '../ship/orientation'
-import type { ShipLook } from '../ship/shipLook'
 
 import type { ShipNodes } from './nodeTypes'
 
 export function createShipNodePool(
   scene: Scene,
-  globe: AbstractMesh | null = null,
-  look: ShipLook = 'player'
+  globe: AbstractMesh | null = null
 ): ObjectPool<ShipNodes> {
   // Scoped to factory call — resets cleanly on HMR when pool is recreated
   let poolCounter = 0
 
   function createShipNodeBundle(): ShipNodes {
-    const id = `pool_${look}_${poolCounter++}`
+    const id = `pool_ship_${poolCounter++}`
 
-    const shipNode = createShipPolygon(scene, id, look)
-    const shipTailNode = createShipTailPolygon(scene, id, look)
+    const shipNode = createShipPolygon(scene, id)
+    const shipTailNode = createShipTailPolygon(scene, id)
 
     shipNode.scaling.setAll(SHIP_SCALE)
     shipTailNode.parent = shipNode
@@ -74,9 +72,8 @@ export function createShipNodePool(
       return nodes
     },
     disposeFn: (nodes) => {
-      // Not the material: all ships with the same look share it.
-      nodes.shipTailNode.dispose()
-      nodes.shipNode.dispose()
+      nodes.shipTailNode.dispose(false, true)
+      nodes.shipNode.dispose(false, true)
       nodes.orientationNode.dispose()
       nodes.positionNode.dispose()
       nodes.originNode.dispose()
