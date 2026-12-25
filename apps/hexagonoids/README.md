@@ -35,6 +35,7 @@ An interactive demonstration of NEAT neural network training:
 - **[H3](https://h3geo.org/)**: Hexagonal hierarchical geospatial indexing
 - **[Tailwind CSS](https://tailwindcss.com/)** + **[DaisyUI](https://daisyui.com/)**: Styling
 - **[Nanostores](https://github.com/nanostores/nanostores)**: State management
+- **[Tone.js](https://tonejs.github.io/)**: Sound, through `@heygrady/solid-tone`
 
 ## Pages
 
@@ -93,6 +94,7 @@ src/
 │   │   ├── cell/          # Hexagonal cell rendering
 │   │   ├── collision/     # Exact ship and rock outline check
 │   │   ├── menu/          # Menus, keyboard, settings and high scores
+│   │   ├── sound/         # Sound effects
 │   │   └── *.tsx          # SolidJS/Babylon components
 │   ├── tictactoe/         # NEAT demo components
 │   │   ├── stores/        # Game and training state

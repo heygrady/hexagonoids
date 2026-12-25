@@ -38,4 +38,7 @@ How it works: [Screens and menus](../../../apps/hexagonoids/docs/structure.md#sc
   main menu, and nothing else offers a choice that it already has. When there is only one sensible way to
   go, the game goes there by itself. The game-over screen is gone. A game ends at the main menu, which shows
   the last score.
+- 2026-12-25: the owner approved the menus.
+- 2026-12-25: moved to Solid 2. The look and the flow did not change. A test now renders observe mode and spawn
+  debug too, and fails when Solid reports a mistake in them.
 - 2026-12-25: done.

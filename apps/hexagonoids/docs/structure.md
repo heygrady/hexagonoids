@@ -61,6 +61,11 @@ and the 180-degree line, and Babylon's own mesh test is not reliable for flat sh
 Any other `/mode/*` path plays the normal game. `ModeGameLoop` mounts one of the three at a time, so
 two loops never advance the same game.
 
+`AppModeProvider` owns the mode, and keeps the page's address in step with it. The browser's Back button
+changes the mode too. Whatever changes it, `onAppModeChange` calls its listeners in that same event. There
+`GameScreenProvider` clears the old game. An effect could not, because Solid lets only an event or a frame
+callback change the game.
+
 Observe and spawn debug are tools for developers. In development builds the main menu lists them. A
 production build opens them by their address only. Escape in either goes to the main menu.
 
@@ -96,7 +101,8 @@ a new screen needs a menu of its own, look for a simpler way first.
 (`title`, `playing`, `paused`, or `tool` for a developer tool) and the open sub-screen (`high-scores`,
 `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
 makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
-starts, pauses or ends a game, and it lets go of every key on the way.
+starts, pauses or ends a game, and it lets go of every key on the way. Another mode always starts from its
+own first screen: the title, or the tool.
 
 **Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
 entry.
@@ -148,6 +154,19 @@ Two small keys in `localStorage`, and nothing else:
 
 The list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
 as empty. When the browser blocks storage, the game keeps both in memory until the page closes.
+
+## Sound
+
+`sound/useGameSounds.ts` listens to the game and calls `play`, `hold` and `release` in
+`sound/gameAudio.ts`. Nothing else in the game makes a sound. The sounds themselves are in
+`sound/Sounds.tsx`, made of parts from `@heygrady/solid-tone`.
+
+- **Loading.** Browsers block sound until the first key press or click. So `LazyAudio` in
+  `sound/GameSound.tsx` loads Tone.js and the sounds only then, and not at all while the sound is off.
+- **The thruster** is held as long as the ship's engine burns. A crash, a pause and scrolling the game out
+  of view all release it. A hidden tab draws no frames, so a pause does not wait for the next one.
+- **When audio fails,** the page says so in the console and the game goes on in silence. That covers a
+  browser without Web Audio, sounds that do not download and a sound that breaks while it plays.
 
 ## Meshes and pools
 

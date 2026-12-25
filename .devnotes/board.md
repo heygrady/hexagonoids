@@ -2,7 +2,8 @@
 
 Open work, one row for each ticket. The details are in the ticket. The tracks are in [`tracks/`](tracks/).
 
-**Now:** sound effects, on the `feat/sound-effects` branch.
+**Now:** the release of the audio packages, which the sound effects wait for
+([261225-game-sound-effects](tickets/open/261225-game-sound-effects.md)).
 
 **Running:** nothing.
 
