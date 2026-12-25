@@ -66,8 +66,8 @@ These tools do what Vite+ does not:
 
 | Tool             | Does                                                                                  |
 | ---------------- | ------------------------------------------------------------------------------------- |
-| Astro            | builds the site, with its own Vite 6 (`apps/hexagonoids/astro.config.js`)             |
-| `astro-check`    | types in `.astro` files. It needs TypeScript 5, which `.yarnrc.yml` gives to it alone |
+| Astro            | builds the site, with its own Vite 8 (`apps/hexagonoids/astro.config.js`)             |
+| `astro-check`    | types in `.astro` files. It needs TypeScript 6, which `.yarnrc.yml` gives to it alone |
 | Changesets       | versions, changelogs and publishing                                                   |
 | commitlint       | commit messages                                                                       |
 | manypkg          | the same dependency versions in every workspace                                       |

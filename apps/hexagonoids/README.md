@@ -135,7 +135,6 @@ The app uses Astro with:
 Custom Vite configuration for:
 
 - Worker thread support for NEAT training
-- Node polyfills for browser compatibility
 
 ## Deployment
 
