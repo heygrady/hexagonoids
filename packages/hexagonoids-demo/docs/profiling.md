@@ -1,6 +1,6 @@
 # Profiling `@heygrady/hexagonoids-demo`
 
-This package has lightweight profiling scripts modeled after the `neat-js` demo workflow.
+This package has small scripts that measure where a training run spends its time.
 The profile capture uses Node inspector around the `train()` call, so results are focused on training work rather than process startup.
 It also records real worker CPU profiles to a sibling `*.workers/` directory.
 
@@ -12,7 +12,7 @@ From repo root:
 yarn workspace @heygrady/hexagonoids-demo profile
 ```
 
-This now:
+This:
 - captures the main-thread CPU profile
 - captures worker CPU profiles by default
 - immediately runs the analyzer and prints both summaries

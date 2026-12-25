@@ -1,0 +1,39 @@
+# Track: agents
+
+**Purpose:** agents that learn to fly the ship well, and that are worth watching. **Status:** active.
+
+## Scope
+
+What an agent sees and does, how it is scored, how it is trained, and observe mode, where visitors watch
+one learn. Tic-tac-toe is here too: it is a smaller demo of the same training. The rules of the game are
+on the [game](game.md) track.
+
+Read first: [what an agent sees, does and scores](../../packages/hexagonoids-environment/docs/encoding.md)
+and [scenarios](../../packages/hexagonoids-environment/docs/scenarios.md).
+
+Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages/tournament-strategy`,
+`packages/tictactoe-*`, and in the app `modes/` and `src/components/tictactoe`. The training library is
+[neat-js](https://github.com/neat-evolution/neat-js), a separate repo.
+
+## Now
+
+- Agents see rocks in the wrong direction. Fix this before other work on training, because every result
+  so far was made with it
+  ([261225-agents-bearing-drifts](../tickets/open/261225-agents-bearing-drifts.md)).
+- Agents in observe mode play no better than random button presses
+  ([261225-agents-observe-beats-random](../tickets/open/261225-agents-observe-beats-random.md)).
+- A new neat-js release is coming, and this repo moves to it
+  ([261225-agents-neat-js-release](../tickets/open/261225-agents-neat-js-release.md)).
+
+## Proven, not yet integrated
+
+- Turning a scenario's ship a little before each run works in the code, and no training profile uses it.
+  See [scenarios](../../packages/hexagonoids-environment/docs/scenarios.md).
+
+## Backlog
+
+- [261225-agents-training-benchmarks](../tickets/open/261225-agents-training-benchmarks.md)
+- [261225-agents-training-tools-drift](../tickets/open/261225-agents-training-tools-drift.md)
+- [261225-agents-tournament-ids](../tickets/open/261225-agents-tournament-ids.md)
+- Parked: a companion pilot
+  ([261225-agents-companion-pilot](../tickets/parked/261225-agents-companion-pilot.md)).

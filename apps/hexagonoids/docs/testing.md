@@ -1,0 +1,72 @@
+# Testing the app
+
+How the app's tests are set up, and the patterns that work for SolidJS hooks and Babylon.js
+objects. Run them with `yarn workspace @heygrady/hexagonoids-app test`.
+
+## Setup
+
+`vite.config.ts` is only for the tests and the task runner. Astro does not read it. It gives the
+tests:
+
+- `vite-plugin-solid` with `dev` and `hot` off, so JSX compiles the way the app compiles it. If a
+  test fails with `React is not defined` or `jsxDEV is not a function`, this plugin is not running.
+  Fix the config; do not stub `React`.
+- The `jsdom` environment, so `window` and the DOM exist.
+- `test/helpers/setupTests.ts`, which loads the Solid testing library and the DOM matchers.
+- `test/helpers/equalsWithEpsilon.ts`, which compares numbers and vectors with a small tolerance.
+
+## What to test
+
+Test what the player or the engine can see: the inputs that reach `engine.tick()`, the clamped
+frame time, the text on screen. Do not test that a listener was registered. That kind of test
+breaks when code moves and catches nothing.
+
+A new branch in a `<Switch>`, a renamed import or plain markup needs no test.
+
+## Keyboard input
+
+Send real events to `window`. See `test/engine/useInputBridge.test.ts`.
+
+```ts
+window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
+expect(inputs.left).toBe(true)
+```
+
+## The game loop
+
+`test/engine/useGameLoop.test.ts` runs the hook inside Solid's `createRoot`, so its cleanup runs
+too. It replaces only `useScene` and `useGameState`. The fake scene keeps the function that the hook
+adds to `onBeforeRenderObservable`, and the test calls that function to play one frame.
+
+## Modes
+
+Test modes through `AppModeProvider`, not by calling a mode's component. See
+`test/modes/AppModeProvider.test.tsx`.
+
+## Mocks and globals
+
+- **`vi.mock` runs before the rest of the file.** A mock function that a `vi.mock` factory uses
+  straight away must come from `vi.hoisted`, or the test fails with
+  `Cannot access '<name>' before initialization`.
+
+  ```ts
+  const { doThing } = vi.hoisted(() => ({ doThing: vi.fn() }))
+  vi.mock('../myModule.js', () => ({ doThing }))
+  ```
+
+- **Stub a global inside the test that needs it**, with `vi.stubGlobal`, and undo it with
+  `afterEach(() => vi.unstubAllGlobals())`. See `test/utils/screenDimensions.test.ts`.
+- **Do not mock `solid-js`.** Render the component, or use `createRoot`.
+
+## Babylon.js objects
+
+Babylon has a `NullEngine` that needs no graphics card. Make one with a real `Scene`, and dispose
+both when the tests end. See `test/engine/*NodePool.test.ts`.
+
+- Import `@babylonjs/core/Meshes/instancedMesh` before you call `createInstance()`. Babylon adds
+  that feature as a side effect of the import.
+- Use `CreateBox` as the stand-in for a ship, rock or bullet mesh. It is enough to test the pool.
+- `pool.release(nodes)` runs the pool's reset even for nodes the pool did not hand out. So a test
+  can build its own nodes, release them, and check that they are hidden.
+- `initializeBulletMaster` keeps its mesh in a module variable, which lasts for the whole test file.
+  Creating it and calling it twice are therefore one test, which counts `scene.meshes`.

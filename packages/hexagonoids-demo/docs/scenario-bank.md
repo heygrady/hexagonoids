@@ -1,0 +1,59 @@
+# Building the scenario bank
+
+The bank is the set of saved moments that agents train on: `src/data/scenarioBank.js`, a generated file
+with 1,024 of them. What a scenario is, and how an agent plays one, is in
+[the environment's docs](../../hexagonoids-environment/docs/scenarios.md).
+
+## Command
+
+Train some agents first (`demo lab`), because the moments come from their games. Then, from the repo
+root:
+
+```bash
+yarn workspace @heygrady/hexagonoids-demo demo scenarios \
+  --max-labs 12 \
+  --count-per-source 128 \
+  --max-games 128 \
+  --panel-max 16 \
+  --panel-scout-count 256 \
+  --final-count 1024 \
+  --seed my-seed
+```
+
+- **Always give `--final-count`.** The default is 200, which would shrink the bank.
+- **`--dry-run`** lists the agents it would use, and stops.
+- **`--output <path>`** writes somewhere else, so you can compare before you replace the bank.
+- **`--report <path>`** also writes a JSON report about every choice.
+
+The current bank is mixed in unless you give `--no-merge-existing`. The other options and their defaults
+are in `src/features/scenarios/options.ts`.
+
+An agent can only be used if it has the same number of inputs and outputs as today's agents. After a
+change to the inputs, train new agents first.
+
+## What the command does
+
+1. **Finds agents** in `.artifacts/lab/`, newest runs first.
+2. **Plays games with them.** Each time a ship crashes, or shoots a rock, it goes back `--rewind` ticks
+   and saves that moment. `--kill-ratio` sets the share of moments that led to a hit.
+3. **Drops hopeless moments**, where the ship dies at once whatever it does.
+4. **Picks a panel of judges**: agents that fail in different ways, plus some of the best.
+5. **Lets every judge play every moment**, and notes who failed. A moment that splits the judges is more
+   interesting than one that all of them fail or all of them survive.
+6. **Merges near-copies**, which failed the same judges in the same kind of situation.
+7. **Chooses the final set.** Moments are grouped by which of the eight directions around the ship hold
+   a rock. A layout counts as the same one however the ship is turned, which gives 36 groups. Each group
+   gets an equal share, split between crashes and hits, with few and many rocks. A group with too few
+   borrows from groups that differ by one direction. Any places left go to the most interesting moments.
+8. **Writes the file**, packed and compressed.
+
+## Why the groups matter
+
+Without them the bank fills up with the common layouts, such as three or four directions with a rock in
+them. An agent would then hardly ever train on an open field or on being surrounded.
+
+## A limit to know about
+
+A bullet lives for 0.9 seconds, about 27 ticks. The default `--rewind` is 20. So a moment saved before a
+hit can already have the winning bullet in the air. That bullet does not count for the agent's score.
+A check that the winning shot comes after the start was planned and never built.

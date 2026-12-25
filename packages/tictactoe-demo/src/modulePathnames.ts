@@ -5,7 +5,7 @@
  * Vite requires absolute pathnames for worker imports, which are resolved using
  * import.meta.glob() and new URL(key, import.meta.url).pathname.
  *
- * See: devlogs/vite-glob-import.md
+ * See: apps/hexagonoids/docs/structure.md, "Training modules for the browser"
  */
 export enum ModulePathnameKey {
   ALGORITHM = 'algorithmPathname',

@@ -154,9 +154,11 @@ CLAUDE.md
 !/CLAUDE.md
 GEMINI.md
 
-# Local checkouts and files the operator drops for agents
+# Local checkouts, scratch files, and files the operator drops for agents
 .worktrees/
-.operator/
+.local/
+/.operator/*
+!/.operator/README.md
 
 *.cpuprofile
 .artifacts/
