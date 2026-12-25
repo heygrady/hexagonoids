@@ -141,12 +141,19 @@ describe('createRulePilot', () => {
     expect(Object.values(keys)).toEqual([false, false, false, false])
   })
 
-  it('stays alive for a while among rocks', () => {
-    state.rockSupply = true
-    const pilot = createRulePilot(rng, STEADY)
-    fly(pilot, 15)
-    expect(state.players.get('p')?.score).toBeGreaterThan(0)
-    expect(state.endedAt).toBeNull()
+  it('stays alive among rocks, and shoots them', () => {
+    // One game says little: in 1 of 20 the pilot has not hit anything after half a minute.
+    const scores = Array.from({ length: 10 }, (_, i) => {
+      const game = createGame({ seed: `rocks-${i}` })
+      startPlayer(game.state, 'p', game.rng)
+      const pilot = createRulePilot(game.rng, STEADY)
+      for (let ms = 0; ms < 30_000; ms += TICK) {
+        game.tick({ p: pilot.fly(game.state, 'p') }, TICK)
+      }
+      expect(game.state.endedAt).toBeNull()
+      return game.state.players.get('p')?.score ?? 0
+    })
+    expect(scores.filter((score) => score > 0).length).toBeGreaterThanOrEqual(8)
   })
 })
 
