@@ -22,4 +22,4 @@ its production build, which reports no mistakes.
 - 2026-12-25: The pages were quiet, but only because the upgrade had hidden four mistakes: two components
   that changed state while they were created, and two props that were read once. Fixed them.
 - 2026-12-25: Done. The entity hooks turned out to be stale, which is older than this:
-  [261225-game-entity-hooks](../open/261225-game-entity-hooks.md).
+  [261225-game-entity-hooks](261225-game-entity-hooks.md).

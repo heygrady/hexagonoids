@@ -1,6 +1,6 @@
 ---
 title: The engine's entity and player hooks never update
-status: open
+status: closed
 track: game
 created: 2026-12-25
 updated: 2026-12-25
@@ -17,9 +17,10 @@ lists do update.
 
 ## Done when
 
-- [ ] The hooks are removed, or they update and have a test that says so.
+- [x] The hooks are removed, or they update and have a test that says so.
 
 ## Log
 
 - 2026-12-25: Found while checking the code against Solid 2's guides. Removing them looks best, because
   nothing uses them.
+- 2026-12-25: Done. Removed all six, and the README says to read entities once per frame.
