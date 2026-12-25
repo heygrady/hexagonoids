@@ -102,4 +102,4 @@ Packages. Any package that trains or runs a network may use it.
   engine, the environments or `hexagonoids-demo`.
 - **Page paths are public.** `/mode/*` serves the game through the rewrite in `vercel.json`.
 
-Package notes for agents are in `.work-session/guides/`, at the root and in each package.
+Notes about one package or the app are in its `docs/` folder.
