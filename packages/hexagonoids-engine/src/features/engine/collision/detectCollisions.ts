@@ -1,7 +1,6 @@
 import {
   buildSpatialIndex,
   type SpatialPoint,
-  type SpatialRockEntity,
 } from '../../spatial-index/index.js'
 import {
   BULLET_RADIUS,
@@ -85,10 +84,14 @@ function checkBulletRockCollisions(
   }
 }
 
+/**
+ * Reports every rock that touches a ship, not only the first. The caller's `verifyCollision` hook can turn
+ * one down, and then the next one still counts.
+ */
 function checkShipRockCollisions(
   state: GameState,
   radius: number,
-  spatialQueries: Pick<ManagedSpatialQueries, 'findFirstRockIntersect'>,
+  spatialQueries: Pick<ManagedSpatialQueries, 'queryRocksIntersect'>,
   pairs: CollisionPair[]
 ): void {
   if (state.ships.size === 0) return
@@ -102,15 +105,11 @@ function checkShipRockCollisions(
         continue
     }
 
-    const rockCandidate = spatialQueries.findFirstRockIntersect(
-      ship,
-      SHIP_RADIUS
-    )
-    if (rockCandidate != null) {
-      const dot = dotProduct(ship, rockCandidate.point)
+    for (const rock of spatialQueries.queryRocksIntersect(ship, SHIP_RADIUS)) {
+      const dot = dotProduct(ship, rock.point)
       pairs.push({
         a: { id: ship.id, type: 'ship' },
-        b: { id: rockCandidate.entity.id, type: 'rock' },
+        b: { id: rock.entity.id, type: 'rock' },
         type: 'ship-rock',
         distance: chordDistanceFromDot(dot, radius),
       })
@@ -125,21 +124,14 @@ function checkShipRockCollisions(
 export function detectCollisions(
   state: GameState,
   radius: number = RADIUS,
-  spatialQueries?: Pick<ManagedSpatialQueries, 'findFirstRockIntersect'>
+  spatialQueries?: Pick<
+    ManagedSpatialQueries,
+    'findFirstRockIntersect' | 'queryRocksIntersect'
+  >
 ): CollisionPair[] {
   const pairs: CollisionPair[] = []
   if (state.rocks.size === 0) return pairs
-  const fallbackIndex = spatialQueries == null ? buildSpatialIndex(state) : null
-  const queries =
-    spatialQueries ??
-    ({
-      findFirstRockIntersect(
-        center,
-        queryRadius
-      ): SpatialRockEntity | undefined {
-        return fallbackIndex!.queryRocksIntersect(center, queryRadius).at(0)
-      },
-    } satisfies Pick<ManagedSpatialQueries, 'findFirstRockIntersect'>)
+  const queries = spatialQueries ?? buildSpatialIndex(state)
   checkBulletRockCollisions(state.bullets, radius, queries, pairs)
   checkShipRockCollisions(state, radius, queries, pairs)
 

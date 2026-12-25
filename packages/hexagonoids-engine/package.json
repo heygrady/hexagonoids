@@ -46,6 +46,8 @@
     "quick-lru": "^8.0.0"
   },
   "devDependencies": {
+    "@solidjs/diagnostics": "^2.0.5",
+    "@solidjs/web": "^2.0.5",
     "solid-js": "^2.0.5",
     "typescript": "~7.1.2",
     "vite-plus": "catalog:"

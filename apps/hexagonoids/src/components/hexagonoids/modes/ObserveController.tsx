@@ -28,6 +28,7 @@ import { moveNodeTo } from '../ship/orientation'
 import type { AppMode } from '../types'
 import { useAppMode } from './AppModeProvider'
 import {
+  OBSERVE_CURRICULUM_STEP_MS,
   OBSERVE_EVALUATION_SEEDS_PER_ORGANISM,
   OBSERVE_MAX_GENERATIONS,
   OBSERVE_SEED,
@@ -174,18 +175,13 @@ export function ObserveController() {
       ? curriculumParsed
       : null
   let curriculumIndex = curriculumPinIndex ?? 0
-  let curriculumTicksRemaining = 0
+  // Game time when the exercise is over
+  let curriculumEndsAt = 0
 
   console.log(
     `[OBSERVE] method=${observeMethod}, ` +
       `agent=${agentMode}, playback=${playbackMode}, maxGenerations=${observeMaxGenerations}`
   )
-
-  setObserveTrainingGeneration(1)
-  setObserveTrainingElapsedSeconds(0)
-  setObserveRunningGeneration(null)
-  setObserveRunningFitness(null)
-  setObserveSummary(null)
 
   const startWaiting = (generationTarget: number, forceReset = false) => {
     const normalizedTarget = Math.max(1, generationTarget)
@@ -316,15 +312,17 @@ export function ObserveController() {
         const { snapshot, maxTicks } = generateCurriculumSnapshot(
           params,
           gameSeed,
-          33
+          OBSERVE_CURRICULUM_STEP_MS
         )
         const prevIndex = curriculumIndex
         // When pinned, replay the same index; otherwise cycle
         if (curriculumPinIndex == null) {
           curriculumIndex = (curriculumIndex + 1) % CURRICULUM_SCENARIO_COUNT
         }
-        curriculumTicksRemaining = maxTicks
         applySnapshotToEngine(snapshot, gameSeed)
+        // Training gives the agent this many steps. A frame here is shorter, so count time.
+        curriculumEndsAt =
+          engine.state.now + maxTicks * OBSERVE_CURRICULUM_STEP_MS
         console.log(
           `[OBSERVE] curriculum index=${prevIndex} cone=${params.coneIndex} ` +
             `variant=${params.variant} rockSize=${params.rockSize} maxTicks=${maxTicks}` +
@@ -440,8 +438,6 @@ export function ObserveController() {
     }
   })
 
-  startWaiting(1)
-
   void adapter.start({
     ...profileOptions,
     ...urlOverrides,
@@ -507,11 +503,13 @@ export function ObserveController() {
     const aiInput = observeAgent(engine.state, DEFAULT_PLAYER_ID, aiContext)
     engine.tick({ [DEFAULT_PLAYER_ID]: aiInput }, dtMs)
 
-    // Curriculum tick budget: count down and treat expiry like gameover
+    // Treat the end of an exercise like gameover
     if (playbackMode === 'curriculum') {
-      curriculumTicksRemaining--
-      if (curriculumTicksRemaining <= 0 && engine.state.endedAt == null) {
-        console.log(`[OBSERVE] curriculum tick budget expired, advancing`)
+      if (
+        engine.state.now >= curriculumEndsAt &&
+        engine.state.endedAt == null
+      ) {
+        console.log(`[OBSERVE] curriculum time is up, advancing`)
         // Treat as gameover — fall through to gameover handling below
         engine.mutate((draft) => {
           draft.endedAt = draft.now
@@ -563,9 +561,6 @@ export function ObserveController() {
     unbindBest()
     unbindStatus()
     void adapter.stop()
-    setObserveTrainingElapsedSeconds(0)
-    setObserveRunningGeneration(null)
-    setObserveRunningFitness(null)
   })
 
   return null

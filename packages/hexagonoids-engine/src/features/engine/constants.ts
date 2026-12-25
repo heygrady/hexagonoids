@@ -16,13 +16,13 @@ export const RADIUS = 5
 /** Radians to turn per second */
 export const TURN_RATE = 2.2 * Math.PI
 
-/** The maximum distance in radians an object can pitch forward in a single tick */
+/** Half of the way around the globe, in radians. At top speed a ship flies this far in ten seconds. */
 const MAX_DISTANCE = Math.PI
 
 /** Maximum ship speed in radians per second */
 export const MAX_SPEED = MAX_DISTANCE / 10
 
-/** Increase in velocity in radians per second */
+/** Thrust at full strength: how much speed it adds each second, in radians per second */
 export const ACCELERATION_RATE = MAX_SPEED * 1.55
 
 /**
@@ -36,7 +36,7 @@ export const FRICTION_COEFFICIENT = 0.35
 /** Time in milliseconds to wait between shots */
 export const FIRE_COOLDOWN = 1000 * 0.15
 
-/** Bullet speed in radians per second */
+/** Bullet speed in radians per second. The ship's own velocity comes on top. */
 export const BULLET_SPEED = MAX_SPEED
 
 /** Maximum bullet age in milliseconds */
@@ -90,10 +90,6 @@ export const ROCK_SMALL_RADIUS = SHIP_RADIUS * 0.6
 export const ROCK_MEDIUM_RADIUS = SHIP_RADIUS * 1.2
 export const ROCK_LARGE_RADIUS = SHIP_RADIUS * 2.4
 
-// ── Ship value ───────────────────────────────────────────────────────────────
-
-export const SHIP_VALUE = 400
-
 // ── Player ───────────────────────────────────────────────────────────────────
 
 export const PLAYER_STARTING_LIVES = 3
@@ -106,16 +102,13 @@ export const SHIP_REGENERATION_WAIT_PERIOD = 1000 * 1
 
 // ── Waves ────────────────────────────────────────────────────────────────────
 
-export const ROCK_WAVE_PERIOD = 1000 * 5
-
 /** Don't spawn a wave if any rock is within this distance (radians) of the player */
 export const ROCK_ENCOUNTER_DISTANCE = 20 * DEG_TO_RAD
 
-/** After encountering a nearby rock, wait this long before checking again */
-export const ROCK_ENCOUNTER_COOLDOWN = 1000 * 1
-
-/** Grace period before the first wave spawns after starting/restarting */
+/** How long a title screen waits before its first rocks. The first wave of a real game does not wait. */
 export const ROCK_WAVE_GRACE_PERIOD = 1000 * 2
+
+/** When a wave is held back, wait this long before looking again */
 export const ROCK_WAVE_RETRY_DEFER_PERIOD = 1000 * 0.5
 export const ROCK_NO_ENCOUNTER_REPLENISH_DELAY = 1000 * 4
 
@@ -149,9 +142,6 @@ export const ROCK_FAR_CLEAR_DISTANCE = 95 * DEG_TO_RAD
 /** Number of large rocks per wave (indexed by wave number) */
 export const ROCK_WAVE_SIZES = [4, 6, 8, 10, 11]
 
-/** Minimum spawn distance from player in degrees */
-export const ROCK_SPAWN_MIN_DISTANCE = 0
-
 /**
  * Half-height of the rectangular spawn border in degrees.
  * Tuned to bullet-range scale so new rocks begin within a playable radius.
@@ -169,6 +159,10 @@ export const ROCK_SPAWN_BORDER_HALF_WIDTH =
 /** Random heading spread around inward direction (degrees). */
 export const ROCK_SPAWN_INWARD_SPREAD_DEGREES = 60
 
-/** Push release border outward so new large rocks start off-screen (degrees). */
+/**
+ * Moves the spawn border out by the radius of a large rock (degrees), so that a new rock does not start
+ * with its edge on screen. The border is centred on the ship and lines up with north. The camera turns
+ * and trails behind a fast ship, so it can still see some new rocks.
+ */
 export const ROCK_SPAWN_RELEASE_PADDING =
   ((ROCK_LARGE_RADIUS / RADIUS) * 180) / Math.PI

@@ -5,7 +5,6 @@ import {
   createSignal,
   onCleanup,
   type Setter,
-  untrack,
   useContext,
 } from 'solid-js'
 
@@ -62,31 +61,35 @@ export function AppModeProvider(props: {
   children: JSX.Element
   initialAppMode?: AppMode
 }) {
-  const initialAppMode =
-    untrack(() => props.initialAppMode) ??
-    (typeof window !== 'undefined'
-      ? getAppModeFromPathname(window.location.pathname)
-      : undefined) ??
-    'play'
-  const [appMode, setAppMode] = createSignal<AppMode>(initialAppMode)
-  // ObserveController resets these when it starts and when it is removed. Solid
-  // allows a write from a component only with this option.
-  const ownedWrite = { ownedWrite: true }
+  const [appMode, setAppMode] = createSignal<AppMode>(
+    () =>
+      props.initialAppMode ??
+      (typeof window !== 'undefined'
+        ? getAppModeFromPathname(window.location.pathname)
+        : undefined) ??
+      'play'
+  )
+  // The progress of one visit to observe mode. It reads the mode, so Solid sets it back to its
+  // first value when the mode changes.
+  const createProgress = <T extends number | object | null>(first: T) =>
+    createSignal<T>(() => {
+      appMode()
+      return first
+    })
   const [observeTrainingGeneration, setObserveTrainingGeneration] =
-    createSignal(1, ownedWrite)
+    createProgress<number>(1)
   const [observeTrainingElapsedSeconds, setObserveTrainingElapsedSeconds] =
-    createSignal(0, ownedWrite)
-  const [observeRunningGeneration, setObserveRunningGeneration] = createSignal<
+    createProgress<number>(0)
+  const [observeRunningGeneration, setObserveRunningGeneration] =
+    createProgress<number | null>(null)
+  const [observeRunningFitness, setObserveRunningFitness] = createProgress<
     number | null
-  >(null, ownedWrite)
-  const [observeRunningFitness, setObserveRunningFitness] = createSignal<
-    number | null
-  >(null, ownedWrite)
-  const [observeSummary, setObserveSummary] = createSignal<{
+  >(null)
+  const [observeSummary, setObserveSummary] = createProgress<{
     generations: number
     bestGeneration: number
     bestFitness: number
-  } | null>(null, ownedWrite)
+  } | null>(null)
 
   const setAppModeWithUrl: Setter<AppMode> = (value) => {
     let nextMode = appMode()
