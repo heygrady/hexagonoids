@@ -1,5 +1,6 @@
 export * from './createEnvironment.js'
 export * from './evaluation/index.js'
+export * from './exam/index.js'
 export * from './scoring/index.js'
 export * from './TicTacToeEnvironment.js'
 export * from './TicTacToeEnvironmentConfig.js'

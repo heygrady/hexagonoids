@@ -76,6 +76,11 @@ npm install @heygrady/tictactoe-environment
 - **`calculateNormalizationBounds()`**: Compute score normalization ranges
 - **`calculateOpponentNormalizationBounds()`**: Opponent-specific normalization based on expected difficulty
 
+### The Exam
+
+- **`takeExam(player)`**: How good a player is, exactly: its chance to lose to a random and to a perfect opponent. It is for measuring, not for training. See [the exam](docs/exam.md)
+- **`playEveryGame(first, second)`**: The exact chance of each result between two players
+
 ## Usage
 
 ### Basic Environment Setup
