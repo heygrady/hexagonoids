@@ -1,5 +1,5 @@
 import { minimaxAI, simpleAI } from '@heygrady/tictactoe-game'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vite-plus/test'
 
 import { playMatch } from '../../src/evaluation/playMatch.js'
 

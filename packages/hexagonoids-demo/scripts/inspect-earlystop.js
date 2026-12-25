@@ -294,9 +294,8 @@ async function main() {
   let curriculumPkg
   let curriculumParams = []
   if (options.curriculum) {
-    curriculumPkg = await import(
-      '../dist/esm/curriculum/generateCurriculumScenario.js'
-    )
+    curriculumPkg =
+      await import('../dist/esm/curriculum/generateCurriculumScenario.js')
     const { buildCurriculumParams } = env
     curriculumParams = buildCurriculumParams(
       options.curriculumCount,

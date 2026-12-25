@@ -1,5 +1,5 @@
 import { createRoot } from 'solid-js'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { useInputBridge } from '../../src/components/hexagonoids/engine/useInputBridge.js'
 

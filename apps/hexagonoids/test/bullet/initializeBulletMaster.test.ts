@@ -1,6 +1,6 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { Scene } from '@babylonjs/core/scene'
-import { afterAll, describe, expect, test } from 'vitest'
+import { afterAll, describe, expect, test } from 'vite-plus/test'
 
 import { initializeBulletMaster } from '../../src/components/hexagonoids/bullet/createBulletNodes'
 

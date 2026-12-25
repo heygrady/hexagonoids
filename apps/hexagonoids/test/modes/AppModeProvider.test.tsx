@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import {
   AppModeProvider,
   useAppMode,
@@ -34,13 +34,12 @@ describe('AppModeProvider', () => {
     expect(renderAt(pathname)).toBe(mode)
   })
 
-  it.each([
-    '/mode/record',
-    '/mode/playback',
-    '/mode/unknown',
-  ])('falls back to normal play for %s', (pathname) => {
-    expect(renderAt(pathname)).toBe('play')
-  })
+  it.each(['/mode/record', '/mode/playback', '/mode/unknown'])(
+    'falls back to normal play for %s',
+    (pathname) => {
+      expect(renderAt(pathname)).toBe('play')
+    }
+  )
 
   it('falls back to normal play when history returns to a removed mode', () => {
     renderAt('/mode/observe')

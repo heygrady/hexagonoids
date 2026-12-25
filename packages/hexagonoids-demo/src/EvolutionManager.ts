@@ -15,8 +15,10 @@ import {
 } from './serialization/serializedOrganism.js'
 import type { TrainingRunResult, TrainOptions, TrainResult } from './train.js'
 
-export interface HexagonoidsEvolutionManagerOptions
-  extends Omit<TrainOptions, 'baselineOnly'> {
+export interface HexagonoidsEvolutionManagerOptions extends Omit<
+  TrainOptions,
+  'baselineOnly'
+> {
   method?: SupportedAlgorithm | undefined
   trainer?: (options: TrainOptions) => Promise<TrainResult>
   deserializeOrganism?: (pathname: string) => unknown

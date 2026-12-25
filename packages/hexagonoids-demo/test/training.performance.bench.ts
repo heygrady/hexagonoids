@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vite-plus/test'
 
 import { train } from '../src/train.js'
 
@@ -19,9 +19,10 @@ async function withTempOutputDir<T>(
 }
 
 describe('training performance', () => {
-  bench(
-    'hyperneat short run (64 genomes, 3000 ticks, 3 generations)',
-    async () => {
+  test('hyperneat short run (64 genomes, 3000 ticks, 3 generations)', async ({
+    bench,
+  }) => {
+    await bench('hyperneat short run (64 genomes, 3000 ticks, 3 generations)', async () => {
       await withTempOutputDir('hex-short-train', async (outputDir) => {
         await train({
           method: 'HyperNEAT',
@@ -35,18 +36,18 @@ describe('training performance', () => {
           outputDir,
         })
       })
-    },
-    {
+    }).run({
       iterations: 1,
       warmupIterations: 0,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 
-  bench(
-    'hyperneat baseline (100 genomes, 1000 ticks, 10 generations)',
-    async () => {
+  test('hyperneat baseline (100 genomes, 1000 ticks, 10 generations)', async ({
+    bench,
+  }) => {
+    await bench('hyperneat baseline (100 genomes, 1000 ticks, 10 generations)', async () => {
       await withTempOutputDir('hex-baseline-train', async (outputDir) => {
         await train({
           method: 'HyperNEAT',
@@ -60,12 +61,11 @@ describe('training performance', () => {
           outputDir,
         })
       })
-    },
-    {
+    }).run({
       iterations: 1,
       warmupIterations: 0,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 })

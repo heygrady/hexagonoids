@@ -68,9 +68,7 @@ npm install @heygrady/tictactoe-demo
 
 ```bash
 # From the monorepo root
-yarn demo
-
-# Or from within the package
+yarn workspace @heygrady/tictactoe-demo build
 yarn workspace @heygrady/tictactoe-demo start
 ```
 
@@ -82,9 +80,6 @@ is logged to the console, and the best genome is saved to `best-NEAT.json`.
 ```bash
 # From the monorepo root
 yarn play
-
-# Or from within the package
-yarn workspace @heygrady/tictactoe-demo play
 ```
 
 Play against a trained agent in your terminal. You'll be prompted for moves

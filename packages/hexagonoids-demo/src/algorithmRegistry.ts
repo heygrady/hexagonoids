@@ -156,8 +156,10 @@ export const HEXAGONOIDS_IO: AlgorithmIO = {
 
 const cloneDefaultOptions = <T>(defaults: T): T => structuredClone(defaults)
 
-export const HEXAGONOIDS_HIDDEN_ACTIVATION = Activation.GELU
-export const HEXAGONOIDS_OUTPUT_ACTIVATION = Activation.Sigmoid
+// The types are written out because `vp pack` leaves the import out of the declaration otherwise.
+export const HEXAGONOIDS_HIDDEN_ACTIVATION: Activation.GELU = Activation.GELU
+export const HEXAGONOIDS_OUTPUT_ACTIVATION: Activation.Sigmoid =
+  Activation.Sigmoid
 export const HEXAGONOIDS_HYPERNEAT_HIDDEN_LAYER_SIZES = [4, 4] as const
 
 export const defaultHexagonoidsNEATConfigOptions: NEATConfigOptions = {

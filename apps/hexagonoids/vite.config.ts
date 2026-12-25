@@ -1,0 +1,23 @@
+import solid from 'vite-plugin-solid'
+import { defineConfig } from 'vite-plus'
+
+import { packTasks } from '../../pack.config.ts'
+
+// For the tests and the task runner. Astro does not read this file: the site's own Vite settings
+// are in astro.config.js.
+export default defineConfig({
+  plugins: [solid({ dev: false, hot: false })],
+  run: packTasks('apps/hexagonoids', {
+    command: 'astro build',
+    input: ['public/**', 'astro.config.js', 'tsconfig.json'],
+    dependencyInput: 'dist/**',
+    output: ['dist/**', '.vercel/output/**', '.astro/**'],
+  }),
+  test: {
+    environment: 'jsdom',
+    setupFiles: [
+      './test/helpers/setupTests.ts',
+      './test/helpers/equalsWithEpsilon.ts',
+    ],
+  },
+})

@@ -26,9 +26,7 @@ import {
 import { mean } from './evaluation/metrics.js'
 import { generationSeedPack } from './evaluation/seedSchedule.js'
 
-export class MultiSeedGenerationStrategy
-  implements EvaluationStrategy<AnyGenome>
-{
+export class MultiSeedGenerationStrategy implements EvaluationStrategy<AnyGenome> {
   private generation = 0
   private readonly seedsPerOrganism: number
   private readonly baseSeed: string

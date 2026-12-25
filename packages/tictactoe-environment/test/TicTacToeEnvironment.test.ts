@@ -1,5 +1,5 @@
 import type { SyncExecutor } from '@neat-evolution/executor'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vite-plus/test'
 
 import { TicTacToeEnvironment } from '../src/TicTacToeEnvironment.js'
 

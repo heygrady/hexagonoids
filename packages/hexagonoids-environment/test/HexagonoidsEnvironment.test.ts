@@ -5,7 +5,7 @@ import type {
   Outputs,
   SyncExecutor,
 } from '@neat-evolution/executor'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { createEnvironment } from '../src/createEnvironment.js'
 import { INPUT_COUNT } from '../src/encoding/encodingPresets.js'
 import { HexagonoidsEnvironment } from '../src/HexagonoidsEnvironment.js'

@@ -8,7 +8,7 @@
  *   MAX_DURATION = 1000                   — milliseconds for full easing
  */
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { RADIUS } from '../../../src/features/engine/constants.js'
 import {
   getThrustAccelerationFast,

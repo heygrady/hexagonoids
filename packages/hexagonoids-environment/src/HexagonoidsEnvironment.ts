@@ -29,9 +29,7 @@ import type { ScenarioSnapshot } from './scenarios/types.js'
 
 const OUTPUT_COUNT = 4
 
-export class HexagonoidsEnvironment
-  implements Environment<HexagonoidsEnvironmentConfig>
-{
+export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmentConfig> {
   public readonly description: EnvironmentDescription
   public readonly isAsync = false
   private readonly config: HexagonoidsEnvironmentConfig

@@ -1,0 +1,105 @@
+# hexagonoids
+
+Asteroids on a sphere, played in the browser, and the NEAT training that evolves agents to fly the
+ship. Tic-tac-toe is a second, smaller training demo. A Yarn 4 monorepo with Vite+ (`vp`): one app
+in `apps/`, the libraries in `packages/<name>`, each called `@heygrady/<name>`. The site is
+<https://hexagonoids.heygrady.com>. [development.md](development.md) has setup, releases and
+hosting.
+
+## How work moves
+
+- Work on a branch. `main` takes changes only by pull request, and a hook blocks commits to it.
+- Commits are conventional: `<type>(<scope>): <subject>`. The scope is a workspace name without
+  `@heygrady/`, such as `hexagonoids-engine` or `hexagonoids-app`; leave it out for the repo itself.
+- A changed package needs a changeset (`yarn changeset`).
+- Merging to `main` deploys the site on Vercel and runs the release workflow.
+
+## Toolchain
+
+- Node is pinned in `.node-version`, Yarn in `packageManager`, Vite+ in the `catalog` of
+  `.yarnrc.yml`. New dependency versions wait a week before they install, except
+  `@neat-evolution/*`.
+- Vite+ is the one tool: oxfmt, oxlint, TypeScript 7, Vitest, tsdown (`vp pack`), the task runner
+  and the Git hooks. The root `vite.config.ts` holds the format, lint and staged-file rules.
+- Astro 5 builds the app with its own Vite 6. `astro-check` covers the types in `.astro` files.
+- Changesets does releases, commitlint checks commit messages and manypkg checks the workspaces.
+
+## Commands
+
+Run from the repo root. Do not `cd` into a package: the working folder carries over to later calls.
+
+| Command                    | What it does                                                       |
+| -------------------------- | ------------------------------------------------------------------ |
+| `yarn`                     | install, and set up the Git hooks                                  |
+| `yarn dev`                 | the site, with the packages rebuilding as you edit                 |
+| `yarn build`               | build the packages that changed, then the site                     |
+| `yarn build:packages`      | the same without the site                                          |
+| `yarn fmt` (`yarn format`) | fix formatting and lint; `yarn fmt:check` only checks the format   |
+| `yarn lint`                | the linter alone                                                   |
+| `yarn check`               | the gate: format, lint, types, `.astro` files, workspaces          |
+| `yarn test`                | every test; `yarn coverage` adds coverage                          |
+| `yarn demo`                | the hexagonoids training runner; add `train`, `baseline`, `replay` |
+
+`check`, `lint` and `test` build the packages first, because packages import each other's `dist/`.
+While editing, run the test you are working on:
+
+```sh
+yarn test packages/tictactoe-game/test/boardToKey.test.ts -t "name"   # one file, one test
+yarn test packages/hexagonoids-engine                                 # one package
+yarn test --changed                                                   # what your edits reach
+```
+
+One package, with the dependencies it needs (`build`, `check`, `format`, `lint`, `test`, and
+`bench` where there are benchmarks):
+
+```sh
+yarn workspace @heygrady/hexagonoids-engine test
+yarn workspace @heygrady/hexagonoids-engine add some-lib
+```
+
+For a set of packages, call the task runner. Its build task is named `pack`:
+
+```sh
+yarn vp run --filter '@heygrady/hexagonoids-demo...' pack     # demo and what it depends on
+yarn vp run --filter '...@heygrady/hexagonoids-engine' pack   # engine and what depends on it
+yarn vp run --last-details                                    # why each task was cached or not
+```
+
+Builds are cached and tests never are. The build's inputs are listed in `pack.config.ts`; a build
+that starts to read another file must list it there.
+
+## Packages
+
+One package owns each domain. A package may import only the workspaces in its row, and what those
+bring with them. Add a row with every new package.
+
+| Package                      | Owns                                                   | May depend on                                              |
+| ---------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
+| `h3-babylon`                 | H3 cells as Babylon.js vectors                         | —                                                          |
+| `hexagonoids-engine`         | The game without a display: state, physics, collisions | —                                                          |
+| `hexagonoids-environment`    | What an agent sees and does in the game, and its score | hexagonoids-engine                                         |
+| `hexagonoids-demo`           | Training and replay, in Node and in browser workers    | hexagonoids-environment                                    |
+| `tournament-strategy`        | Swiss tournaments and Glicko-2 ratings                 | —                                                          |
+| `tictactoe-game`             | Tic-tac-toe rules and simple players                   | —                                                          |
+| `tictactoe-environment`      | Tic-tac-toe as a task that scores an agent             | tictactoe-game                                             |
+| `tictactoe-demo`             | Tic-tac-toe training and play in the terminal          | tictactoe-environment, tictactoe-game, tournament-strategy |
+| `template-ts`                | The starting point for a new package                   | —                                                          |
+| `apps/hexagonoids` (private) | The site: rendering, input, game modes, both demos     | every package except template-ts and tournament-strategy   |
+
+`@neat-evolution/*` is the NEAT library, from `neat-evolution/neat-js`, installed from GitHub
+Packages. Any package that trains or runs a network may use it.
+
+## Rules
+
+- **No `!`** (non-null assertion) and **no `any`** in new code. Narrow with a check and an early
+  return, `continue` or throw. The linter warns about the old ones; do not add new warnings.
+- **Imports:** relative imports end in `.js`. Tests import from `vite-plus/test`.
+- **Exports point at `dist/`**: ES modules in `dist/esm`, CommonJS in `dist/cjs`, types in
+  `dist/types`.
+- **Worker scripts are loaded by URL.** Browser code imports them with Vite's `?worker&url`, so code
+  that runs in a worker must not need Node.
+- **Runs repeat from a seed.** Take the RNG as an argument; do not call `Math.random()` in the
+  engine, the environments or `hexagonoids-demo`.
+- **Page paths are public.** `/mode/*` serves the game through the rewrite in `vercel.json`.
+
+Package notes for agents are in `.work-session/guides/`, at the root and in each package.

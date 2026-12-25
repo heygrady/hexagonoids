@@ -18,10 +18,9 @@ import { createSignal, Match, Show, Switch } from 'solid-js'
 import { onBeforeRender } from '../solid-babylon/hooks/onBeforeRender'
 import { useScene } from '../solid-babylon/hooks/useScene'
 import { type ReadyCallback, SceneCanvas } from '../solid-babylon/SceneCanvas'
-import { Bullets } from './Bullets'
 import { spawnSparks } from './bullet/spawnSparks'
+import { Bullets } from './Bullets'
 import { Cells } from './Cells'
-import { Culling } from './Culling'
 import { verifyShipRockCollision } from './collision/verifyShipRockCollision'
 import {
   DEFAULT_PLAYER_ID,
@@ -32,8 +31,8 @@ import {
   EXPLOSION_SMALL_LIFETIME,
   EXPLOSION_SMALL_SPEED,
 } from './constants'
+import { Culling } from './Culling'
 import { EndScreen } from './EndScreen'
-import { EntityVisualSync } from './EntityVisualSync'
 import { EngineProvider, useEngineHooks } from './engine/EngineProvider'
 import { useGameLoop } from './engine/useGameLoop'
 import {
@@ -41,6 +40,7 @@ import {
   useInputBridge,
   useInputs,
 } from './engine/useInputBridge'
+import { EntityVisualSync } from './EntityVisualSync'
 import { Globe } from './Globe'
 import { Lights } from './Lights'
 import { AppModeProvider, useAppMode } from './modes/AppModeProvider'
@@ -55,17 +55,16 @@ import {
 } from './NodeRegistry'
 import { Rocks } from './Rocks'
 import { Score } from './Score'
+import { spawnExplosion } from './ship/spawnExplosion'
 import { ShipCamera } from './ShipCamera'
 import { Ships } from './Ships'
 import { StartScreen } from './StartScreen'
-import { spawnExplosion } from './ship/spawnExplosion'
 import type { AppMode } from './types'
 import { UI } from './UI'
 
 const PLAYER_ID = DEFAULT_PLAYER_ID
 
-export interface HexagonoidsCanvasProps
-  extends JSX.CanvasHTMLAttributes<HTMLCanvasElement> {
+export interface HexagonoidsCanvasProps extends JSX.CanvasHTMLAttributes<HTMLCanvasElement> {
   enableWebGPU?: boolean
   debug?: boolean
   initialAppMode?: AppMode

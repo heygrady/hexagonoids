@@ -1,5 +1,5 @@
 import type { GenomeEntry } from '@neat-evolution/evaluator'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vite-plus/test'
 
 import { toId } from '../../src/entities/toId.js'
 

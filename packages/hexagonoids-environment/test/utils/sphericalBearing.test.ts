@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { yawToBearing } from '../../src/utils/sphericalBearing.js'
 
 describe('yawToBearing', () => {

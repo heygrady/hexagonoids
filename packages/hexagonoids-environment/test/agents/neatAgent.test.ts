@@ -3,7 +3,7 @@ import {
   spawnRock,
   startPlayer,
 } from '@heygrady/hexagonoids-engine'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { neatAgent } from '../../src/agents/neatAgent.js'
 import type { AgentContext } from '../../src/agents/types.js'
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'

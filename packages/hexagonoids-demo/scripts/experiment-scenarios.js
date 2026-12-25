@@ -5,7 +5,7 @@
  * a side-by-side comparison of fitness results and elapsed time.
  *
  * Prerequisites:
- *   yarn turbo run build --filter='@heygrady/hexagonoids-demo...'
+ *   yarn workspace @heygrady/hexagonoids-demo build
  *
  * Usage:
  *   node packages/hexagonoids-demo/scripts/experiment-scenarios.js [options]

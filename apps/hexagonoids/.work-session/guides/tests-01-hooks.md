@@ -10,7 +10,7 @@ tags: [hexagonoids-app, solidjs, babylonjs, testing, work-session]
 
 Use Solid's official test stack in app-level Vitest:
 
-- `vite-plugin-solid` in `vitest.config.ts`
+- `vite-plugin-solid` in `vite.config.ts` (Astro does not read this file)
 - `test.environment = 'jsdom'`
 - `setupFiles` including:
   - `@solidjs/testing-library` (auto-cleanup)
@@ -150,11 +150,11 @@ plain Vitest/esbuild transforms (`React is not defined` or `jsxDEV is not a func
 when Solid's compiler plugin is missing.
 
 Fix: configure Vitest to use `vite-plugin-solid` in
-`apps/hexagonoids/vitest.config.ts`:
+`apps/hexagonoids/vite.config.ts`:
 
 ```typescript
 import solid from 'vite-plugin-solid'
-import { defineConfig } from 'vitest/config'
+import { defineConfig } from 'vite-plus'
 
 export default defineConfig({
   plugins: [solid({ dev: false, hot: false })],
@@ -168,7 +168,7 @@ export default defineConfig({
 })
 ```
 
-Do not stub `React` globals in tests. Fix the transform once in Vitest config
+Do not stub `React` globals in tests. Fix the transform once in that file
 so JSX behaves like the app runtime.
 
 ## Testing SolidJS Components

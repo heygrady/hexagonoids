@@ -51,17 +51,17 @@ From the monorepo root:
 yarn install
 
 # Build all required packages
-yarn build
+yarn build:packages
 ```
 
 ### Commands
 
 ```bash
-# Start development server (from monorepo root)
+# Start the development server, with the packages in watch mode
 yarn dev
 
-# Or start with workspace dependencies in watch mode
-yarn workspace @heygrady/hexagonoids-app dev:workspace
+# Or start the site alone
+yarn workspace @heygrady/hexagonoids-app dev
 
 # Build for production
 yarn workspace @heygrady/hexagonoids-app build
@@ -69,13 +69,13 @@ yarn workspace @heygrady/hexagonoids-app build
 # Preview production build
 yarn workspace @heygrady/hexagonoids-app preview
 
-# Type check
+# Format, lint and type check
 yarn workspace @heygrady/hexagonoids-app check
 
 # Lint
 yarn workspace @heygrady/hexagonoids-app lint
 
-# Format
+# Fix formatting and lint
 yarn workspace @heygrady/hexagonoids-app format
 ```
 

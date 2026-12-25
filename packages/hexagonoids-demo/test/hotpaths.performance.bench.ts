@@ -12,7 +12,7 @@ import {
   INPUT_COUNT,
   simulateGame,
 } from '@heygrady/hexagonoids-environment'
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vite-plus/test'
 
 const PLAYER_ID = 'player-1'
 
@@ -109,92 +109,83 @@ describe('hotpath performance', () => {
   const BENCH_ITERATIONS = 8
   const BENCH_WARMUP = 2
 
-  bench(
-    'detectCollisions dense scene',
-    () => {
+  test('detectCollisions dense scene', async ({ bench }) => {
+    await bench('detectCollisions dense scene', () => {
       const { engine, state } = createDenseScenario()
       for (let i = 0; i < 240; i++) {
         engine.invalidateSpatialIndex()
         detectCollisions(state, undefined, engine)
       }
-    },
-    {
+    }).run({
       iterations: BENCH_ITERATIONS,
       warmupIterations: BENCH_WARMUP,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 
-  bench(
-    'detectCollisions bullet-only dense scene',
-    () => {
+  test('detectCollisions bullet-only dense scene', async ({ bench }) => {
+    await bench('detectCollisions bullet-only dense scene', () => {
       const { engine, state } = createBulletCollisionScenario()
       for (let i = 0; i < 240; i++) {
         engine.invalidateSpatialIndex()
         detectCollisions(state, undefined, engine)
       }
-    },
-    {
+    }).run({
       iterations: BENCH_ITERATIONS,
       warmupIterations: BENCH_WARMUP,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 
-  bench(
-    'detectCollisions ship-only dense scene',
-    () => {
+  test('detectCollisions ship-only dense scene', async ({ bench }) => {
+    await bench('detectCollisions ship-only dense scene', () => {
       const { engine, state } = createShipCollisionScenario()
       for (let i = 0; i < 240; i++) {
         engine.invalidateSpatialIndex()
         detectCollisions(state, undefined, engine)
       }
-    },
-    {
+    }).run({
       iterations: BENCH_ITERATIONS,
       warmupIterations: BENCH_WARMUP,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 
-  bench(
-    'collectObservations dense scene',
-    () => {
+  test('collectObservations dense scene', async ({ bench }) => {
+    await bench('collectObservations dense scene', () => {
       const { engine, state } = createDenseScenario()
       for (let i = 0; i < 240; i++) {
         collectObservations(state, PLAYER_ID, undefined, undefined, engine)
       }
-    },
-    {
+    }).run({
       iterations: BENCH_ITERATIONS,
       warmupIterations: BENCH_WARMUP,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 
-  bench(
-    'collectObservations in-vision ring scene (bearingOffset hot path)',
-    () => {
+  test('collectObservations in-vision ring scene (bearingOffset hot path)', async ({
+    bench,
+  }) => {
+    await bench('collectObservations in-vision ring scene (bearingOffset hot path)', () => {
       const { engine, state } = createInVisionRingScenario()
       for (let i = 0; i < 240; i++) {
         collectObservations(state, PLAYER_ID, undefined, undefined, engine)
       }
-    },
-    {
+    }).run({
       iterations: BENCH_ITERATIONS,
       warmupIterations: BENCH_WARMUP,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 
-  bench(
-    'encodeGameState dense scene',
-    () => {
+  test('encodeGameState dense scene', async ({ bench }) => {
+    await bench('encodeGameState dense scene', () => {
       const { engine, state } = createDenseScenario()
       const inputBuffer = new Array<number>(INPUT_COUNT)
       for (let i = 0; i < 240; i++) {
@@ -207,18 +198,16 @@ describe('hotpath performance', () => {
           engine
         )
       }
-    },
-    {
+    }).run({
       iterations: BENCH_ITERATIONS,
       warmupIterations: BENCH_WARMUP,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 
-  bench(
-    'encodeGameState in-vision ring scene',
-    () => {
+  test('encodeGameState in-vision ring scene', async ({ bench }) => {
+    await bench('encodeGameState in-vision ring scene', () => {
       const { engine, state } = createInVisionRingScenario()
       const inputBuffer = new Array<number>(INPUT_COUNT)
       for (let i = 0; i < 240; i++) {
@@ -231,18 +220,16 @@ describe('hotpath performance', () => {
           engine
         )
       }
-    },
-    {
+    }).run({
       iterations: BENCH_ITERATIONS,
       warmupIterations: BENCH_WARMUP,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 
-  bench(
-    'engine step dense scene',
-    () => {
+  test('engine step dense scene', async ({ bench }) => {
+    await bench('engine step dense scene', () => {
       const { engine } = createDenseScenario()
       const inputs = {
         [PLAYER_ID]: {
@@ -255,29 +242,26 @@ describe('hotpath performance', () => {
       for (let i = 0; i < 240; i++) {
         engine.tick(inputs, 33)
       }
-    },
-    {
+    }).run({
       iterations: BENCH_ITERATIONS,
       warmupIterations: BENCH_WARMUP,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 
-  bench(
-    'simulateGame short episode',
-    () => {
+  test('simulateGame short episode', async ({ bench }) => {
+    await bench('simulateGame short episode', () => {
       simulateGame(
         doNothingAgent,
         { maxTicks: 400, dtMs: 33, useFastThrust: true },
         'hotpath-sim-v1'
       )
-    },
-    {
+    }).run({
       iterations: BENCH_ITERATIONS,
       warmupIterations: BENCH_WARMUP,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 })

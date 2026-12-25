@@ -147,7 +147,7 @@ try {
   console.log(`Loaded best NEAT agent from: ${bestPath}`)
 } catch (error) {
   console.error(`Error loading NEAT agent from ${bestPath}:`, error)
-  process.exit(1) // eslint-disable-line n/no-process-exit
+  process.exit(1)
 }
 
 const keyCaps = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣']
@@ -264,10 +264,10 @@ async function playGameCLI() {
 
 process.on('SIGINT', () => {
   console.log('\nThanks for playing! Goodbye!')
-  process.exit(0) // eslint-disable-line n/no-process-exit
+  process.exit(0)
 })
 
 playGameCLI().catch((error) => {
   console.error('An unexpected error occurred:', error)
-  process.exit(1) // eslint-disable-line n/no-process-exit
+  process.exit(1)
 })

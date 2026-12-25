@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { CurriculumScenarioParams } from '../../src/curriculum/generateCurriculumScenario.js'
 import { createCurriculumGameState } from '../../src/curriculum/generateCurriculumScenario.js'
 

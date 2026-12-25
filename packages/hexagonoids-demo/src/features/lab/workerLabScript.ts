@@ -46,17 +46,15 @@ handler.register(init, async (_payload, _context) => {
   const demoNode = await import('@heygrady/hexagonoids-demo/node')
   const env = await import('@heygrady/hexagonoids-environment')
   const { createExecutor } = await import('@neat-evolution/executor')
-  const { isSerializedOrganism } = await import(
-    '../../serialization/serializedOrganism.js'
-  )
+  const { isSerializedOrganism } =
+    await import('../../serialization/serializedOrganism.js')
   const {
     createGenomeFromSerialized,
     createPhenotypeForGenome,
     HEXAGONOIDS_IO,
   } = await import('../../algorithmRegistry.js')
-  const { generationSeedPack } = await import(
-    '../../evaluation/seedSchedule.js'
-  )
+  const { generationSeedPack } =
+    await import('../../evaluation/seedSchedule.js')
 
   runtime = {
     loadGenome: demoNode.loadGenome,

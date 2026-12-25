@@ -7,7 +7,7 @@ import {
   createState,
   defaultNEATGenomeOptions,
 } from '@neat-evolution/neat'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vite-plus/test'
 
 import { createEnvironment } from '../../src/createEnvironment.js'
 import {

@@ -6,7 +6,7 @@ import {
   startPlayer,
   unitPointToQuaternion,
 } from '@heygrady/hexagonoids-engine'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
 import {
   BULLET_SLOTS,

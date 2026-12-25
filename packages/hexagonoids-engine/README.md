@@ -111,25 +111,16 @@ const { state, rng } = createGame();
 
 ## Development
 
+Run these from the root of the repo:
+
 ```sh
-# build (in watch mode)
-yarn dev
+# build this package, and what it depends on
+yarn workspace @heygrady/hexagonoids-engine build
 
-# build
-yarn build
-
-# lint
-yarn lint
-
-# fix linting errors
-yarn format
+# format, lint and types; `format` fixes what it can
+yarn workspace @heygrady/hexagonoids-engine check
+yarn workspace @heygrady/hexagonoids-engine format
 
 # test
-yarn test
-
-# test (in coverage mode)
-yarn coverage
-
-# clean up generated files
-yarn clean
+yarn workspace @heygrady/hexagonoids-engine test
 ```

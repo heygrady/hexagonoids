@@ -4,7 +4,7 @@ import type {
   GenomeEntries,
   GenomeEntry,
 } from '@neat-evolution/evaluator'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vite-plus/test'
 
 import { SwissTournamentStrategy } from '../src/index.js'
 

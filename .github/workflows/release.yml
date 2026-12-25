@@ -18,26 +18,13 @@ jobs:
       YARN_NPM_AUTH_TOKEN: ${{ secrets.NEAT_EVOLUTION_TOKEN }}
     steps:
       - uses: actions/checkout@v6
-      - name: Enable Corepack
-        run: corepack enable
+      # Yarn comes from .yarn/releases (yarnPath), Vite+ from the lockfile
       - uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: 'yarn'
           registry-url: 'https://npm.pkg.github.com'
           scope: '@heygrady'
-      - name: Cache dependencies and Turbo
-        uses: actions/cache@v4
-        with:
-          path: |
-            node_modules
-            apps/*/node_modules
-            packages/*/node_modules
-            .yarn/cache
-            .turbo
-          key: ${{ runner.os }}-turbo-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-turbo-
       - run: yarn install
       - name: Create Release Pull Request or Publish to Github Package Registry
         id: changesets
@@ -49,7 +36,7 @@ jobs:
           # This expects you to have a script called release which builds your packages and then calls `changeset publish`.
           publish: yarn release
         env:
-          HUSKY: 0
+          VP_GIT_HOOKS: 0
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # https://docs.github.com/en/actions/publishing-packages/publishing-nodejs-packages#example-workflow
