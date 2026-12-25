@@ -22,7 +22,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 - The owner decides what else a complete game needs
   ([261225-game-complete-game](../tickets/open/261225-game-complete-game.md)).
 - The owner plays and judges three changes to the look and feel
-  ([261225-game-physics-feel](../tickets/open/261225-game-physics-feel.md)).
+  ([261225-game-physics-feel](../tickets/closed/261225-game-physics-feel.md)).
 
 ## Proven, not yet integrated
 
