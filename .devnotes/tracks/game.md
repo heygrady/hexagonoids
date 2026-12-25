@@ -17,7 +17,9 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 - Sound effects are being made on another branch
   ([261225-game-sound-effects](../tickets/open/261225-game-sound-effects.md)).
-- The owner decides what a complete game needs
+- The menus, pause, settings and high scores are done
+  ([261225-game-menus](../tickets/closed/261225-game-menus.md)).
+- The owner decides what else a complete game needs
   ([261225-game-complete-game](../tickets/open/261225-game-complete-game.md)).
 
 ## Proven, not yet integrated
@@ -26,5 +28,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 ## Backlog
 
+- Improve the sound effects ([261225-game-better-sounds](../tickets/open/261225-game-better-sounds.md)).
+- More game modes, such as a battle against an AI. No ticket yet.
 - Parked: music, through the same audio code as the sound effects
   ([261225-game-music](../tickets/parked/261225-game-music.md)).

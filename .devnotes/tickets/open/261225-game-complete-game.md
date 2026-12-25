@@ -11,11 +11,12 @@ decides this. The training gym is part of the question: does it belong in the ga
 
 What is there today:
 
-- **Play:** a start screen, a score, three lives, waves of rocks and an end screen. The controls are the
-  keyboard only, so the game cannot be played on a phone. There is no pause, no saved high score and no
-  sound ([261225-game-sound-effects](261225-game-sound-effects.md)).
-- **Watch:** observe mode shows an agent while it trains. Only people who know Shift+O can find it. The
-  hint shows in development builds alone.
+- **Play:** a main menu, a score, three lives, waves of rocks, pause, settings and high scores
+  ([261225-game-menus](../closed/261225-game-menus.md)). Sound effects are nearly done
+  ([261225-game-sound-effects](261225-game-sound-effects.md)). The controls are the keyboard only, so the
+  game cannot be played on a phone.
+- **Watch:** observe mode shows an agent while it trains. It is for developers. The main menu lists it in
+  development builds alone, and it opens at `/mode/observe`.
 - **Scenarios:** observe mode can also play saved moments and short exercises, through options in the
   URL. Spawn debug, a tool for developers, is open to everyone at `/mode/spawn-debug`.
 - **Recording:** there was a mode to record and play back games. It was removed on 2026-12-24.
@@ -30,3 +31,10 @@ What is there today:
 ## Log
 
 - 2026-12-25: filed. Waiting on the owner.
+- 2026-12-25: the owner decided on the first part. The game needs real menus, pause on Esc, a settings
+  screen with sound on or off, and high scores, at least in the player's own browser. All are done in
+  [261225-game-menus](../closed/261225-game-menus.md).
+- 2026-12-25: the owner wants more game modes later, such as a battle against an AI. That is a stretch
+  goal, and it has no ticket yet.
+- 2026-12-25: observe mode as it is now is for developers only. It is not the final version of watching
+  an agent.
