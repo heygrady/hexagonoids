@@ -99,7 +99,7 @@ function EngineGameLoop() {
   const narrowPhaseSyncedAt = new Map<string, number>()
 
   // --- Narrow-phase collision verification hook ---
-  // Projects mesh outlines to lat/lng and checks for 2D polygon intersection
+  // Draws mesh outlines on a flat sheet and checks for 2D polygon intersection
   // via martinez polygon clipping, which is reliable for flat polygons on a
   // curved sphere surface where Babylon's intersectsMesh is not.
   function verifyCollision(

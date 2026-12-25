@@ -7,7 +7,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 **Running:** nothing.
 
 **Waiting on the owner:** what a complete game needs, and where the training gym fits
-([261225-game-complete-game](tickets/open/261225-game-complete-game.md)).
+([261225-game-complete-game](tickets/open/261225-game-complete-game.md)); three physics changes to play
+and judge ([261225-game-physics-feel](tickets/open/261225-game-physics-feel.md)).
 
 ## game
 
@@ -15,6 +16,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | ---------------------------------------------------------------------- | ------------------------------------------------------- |
 | [261225-game-sound-effects](tickets/open/261225-game-sound-effects.md) | Sounds for flying, shooting, rocks breaking and crashes |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md) | Decide what a complete game needs                       |
+| [261225-game-physics-fixes](tickets/open/261225-game-physics-fixes.md) | Faults found by the physics review                      |
+| [261225-game-physics-feel](tickets/open/261225-game-physics-feel.md)   | Three physics changes that a player can see or feel     |
 
 ## agents
 
