@@ -19,20 +19,18 @@ async function withTempOutputDir<T>(
 }
 
 describe('training performance', () => {
-  test('hyperneat short run (64 genomes, 3000 ticks, 3 generations)', async ({
+  test('NEAT short run (64 genomes, 3000 ticks, 3 generations)', async ({
     bench,
   }) => {
-    await bench('hyperneat short run (64 genomes, 3000 ticks, 3 generations)', async () => {
+    await bench('NEAT short run (64 genomes, 3000 ticks, 3 generations)', async () => {
       await withTempOutputDir('hex-short-train', async (outputDir) => {
         await train({
-          method: 'HyperNEAT',
+          method: 'NEAT',
           populationSize: 64,
-          iterations: 3,
-          earlyStopPatience: 999,
-          evaluationSeedsPerOrganism: 4,
-          baseSeed: 'perf-short-v1',
+          generations: 3,
+          games: 4,
+          seed: 'perf-short-v1',
           maxTicks: 3000,
-          dtMs: 33,
           outputDir,
         })
       })
@@ -44,20 +42,18 @@ describe('training performance', () => {
     })
   })
 
-  test('hyperneat baseline (100 genomes, 1000 ticks, 10 generations)', async ({
+  test('NEAT baseline (100 genomes, 1000 ticks, 10 generations)', async ({
     bench,
   }) => {
-    await bench('hyperneat baseline (100 genomes, 1000 ticks, 10 generations)', async () => {
+    await bench('NEAT baseline (100 genomes, 1000 ticks, 10 generations)', async () => {
       await withTempOutputDir('hex-baseline-train', async (outputDir) => {
         await train({
-          method: 'HyperNEAT',
+          method: 'NEAT',
           populationSize: 100,
-          iterations: 10,
-          earlyStopPatience: 999,
-          evaluationSeedsPerOrganism: 1,
-          baseSeed: 'perf-baseline-v1',
+          generations: 10,
+          games: 1,
+          seed: 'perf-baseline-v1',
           maxTicks: 1000,
-          dtMs: 33,
           outputDir,
         })
       })

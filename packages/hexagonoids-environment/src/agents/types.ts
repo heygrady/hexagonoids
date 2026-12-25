@@ -26,10 +26,9 @@ export interface AgentContext {
 }
 
 /**
- * Memory keys shared between neatAgent and simulateGame.
- * Using named constants prevents silent breakage from string drift.
+ * What a neatAgent remembers during a game. Named constants prevent silent
+ * breakage from string drift.
  */
-export const MEMORY_ROCK_PERCEPTION = 'rockPerception'
 export const MEMORY_SEEN_ROCKS = 'seenRocks'
 export const MEMORY_INPUT_BUFFER = 'inputBuffer'
 export const MEMORY_OBSERVATION_BUFFER = 'observationBuffer'

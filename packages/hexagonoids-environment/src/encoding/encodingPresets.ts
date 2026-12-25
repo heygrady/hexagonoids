@@ -12,3 +12,6 @@ export const INPUT_COUNT =
   GLOBAL_FEATURES +
   CONE_COUNT * FEATURES_PER_CONE +
   BULLET_SLOTS * FEATURES_PER_BULLET // 90
+
+/** Thrust, fire, left and right. */
+export const OUTPUT_COUNT = 4

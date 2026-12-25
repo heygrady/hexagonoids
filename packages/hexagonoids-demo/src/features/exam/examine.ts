@@ -1,23 +1,12 @@
 import {
   type AgentFn,
+  DEFAULT_SIMULATION,
   type SimulationConfig,
   simulateGame,
 } from '@heygrady/hexagonoids-environment'
 import type { StaticExecutor } from '@neat-evolution/executor'
 
 import { mean } from '../../evaluation/metrics.js'
-
-export type ExamSimulation = Pick<
-  SimulationConfig,
-  'maxTicks' | 'dtMs' | 'useFastThrust'
->
-
-/** Until the last ship is gone, or for ten minutes: a good pilot can fly for longer. */
-export const EXAM_SIMULATION: ExamSimulation = {
-  maxTicks: 18_000,
-  dtMs: 33,
-  useFastThrust: true,
-}
 
 export const DEFAULT_EXAM_GAMES = 100
 
@@ -57,8 +46,9 @@ export const examSeeds = (games: number, seed = 'exam'): string[] =>
 export function examine(
   { name, createAgent, executor }: Candidate,
   seeds: readonly string[],
-  simulation: ExamSimulation = EXAM_SIMULATION
+  maxTicks = DEFAULT_SIMULATION.maxTicks
 ): ExamResult {
+  const simulation: SimulationConfig = { ...DEFAULT_SIMULATION, maxTicks }
   let presses = 0
   const runs = seeds.map((seed) => {
     const agent = createAgent()

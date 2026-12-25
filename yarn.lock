@@ -1273,13 +1273,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/hexagonoids-demo@workspace:packages/hexagonoids-demo"
   dependencies:
+    "@heygrady/hexagonoids-engine": "workspace:^"
     "@heygrady/hexagonoids-environment": "workspace:^"
     "@neat-evolution/core": "npm:^0.7.0"
     "@neat-evolution/evaluation-schedule": "npm:^0.2.1"
     "@neat-evolution/evolution-session": "npm:^0.3.0"
     "@neat-evolution/executor": "npm:^0.4.1"
-    "@neat-evolution/utils": "npm:^0.7.0"
-    "@neat-evolution/worker-runtime": "npm:^0.2.0"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
     zod: "npm:^4.6.7"

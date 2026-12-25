@@ -1,7 +1,7 @@
 import { createRNG } from '@neat-evolution/utils'
 // The other kind of search, for comparison: one network whose links are all there from the start, and only its weights change (separable CMA-ES, Ros and Hansen 2008).
 import { mean } from './pilots.mjs'
-import { getEnv, exam, marks, scores, wrap, layouts } from './train.mjs'
+import { exam, marks, ranked, score } from './train.mjs'
 const sig = (x) => 1 / (1 + Math.exp(-x)),
   gelu = (x) =>
     0.5 * x * (1 + Math.tanh(Math.sqrt(2 / Math.PI) * (x + 0.044715 * x ** 3)))
@@ -41,15 +41,10 @@ export const network = (w, inputs, hidden) => {
 }
 export const trainES = async (o, seed) => {
   const started = performance.now(),
-    E = await getEnv(o.env),
-    inputs = layouts[o.layout]?.inputs ?? 90,
+    inputs = 90,
     hidden = o.hidden ?? 0,
     n = hidden ? hidden * (inputs + 1) + 4 * (hidden + 1) : 4 * (inputs + 1)
-  const score = await scores[o.score ?? 'points']({ ...o }, E),
-    rng = createRNG(seed),
-    book = o.heroes
-      ? (await import('./heroes.mjs')).heroBook(score, seed)
-      : undefined,
+  const rng = createRNG(seed),
     gauss = () =>
       Math.sqrt(-2 * Math.log(1 - rng.gen())) *
       Math.cos(2 * Math.PI * rng.gen())
@@ -87,21 +82,11 @@ export const trainES = async (o, seed) => {
         const z = Float64Array.from({ length: n }, gauss)
         return { z, x: z.map((v, i) => m[i] + sigma * Math.sqrt(C[i]) * v) }
       }),
-      nets = xs.map(({ x }) => wrap(o, network(x, inputs, hidden)))
-    const f = await score(
-      nets,
-      g,
-      (k) => {
-        ticks += k
-      },
-      seed
-    )
-    await book?.update(nets, f, g)
-    const order = f
-      .map((x, i) => [x, i])
-      .sort((a, b) => b[0] - a[0])
-      .slice(0, mu)
-      .map(([, i]) => i)
+      nets = xs.map(({ x }) => network(x, inputs, hidden))
+    const f = score(o, nets, g, seed, (k) => {
+      ticks += k
+    })
+    const order = ranked(f).slice(0, mu)
     const old = m,
       z = new Float64Array(n)
     m = new Float64Array(n)
@@ -133,44 +118,38 @@ export const trainES = async (o, seed) => {
     }
     sigma *= Math.exp((cs / ds) * (norm / chi - 1))
     const done = ticks >= budget
-    if (ticks >= at[0] || done) {
-      while (ticks >= at[0]) at.shift()
-      const t = performance.now(),
-        mid = wrap(o, network(m, inputs, hidden)),
-        e = exam(E, mid.forward, done || o.at ? 100 : 30)
-      examTime += performance.now() - t
-      rows.push({
-        g,
-        ticks,
-        train: (performance.now() - started - examTime) / 1000,
+    if (ticks < at[0] && !done) continue
+    while (ticks >= at[0]) at.shift()
+    const t = performance.now(),
+      e = exam(o, network(m, inputs, hidden), done ? 100 : 50),
+      heroes = order
+        .slice(0, 10)
+        .map((i) => exam(o, nets[i], done ? 20 : 5, 200000).points)
+    examTime += performance.now() - t
+    rows.push({
+      g,
+      ticks,
+      train: (performance.now() - started - examTime) / 1000,
+      fitness: f[order[0]],
+      meanFitness: mean(f),
+      points: e.points,
+      heroes: mean(heroes),
+      seconds: e.seconds,
+      sigma,
+    })
+    if (done)
+      return {
+        ...e,
+        heroes: mean(heroes),
+        weakest: Math.min(...heroes),
         fitness: f[order[0]],
-        meanFitness: mean(f),
-        points: e.points,
-        seconds: e.seconds,
-        sigma,
-        ...(o.fleet ? { weights: [...m].map((x) => +x.toFixed(3)) } : {}),
-      })
-      if (done)
-        return {
-          ...e,
-          ...(book ? { heroes: book.report(E) } : {}),
-          best: exam(E, nets[order[0]].forward, 100).points,
-          bestG: g,
-          generations: g + 1,
-          trainTicks: ticks,
-          links: n,
-          hidden,
-          wall: (performance.now() - started) / 1000,
-          rows,
-          weights: [...m].map((x) => +x.toFixed(4)),
-          ...(o.fleet
-            ? {
-                last: order
-                  .slice(0, 10)
-                  .map((i) => [...xs[i].x].map((x) => +x.toFixed(3))),
-              }
-            : {}),
-        }
-    }
+        generations: g + 1,
+        trainTicks: ticks,
+        links: n,
+        hidden,
+        wall: (performance.now() - started) / 1000,
+        rows,
+        weights: [...m].map((x) => +x.toFixed(4)),
+      }
   }
 }

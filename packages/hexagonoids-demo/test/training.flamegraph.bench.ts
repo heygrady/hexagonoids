@@ -19,21 +19,19 @@ async function withTempOutputDir<T>(
 }
 
 describe('training flamegraph target', () => {
-  test('hyperneat flamegraph run (32 genomes, 400 ticks, 1 generation)', async ({
+  test('NEAT flamegraph run (32 genomes, 400 ticks, 1 generation)', async ({
     bench,
   }) => {
-    await bench('hyperneat flamegraph run (32 genomes, 400 ticks, 1 generation)', async () => {
+    await bench('NEAT flamegraph run (32 genomes, 400 ticks, 1 generation)', async () => {
       await withTempOutputDir('hex-flame-train', async (outputDir) => {
         await train({
-          method: 'HyperNEAT',
+          method: 'NEAT',
           populationSize: 32,
-          iterations: 1,
-          earlyStopPatience: 999,
-          evaluationSeedsPerOrganism: 1,
-          baseSeed: 'perf-flame-v1',
+          generations: 1,
+          games: 1,
+          seed: 'perf-flame-v1',
           maxTicks: 400,
-          dtMs: 33,
-          threadCount: 1,
+          threads: 1,
           outputDir,
         })
       })

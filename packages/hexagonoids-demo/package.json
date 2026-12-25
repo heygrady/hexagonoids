@@ -26,12 +26,6 @@
       "types": "./dist/types/node/index.d.ts",
       "import": "./dist/esm/node/index.js",
       "require": "./dist/cjs/node/index.js"
-    },
-    "./data/scenarioBank": "./src/data/scenarioBank.js",
-    "./data/scenarios": {
-      "types": "./dist/types/data/scenarios.d.ts",
-      "import": "./dist/esm/data/scenarios.js",
-      "require": "./dist/cjs/data/scenarios.js"
     }
   },
   "files": [
@@ -50,17 +44,15 @@
     "bench": "yarn build && vp test bench",
     "demo": "node ./bin/index.js",
     "profile": "node ./scripts/profile.js",
-    "profile:analyze": "node ./scripts/analyze-profile.js",
-    "profile:sim-analyze": "node ./scripts/analyze-sim-profile.js"
+    "profile:analyze": "node ./scripts/analyze-profile.js"
   },
   "dependencies": {
+    "@heygrady/hexagonoids-engine": "workspace:^",
     "@heygrady/hexagonoids-environment": "workspace:^",
     "@neat-evolution/core": "^0.7.0",
     "@neat-evolution/evaluation-schedule": "^0.2.1",
     "@neat-evolution/evolution-session": "^0.3.0",
     "@neat-evolution/executor": "^0.4.1",
-    "@neat-evolution/utils": "^0.7.0",
-    "@neat-evolution/worker-runtime": "^0.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

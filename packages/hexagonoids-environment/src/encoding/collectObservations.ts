@@ -320,27 +320,23 @@ function updateConeHit(
   )
 }
 
-export interface RockPerceptionEntry extends Sighting {
+interface PerceivedRock extends Sighting {
   id: string
   inVisionRange: boolean
   radius: number
 }
 
-export interface RockPerceptionPrecompute {
-  rocks: RockPerceptionEntry[]
-  axes: ShipAxes
-}
-
-export function buildRockPerceptionPrecompute(
+/** The rocks around a ship, as they look from it. */
+export function perceiveRocks(
   ship: ShipState,
+  axes: ShipAxes,
   spatialQueries?: Pick<ManagedSpatialQueries, 'queryRocksNear'>
-): RockPerceptionPrecompute {
+): PerceivedRock[] {
   const queries = requireSpatialQueries(spatialQueries)
-  const axes = getShipAxes(ship)
   const candidateRocks = queries.queryRocksNear(ship, SOI_ARC_DISTANCE)
-  const rocks = candidateRocks.map(({ point, entity }) => {
+  return candidateRocks.map(({ point, entity }) => {
     const dot = ship.x * point.x + ship.y * point.y + ship.z * point.z
-    const rock: RockPerceptionEntry = {
+    const rock: PerceivedRock = {
       id: entity.id,
       localX: 0,
       localY: 0,
@@ -352,8 +348,6 @@ export function buildRockPerceptionPrecompute(
     if (rock.inVisionRange) sight(entity, ship, axes, rock)
     return rock
   })
-
-  return { rocks, axes }
 }
 
 /**
@@ -394,7 +388,7 @@ function encodeShipVelocity(
   frame.ship.velocityY = clamp(forward / MAX_SPEED, -1, 1)
 }
 
-function scanRocks(rocks: RockPerceptionEntry[], lidar: ConeHit[]): void {
+function scanRocks(rocks: PerceivedRock[], lidar: ConeHit[]): void {
   for (const rock of rocks) {
     if (rock.inVisionRange) updateConeHit(lidar, rock, rock.radius)
   }
@@ -412,7 +406,8 @@ function scanMemoryRocks(
   state: GameState,
   seenRocks: Set<string>,
   ship: ShipState,
-  { rocks, axes }: RockPerceptionPrecompute,
+  axes: ShipAxes,
+  rocks: PerceivedRock[],
   lidar: ConeHit[]
 ): void {
   // Step 1: Add visible rocks to memory
@@ -505,7 +500,6 @@ export function collectObservations(
   state: GameState,
   playerId: string,
   frameBuffer?: ObservationFrame,
-  rockPerceptionBuffer?: RockPerceptionPrecompute,
   spatialQueries?: Pick<ManagedSpatialQueries, 'queryRocksNear'>,
   seenRocks?: Set<string>
 ): ObservationFrame {
@@ -519,9 +513,8 @@ export function collectObservations(
     return frame
   }
 
-  const rockPerception =
-    rockPerceptionBuffer ?? buildRockPerceptionPrecompute(ship, spatialQueries)
-  const { rocks, axes } = rockPerception
+  const axes = getShipAxes(ship)
+  const rocks = perceiveRocks(ship, axes, spatialQueries)
 
   encodeShipVelocity(ship, axes, frame)
 
@@ -530,7 +523,7 @@ export function collectObservations(
 
   // Step 2: Manage memory + fill empty cones from remembered rocks
   if (seenRocks != null) {
-    scanMemoryRocks(state, seenRocks, ship, rockPerception, frame.lidar)
+    scanMemoryRocks(state, seenRocks, ship, axes, rocks, frame.lidar)
   }
 
   // Step 3: Fill bullet slots (oldest first)

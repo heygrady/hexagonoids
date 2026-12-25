@@ -1,4 +1,6 @@
+import { createRulePilot, type Pilot } from '@heygrady/hexagonoids-engine'
 import {
+  type AgentFn,
   createNeatAgent,
   doNothingAgent,
   randomAgent,
@@ -23,10 +25,18 @@ export interface ExamOptions {
   onResult?: (result: ExamResult) => void
 }
 
+/** The arena's opponent. It draws its habits from the game's random numbers, so it is made with the game. */
+const createRuleAgent = (): AgentFn => {
+  let pilot: Pilot | undefined
+  return (state, playerId, { rng }) =>
+    (pilot ??= createRulePilot(rng)).fly(state, playerId)
+}
+
 /** The pilots that every agent is compared with. */
 export const examReferences: Candidate[] = [
   { name: 'nothing', createAgent: () => doNothingAgent },
   { name: 'random', createAgent: () => randomAgent },
+  { name: 'rule-based', createAgent: createRuleAgent },
 ]
 
 /** Whole games on the same seeds for the references and for each saved network. */

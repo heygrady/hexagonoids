@@ -1,640 +1,137 @@
 import { argv, exitCode } from 'node:process'
 import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
-import type { GateEasing } from '@heygrady/hexagonoids-environment'
 import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 
-import { SUPPORTED_ALGORITHMS } from './algorithmSettings.js'
-import { runCli as runReplayCli } from './cli.js'
 import {
-  type ExamOptions,
-  formatExamResult,
-  runExam,
-} from './features/exam/runExam.js'
-import { runLab } from './features/lab/runLab.js'
-import type { LabOptions } from './features/lab/types.js'
-import { defaultProfile, getProfile } from './features/profiles/index.js'
-import { loadProfile } from './features/profiles/loadProfile.js'
-import { runGenerateScenariosCommand } from './features/scenarios/runGenerateScenarios.js'
-import { type TrainOptions, train } from './train.js'
+  DEFAULT_TRAINING_METHOD,
+  SUPPORTED_ALGORITHMS,
+} from './algorithmSettings.js'
+import { runCli as runReplayCli } from './cli.js'
+import { formatExamResult, runExam } from './features/exam/runExam.js'
+import { train } from './train.js'
 
-const isSupportedAlgorithm = (value: string): value is AlgorithmName => {
-  return SUPPORTED_ALGORITHMS.includes(value as AlgorithmName)
-}
-
-const GATE_EASINGS: GateEasing[] = ['linear', 'quad', 'cubic', 'exp', 'circle']
-const isGateEasing = (value: string): value is GateEasing => {
-  return GATE_EASINGS.includes(value as GateEasing)
-}
-
-const usage = () => {
-  return [
+const usage = () =>
+  [
     'Usage:',
-    '  hexagonoids-demo baseline [options]',
     '  hexagonoids-demo train [options]',
-    '  hexagonoids-demo exam [<best-genome.json> ...] [exam-options]',
-    '  hexagonoids-demo replay [replay-options]',
-    '  hexagonoids-demo lab [--method <name> | <method>] [lab-options]',
-    '  hexagonoids-demo scenarios [scenario-options]',
+    '  hexagonoids-demo exam [<best-genome.json> ...] [options]',
+    '  hexagonoids-demo replay [--path] <best-genome.json> [options]',
     '',
     'Commands:',
-    '  baseline  Run baseline-only scoring (doNothing/random)',
-    '  train     Run evolution training',
-    '  exam      Measure saved networks in whole games',
-    '  replay    Replay a saved genome (delegates to replay CLI)',
-    '  lab       Run a short training session + behavioral analysis',
-    '  scenarios Refresh the scenario bank from many trained agents',
+    '  train   Train agents, and save the best ones',
+    '  exam    Say how well saved networks play, in whole games',
+    '  replay  Play one game with a saved network',
     '',
-    'Common options for baseline/train:',
-    `  --method <name>                         ${SUPPORTED_ALGORITHMS.join(' | ')}`,
-    '  --baseSeed <seed>',
-    '  --evaluationSeedsPerOrganism <int>',
+    'Options for train:',
+    `  --method <name>         ${SUPPORTED_ALGORITHMS.join(' | ')} (default: ${DEFAULT_TRAINING_METHOD})`,
+    '  --generations <int>     How many generations to train (default: 200)',
+    '  --seconds <int>         Stop after this time (default: 900)',
+    '  --populationSize <int>  Networks in a generation (default: 100)',
+    '  --games <int>           Flights for each network (default: 8)',
+    '  --maxTicks <int>        Longest flight, in steps of 33 ms (default: 18000)',
+    '  --seed <seed>           The same seed gives the same networks again',
+    '  --threads <int>         Workers (default: one less than the cores)',
+    '  --outputDir <path>      Where the files go (default: this package)',
+    '  --logInterval <int>     Report every so many generations (default: 10)',
+    '',
+    'Options for exam:',
+    '  --games <int>           Whole games for each pilot (default: 100)',
+    '  --seed <seed>           Another name gives other games',
+    '',
+    'Options for replay:',
+    '  --seed <seed>',
     '  --maxTicks <int>',
     '  --dtMs <int>',
-    '  --thrustMath <fast|quaternion>          Math mode for thrust + movement',
-    '',
-    'Scenario options:',
-    '  --scenarios                              Enable scenario-based evaluation',
-    '  --scenariosPerOrganism <int>             Scenarios per organism (default: 20)',
-    '  --scenarioMaxTicks <int>                 Max ticks per scenario (default: 120)',
-    '  --scenarioWeight <float>                 Blend weight for scenarios vs full-game (0-1, default: 1.0)',
-    '  --scenarioSeedsPerOrganism <int>         Sub-seeds per scenario evaluation (default: 1)',
-    '  --fullGameSeedsPerOrganism <int>         Sub-seeds per full-game evaluation (default: 1)',
-    '',
-    'Training-only options:',
-    '  --profile <nameOrPath>                  Profile nickname or file path (.json/.mjs)',
-    '  --populationSize <int>',
-    '  --iterations <int>',
-    '  --secondsLimit <int>',
-    '  --earlyStopPatience <int>',
-    '  --outputDir <path>',
-    '  --logInterval <int>',
-    '  --threadCount <int>',
-    '',
-    'Exam options:',
-    '  --games <int>                            Whole games for each pilot (default: 100)',
-    '  --seed <seed>                            Another name gives other games',
-    '',
-    'Replay options:',
-    '  replay --path <best-genome.json> [--seed <seed>]',
-    '',
-    'Fitness weight options:',
-    '  --weightRocks <float>                    Rock destruction weight (default: 0.6)',
-    '  --weightAccuracy <float>                 Shooting accuracy weight (default: 0.4)',
-    '',
-    'Gate config options:',
-    '  --actionGateFloor <float>                Min action gate output (default: 0.5)',
-    '  --actionLow <float>                      Action saturation low threshold (default: 0.1)',
-    '  --actionHigh <float>                     Action saturation high threshold (default: 0.5)',
-    `  --actionEasing <name>                    Action penalty easing (${GATE_EASINGS.join('|')}, default: exp)`,
-    '  --turnGateFloor <float>                  Min turn gate output (default: 0.1)',
-    '  --turnLow <float>                        Turn saturation low threshold (default: 0.1)',
-    '  --turnHigh <float>                       Turn saturation high threshold (default: 0.65)',
-    `  --turnEasing <name>                      Turn penalty easing (${GATE_EASINGS.join('|')}, default: exp)`,
-    '  --throttleGateFloor <float>              Min throttle gate output (default: 0.01)',
-    '  --throttleLow <float>                    Throttle saturation low threshold (default: 0.1)',
-    '  --throttleHigh <float>                   Throttle saturation high threshold (default: 0.9)',
-    `  --throttleEasing <name>                  Throttle penalty easing (${GATE_EASINGS.join('|')}, default: exp)`,
-    '  --survivalGateFloor <float>              Min survival gate output (default: 0)',
-    '',
-    'Lab options (also accepts common + training options):',
-    `  <method>                                 ${SUPPORTED_ALGORITHMS.join(' | ')}`,
-    '  --profile <path>                         Profile file (.json or .mjs)',
-    '  --name <string>                          Experiment name',
-    '  --analysisSeedsPerGenome <int>            Seeds per genome during analysis (default: 8)',
-    '  --analysisMaxTicks <int>                  Max ticks per analysis game (default: 3000)',
-    '',
-    'Scenario bank options:',
-    '  --max-labs <int>',
-    '  --hero-count <int>',
-    '  --count-per-source <int>',
-    '  --panel-max <int>',
-    '  --panel-scout-count <int>',
-    '  --rewind <int>',
-    '  --max-games <int>',
-    '  --eval-ticks <int>',
-    '  --instant-death-trials <int>',
-    '  --random-baseline-trials <int>',
-    '  --final-count <int>',
-    '  --seed <seed>',
-    '  --output <path>',
-    '  --existing <path>',
-    '  --no-merge-existing',
-    '  --report <path>',
+    '  --thrustMath <fast|quaternion>',
   ].join('\n')
-}
 
-const readInt = (token: string, value: string | undefined, min = 1): number => {
+const text = { type: 'string' } as const
+
+/** Reads a number above zero, or nothing when the option was not given. */
+const readInt = (name: string, value: string | undefined) => {
+  if (value == null) return undefined
   const parsed = Number(value)
-  if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < min) {
-    throw new Error(`Invalid value for ${token}.`)
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`Invalid value for --${name}.`)
   }
   return parsed
 }
 
-const readFloat = (
-  token: string,
-  value: string | undefined,
-  min = 0,
-  max = 1
-): number => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
-    throw new Error(
-      `Invalid value for ${token}. Must be between ${min} and ${max}.`
-    )
+const isSupportedAlgorithm = (value: string): value is AlgorithmName =>
+  SUPPORTED_ALGORITHMS.some((name) => name === value)
+
+const runTrainCommand = async (args: string[]): Promise<void> => {
+  const { values } = parseArgs({
+    args,
+    options: {
+      method: text,
+      generations: text,
+      seconds: text,
+      populationSize: text,
+      games: text,
+      maxTicks: text,
+      seed: text,
+      threads: text,
+      outputDir: text,
+      logInterval: text,
+    },
+  })
+  const { method, seed, outputDir } = values
+  if (method != null && !isSupportedAlgorithm(method)) {
+    throw new Error(`Unknown method "${method}".\n\n${usage()}`)
   }
-  return parsed
+  const threads = readInt('threads', values.threads)
+  const result = await train({
+    method,
+    generations: readInt('generations', values.generations),
+    seconds: readInt('seconds', values.seconds),
+    populationSize: readInt('populationSize', values.populationSize),
+    games: readInt('games', values.games),
+    maxTicks: readInt('maxTicks', values.maxTicks),
+    logInterval: readInt('logInterval', values.logInterval),
+    outputDir,
+    ...(seed != null && { seed }),
+    ...(threads != null && { threads }),
+  })
+  console.log(`Best network: ${result.bestFilePath}`)
+  console.log(`Every generation: ${result.generationsLogPath}`)
 }
 
-/**
- * Parse a single shared CLI option token. Returns the number of extra args
- * consumed (0 for flags, 1 for key-value pairs), or null if the token is
- * not a recognized shared option.
- */
-const parseSharedOption = (
-  token: string,
-  next: string | undefined,
-  options: Partial<TrainOptions>
-): number | null => {
-  if (token === '--method') {
-    if (next == null || !isSupportedAlgorithm(next)) {
-      throw new Error(`Invalid or missing --method value.\n\n${usage()}`)
-    }
-    options.method = next
-    return 1
-  }
-
-  if (token === '--baseSeed') {
-    if (next == null || next.startsWith('-')) {
-      throw new Error(`Missing value for --baseSeed.\n\n${usage()}`)
-    }
-    options.baseSeed = next
-    return 1
-  }
-
-  if (token === '--evaluationSeedsPerOrganism') {
-    options.evaluationSeedsPerOrganism = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--maxTicks') {
-    options.maxTicks = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--dtMs') {
-    options.dtMs = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--thrustMath') {
-    if (next !== 'fast' && next !== 'quaternion') {
-      throw new Error(
-        `Invalid value for --thrustMath. Expected "fast" or "quaternion".\n\n${usage()}`
-      )
-    }
-    options.useFastThrust = next === 'fast'
-    return 1
-  }
-
-  if (token === '--populationSize') {
-    options.populationSize = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--iterations') {
-    options.iterations = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--secondsLimit') {
-    options.secondsLimit = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--earlyStopPatience') {
-    options.earlyStopPatience = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--outputDir') {
-    if (next == null || next.startsWith('-')) {
-      throw new Error(`Missing value for --outputDir.\n\n${usage()}`)
-    }
-    options.outputDir = next
-    return 1
-  }
-
-  if (token === '--logInterval') {
-    options.logInterval = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--threadCount') {
-    options.threadCount = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--profile') {
-    if (next == null || next.startsWith('-')) {
-      throw new Error(`Missing value for --profile.\n\n${usage()}`)
-    }
-    options.profilePath = next
-    return 1
-  }
-
-  if (token === '--scenarios') {
-    options.scenarioMode = true
-    return 0
-  }
-
-  if (token === '--scenariosPerOrganism') {
-    options.scenariosPerOrganism = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--scenarioMaxTicks') {
-    options.scenarioMaxTicks = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--scenarioWeight') {
-    options.scenarioWeight = readFloat(token, next)
-    return 1
-  }
-
-  if (token === '--scenarioSeedsPerOrganism') {
-    options.scenarioSeedsPerOrganism = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--fullGameSeedsPerOrganism') {
-    options.fullGameSeedsPerOrganism = readInt(token, next)
-    return 1
-  }
-
-  if (token === '--weightRocks') {
-    options.fitnessWeights = {
-      ...{ rocksDestroyed: 0.6, accuracy: 0.4, targetAccuracy: 0.2 },
-      ...options.fitnessWeights,
-      rocksDestroyed: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--weightAccuracy') {
-    options.fitnessWeights = {
-      ...{ rocksDestroyed: 0.6, accuracy: 0.4, targetAccuracy: 0.2 },
-      ...options.fitnessWeights,
-      accuracy: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--actionGateFloor') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      actionGateFloor: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--actionLow') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      actionLow: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--actionHigh') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      actionHigh: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--actionEasing') {
-    if (next == null || !isGateEasing(next)) {
-      throw new Error(
-        `Invalid value for --actionEasing. Expected one of: ${GATE_EASINGS.join(', ')}.\n\n${usage()}`
-      )
-    }
-    options.gateConfig = {
-      ...options.gateConfig,
-      actionEasing: next,
-    }
-    return 1
-  }
-
-  if (token === '--turnGateFloor') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      turnGateFloor: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--turnLow') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      turnLow: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--turnHigh') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      turnHigh: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--turnEasing') {
-    if (next == null || !isGateEasing(next)) {
-      throw new Error(
-        `Invalid value for --turnEasing. Expected one of: ${GATE_EASINGS.join(', ')}.\n\n${usage()}`
-      )
-    }
-    options.gateConfig = {
-      ...options.gateConfig,
-      turnEasing: next,
-    }
-    return 1
-  }
-
-  if (token === '--throttleGateFloor') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      throttleGateFloor: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--throttleLow') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      throttleLow: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--throttleHigh') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      throttleHigh: readFloat(token, next),
-    }
-    return 1
-  }
-
-  if (token === '--throttleEasing') {
-    if (next == null || !isGateEasing(next)) {
-      throw new Error(
-        `Invalid value for --throttleEasing. Expected one of: ${GATE_EASINGS.join(', ')}.\n\n${usage()}`
-      )
-    }
-    options.gateConfig = {
-      ...options.gateConfig,
-      throttleEasing: next,
-    }
-    return 1
-  }
-
-  if (token === '--survivalGateFloor') {
-    options.gateConfig = {
-      ...options.gateConfig,
-      survivalGateFloor: readFloat(token, next),
-    }
-    return 1
-  }
-
-  return null
-}
-
-const parseTrainLikeOptions = (
-  args: string[],
-  mode: 'baseline' | 'train'
-): TrainOptions => {
-  const options: TrainOptions = {}
-
-  for (let index = 0; index < args.length; index += 1) {
-    const token = args[index]
-    if (token == null) continue
-    const next = args[index + 1]
-
-    if (token === '--help' || token === '-h') {
-      throw new Error(usage())
-    }
-
-    const skip = parseSharedOption(token, next, options)
-    if (skip != null) {
-      index += skip
-      continue
-    }
-
-    throw new Error(`Unknown option "${token}" for ${mode}.\n\n${usage()}`)
-  }
-
-  return options
-}
-
-const parseLabOptions = (args: string[]): LabOptions => {
-  const options: LabOptions = {}
-
-  for (let index = 0; index < args.length; index += 1) {
-    const token = args[index]
-    if (token == null) continue
-    const next = args[index + 1]
-
-    if (token === '--help' || token === '-h') {
-      throw new Error(usage())
-    }
-
-    // Lab-specific options
-    if (token === '--name') {
-      if (next == null || next.startsWith('-')) {
-        throw new Error(`Missing value for --name.\n\n${usage()}`)
-      }
-      options.name = next
-      index += 1
-      continue
-    }
-
-    if (token === '--analysisSeedsPerGenome') {
-      options.analysisSeedsPerGenome = readInt(token, next)
-      index += 1
-      continue
-    }
-
-    if (token === '--analysisMaxTicks') {
-      options.analysisMaxTicks = readInt(token, next)
-      index += 1
-      continue
-    }
-
-    // Positional algorithm name
-    if (isSupportedAlgorithm(token) && options.method == null) {
-      options.method = token
-      continue
-    }
-
-    // Shared options
-    const skip = parseSharedOption(token, next, options)
-    if (skip != null) {
-      index += skip
-      continue
-    }
-
-    throw new Error(`Unknown option "${token}" for lab.\n\n${usage()}`)
-  }
-
-  return options
-}
-
-const runLabCommand = async (args: string[]): Promise<number> => {
-  const options = parseLabOptions(args)
-  await runLab(options)
-  return 0
-}
-
-const runExamCommand = (args: string[]): number => {
-  const paths: string[] = []
-  const options: ExamOptions = { paths }
-  for (let index = 0; index < args.length; index += 1) {
-    const token = args[index]
-    const next = args[index + 1]
-    if (token === '--games') {
-      options.games = readInt(token, next)
-      index += 1
-    } else if (token === '--seed') {
-      if (next == null || next.startsWith('-')) {
-        throw new Error(`Missing value for --seed.\n\n${usage()}`)
-      }
-      options.seed = next
-      index += 1
-    } else if (token == null || token.startsWith('-')) {
-      throw new Error(`Unknown option "${token}" for exam.\n\n${usage()}`)
-    } else {
-      paths.push(token)
-    }
-  }
+const runExamCommand = (args: string[]): void => {
+  const { values, positionals } = parseArgs({
+    args,
+    options: { games: text, seed: text },
+    allowPositionals: true,
+  })
+  const games = readInt('games', values.games)
   runExam({
-    ...options,
+    paths: positionals,
+    ...(games != null && { games }),
+    ...(values.seed != null && { seed: values.seed }),
     onResult: (result) => {
       console.log(formatExamResult(result))
     },
   })
-  return 0
-}
-
-const runScenariosCommand = async (args: string[]): Promise<number> => {
-  return await runGenerateScenariosCommand(args)
-}
-
-const formatNumber = (value: number): string => value.toFixed(4)
-
-const runBaseline = async (args: string[]): Promise<number> => {
-  const cliOptions = parseTrainLikeOptions(args, 'baseline')
-  const options: TrainOptions = {
-    ...(defaultProfile.config ?? {}),
-    ...cliOptions,
-    baselineOnly: true,
-  }
-  const result = await train(options)
-  if (result.mode !== 'baseline') {
-    throw new Error('Expected baseline mode result.')
-  }
-
-  console.log(`Mode: baseline`)
-  console.log(`Method: ${result.method}`)
-  console.log(`Seeds: ${result.seeds.length}`)
-  for (const score of result.scores) {
-    console.log(
-      `${score.name}: meanFitness=${formatNumber(score.meanFitness)} score=${formatNumber(score.metrics.score)} accuracy=${formatNumber(score.metrics.accuracy)} rocks=${formatNumber(score.metrics.rocksDestroyed)}`
-    )
-  }
-  return 0
-}
-
-const runTraining = async (args: string[]): Promise<number> => {
-  const cliOptions = parseTrainLikeOptions(args, 'train')
-
-  // Load profile: explicit --profile flag, or built-in default
-  let profileConfig: Partial<TrainOptions> = {}
-  if (cliOptions.profilePath != null) {
-    const namedProfile = getProfile(cliOptions.profilePath)
-    if (namedProfile != null) {
-      profileConfig = namedProfile.config ?? {}
-      console.log(`Using profile: ${cliOptions.profilePath}`)
-    } else {
-      const profile = await loadProfile(cliOptions.profilePath)
-      profileConfig = profile.config ?? {}
-      console.log(`Loading profile from ${cliOptions.profilePath}...`)
-    }
-  } else {
-    profileConfig = defaultProfile.config ?? {}
-    console.log('Using default profile')
-  }
-
-  // CLI options override profile defaults, default profile as base
-  const options: TrainOptions = {
-    ...(defaultProfile.config ?? {}),
-    ...profileConfig,
-    ...cliOptions,
-    baselineOnly: false,
-  }
-
-  const result = await train(options)
-  if (result.mode !== 'training') {
-    throw new Error('Expected training mode result.')
-  }
-
-  console.log(`Mode: training`)
-  console.log(`Method: ${result.method}`)
-  console.log(`Best Fitness: ${formatNumber(result.bestFitness)}`)
-  console.log(`Population Mean: ${formatNumber(result.populationFitnessMean)}`)
-  console.log(
-    `Population Median: ${formatNumber(result.populationFitnessMedian)}`
-  )
-  console.log(`Best File: ${result.bestFilePath}`)
-  console.log(`Generations Log: ${result.generationsLogPath}`)
-  return 0
 }
 
 export async function runMainCli(args = argv.slice(2)): Promise<number> {
   const [command, ...rest] = args
 
-  if (command == null || command === '--help' || command === '-h') {
+  if (command == null || args.includes('--help') || args.includes('-h')) {
     console.log(usage())
     return 0
   }
 
   try {
-    if (command === 'baseline') {
-      return await runBaseline(rest)
-    }
-    if (command === 'train') {
-      return await runTraining(rest)
-    }
-    if (command === 'exam') {
-      return runExamCommand(rest)
-    }
-    if (command === 'replay') {
-      return await runReplayCli(rest)
-    }
-    if (command === 'lab') {
-      return await runLabCommand(rest)
-    }
-    if (command === 'scenarios') {
-      return await runScenariosCommand(rest)
-    }
-    throw new Error(`Unknown command "${command}".\n\n${usage()}`)
+    if (command === 'replay') return await runReplayCli(rest)
+    if (command === 'train') await runTrainCommand(rest)
+    else if (command === 'exam') runExamCommand(rest)
+    else throw new Error(`Unknown command "${command}".\n\n${usage()}`)
+    return 0
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    console.error(message)
+    console.error(error instanceof Error ? error.message : String(error))
     return 1
   }
 }
@@ -648,7 +145,7 @@ const isMain = (() => {
 })()
 
 if (isMain) {
-  runMainCli().then((code) => {
+  void runMainCli().then((code) => {
     if (code !== 0 && exitCode == null) {
       process.exitCode = code
     }

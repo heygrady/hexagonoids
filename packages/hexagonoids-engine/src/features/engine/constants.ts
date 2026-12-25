@@ -82,7 +82,7 @@ export const SPLIT_PARENT_INHERITANCE = 0.65
 export const SPLIT_BASE_SPEED_WEIGHT = 0.6
 export const SPLIT_SPEED_JITTER = 0.12
 
-// ── Rock collision radii ─────────────────────────────────────────────────────
+// ── Collision radii, in world units. Divide by RADIUS for an angle. ──────────
 
 export const SHIP_RADIUS = 0.11
 export const BULLET_RADIUS = SHIP_RADIUS / 12

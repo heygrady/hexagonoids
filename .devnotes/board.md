@@ -2,7 +2,7 @@
 
 Open work, one row for each ticket. The details are in the ticket. The tracks are in [`tracks/`](tracks/).
 
-**Now:** what limits the training of hexagonoids agents ([project](projects/03-hexagonoids-training/README.md)).
+**Now:** opponents that learn while a person plays ([ticket](tickets/open/261225-agents-learning-pilots.md), [project](projects/03-hexagonoids-training/README.md)).
 
 **Running:** nothing.
 
@@ -27,14 +27,12 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 | Ticket                                                                                   | Summary                                                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [261225-agents-hex-exam](tickets/open/261225-agents-hex-exam.md) | An exam for hexagonoids agents: the rule-based pilot has to join |
+| [261225-agents-learning-pilots](tickets/open/261225-agents-learning-pilots.md) | Opponents that learn while a person plays |
 | [261225-agents-hex-limits](tickets/open/261225-agents-hex-limits.md) | What limits hexagonoids training |
 | [261225-agents-observe-beats-random](tickets/open/261225-agents-observe-beats-random.md) | Agents in observe mode play no better than random             |
 | [261225-agents-far-rocks-hidden](tickets/open/261225-agents-far-rocks-hidden.md)         | Agents do not see rocks beyond the range of a bullet          |
 | [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |
 | [261225-agents-neat-js-defaults](tickets/open/261225-agents-neat-js-defaults.md) | Use neat-js's new defaults, together with the retraining |
-| [261225-agents-retrain](tickets/open/261225-agents-retrain.md)                           | Train the hexagonoids agents again, under the new rules       |
-| [261225-agents-training-tools-drift](tickets/open/261225-agents-training-tools-drift.md) | Help text, scripts and comments that no longer match the code |
 | [261225-agents-tournament-ids](tickets/open/261225-agents-tournament-ids.md)             | Two faults with player ids in tournaments                     |
 
 ## repo

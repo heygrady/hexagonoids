@@ -20,15 +20,12 @@ Ids such as `rock-12` come from one counter in `src/features/engine/generateId.t
 process share it.** `resetIdCounter()` sets it back to zero, so do not call it while another live game
 still makes ids.
 
-## Reset, restart or restore
+## Reset or restart
 
-| Function          | What it does                            | Clock    | Id counter | Used by                       |
-| ----------------- | --------------------------------------- | -------- | ---------- | ----------------------------- |
-| `reseedGame`      | clears everything and starts a player   | to zero  | to zero    | `engine.reseed`, observe mode |
-| `restartGame`     | clears the board and starts a player    | runs on  | runs on    | the menus                     |
-| `restoreSnapshot` | makes a new game from a saved situation | as saved | to zero    | training and observe mode     |
-
-`restoreSnapshot` is in `@heygrady/hexagonoids-environment`. The other two are here.
+| Function      | What it does                          | Clock   | Id counter | Used by                       |
+| ------------- | ------------------------------------- | ------- | ---------- | ----------------------------- |
+| `reseedGame`  | clears everything and starts a player | to zero | to zero    | `engine.reseed`, observe mode |
+| `restartGame` | clears the board and starts a player  | runs on | runs on    | the menus                     |
 
 Use `reseedGame` when the run must repeat exactly. A player who presses a key to play again does not
 need that.

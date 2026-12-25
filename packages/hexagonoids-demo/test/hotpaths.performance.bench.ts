@@ -160,7 +160,7 @@ describe('hotpath performance', () => {
     await bench('collectObservations dense scene', () => {
       const { engine, state } = createDenseScenario()
       for (let i = 0; i < 240; i++) {
-        collectObservations(state, PLAYER_ID, undefined, undefined, engine)
+        collectObservations(state, PLAYER_ID, undefined, engine)
       }
     }).run({
       iterations: BENCH_ITERATIONS,
@@ -176,7 +176,7 @@ describe('hotpath performance', () => {
     await bench('collectObservations in-vision ring scene (bearingOffset hot path)', () => {
       const { engine, state } = createInVisionRingScenario()
       for (let i = 0; i < 240; i++) {
-        collectObservations(state, PLAYER_ID, undefined, undefined, engine)
+        collectObservations(state, PLAYER_ID, undefined, engine)
       }
     }).run({
       iterations: BENCH_ITERATIONS,
@@ -191,14 +191,7 @@ describe('hotpath performance', () => {
       const { engine, state } = createDenseScenario()
       const inputBuffer = new Array<number>(INPUT_COUNT)
       for (let i = 0; i < 240; i++) {
-        encodeGameState(
-          state,
-          PLAYER_ID,
-          inputBuffer,
-          undefined,
-          undefined,
-          engine
-        )
+        encodeGameState(state, PLAYER_ID, inputBuffer, undefined, engine)
       }
     }).run({
       iterations: BENCH_ITERATIONS,
@@ -213,14 +206,7 @@ describe('hotpath performance', () => {
       const { engine, state } = createInVisionRingScenario()
       const inputBuffer = new Array<number>(INPUT_COUNT)
       for (let i = 0; i < 240; i++) {
-        encodeGameState(
-          state,
-          PLAYER_ID,
-          inputBuffer,
-          undefined,
-          undefined,
-          engine
-        )
+        encodeGameState(state, PLAYER_ID, inputBuffer, undefined, engine)
       }
     }).run({
       iterations: BENCH_ITERATIONS,

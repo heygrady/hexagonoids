@@ -1,13 +1,14 @@
 import {
   BULLET_SPEED,
   type EngineInstance,
+  getShipAxes,
   MAX_SPEED,
   ROCK_LARGE_SIZE,
   spawnRock,
 } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
-import { buildRockPerceptionPrecompute } from '../../src/encoding/collectObservations.js'
+import { perceiveRocks } from '../../src/encoding/collectObservations.js'
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
 import {
   CONE_COUNT,
@@ -32,14 +33,7 @@ import {
 const BULLETS_START = GLOBAL_FEATURES + CONE_COUNT * FEATURES_PER_CONE
 
 function look(engine: EngineInstance): number[] {
-  return encodeGameState(
-    engine.state,
-    PLAYER_ID,
-    undefined,
-    undefined,
-    undefined,
-    engine
-  )
+  return encodeGameState(engine.state, PLAYER_ID, undefined, undefined, engine)
 }
 
 function readHit(inputs: number[], base: number) {
@@ -183,10 +177,8 @@ describe.each(FLIGHTS)('speeds, $when', ({ fly }) => {
     // which the ship does not turn.
     const watch = () => {
       engine.invalidateSpatialIndex()
-      const [rock] = buildRockPerceptionPrecompute(
-        getShip(engine),
-        engine
-      ).rocks
+      const ship = getShip(engine)
+      const [rock] = perceiveRocks(ship, getShipAxes(ship), engine)
       if (rock == null) throw new Error('Expected a rock in sight')
       return rock
     }

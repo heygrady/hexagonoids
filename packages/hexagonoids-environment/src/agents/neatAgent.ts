@@ -1,4 +1,3 @@
-import type { RockPerceptionPrecompute } from '../encoding/collectObservations.js'
 import { createObservationFrameBuffer } from '../encoding/collectObservations.js'
 import { decodeOutputs } from '../encoding/decodeOutputs.js'
 import { encodeGameState } from '../encoding/encodeGameState.js'
@@ -14,7 +13,6 @@ interface NeatMemory {
   seenRocks: Set<string>
   inputBuffer: number[]
   observationBuffer: ObservationFrame
-  rockPerception: RockPerceptionPrecompute | undefined
 }
 
 function getMemory(memory: Record<string, unknown>): NeatMemory {
@@ -34,10 +32,9 @@ function getMemory(memory: Record<string, unknown>): NeatMemory {
  * NEAT agent: encodes game state, runs executor, decodes outputs.
  * Requires `context.executor` to be set.
  *
- * Post-processing pipeline:
- * 1. Encode game state → 34 input floats (2 ship + 8 cones × 4 features)
- * 2. Execute neural network → 4 output floats
- * 3. Decode outputs → boolean player inputs
+ * 1. Encode game state → 90 numbers, see `docs/encoding.md`
+ * 2. Execute neural network → 4 numbers
+ * 3. Decode outputs → which buttons are down
  */
 export function createNeatAgent(): AgentFn {
   return (state, playerId, context) => {
@@ -55,7 +52,6 @@ export function createNeatAgent(): AgentFn {
       playerId,
       mem.inputBuffer,
       mem.observationBuffer,
-      mem.rockPerception,
       context.spatialQueries,
       mem.seenRocks
     )

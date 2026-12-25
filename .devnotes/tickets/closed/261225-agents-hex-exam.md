@@ -1,6 +1,6 @@
 ---
 title: An exam for hexagonoids agents
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -15,9 +15,9 @@ times the points 0.09. To improve training, something else must judge the result
 - [x] One command flies whole games on seeds that training never uses, and reports points with a margin of
       error, time in the air, crashes and the use of the buttons.
 - [x] A pilot that presses random buttons flies the same games.
-- [ ] The rule-based pilot of the arena does too. It is not on `main` yet. Then it is one more entry in
-      `examReferences` in `packages/hexagonoids-demo/src/features/exam/runExam.ts`.
+- [x] The rule-based pilot of the arena does too.
 
 ## Log
 
 - 2026-12-25: filed, and `demo exam` built. 100 games give the points within 4 to 10%.
+- 2026-12-25: done. The rule-based pilot takes part.

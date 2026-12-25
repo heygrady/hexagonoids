@@ -1,97 +1,70 @@
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vite-plus/test'
+
+import { createNeatAgent } from '../src/agents/neatAgent.js'
 import { createEnvironment } from '../src/createEnvironment.js'
 import { INPUT_COUNT } from '../src/encoding/encodingPresets.js'
+import { simulateGame } from '../src/evaluation/simulateGame.js'
 import { HexagonoidsEnvironment } from '../src/HexagonoidsEnvironment.js'
-import { DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG } from '../src/HexagonoidsEnvironmentConfig.js'
 
-/** A network that returns 0.5 for all outputs. */
-function createMidpointExecutor(): StaticExecutor {
-  const forward = () => [0.5, 0.5, 0.5, 0.5]
+const presses = (outputs: number[]): StaticExecutor => {
+  const forward = () => outputs
   return { forward, forwardBatch: (batch) => batch.map(forward) }
 }
-
-/** A network that turns, thrusts and fires in a fixed pattern. */
-function createWaveExecutor(): StaticExecutor {
-  let i = 0
-  const forward = () => {
-    i++
-    return [1.1, 2.3, 3.7, 4.1].map((rate) => Math.sin(i * rate) * 0.5 + 0.5)
-  }
-  return { forward, forwardBatch: (batch) => batch.map(forward) }
-}
+/** Turns and fires all the time, and so hits something now and then. */
+const sprinkler = presses([0, 1, 0, 1])
 
 describe('HexagonoidsEnvironment', () => {
-  const simulationOverrides = {
-    curriculumEnabled:
-      DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.curriculumEnabled,
-    curriculumCount:
-      DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.curriculumCount,
-    scenariosPerOrganism:
-      DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.scenariosPerOrganism,
-    scenarioMaxTicks:
-      DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.scenarioMaxTicks,
-  }
-
-  it('has correct description', () => {
-    const env = new HexagonoidsEnvironment()
-    expect(env.description).toEqual({ inputs: INPUT_COUNT, outputs: 4 })
-  })
-
-  it('isAsync is false', () => {
-    const env = new HexagonoidsEnvironment()
-    expect(env.isAsync).toBe(false)
-  })
-
-  it('evaluate returns a number', () => {
-    const env = new HexagonoidsEnvironment({
-      simulation: {
-        maxTicks: 100,
-        dtMs: 33,
-        useFastThrust: true,
-        ...simulationOverrides,
-      },
+  it('says how many numbers go in and come out', () => {
+    expect(createEnvironment(undefined).description).toEqual({
+      inputs: INPUT_COUNT,
+      outputs: 4,
     })
-    const executor = createMidpointExecutor()
-    const result = env.evaluate(executor)
-    expect(typeof result).toBe('number')
-    expect(Number.isFinite(result)).toBe(true)
+  })
+
+  it('scores a network with its points until the first crash', () => {
+    const games = 5
+    const rng = createRNG('score')
+    const points = Array.from(
+      { length: games },
+      (_, game) =>
+        simulateGame(
+          createNeatAgent(),
+          { spareShips: 0 },
+          `${rng.toSeed()}:${game}`,
+          sprinkler
+        ).score
+    )
+    const score = new HexagonoidsEnvironment({ games }).evaluate(sprinkler, {
+      rng,
+    })
+
+    expect(score).toBeGreaterThan(0)
+    expect(score).toBe(points.reduce((sum, x) => sum + x, 0) / games)
+  })
+
+  it('gives nothing to a network that hits nothing', () => {
+    const score = new HexagonoidsEnvironment({ games: 2 }).evaluate(
+      presses([1, 0, 0, 0])
+    )
+    expect(score).toBe(0)
   })
 
   it('plays the same games for the same random numbers', () => {
-    const env = new HexagonoidsEnvironment({
-      simulation: {
-        maxTicks: 1000,
-        dtMs: 33,
-        useFastThrust: true,
-        ...simulationOverrides,
-      },
-    })
+    const environment = new HexagonoidsEnvironment({ games: 3 })
     const evaluate = (seed: string) =>
-      env.evaluate(createWaveExecutor(), { rng: createRNG(seed) })
+      environment.evaluate(sprinkler, { rng: createRNG(seed) })
+
     expect(evaluate('a')).toBe(evaluate('a'))
     expect(evaluate('b')).not.toBe(evaluate('a'))
   })
 
-  it('toFactoryOptions → createEnvironment round-trip', () => {
-    const env = new HexagonoidsEnvironment({
-      simulation: {
-        maxTicks: 200,
-        dtMs: 33,
-        useFastThrust: true,
-        ...simulationOverrides,
-      },
-    })
-    const options = env.toFactoryOptions()
-    const env2 = createEnvironment(options)
-    expect(env2.description).toEqual(env.description)
-    expect(env2.toFactoryOptions()).toEqual(options)
-  })
+  it('can be made again in a worker from its options', () => {
+    const options = { games: 2, maxTicks: 200 }
+    const environment = new HexagonoidsEnvironment(options)
 
-  it('createEnvironment with undefined uses defaults', () => {
-    const env = createEnvironment(undefined)
-    expect(env.description).toEqual({ inputs: INPUT_COUNT, outputs: 4 })
-    expect(typeof env.evaluate(createMidpointExecutor())).toBe('number')
+    expect(environment.toFactoryOptions()).toEqual(options)
+    expect(createEnvironment(options).toFactoryOptions()).toEqual(options)
   })
 })

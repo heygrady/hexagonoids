@@ -88,7 +88,6 @@ describe('encodeGameState', () => {
       PLAYER_ID,
       undefined,
       undefined,
-      undefined,
       engine
     )
     expect(result).toHaveLength(INPUT_COUNT)
@@ -100,7 +99,6 @@ describe('encodeGameState', () => {
     const result = encodeGameState(
       state,
       PLAYER_ID,
-      undefined,
       undefined,
       undefined,
       engine
@@ -115,7 +113,6 @@ describe('encodeGameState', () => {
     const result = encodeGameState(
       state,
       PLAYER_ID,
-      undefined,
       undefined,
       undefined,
       engine
@@ -137,7 +134,6 @@ describe('encodeGameState', () => {
       PLAYER_ID,
       undefined,
       undefined,
-      undefined,
       engine
     )
 
@@ -156,7 +152,6 @@ describe('encodeGameState', () => {
     const result = encodeGameState(
       state,
       PLAYER_ID,
-      undefined,
       undefined,
       undefined,
       engine
@@ -183,7 +178,6 @@ describe('encodeGameState', () => {
       PLAYER_ID,
       undefined,
       undefined,
-      undefined,
       engine
     )
 
@@ -208,14 +202,7 @@ describe('encodeGameState', () => {
 
     spawnRock(state, offsetPoint(ship, 4, -0.3), ROCK_LARGE_SIZE, middleRng)
 
-    const result = encodeGameState(
-      state,
-      PLAYER_ID,
-      [],
-      undefined,
-      undefined,
-      engine
-    )
+    const result = encodeGameState(state, PLAYER_ID, [], undefined, engine)
 
     expect(result).toHaveLength(INPUT_COUNT)
 
@@ -249,7 +236,6 @@ describe('encodeGameState', () => {
     const result = encodeGameState(
       state,
       PLAYER_ID,
-      undefined,
       undefined,
       undefined,
       engine
@@ -299,7 +285,6 @@ describe('encodeGameState', () => {
         PLAYER_ID,
         undefined,
         undefined,
-        undefined,
         engine
       )
       for (const value of result) {
@@ -318,7 +303,6 @@ describe('encodeGameState', () => {
     const result = encodeGameState(
       state,
       PLAYER_ID,
-      undefined,
       undefined,
       undefined,
       engine
@@ -351,7 +335,6 @@ describe('encodeGameState', () => {
     const result = encodeGameState(
       state,
       PLAYER_ID,
-      undefined,
       undefined,
       undefined,
       engine
@@ -402,7 +385,6 @@ describe('encodeGameState', () => {
     const result = encodeGameState(
       state,
       PLAYER_ID,
-      undefined,
       undefined,
       undefined,
       engine

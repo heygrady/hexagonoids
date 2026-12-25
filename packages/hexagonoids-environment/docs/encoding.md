@@ -4,6 +4,9 @@ An agent is a small neural network. Every tick it gets 90 numbers about the game
 four. The code is in `src/encoding/`, and the counts are in `encodingPresets.ts`. Agents are trained
 and scored at a fixed 33 ms per tick (`dtMs`), close to the engine's longest allowed step.
 
+For a network that knows places, such as HyperNEAT, there is a map that gives each number one:
+[`layout.mjs`](../../../.devnotes/projects/03-hexagonoids-training/layout.mjs).
+
 ## The idea
 
 Picture a flat sheet that touches the globe under the ship, turned so that the ship's nose points up
@@ -88,18 +91,15 @@ pressed, the stronger one wins. See `decodeOutputs.ts`.
 
 ## Score
 
-`src/evaluation/calculateFitness.ts` scores a run from 0 to 1.
+**The points that the first ship makes until it crashes**, on average over 8 games. Nothing else. All
+networks of a generation play the same games, and the next generation plays others. The code is
+`src/HexagonoidsEnvironment.ts`.
 
-1. **Rocks** destroyed, out of the number a good pilot could have hit in that time.
-2. **Accuracy**, out of a target. Reaching the target gives full marks.
-3. These two are weighted and added, then multiplied by a **survival** share that falls with each death.
-4. The total is multiplied by four **gates** that punish a stuck button: too much or too little of any
-   one action, of turning or of thrust, and turning only one way.
+The score used to be a mix of rocks, accuracy and survival, times four factors that punished one-sided use
+of the buttons. It also came from saved moments and short exercises. That score gave random buttons as much
+as a pilot with five times the points, so agents did not learn to play
+([the study](../../../.devnotes/projects/03-hexagonoids-training/README.md)). If agents should fly in another
+way, change what gives points. Do not put a factor on top.
 
-Training mixes three kinds of play: saved [scenarios](scenarios.md), full games and the curriculum, a
-set of 32 one-rock exercises. The weights and gates the training command uses are in
-`packages/hexagonoids-demo/src/features/profiles/default.ts`. The defaults in
-`HexagonoidsEnvironmentConfig.ts` are different. They apply to code that makes the environment without a
-profile.
-
-The score has a known weakness: agents can score well while flying in ways no person would.
+One flight is mostly luck, so never judge an agent by its training score. `demo exam` in
+[`@heygrady/hexagonoids-demo`](../../hexagonoids-demo/README.md) plays whole games for that.

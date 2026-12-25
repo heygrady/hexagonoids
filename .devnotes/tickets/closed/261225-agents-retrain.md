@@ -1,6 +1,6 @@
 ---
 title: Train the hexagonoids agents again
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -24,4 +24,7 @@ what the tic-tac-toe study finds comes first.
   ([261225-agents-neat-js-release](../closed/261225-agents-neat-js-release.md)), so only the study is left to
   wait for.
 - 2026-12-25: neat-js has new defaults, and older networks are refused. The retraining takes them over from
-  [261225-agents-neat-js-defaults](261225-agents-neat-js-defaults.md).
+  [261225-agents-neat-js-defaults](../open/261225-agents-neat-js-defaults.md).
+- 2026-12-25: cancelled. There is nothing left to train again. The owner decided that the game ships no trained
+  agents: they learn from nothing in each visitor's browser. The scenario bank is gone, with the old score. The
+  work goes on in [261225-agents-learning-pilots](../open/261225-agents-learning-pilots.md).

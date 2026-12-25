@@ -1,6 +1,6 @@
 ---
 title: Training help, scripts and comments that no longer match the code
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -27,15 +27,17 @@ Found while checking the training notes against the code. Each is small. Paths a
   they are in world units. Divide by `RADIUS` to get an angle.
 
 The `feat/lamarkian` branch has a rebuilt command line and profiles. It will not merge as it is, but look
-there first ([261225-agents-lamarkian-ideas](261225-agents-lamarkian-ideas.md)).
+there first ([261225-agents-lamarkian-ideas](../open/261225-agents-lamarkian-ideas.md)).
 
 ## Done when
 
-- [ ] Each item above is fixed or no longer applies.
-- [ ] The help text takes its defaults from the profile, so that they cannot drift again.
+- [x] Each item above is fixed or no longer applies.
+- [x] Nothing is left that can drift: there are no profiles any more, and `demo train` has ten options.
 
 ## Log
 
 - 2026-12-25: filed.
 - 2026-12-25: the four scripts that read the scenario bank could not open it. The formatter had changed its
   quotes. Fixed.
+- 2026-12-25: done. The new training score needs no gates, scenarios, lab or profiles, so most of this went
+  away with them. The comments in the engine and the units of the sizes are fixed.

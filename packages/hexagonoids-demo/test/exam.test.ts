@@ -37,11 +37,7 @@ describe('examine', () => {
   })
 
   it('says when a game ran out of time', () => {
-    const result = examine(pressing({}), examSeeds(2), {
-      maxTicks: 10,
-      dtMs: 33,
-      useFastThrust: true,
-    })
+    const result = examine(pressing({}), examSeeds(2), 10)
 
     expect(result.outOfTime).toBe(1)
     expect(result.points).toBe(0)
@@ -54,12 +50,12 @@ describe('exam command', () => {
     vi.restoreAllMocks()
   })
 
-  it('reports the two references', async () => {
+  it('reports the three references', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     expect(await runMainCli(['exam', '--games', '2'])).toBe(0)
     const lines = log.mock.calls.map(([line]) => String(line))
-    expect(lines.filter((line) => line.includes(' points '))).toHaveLength(2)
+    expect(lines.filter((line) => line.includes(' points '))).toHaveLength(3)
   })
 
   it('refuses an option that it does not know', async () => {

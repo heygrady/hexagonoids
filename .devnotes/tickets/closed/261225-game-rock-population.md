@@ -36,5 +36,5 @@ one world as well, for the arena mode that the owner wants.
 
 - 2026-12-25: filed and built, on a branch of its own. Waiting on the owner to play it.
 - 2026-12-25: the bank comes from the same agents as before, which learned under the old rules. The one
-  after the next training replaces it ([261225-agents-retrain](../open/261225-agents-retrain.md)).
+  after the next training replaces it ([261225-agents-retrain](261225-agents-retrain.md)).
 - 2026-12-25: the owner played it to 19,000 points, finds it far more fun, and wants it in as it is. Closed.

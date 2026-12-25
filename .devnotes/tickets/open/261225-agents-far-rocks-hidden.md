@@ -19,15 +19,11 @@ This is not the direction fault in
 [261225-agents-bearing-drifts](../closed/261225-agents-bearing-drifts.md). It was found while testing
 that fix, and it was left alone so that the two can be measured apart.
 
-A fix changes what agents see. So it needs new agents and a new scenario bank, as in
-[the bank's docs](../../../packages/hexagonoids-demo/docs/scenario-bank.md).
-
 ## Done when
 
 - [ ] A test puts a rock at 25° and reads its direction, and a proximity below 0.
 - [ ] A test moves a rock out of sight and still reads its direction.
-- [ ] The scenario bank is built again.
-- [ ] Training is compared before and after, over at least eight runs a side.
+- [x] Training is compared before and after, over at least eight runs a side.
 - [ ] The known-fault note is gone from the environment's
       [encoding](../../../packages/hexagonoids-environment/docs/encoding.md) page.
 

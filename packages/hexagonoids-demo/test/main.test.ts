@@ -35,35 +35,14 @@ describe('runMainCli', () => {
     vi.restoreAllMocks()
   })
 
-  it('returns 1 for unknown option in baseline mode', async () => {
+  it.each([
+    ['an unknown option', ['train', '--bogus']],
+    ['a number that is none', ['train', '--games', '0']],
+    ['an unknown method', ['train', '--method', 'bad']],
+  ])('returns 1 for %s', async (_name, args) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const code = await runMainCli(['baseline', '--bogus'])
 
-    expect(code).toBe(1)
-    vi.restoreAllMocks()
-  })
-
-  it('returns 1 for invalid --thrustMath value', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    const code = await runMainCli(['train', '--thrustMath', 'bad'])
-
-    expect(code).toBe(1)
-    vi.restoreAllMocks()
-  })
-
-  it('accepts a positional method for lab before parsing later options', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const code = await runMainCli([
-      'lab',
-      'NEAT',
-      '--analysisSeedsPerGenome',
-      '0',
-    ])
-
-    expect(code).toBe(1)
-    expect(errorSpy).toHaveBeenCalledWith(
-      'Invalid value for --analysisSeedsPerGenome.'
-    )
+    expect(await runMainCli(args)).toBe(1)
     vi.restoreAllMocks()
   })
 })

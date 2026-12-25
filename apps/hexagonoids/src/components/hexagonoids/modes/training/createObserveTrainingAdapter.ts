@@ -1,5 +1,7 @@
-import { createTraining, type TrainOptions } from '@heygrady/hexagonoids-demo'
-import type { ScenarioSnapshot } from '@heygrady/hexagonoids-environment'
+import {
+  createTraining,
+  type TrainingOptions,
+} from '@heygrady/hexagonoids-demo'
 import {
   type Champion,
   championExecutor,
@@ -23,28 +25,19 @@ export interface ObserveTrainingStatusEvent {
   message?: string
 }
 
+export interface ObserveTrainingOptions extends Pick<
+  TrainingOptions,
+  'method' | 'seed'
+> {
+  generations: number
+}
+
 export interface ObserveTrainingAdapter {
   /** Trains until all generations are done, or until `stop()`. */
-  start(config: Partial<TrainOptions>): Promise<void>
+  start(options: ObserveTrainingOptions): Promise<void>
   stop(): Promise<void>
   onGenerationBest(cb: (evt: ObserveGenerationBestEvent) => void): () => void
   onStatus(cb: (evt: ObserveTrainingStatusEvent) => void): () => void
-}
-
-async function loadScenarios(): Promise<ScenarioSnapshot[] | undefined> {
-  try {
-    const { loadScenarioBank } =
-      await import('@heygrady/hexagonoids-demo/data/scenarios')
-    const scenarioBank = await loadScenarioBank()
-    console.log(`[OBSERVE] Loaded ${scenarioBank.length} scenarios`)
-    return scenarioBank
-  } catch (error) {
-    console.warn(
-      '[OBSERVE] Failed to load scenarios, falling back to full-game evaluation',
-      error
-    )
-    return undefined
-  }
 }
 
 export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
@@ -64,23 +57,20 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
   }
 
   return {
-    async start(config) {
-      const { iterations = 500, threadCount } = config
-      const scenarioBank = await loadScenarios()
+    async start({ generations, ...options }) {
       if (stopped) return
       emitStatus('training')
 
       session = createTraining({
-        profile: { populationSize: 64, ...config },
-        scenarioBank,
+        ...options,
         createWorker: () =>
           new Worker(new URL('./train.worker.ts', import.meta.url), {
             type: 'module',
           }),
         // The game that plays beside the training needs some of the processor too.
-        threads: Math.max(1, threadCount ?? navigator.hardwareConcurrency - 3),
+        threads: Math.max(1, navigator.hardwareConcurrency - 3),
         onGeneration: ({ number, champion }) => {
-          generationTarget = Math.min(iterations, number + 1)
+          generationTarget = Math.min(generations, number + 1)
           emitStatus('training')
           for (const listener of bestListeners) {
             listener({
@@ -92,7 +82,7 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
         },
       })
       try {
-        const reason = await session.evolve({ generations: iterations })
+        const reason = await session.evolve({ generations })
         if (reason === 'finished') emitStatus('completed')
       } catch (error) {
         emitStatus(

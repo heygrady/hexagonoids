@@ -42,8 +42,7 @@ further out than it says.
 
 ## A game without a supply
 
-Set `state.rockSupply = false` to place every rock yourself. The curriculum exercises for agents do, and
-so do tests that need an empty world.
+Set `state.rockSupply = false` to place every rock yourself. Tests that need an empty world do.
 
 The title screen has no ship. The app calls `spawnWave` and `returnLostRocks` itself, around the place
 that the camera looks at.

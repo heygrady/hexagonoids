@@ -52,7 +52,7 @@ bank must be built again, because its groups and its ship directions come from t
 - [x] The scenario bank is built again with new agents.
 - [x] The known-fault notes are gone from the environment's
       [encoding](../../../packages/hexagonoids-environment/docs/encoding.md) and
-      [scenarios](../../../packages/hexagonoids-environment/docs/scenarios.md) pages.
+      scenarios pages.
 
 ## Log
 
@@ -65,7 +65,7 @@ bank must be built again, because its groups and its ship directions come from t
   3% longer.
 - 2026-12-25: built the bank again, with agents trained from nothing on the new code. The bank has a new
   form, `compact-v6`, that keeps the ship's frame, and older forms are refused. How:
-  [the bank's docs](../../../packages/hexagonoids-demo/docs/scenario-bank.md).
+  the bank's docs.
 - 2026-12-25: done. What it did for the agents is in
   [261225-agents-observe-beats-random](../open/261225-agents-observe-beats-random.md). The same fix is
   still to do on the `feat/lamarkian` branch, and

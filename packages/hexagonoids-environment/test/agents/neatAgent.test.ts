@@ -78,7 +78,6 @@ describe('neatAgent', () => {
       PLAYER_ID,
       undefined,
       undefined,
-      undefined,
       engine
     )
     let capturedInputs: number[] | undefined

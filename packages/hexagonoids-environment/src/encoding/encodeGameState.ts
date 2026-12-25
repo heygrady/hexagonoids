@@ -2,7 +2,6 @@ import type {
   GameState,
   ManagedSpatialQueries,
 } from '@heygrady/hexagonoids-engine'
-import type { RockPerceptionPrecompute } from './collectObservations.js'
 import { collectObservations } from './collectObservations.js'
 import {
   BULLET_SLOTS,
@@ -29,7 +28,6 @@ export function encodeGameState(
   playerId: string,
   inputsBuffer?: number[],
   observationsBuffer?: ObservationFrame,
-  rockPerceptionBuffer?: RockPerceptionPrecompute,
   spatialQueries?: Pick<ManagedSpatialQueries, 'queryRocksNear'>,
   seenRocks?: Set<string>
 ): number[] {
@@ -37,7 +35,6 @@ export function encodeGameState(
     state,
     playerId,
     observationsBuffer,
-    rockPerceptionBuffer,
     spatialQueries,
     seenRocks
   )

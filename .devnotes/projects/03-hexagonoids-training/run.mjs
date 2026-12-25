@@ -1,4 +1,4 @@
-// node run.mjs <experiment> [threads=4]: every condition of experiments.json with every seed. Finished runs are skipped. Results in out/<experiment>.jsonl
+// node run.mjs <experiment> [threads=4, at most 6]: every condition of experiments.json with every seed. Finished runs are skipped. Results in out/<experiment>.jsonl
 import {
   appendFileSync,
   existsSync,
@@ -42,7 +42,7 @@ if (isMainThread) {
   console.log(`${all} runs`)
   await Promise.all(
     Array.from(
-      { length: Math.min(4, +threads, all) },
+      { length: Math.min(6, +threads, all) },
       () =>
         new Promise((end) => {
           const w = new Worker(new URL(import.meta.url)),
@@ -83,9 +83,6 @@ if (isMainThread) {
     if (!String(a[0]).startsWith('BJS')) log(...a)
   }
   const { train } = await import('./train.mjs')
-  await import('./scores.mjs').catch((e) => {
-    if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e
-  })
   const { trainES } = await import('./es.mjs')
   parentPort.on('message', async ({ name, seed, experiment, options }) => {
     try {

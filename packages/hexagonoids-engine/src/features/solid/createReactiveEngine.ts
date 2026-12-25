@@ -103,8 +103,8 @@ export function createReactiveEngine(
 
   /**
    * Replace the RNG with a new seed and reset all game state.
-   * Used by record mode to cycle through benchmark seeds without
-   * re-mounting the Babylon scene.
+   * Observe mode uses it for each new agent, without mounting the
+   * Babylon scene again.
    */
   function reseed(seed: string, playerId: string) {
     rng = createRNG(seed)

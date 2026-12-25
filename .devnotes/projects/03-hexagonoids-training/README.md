@@ -196,7 +196,7 @@ lists as they are then. What the study says about it:
 
 | #   | Ticket                                                                 | State                                              |
 | --- | ---------------------------------------------------------------------- | -------------------------------------------------- |
-| 1   | [the exam](../../tickets/open/261225-agents-hex-exam.md)               | done, except that the rule-based pilot has to join |
+| 1   | [the exam](../../tickets/closed/261225-agents-hex-exam.md)               | done, except that the rule-based pilot has to join |
 | 2   | [what limits training](../../tickets/open/261225-agents-hex-limits.md) | the causes are found; the timed runs are next      |
 
 ## Still to measure
