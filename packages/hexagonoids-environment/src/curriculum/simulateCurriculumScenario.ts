@@ -6,7 +6,6 @@ import { buildRockPerceptionPrecompute } from '../encoding/collectObservations.j
 import { findBucketXYZ } from '../evaluation/icosahedralBuckets.js'
 import type { RawMetrics } from '../evaluation/RawMetrics.js'
 import { createMetricsCollector } from '../evaluation/RawMetrics.js'
-import { yawToBearing } from '../utils/sphericalBearing.js'
 
 import type { CurriculumScenarioParams } from './generateCurriculumScenario.js'
 import { createCurriculumGameState } from './generateCurriculumScenario.js'
@@ -110,7 +109,7 @@ export function simulateCurriculumScenario(
     // Build rock perception
     const rockPerception =
       ship?.alive === true
-        ? buildRockPerceptionPrecompute(ship, yawToBearing(ship.yaw), engine)
+        ? buildRockPerceptionPrecompute(ship, engine)
         : undefined
     memory[MEMORY_ROCK_PERCEPTION] = rockPerception
 

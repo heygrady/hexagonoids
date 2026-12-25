@@ -66,7 +66,7 @@ const { state, rng } = createGame()
 | Types | `GameState`, `ShipState`, `RockState`, `BulletState`, `PlayerState`, `PlayerInputState`, `PlayerInputs`, `EntityRef`, `EntityType`, `CollisionType`, `CollisionPair`, `GameMode`, `EngineOptions`, `EngineHooks` |
 | Defaults | `defaultShipState`, `defaultRockState`, `defaultBulletState`, `defaultPlayerState` |
 | Game time | `advanceGameTime`, `elapsed` |
-| Ship physics | `accelerateShip(ship, thrusting, dtMs, duration)`, `turnShip(ship, direction, dtMs, duration)`, `moveShip(ship, dtMs)` |
+| Ship physics | `accelerateShip(ship, thrusting, dtMs, duration)`, `turnShip(ship, direction, dtMs, duration)`, `moveShip(ship, dtMs)`, `getShipAxes(ship)` for which way is forward and right |
 | Bullet/Rock | `moveBullet(bullet, dtMs)`, `moveRock(rock, dtMs)` |
 | Quaternion primitives | `integrateAngularVelocity`, `headingToAngularVelocity`, `applyAngularFriction`, `clampAngularVelocity`, `getPositionFromQuaternion`, `unitPointToQuaternion` |
 | ID generation | `generateId`, `resetIdCounter` |
@@ -74,7 +74,7 @@ const { state, rng } = createGame()
 | Bullet setters | `setBulletLocation`, `setBulletAngularVelocity` |
 | Player actions | `startPlayer`, `killPlayer`, `regeneratePlayer`, `scorePlayer`, `canRegenerate`, `checkWaveSpawn` |
 | Player setters | `setLives`, `setScore`, `decrementLives`, `incrementScore` |
-| Rock actions | `spawnRock`, `spawnWave`, `destroyRock`, `splitRock` |
+| Rock actions | `spawnRock`, `spawnWave`, `destroyRock`, `splitRock`, `headingTowardPoint` |
 | Rock setters | `setRockLocation`, `setRockSize`, `setRockAngularVelocity` |
 | Ship actions | `spawnShip`, `destroyShip`, `fireBullet` |
 | Ship setters | `setShipLocation`, `setShipYaw`, `setShipFiredAt`, `setShipAngularVelocity` |
@@ -91,12 +91,12 @@ Requires `solid-js` 2 as a peer dependency. Import from the `/solid` subpath.
 | Reactive engine | `createReactiveEngine(options?, hooks?)`, `ReactiveEngine` |
 | Entity pool hook | `useEntityPool(engine, entityId, store)` |
 | Context | `GameStateContext`, `useGameState()` |
-| Entity hooks | `useBullet`, `useRock`, `useShip` |
-| Player hooks | `usePlayer`, `usePlayerLives`, `usePlayerScore` |
 | Pool hooks | `useBulletIds`, `usePlayerIds`, `useRockIds`, `useShipIds` |
 | Game hooks | `useGameOver`, `useGameTime`, `useWave` |
 
-`ReactiveEngine` exposes `state` (SolidJS store), `tick(inputs, dt)`, `mutate(fn)`, and `Accessor<string[]>` signals `shipIds`, `rockIds`, `bulletIds`, `playerIds`. All hooks take `ReactiveEngine` as their first argument. No JSX Provider is exported — consuming apps use `<GameStateContext.Provider>` directly.
+`ReactiveEngine` exposes `state` (SolidJS store), `tick(inputs, dt)`, `mutate(fn)`, and `Accessor<string[]>` signals `shipIds`, `rockIds`, `bulletIds`, `playerIds`. All hooks take `ReactiveEngine` as their first argument. No JSX Provider is exported — consuming apps use `<GameStateContext value={engine}>` directly.
+
+There are no hooks for one ship, rock, bullet or player. The engine changes them in place on every tick, which Solid does not see. Read them from `engine.state` in a frame callback.
 
 ### More detail
 

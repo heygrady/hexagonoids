@@ -86,15 +86,17 @@ export const Cell: Component<CellProps> = (props) => {
   return (
     <div
       ref={hoverRef}
-      class={`border-gray-400 flex justify-center items-center transition-[background-color] duration-[1.2s] ease-out
-               ${props.cell === null ? 'cursor-pointer hover:bg-gray-100' : ''}
-               ${borderClass()}
-               ${fadeClass()}`}
+      class={[
+        'border-gray-400 flex justify-center items-center transition-[background-color] duration-[1.2s] ease-out',
+        { 'cursor-pointer hover:bg-gray-100': props.cell === null },
+        borderClass(),
+        fadeClass(),
+      ]}
       style={{
         width: `${100 / props.boardSize}%`,
         height: `${100 / props.boardSize}%`,
       }}
-      onClick={props.onClick}
+      onClick={() => props.onClick()}
     >
       <span
         class="text-7xl"

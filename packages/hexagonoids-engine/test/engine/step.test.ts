@@ -7,8 +7,8 @@ import {
   createGame,
   ROCK_LARGE_SIZE,
   ROCK_WAVE_GRACE_PERIOD,
-  ROCK_WAVE_PERIOD,
   resetIdCounter,
+  SCORE_WAVE_DELAY_LOW,
   SHIP_REGENERATION_GRACE_PERIOD,
   SHIP_REGENERATION_WAIT_PERIOD,
   spawnRock,
@@ -245,7 +245,7 @@ describe('step function', () => {
       game.rocks.clear()
 
       // Step past another full wave period
-      const waveSteps = Math.ceil(ROCK_WAVE_PERIOD / 16) + 2
+      const waveSteps = Math.ceil(SCORE_WAVE_DELAY_LOW / 16) + 2
       for (let i = 0; i < waveSteps; i++) {
         step(game, IDLE_INPUT('p1'), 16, rng)
       }

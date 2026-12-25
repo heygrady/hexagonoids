@@ -13,7 +13,6 @@ import {
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
   type SimulationConfig,
 } from '../HexagonoidsEnvironmentConfig.js'
-import { yawToBearing } from '../utils/sphericalBearing.js'
 import { findBucketXYZ } from './icosahedralBuckets.js'
 import type { RawMetrics } from './RawMetrics.js'
 import { createMetricsCollector } from './RawMetrics.js'
@@ -121,7 +120,7 @@ export function simulateGame(
 
     const rockPerception =
       ship?.alive === true
-        ? buildRockPerceptionPrecompute(ship, yawToBearing(ship.yaw), engine)
+        ? buildRockPerceptionPrecompute(ship, engine)
         : undefined
     context.memory[MEMORY_ROCK_PERCEPTION] = rockPerception
 

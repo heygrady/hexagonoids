@@ -4,8 +4,8 @@ import type { JSX } from '@solidjs/web'
 import {
   type Component,
   createContext,
+  createEffect,
   onCleanup,
-  untrack,
   useContext,
 } from 'solid-js'
 
@@ -17,6 +17,7 @@ import { moveCamera } from './ship/moveCamera'
 import { moveNodeTo } from './ship/orientation'
 import {
   createSphereArenaCamera,
+  showCullingBox,
   type SphereArenaCamera,
 } from './sphereArenaCamera/SphereArenaCamera'
 
@@ -58,7 +59,6 @@ export const ShipCamera: Component<ShipCameraProps> = (props) => {
       radius: CAMERA_RADIUS,
       globeRadius: RADIUS,
       globeMesh: globe,
-      debug: untrack(() => props.debug),
     })
 
     // Use default starting position (ship starts at origin)
@@ -77,6 +77,13 @@ export const ShipCamera: Component<ShipCameraProps> = (props) => {
 
   // tell the scene about it
   setCameraContext(cameraContext)
+
+  createEffect(
+    () => props.debug === true,
+    (debug) => {
+      showCullingBox(cameraContext, debug)
+    }
+  )
 
   // Per-frame camera tracking: follow the player's ship
   const trackingObserver = scene.onBeforeRenderObservable.add(() => {

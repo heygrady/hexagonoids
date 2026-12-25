@@ -42,7 +42,11 @@ export interface ShipState {
    */
   angularVelocity: Vector3
 
-  /** Rotation of the ship relative to the heading in radians */
+  /**
+   * Where the ship points, in radians from the forward side of its own frame
+   * (`orientation`). More is further right. It is not a direction on the map,
+   * because the frame turns as the ship flies: see `getShipAxes`.
+   */
   yaw: number
 
   /** Whether the ship is alive (not exploding) */
@@ -171,7 +175,7 @@ export interface GameState {
   /** Game mode */
   mode: GameMode
 
-  /** Whether ship thrust uses fast scalar math (vs quaternion validation path). */
+  /** Whether thrust and movement use the fast scalar maths. The slower, plain maths is there to check it. */
   useFastThrust: boolean
 
   /** Timestamp (game time ms) when the game started */

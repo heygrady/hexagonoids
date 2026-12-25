@@ -99,7 +99,6 @@ function simulateScenarioInstrumented(
     MEMORY_ROCK_PERCEPTION,
     MEMORY_SEEN_ROCKS,
     buildRockPerceptionPrecompute,
-    yawToBearing,
   } = env
 
   const PLAYER_ID = 'player-1'
@@ -126,7 +125,7 @@ function simulateScenarioInstrumented(
 
     const rockPerception =
       ship?.alive === true
-        ? buildRockPerceptionPrecompute(ship, yawToBearing(ship.yaw), engine)
+        ? buildRockPerceptionPrecompute(ship, engine)
         : undefined
     context.memory[MEMORY_ROCK_PERCEPTION] = rockPerception
 
@@ -179,7 +178,6 @@ function simulateCurriculumInstrumented(
     MEMORY_ROCK_PERCEPTION,
     MEMORY_SEEN_ROCKS,
     buildRockPerceptionPrecompute,
-    yawToBearing,
   } = env
 
   // Import curriculum creator from dist
@@ -216,7 +214,7 @@ function simulateCurriculumInstrumented(
 
     const rockPerception =
       ship?.alive === true
-        ? buildRockPerceptionPrecompute(ship, yawToBearing(ship.yaw), engine)
+        ? buildRockPerceptionPrecompute(ship, engine)
         : undefined
     context.memory[MEMORY_ROCK_PERCEPTION] = rockPerception
 

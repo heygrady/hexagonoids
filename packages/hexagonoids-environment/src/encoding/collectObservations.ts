@@ -1,13 +1,15 @@
 import type {
+  BulletState,
   GameState,
   ManagedSpatialQueries,
   RockState,
+  ShipAxes,
   ShipState,
-  SpatialPoint,
 } from '@heygrady/hexagonoids-engine'
 import {
   BULLET_RADIUS,
   BULLET_TRAVEL_DISTANCE,
+  getShipAxes,
   MAX_SPEED,
   RADIUS,
   ROCK_LARGE_RADIUS,
@@ -15,7 +17,6 @@ import {
   ROCK_SMALL_RADIUS,
   SHIP_RADIUS,
 } from '@heygrady/hexagonoids-engine'
-import { yawToBearing } from '../utils/sphericalBearing.js'
 import {
   MAX_CLOSING_SPEED,
   SOI_ANGULAR_RADIUS,
@@ -33,14 +34,12 @@ import type {
   ObservationFrame,
 } from './observationTypes.js'
 
-const TWO_PI = Math.PI * 2
 // Orthographic distance at bullet range (zero-crossing)
 const BULLET_RANGE_ORTHO = Math.sin(
   BULLET_TRAVEL_DISTANCE * BULLET_RANGE_MULTIPLIER
 )
 // Orthographic distance at hemisphere edge (maximum possible distance)
 const MAX_HEMISPHERE_ORTHO = 1.0 // sin(π/2) = 1
-const PROJECTION_EPSILON = 1e-6
 // Convert entity radii from world units to unit-sphere angular radians
 const UNIT_SHIP_RADIUS = SHIP_RADIUS / RADIUS
 const UNIT_ROCK_LARGE_RADIUS = ROCK_LARGE_RADIUS / RADIUS
@@ -67,39 +66,61 @@ function requireSpatialQueries(
   return spatialQueries
 }
 
-function buildLocalBasisFromCenter(center: SpatialPoint): {
-  northX: number
-  northY: number
-  northZ: number
-  eastX: number
-  eastY: number
-  eastZ: number
-} {
-  const refX = 0
-  const refY = Math.abs(center.y) > 0.99 ? 0 : 1
-  const refZ = Math.abs(center.y) > 0.99 ? 1 : 0
+/** Where a thing is on the flat sheet under the ship, and how it moves there. */
+interface Sighting {
+  /** To the right of the ship. */
+  localX: number
+  /** Ahead of the ship. */
+  localY: number
+  /** Speed to the right, as seen from the ship (rad/s). */
+  velocityRight: number
+  /** Speed ahead, as seen from the ship (rad/s). */
+  velocityForward: number
+}
 
-  let eastX = refY * center.z - refZ * center.y
-  let eastY = refZ * center.x - refX * center.z
-  let eastZ = refX * center.y - refY * center.x
-  const eastLen = Math.sqrt(eastX * eastX + eastY * eastY + eastZ * eastZ)
-  const invEastLen = eastLen > PROJECTION_EPSILON ? 1 / eastLen : 1
-  eastX *= invEastLen
-  eastY *= invEastLen
-  eastZ *= invEastLen
+/**
+ * Drop a thing straight down onto the sheet under the ship.
+ *
+ * An angular velocity is the axis that a thing turns around, not the way it moves.
+ * The way it moves is that axis crossed with its place on the globe. The ship's own
+ * turn comes off first, so a thing that flies along with the ship stands still.
+ */
+function sight(
+  thing: Pick<RockState | BulletState, 'x' | 'y' | 'z' | 'angularVelocity'>,
+  ship: ShipState,
+  axes: ShipAxes,
+  out: Sighting
+): void {
+  const { x, y, z, angularVelocity } = thing
+  const { forwardX, forwardY, forwardZ, rightX, rightY, rightZ } = axes
+  out.localX = x * rightX + y * rightY + z * rightZ
+  out.localY = x * forwardX + y * forwardY + z * forwardZ
 
-  const northX = eastY * center.z - eastZ * center.y
-  const northY = eastZ * center.x - eastX * center.z
-  const northZ = eastX * center.y - eastY * center.x
+  const wx = angularVelocity.x - ship.angularVelocity.x
+  const wy = angularVelocity.y - ship.angularVelocity.y
+  const wz = angularVelocity.z - ship.angularVelocity.z
+  const vx = wy * z - wz * y
+  const vy = wz * x - wx * z
+  const vz = wx * y - wy * x
+  out.velocityRight = vx * rightX + vy * rightY + vz * rightZ
+  out.velocityForward = vx * forwardX + vy * forwardY + vz * forwardZ
+}
 
-  return {
-    northX,
-    northY,
-    northZ,
-    eastX,
-    eastY,
-    eastZ,
-  }
+/**
+ * How close a thing is, from its edge to the ship's: 1 is touching, 0 is as far as a
+ * bullet flies, and -1 is a quarter of the globe away.
+ */
+function proximityOf({ localX, localY }: Sighting, radius: number): number {
+  const distance = Math.sqrt(localX * localX + localY * localY)
+  const gap = Math.max(0, distance - UNIT_SHIP_RADIUS - radius)
+  return gap <= BULLET_RANGE_ORTHO
+    ? 1 - gap / BULLET_RANGE_ORTHO
+    : -clamp(
+        (gap - BULLET_RANGE_ORTHO) /
+          (MAX_HEMISPHERE_ORTHO - BULLET_RANGE_ORTHO),
+        0,
+        1
+      )
 }
 
 function makeEmptyLidar(): ConeHit[] {
@@ -184,10 +205,13 @@ export function createObservationFrameBuffer(): ObservationFrame {
   }
 }
 
-function findConeIndex(localX: number, localY: number): number {
-  let angle = Math.atan2(localX, localY)
-  if (angle < -Math.PI) angle += TWO_PI
-  return Math.floor(((angle + Math.PI) / TWO_PI) * CONE_COUNT) % CONE_COUNT
+/** The direction in half turns: 0 is ahead, 0.5 right, -0.5 left, and ±1 behind. */
+function bearingOf({ localX, localY }: Sighting): number {
+  return Math.atan2(localX, localY) / Math.PI
+}
+
+function coneOf(bearing: number): number {
+  return Math.floor(((bearing + 1) / 2) * CONE_COUNT) % CONE_COUNT
 }
 
 /** Returns rock radius in unit-sphere angular radians for proximity math. */
@@ -199,8 +223,8 @@ function rockRadiusBySize(size: 0 | 1 | 2): number {
       : UNIT_ROCK_SMALL_RADIUS
 }
 
-function writeConeHit(
-  slot: ConeHit,
+function writeHit(
+  slot: ConeHit | BulletHit,
   proximity: number,
   bearing: number,
   relVelRight: number,
@@ -244,7 +268,7 @@ function insertConeHit(
         to.velocityY = from.velocityY
       }
     }
-    writeConeHit(first, proximity, bearing, relVelRight, relVelForward)
+    writeHit(first, proximity, bearing, relVelRight, relVelForward)
     return true
   }
 
@@ -261,7 +285,7 @@ function insertConeHit(
         to.velocityX = from.velocityX
         to.velocityY = from.velocityY
       }
-      writeConeHit(slot, proximity, bearing, relVelRight, relVelForward)
+      writeHit(slot, proximity, bearing, relVelRight, relVelForward)
       return true
     }
   }
@@ -269,143 +293,67 @@ function insertConeHit(
   return false
 }
 
+/**
+ * Put a rock into its cone, if it is nearer than a rock that is there. A remembered
+ * rock takes only a place that is empty.
+ */
 function updateConeHit(
   lidar: ConeHit[],
-  localX: number,
-  localY: number,
+  rock: Sighting,
   rockRadius: number,
-  relVelRight: number,
-  relVelForward: number
+  remembered = false
 ): void {
-  // Orthographic distance on tangent plane
-  const orthoDist = Math.sqrt(localX * localX + localY * localY)
+  const bearing = bearingOf(rock)
+  const coneIndex = coneOf(bearing)
+  if (remembered && !hasEmptyConeSlot(lidar, coneIndex)) return
 
-  // Collision-adjusted proximity (all values in unit-sphere coordinates)
-  const effectiveDist = Math.max(0, orthoDist - UNIT_SHIP_RADIUS - rockRadius)
-  const proximity =
-    effectiveDist <= BULLET_RANGE_ORTHO
-      ? 1 - effectiveDist / BULLET_RANGE_ORTHO
-      : -clamp(
-          (effectiveDist - BULLET_RANGE_ORTHO) /
-            (MAX_HEMISPHERE_ORTHO - BULLET_RANGE_ORTHO),
-          0,
-          1
-        )
-
+  const proximity = proximityOf(rock, rockRadius)
   if (proximity <= -1) return
 
-  const coneIndex = findConeIndex(localX, localY)
-  const bearing = Math.atan2(localX, localY) / Math.PI
   insertConeHit(
     lidar,
     coneIndex,
     proximity,
     bearing,
-    relVelRight,
-    relVelForward
+    rock.velocityRight,
+    rock.velocityForward
   )
 }
 
-export interface RockPerceptionEntry {
+export interface RockPerceptionEntry extends Sighting {
   id: string
-  localX: number
-  localY: number
   inVisionRange: boolean
   radius: number
-  /** Rock angular velocity components (world-space) */
-  avx: number
-  avy: number
-  avz: number
 }
 
 export interface RockPerceptionPrecompute {
   rocks: RockPerceptionEntry[]
-  /** Ship center used for projection */
-  ship: SpatialPoint
-  /** Rotated forward basis (bearing-adjusted) */
-  forwardX: number
-  forwardY: number
-  forwardZ: number
-  /** Rotated right basis (bearing-adjusted) */
-  rightX: number
-  rightY: number
-  rightZ: number
+  axes: ShipAxes
 }
 
 export function buildRockPerceptionPrecompute(
-  shipCenter: SpatialPoint,
-  shipBearing: number,
+  ship: ShipState,
   spatialQueries?: Pick<ManagedSpatialQueries, 'queryRocksNear'>
 ): RockPerceptionPrecompute {
   const queries = requireSpatialQueries(spatialQueries)
-  const basis = buildLocalBasisFromCenter(shipCenter)
-  const shipX = shipCenter.x
-  const shipY = shipCenter.z
-  const shipZ = shipCenter.y
-  const northX = basis.northX
-  const northY = basis.northZ
-  const northZ = basis.northY
-  const eastX = basis.eastX
-  const eastY = basis.eastZ
-  const eastZ = basis.eastY
-  const sinBearing = Math.sin(shipBearing)
-  const cosBearing = Math.cos(shipBearing)
-  const forwardX = northX * cosBearing + eastX * sinBearing
-  const forwardY = northY * cosBearing + eastY * sinBearing
-  const forwardZ = northZ * cosBearing + eastZ * sinBearing
-  const rightX = eastX * cosBearing - northX * sinBearing
-  const rightY = eastY * cosBearing - northY * sinBearing
-  const rightZ = eastZ * cosBearing - northZ * sinBearing
-  const candidateRocks = queries.queryRocksNear(shipCenter, SOI_ARC_DISTANCE)
-  const rockCount = candidateRocks.length
-  const rocks = new Array<RockPerceptionEntry>(rockCount)
-
-  for (let index = 0; index < rockCount; index++) {
-    const entry = candidateRocks[index]!
-    const point = entry.point
-    const entity = entry.entity
-
-    const rx = point.x
-    const ry = point.z
-    const rz = point.y
-
-    const dot = shipX * rx + shipY * ry + shipZ * rz
-
-    let localX = 0
-    let localY = 0
-    let inVisionRange = false
-
-    if (dot >= SOI_DOT_THRESHOLD) {
-      // Orthographic projection: drop the / dot
-      localX = rx * rightX + ry * rightY + rz * rightZ
-      localY = rx * forwardX + ry * forwardY + rz * forwardZ
-      inVisionRange = true
-    }
-
-    // Remap angular velocity y↔z (engine y-up → projection z-up)
-    const av = entity.angularVelocity
-    rocks[index] = {
+  const axes = getShipAxes(ship)
+  const candidateRocks = queries.queryRocksNear(ship, SOI_ARC_DISTANCE)
+  const rocks = candidateRocks.map(({ point, entity }) => {
+    const dot = ship.x * point.x + ship.y * point.y + ship.z * point.z
+    const rock: RockPerceptionEntry = {
       id: entity.id,
-      localX,
-      localY,
-      inVisionRange,
+      localX: 0,
+      localY: 0,
+      velocityRight: 0,
+      velocityForward: 0,
+      inVisionRange: dot >= SOI_DOT_THRESHOLD,
       radius: rockRadiusBySize(entity.size),
-      avx: av.x,
-      avy: av.z,
-      avz: av.y,
     }
-  }
+    if (rock.inVisionRange) sight(entity, ship, axes, rock)
+    return rock
+  })
 
-  return {
-    rocks,
-    ship: shipCenter,
-    forwardX,
-    forwardY,
-    forwardZ,
-    rightX,
-    rightY,
-    rightZ,
-  }
+  return { rocks, axes }
 }
 
 /**
@@ -432,57 +380,25 @@ function collectShipObservation(
   return ship
 }
 
-/**
- * Project ship angular velocity onto tangent-plane basis and write to frame.
- * Accepts remapped AV (y↔z swapped to z-up projection space).
- */
+/** Write the ship's own speed: to its right, and ahead. */
 function encodeShipVelocity(
-  av: { x: number; y: number; z: number },
-  forwardX: number,
-  forwardY: number,
-  forwardZ: number,
-  rightX: number,
-  rightY: number,
-  rightZ: number,
+  ship: ShipState,
+  axes: ShipAxes,
   frame: ObservationFrame
 ): void {
-  const vRight = av.x * rightX + av.y * rightY + av.z * rightZ
-  const vForward = av.x * forwardX + av.y * forwardY + av.z * forwardZ
-  frame.ship.velocityX = clamp(vRight / MAX_SPEED, -1, 1)
-  frame.ship.velocityY = clamp(vForward / MAX_SPEED, -1, 1)
+  const { x, y, z } = ship.angularVelocity
+  // The ship turns around its right side to go ahead, and around its nose to go left.
+  const forward = x * axes.rightX + y * axes.rightY + z * axes.rightZ
+  const left = x * axes.forwardX + y * axes.forwardY + z * axes.forwardZ
+  frame.ship.velocityX = clamp(-left / MAX_SPEED, -1, 1)
+  frame.ship.velocityY = clamp(forward / MAX_SPEED, -1, 1)
 }
 
-function scanRocks(
-  rockPerception: RockPerceptionPrecompute,
-  shipAV: { x: number; y: number; z: number },
-  lidar: ConeHit[]
-): void {
-  const { forwardX, forwardY, forwardZ, rightX, rightY, rightZ } =
-    rockPerception
-
-  for (const rock of rockPerception.rocks) {
-    if (!rock.inVisionRange) continue
-
-    // Relative velocity: rock - ship, projected onto tangent plane
-    const dvx = rock.avx - shipAV.x
-    const dvy = rock.avy - shipAV.y
-    const dvz = rock.avz - shipAV.z
-    const relVelRight = dvx * rightX + dvy * rightY + dvz * rightZ
-    const relVelForward = dvx * forwardX + dvy * forwardY + dvz * forwardZ
-
-    updateConeHit(
-      lidar,
-      rock.localX,
-      rock.localY,
-      rock.radius,
-      relVelRight,
-      relVelForward
-    )
+function scanRocks(rocks: RockPerceptionEntry[], lidar: ConeHit[]): void {
+  for (const rock of rocks) {
+    if (rock.inVisionRange) updateConeHit(lidar, rock, rock.radius)
   }
 }
-
-/** Hemisphere limit — rocks beyond π/2 radians from the ship are behind it. */
-const MEMORY_ANGULAR_LIMIT = Math.PI / 2
 
 /**
  * Fill empty cones with rocks the agent has previously observed.
@@ -495,13 +411,13 @@ const MEMORY_ANGULAR_LIMIT = Math.PI / 2
 function scanMemoryRocks(
   state: GameState,
   seenRocks: Set<string>,
-  currentPerception: RockPerceptionPrecompute,
-  shipAV: { x: number; y: number; z: number },
+  ship: ShipState,
+  { rocks, axes }: RockPerceptionPrecompute,
   lidar: ConeHit[]
 ): void {
   // Step 1: Add visible rocks to memory
   const visibleIds = new Set<string>()
-  for (const rock of currentPerception.rocks) {
+  for (const rock of rocks) {
     if (rock.inVisionRange) {
       seenRocks.add(rock.id)
       visibleIds.add(rock.id)
@@ -511,19 +427,12 @@ function scanMemoryRocks(
   // Nothing in memory beyond visible rocks — early out
   if (seenRocks.size === visibleIds.size) return
 
-  // Reuse precomputed basis from buildRockPerceptionPrecompute
-  const {
-    ship: shipCenter,
-    forwardX,
-    forwardY,
-    forwardZ,
-    rightX,
-    rightY,
-    rightZ,
-  } = currentPerception
-  const shipX = shipCenter.x
-  const shipY = shipCenter.z
-  const shipZ = shipCenter.y
+  const sighting: Sighting = {
+    localX: 0,
+    localY: 0,
+    velocityRight: 0,
+    velocityForward: 0,
+  }
 
   // Step 2 & 3: Prune and fill
   for (const rockId of seenRocks) {
@@ -537,165 +446,58 @@ function scanMemoryRocks(
       continue
     }
 
-    // Remap to local coordinate system (y-up → z-up for projection math)
-    const rx = rock.x
-    const ry = rock.z
-    const rz = rock.y
-
     // Hemisphere check: dot > 0 means rock is on ship's side of the sphere
-    const dot = shipX * rx + shipY * ry + shipZ * rz
+    const dot = ship.x * rock.x + ship.y * rock.y + ship.z * rock.z
     if (dot <= 0) {
       seenRocks.delete(rockId)
       continue
     }
 
-    // Angular distance check (radians, unit-sphere coordinates)
-    const angularDist = Math.acos(clamp(dot, -1, 1))
-    if (angularDist > MEMORY_ANGULAR_LIMIT) {
-      seenRocks.delete(rockId)
-      continue
-    }
-
-    // Orthographic projection (no division by dot)
-    const localX = rx * rightX + ry * rightY + rz * rightZ
-    const localY = rx * forwardX + ry * forwardY + rz * forwardZ
-
-    // Find which cone this rock falls in and only use memory for cones that
-    // still have at least one unfilled lidar slot.
-    const coneIndex = findConeIndex(localX, localY)
-    if (!hasEmptyConeSlot(lidar, coneIndex)) continue
-
-    // Compute relative velocity (remap rock AV y↔z to match projection space)
-    const av = rock.angularVelocity
-    const dvx = av.x - shipAV.x
-    const dvy = av.z - shipAV.y
-    const dvz = av.y - shipAV.z
-    const relVelRight = dvx * rightX + dvy * rightY + dvz * rightZ
-    const relVelForward = dvx * forwardX + dvy * forwardY + dvz * forwardZ
-
-    const rockRadius = rockRadiusBySize(rock.size)
-
-    // Orthographic distance on tangent plane
-    const orthoDist = Math.sqrt(localX * localX + localY * localY)
-    const effectiveDist = Math.max(0, orthoDist - UNIT_SHIP_RADIUS - rockRadius)
-    const proximity =
-      effectiveDist <= BULLET_RANGE_ORTHO
-        ? 1 - effectiveDist / BULLET_RANGE_ORTHO
-        : -clamp(
-            (effectiveDist - BULLET_RANGE_ORTHO) /
-              (MAX_HEMISPHERE_ORTHO - BULLET_RANGE_ORTHO),
-            0,
-            1
-          )
-
-    if (proximity <= -1) continue
-
-    const bearing = Math.atan2(localX, localY) / Math.PI
-
-    insertConeHit(
-      lidar,
-      coneIndex,
-      proximity,
-      bearing,
-      relVelRight,
-      relVelForward
-    )
+    sight(rock, ship, axes, sighting)
+    updateConeHit(lidar, sighting, rockRadiusBySize(rock.size), true)
   }
 }
 
 function scanBullets(
   state: GameState,
-  playerId: string,
-  rockPerception: RockPerceptionPrecompute,
-  shipAV: { x: number; y: number; z: number },
+  ship: ShipState,
+  axes: ShipAxes,
   bullets: BulletHit[]
 ): void {
-  const player = state.players.get(playerId)
-  if (player?.shipId == null) return
-  const shipId = player.shipId
-
-  const {
-    ship: shipCenter,
-    forwardX,
-    forwardY,
-    forwardZ,
-    rightX,
-    rightY,
-    rightZ,
-  } = rockPerception
-  const shipX = shipCenter.x
-  const shipY = shipCenter.z
-  const shipZ = shipCenter.y
-
-  // Collect own bullets and sort by firedAt ascending (oldest first)
-  const ownBullets: {
-    x: number
-    y: number
-    z: number
-    avx: number
-    avy: number
-    avz: number
-    firedAt: number
-  }[] = []
+  // Oldest first
+  const ownBullets: BulletState[] = []
   for (const bullet of state.bullets.values()) {
-    if (bullet.ownerId !== shipId) continue
-    ownBullets.push({
-      x: bullet.x,
-      y: bullet.z, // remap y↔z (engine y-up → projection z-up)
-      z: bullet.y,
-      avx: bullet.angularVelocity.x,
-      avy: bullet.angularVelocity.z, // remap y↔z
-      avz: bullet.angularVelocity.y,
-      firedAt: bullet.firedAt ?? 0,
-    })
+    if (bullet.ownerId === ship.id) ownBullets.push(bullet)
   }
-  ownBullets.sort((a, b) => a.firedAt - b.firedAt)
+  ownBullets.sort((a, b) => (a.firedAt ?? 0) - (b.firedAt ?? 0))
 
+  const sighting: Sighting = {
+    localX: 0,
+    localY: 0,
+    velocityRight: 0,
+    velocityForward: 0,
+  }
   const count = Math.min(ownBullets.length, BULLET_SLOTS)
   for (let i = 0; i < count; i++) {
-    const b = ownBullets[i]!
-    const slot = bullets[i]!
+    const bullet = ownBullets[i]
+    const slot = bullets[i]
+    if (bullet == null || slot == null) continue
 
-    // Dot product for hemisphere check
-    const dot = shipX * b.x + shipY * b.y + shipZ * b.z
+    // Hemisphere check: dot > 0 means the bullet is on the ship's side of the sphere
+    const dot = ship.x * bullet.x + ship.y * bullet.y + ship.z * bullet.z
     if (dot <= 0) continue
 
-    // Orthographic projection onto ship's tangent plane
-    const localX = b.x * rightX + b.y * rightY + b.z * rightZ
-    const localY = b.x * forwardX + b.y * forwardY + b.z * forwardZ
-
-    // Orthographic distance on tangent plane
-    const orthoDist = Math.sqrt(localX * localX + localY * localY)
-    const effectiveDist = Math.max(
-      0,
-      orthoDist - UNIT_SHIP_RADIUS - UNIT_BULLET_RADIUS
-    )
-    const proximity =
-      effectiveDist <= BULLET_RANGE_ORTHO
-        ? 1 - effectiveDist / BULLET_RANGE_ORTHO
-        : -clamp(
-            (effectiveDist - BULLET_RANGE_ORTHO) /
-              (MAX_HEMISPHERE_ORTHO - BULLET_RANGE_ORTHO),
-            0,
-            1
-          )
-
+    sight(bullet, ship, axes, sighting)
+    const proximity = proximityOf(sighting, UNIT_BULLET_RADIUS)
     if (proximity <= -1) continue
 
-    // Bearing: angle from nose in half-turns
-    const bearing = Math.atan2(localX, localY) / Math.PI
-
-    // Relative velocity: bullet - ship, projected onto tangent plane
-    const dvx = b.avx - shipAV.x
-    const dvy = b.avy - shipAV.y
-    const dvz = b.avz - shipAV.z
-    const relVelRight = dvx * rightX + dvy * rightY + dvz * rightZ
-    const relVelForward = dvx * forwardX + dvy * forwardY + dvz * forwardZ
-
-    slot.proximity = proximity
-    slot.bearing = clamp(bearing, -1, 1)
-    slot.velocityX = clamp(relVelRight / MAX_CLOSING_SPEED, -1, 1)
-    slot.velocityY = clamp(relVelForward / MAX_CLOSING_SPEED, -1, 1)
+    writeHit(
+      slot,
+      proximity,
+      bearingOf(sighting),
+      sighting.velocityRight,
+      sighting.velocityForward
+    )
   }
 }
 
@@ -717,40 +519,22 @@ export function collectObservations(
     return frame
   }
 
-  const shipBearing = yawToBearing(ship.yaw)
   const rockPerception =
-    rockPerceptionBuffer ??
-    buildRockPerceptionPrecompute(ship, shipBearing, spatialQueries)
+    rockPerceptionBuffer ?? buildRockPerceptionPrecompute(ship, spatialQueries)
+  const { rocks, axes } = rockPerception
 
-  const { forwardX, forwardY, forwardZ, rightX, rightY, rightZ } =
-    rockPerception
-
-  // Remap ship angular velocity y↔z (engine y-up → projection z-up)
-  const rawAV = ship.angularVelocity
-  const shipAV = { x: rawAV.x, y: rawAV.z, z: rawAV.y }
-
-  // Encode ship velocity onto tangent plane
-  encodeShipVelocity(
-    shipAV,
-    forwardX,
-    forwardY,
-    forwardZ,
-    rightX,
-    rightY,
-    rightZ,
-    frame
-  )
+  encodeShipVelocity(ship, axes, frame)
 
   // Step 1: Fill cones from SOI rocks
-  scanRocks(rockPerception, shipAV, frame.lidar)
+  scanRocks(rocks, frame.lidar)
 
   // Step 2: Manage memory + fill empty cones from remembered rocks
   if (seenRocks != null) {
-    scanMemoryRocks(state, seenRocks, rockPerception, shipAV, frame.lidar)
+    scanMemoryRocks(state, seenRocks, ship, rockPerception, frame.lidar)
   }
 
   // Step 3: Fill bullet slots (oldest first)
-  scanBullets(state, playerId, rockPerception, shipAV, frame.bullets)
+  scanBullets(state, ship, axes, frame.bullets)
 
   return frame
 }

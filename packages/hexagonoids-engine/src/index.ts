@@ -32,7 +32,6 @@ export {
   MAX_SPEED,
   PLAYER_STARTING_LIVES,
   RADIUS,
-  ROCK_ENCOUNTER_COOLDOWN,
   ROCK_ENCOUNTER_DISTANCE,
   ROCK_FAR_CLEAR_DISTANCE,
   ROCK_LARGE_RADIUS,
@@ -51,11 +50,9 @@ export {
   ROCK_SPAWN_BORDER_HALF_HEIGHT,
   ROCK_SPAWN_BORDER_HALF_WIDTH,
   ROCK_SPAWN_INWARD_SPREAD_DEGREES,
-  ROCK_SPAWN_MIN_DISTANCE,
   ROCK_SPAWN_RELEASE_PADDING,
   ROCK_TOTAL_VALUE,
   ROCK_WAVE_GRACE_PERIOD,
-  ROCK_WAVE_PERIOD,
   ROCK_WAVE_RETRY_DEFER_PERIOD,
   ROCK_WAVE_SIZES,
   ROCK_WORLD_CAP_WAVE_MULTIPLIER,
@@ -74,7 +71,6 @@ export {
   SHIP_RADIUS,
   SHIP_REGENERATION_GRACE_PERIOD,
   SHIP_REGENERATION_WAIT_PERIOD,
-  SHIP_VALUE,
   SPLIT_BASE_SPEED_WEIGHT,
   SPLIT_HEADING_OFFSET,
   SPLIT_PARENT_INHERITANCE,
@@ -114,6 +110,8 @@ export {
   integrateAngularVelocity,
   integrateAngularVelocityFast,
 } from './features/engine/physics/quaternionPhysics.js'
+export type { ShipAxes } from './features/engine/physics/shipAxes.js'
+export { getShipAxes } from './features/engine/physics/shipAxes.js'
 export { easeCircleOut, turnShip } from './features/engine/physics/turnShip.js'
 // Player — actions & setters
 export {
@@ -140,6 +138,7 @@ export { reseedGame } from './features/engine/player/reseedGame.js'
 export {
   destroyRock,
   getSpawnBorderExtents,
+  headingTowardPoint,
   sampleSpawnBorderPoint,
   spawnRock,
   spawnWave,

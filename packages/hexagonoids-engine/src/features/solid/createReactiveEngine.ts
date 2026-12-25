@@ -1,11 +1,5 @@
 import { createRNG, type RNG } from '@neat-evolution/utils'
-import {
-  type Accessor,
-  createSignal,
-  createStore,
-  flush,
-  runWithOwner,
-} from 'solid-js'
+import { type Accessor, createSignal, createStore, flush } from 'solid-js'
 import { createGame } from '../engine/createGame.js'
 import {
   createManagedSpatialQueries,
@@ -77,17 +71,17 @@ export function createReactiveEngine(
 
   /**
    * Change the state and make the change visible at once: callers read the
-   * state and the id lists right after. Solid would otherwise wait for the
-   * next microtask, and it does not allow a write from a component.
+   * state and the id lists right after, and the rest of the frame draws them.
+   * Solid would otherwise wait for the next microtask. Call it from a frame
+   * callback or an event handler: Solid does not allow a write from a
+   * component, a memo or an effect's compute.
    */
   function update(change: (draft: GameState) => void) {
-    runWithOwner(null, () => {
-      setState((draft) => {
-        change(draft)
-        syncPoolSignals(draft)
-      })
-      spatialQueries.invalidateSpatialIndex()
+    setState((draft) => {
+      change(draft)
+      syncPoolSignals(draft)
     })
+    spatialQueries.invalidateSpatialIndex()
     flush()
   }
 

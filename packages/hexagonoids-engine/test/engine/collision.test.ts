@@ -6,6 +6,7 @@ import {
   type CollisionPair,
   createGame,
   detectCollisions,
+  fireBullet,
   greatCircleDistance,
   handleCollisions,
   RADIUS,
@@ -16,6 +17,7 @@ import {
   spawnRock,
   spawnShip,
   startPlayer,
+  step,
 } from '../../src/index.js'
 import { createTestRng } from '../helpers/createTestRng.js'
 import { entityPoint, pointFromLatLng } from '../helpers/points.js'
@@ -143,15 +145,75 @@ describe('collision detection', () => {
 
       let queriedRadius: number | null = null
       const spatialIndex = {
-        findFirstRockIntersect(_center: unknown, radius: number) {
+        queryRocksIntersect(_center: unknown, radius: number) {
           queriedRadius = radius
-          return undefined
+          return []
         },
       } as unknown
 
       detectCollisions(game, RADIUS, spatialIndex as never)
 
       expect(queriedRadius).toBe(SHIP_RADIUS)
+    })
+  })
+
+  describe('several rocks on one ship or bullet', () => {
+    const DT = 1000 / 60
+
+    /** A player's ship, with with `count` large rocks on top of it. */
+    const startUnderRocks = (count: number) => {
+      startPlayer(game, 'p1', rng)
+      const player = game.players.get('p1')
+      const ship = game.ships.get(player?.shipId ?? '')
+      if (player == null || ship == null) throw new Error('no ship')
+      advanceGameTime(game, SHIP_REGENERATION_GRACE_PERIOD + 100)
+      const rocks = Array.from({ length: count }, () =>
+        spawnRock(game, entityPoint(ship), ROCK_LARGE_SIZE, rng)
+      )
+      return { player, ship, rocks }
+    }
+
+    it('reports every rock that touches the ship', () => {
+      const { ship, rocks } = startUnderRocks(3)
+      const pairs = detectCollisions(game, RADIUS)
+      expect(pairs.map((p) => [p.type, p.a.id, p.b.id])).toEqual(
+        rocks.map((rock) => ['ship-rock', ship.id, rock.id])
+      )
+    })
+
+    it('reports one rock for each bullet', () => {
+      const { ship, rocks } = startUnderRocks(3)
+      game.ships.delete(ship.id)
+      fireBullet(game, ship, rng)
+      const pairs = detectCollisions(game, RADIUS)
+      expect(pairs.map((p) => [p.type, p.b.id])).toEqual([
+        ['bullet-rock', rocks[0]?.id],
+      ])
+    })
+
+    it('crashes on the second rock when the hook turns down the first', () => {
+      const { player, rocks } = startUnderRocks(2)
+      const asked: string[] = []
+      const hooks: EngineHooks = {
+        onPlayerDied: vi.fn(),
+        verifyCollision: (_ship, rock) => {
+          asked.push(rock.id)
+          return rock.id !== rocks[0]?.id
+        },
+      }
+      step(game, {}, DT, rng, hooks)
+      expect(asked).toEqual(rocks.map((rock) => rock.id))
+      expect(hooks.onPlayerDied).toHaveBeenCalledOnce()
+      expect(player.alive).toBe(false)
+    })
+
+    it('kills a ship once in a tick without a hook to ask', () => {
+      const { player } = startUnderRocks(3)
+      const hooks: EngineHooks = { onCollision: vi.fn(), onPlayerDied: vi.fn() }
+      step(game, {}, DT, rng, hooks)
+      expect(hooks.onCollision).toHaveBeenCalledOnce()
+      expect(hooks.onPlayerDied).toHaveBeenCalledOnce()
+      expect(player.alive).toBe(false)
     })
   })
 

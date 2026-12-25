@@ -1,6 +1,6 @@
 ---
 title: Agents see rocks in the wrong direction
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -36,24 +36,37 @@ straight ahead of the nose, and the `bearing` input was read. It should be 0°.
   before a hit may no longer be aimed at the rock.
 
 How much this costs the agents has not been measured. It may be a large part of
-[261225-agents-observe-beats-random](261225-agents-observe-beats-random.md). The `feat/lamarkian` branch
+[261225-agents-observe-beats-random](../open/261225-agents-observe-beats-random.md). The `feat/lamarkian` branch
 has the same code, so plan the fix together with
-[261225-agents-neat-js-release](261225-agents-neat-js-release.md).
+[261225-agents-neat-js-release](../open/261225-agents-neat-js-release.md).
 
 A fix changes what every input means. Agents trained before it are of no use after it, and the scenario
 bank must be built again, because its groups and its ship directions come from the old numbers.
 
 ## Done when
 
-- [ ] A test puts a rock ahead, right, behind and left of the nose, before and after a long flight, and
+- [x] A test puts a rock ahead, right, behind and left of the nose, before and after a long flight, and
       reads 0, 0.5, ±1 and −0.5.
-- [ ] A test checks that something flying ahead has a forward speed and no sideways speed.
-- [ ] A test saves and restores a ship that has flown, and it points the same way.
-- [ ] The scenario bank is built again with new agents.
-- [ ] The known-fault notes are gone from the environment's
+- [x] A test checks that something flying ahead has a forward speed and no sideways speed.
+- [x] A test saves and restores a ship that has flown, and it points the same way.
+- [x] The scenario bank is built again with new agents.
+- [x] The known-fault notes are gone from the environment's
       [encoding](../../../packages/hexagonoids-environment/docs/encoding.md) and
       [scenarios](../../../packages/hexagonoids-environment/docs/scenarios.md) pages.
 
 ## Log
 
 - 2026-12-25: found while checking the encoding notes against the code. Filed; no code changed.
+- 2026-12-25: fixed. The engine's `getShipAxes(ship)` is now the one place that says which way is forward
+  and right. The inputs, the curriculum, and saving and restoring a scenario all use it. The second frame
+  is deleted. Most of the new tests get the truth from the game: where a bullet flies, where thrust moves
+  the ship, which side the right button turns to. 60 of them failed on the old code. The game itself did
+  not change: random play scores the same in all 48 test games. A tick of `simulateGame` takes about
+  3% longer.
+- 2026-12-25: built the bank again, with agents trained from nothing on the new code. The bank has a new
+  form, `compact-v6`, that keeps the ship's frame, and older forms are refused. How:
+  [the bank's docs](../../../packages/hexagonoids-demo/docs/scenario-bank.md).
+- 2026-12-25: done. What it did for the agents is in
+  [261225-agents-observe-beats-random](../open/261225-agents-observe-beats-random.md). The same fix is
+  still to do on the `feat/lamarkian` branch, and
+  [261225-agents-neat-js-release](../open/261225-agents-neat-js-release.md) says so.

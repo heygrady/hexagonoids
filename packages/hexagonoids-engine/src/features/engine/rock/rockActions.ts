@@ -160,7 +160,7 @@ export interface SpawnWaveOptions {
   borderHalfHeight?: number
   /** Extra release padding beyond border half extents (degrees). */
   releasePaddingDegrees?: number
-  /** Override inward heading spread in degrees (default: ±90). */
+  /** Override `ROCK_SPAWN_INWARD_SPREAD_DEGREES`: how far a rock may head away from the centre. */
   inwardSpreadDegrees?: number
 }
 
@@ -268,7 +268,8 @@ export function sampleSpawnBorderPoint(
   return { x: spawn.x, y: spawn.y, z: spawn.z, borderT: wrap01(borderT) }
 }
 
-function headingTowardPoint(
+/** The heading, for `spawnRock`, that sends a rock from one point to another. */
+export function headingTowardPoint(
   spawnPoint: SpatialPoint,
   targetPoint: SpatialPoint
 ): number {

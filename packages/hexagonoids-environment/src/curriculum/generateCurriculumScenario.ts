@@ -1,16 +1,18 @@
 import {
   createGame,
   type EngineInstance,
+  getShipAxes,
+  headingTowardPoint,
   ROCK_LARGE_SPEED,
   ROCK_MEDIUM_SPEED,
   ROCK_SMALL_SPEED,
+  type ShipState,
+  type SpatialPoint,
   spawnRock,
   startPlayer,
 } from '@heygrady/hexagonoids-engine'
 
 import { SOI_ANGULAR_RADIUS } from '../utils/constants.js'
-
-import { destinationOnSphere, headingToward } from './sphereUtils.js'
 
 export type ConeIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 
@@ -53,6 +55,26 @@ function rockSpeedForSize(size: 0 | 1 | 2): number {
 }
 
 /**
+ * The place at an angle from the ship's nose, where more is further right, and at a
+ * distance along the ground. Both are in radians.
+ */
+function placeAround(
+  ship: ShipState,
+  angle: number,
+  distance: number
+): SpatialPoint {
+  const axes = getShipAxes(ship)
+  const ahead = Math.cos(angle) * Math.sin(distance)
+  const right = Math.sin(angle) * Math.sin(distance)
+  const up = Math.cos(distance)
+  return {
+    x: ship.x * up + axes.forwardX * ahead + axes.rightX * right,
+    y: ship.y * up + axes.forwardY * ahead + axes.rightY * right,
+    z: ship.z * up + axes.forwardZ * ahead + axes.rightZ * right,
+  }
+}
+
+/**
  * Create a game state with a single rock positioned relative to the ship
  * according to the curriculum scenario parameters.
  *
@@ -83,79 +105,50 @@ export function createCurriculumGameState(
     throw new Error('Ship not found after startPlayer')
   }
 
-  // 2. Get ship's cached XYZ and yaw
-  const sx = ship.x
-  const sy = ship.y
-  const sz = ship.z
-  const yaw = ship.yaw
-
-  // 3. Compute cone direction relative to ship yaw (engine convention: 0=east, CW positive)
-  const shipYaw = yaw
+  // 2. Compute the cone's direction from the nose (0 = ahead, positive = right)
   const coneHalfWidth = Math.PI / 8 // PI/4 / 2
-  const coneYaw =
-    shipYaw + coneIndex * (Math.PI / 4) + lateralOffset * coneHalfWidth
+  const coneAngle = coneIndex * (Math.PI / 4) + lateralOffset * coneHalfWidth
 
-  // 4. Compute rock position and heading based on variant
-  let rx: number, ry: number, rz: number
+  // 3. Compute rock position and heading based on variant
+  let rock: SpatialPoint
   let rockHeading: number
-
-  const speed = rockSpeedForSize(rockSize)
 
   switch (variant) {
     case 'direct-towards': {
       // Rock at SOI edge in cone direction, heading back toward ship
-      ;[rx, ry, rz] = destinationOnSphere(
-        sx,
-        sy,
-        sz,
-        coneYaw,
-        SOI_ANGULAR_RADIUS
-      )
-      rockHeading = headingToward(rx, ry, rz, sx, sy, sz)
+      rock = placeAround(ship, coneAngle, SOI_ANGULAR_RADIUS)
+      rockHeading = headingTowardPoint(rock, ship)
       break
     }
     case 'direct-away': {
       // Rock close to ship, heading away from ship
-      ;[rx, ry, rz] = destinationOnSphere(sx, sy, sz, coneYaw, CLOSE_DISTANCE)
-      // Heading opposite of toward-ship
-      rockHeading = headingToward(rx, ry, rz, sx, sy, sz) + Math.PI
+      rock = placeAround(ship, coneAngle, CLOSE_DISTANCE)
+      rockHeading = headingTowardPoint(rock, ship) + Math.PI
       break
     }
     case 'lateral-left': {
-      // Rock at south edge of cone, crossing left (north) across the cone
-      ;[rx, ry, rz] = destinationOnSphere(
-        sx,
-        sy,
-        sz,
-        coneYaw + coneHalfWidth,
-        LATERAL_DISTANCE
-      )
-      rockHeading = headingToward(rx, ry, rz, sx, sy, sz) + Math.PI / 2
+      // Rock at the right edge of the cone, crossing it to the left
+      rock = placeAround(ship, coneAngle + coneHalfWidth, LATERAL_DISTANCE)
+      rockHeading = headingTowardPoint(rock, ship) + Math.PI / 2
       break
     }
     case 'lateral-right': {
-      // Rock at north edge of cone, crossing right (south) across the cone
-      ;[rx, ry, rz] = destinationOnSphere(
-        sx,
-        sy,
-        sz,
-        coneYaw - coneHalfWidth,
-        LATERAL_DISTANCE
-      )
-      rockHeading = headingToward(rx, ry, rz, sx, sy, sz) - Math.PI / 2
+      // Rock at the left edge of the cone, crossing it to the right
+      rock = placeAround(ship, coneAngle - coneHalfWidth, LATERAL_DISTANCE)
+      rockHeading = headingTowardPoint(rock, ship) - Math.PI / 2
       break
     }
   }
 
-  // 5. Spawn the rock directly from the unit point
-  spawnRock(state, { x: rx, y: ry, z: rz }, rockSize, rng, rockHeading)
+  // 4. Spawn the rock directly from the unit point
+  spawnRock(state, rock, rockSize, rng, rockHeading)
 
-  // 6. Suppress wave spawning
+  // 5. Suppress wave spawning
   player.nextWaveCheckAt = state.now + 999999
   player.lastRockEncounterAt = state.now
 
-  // 7. Compute tick budget: 3x travel time (generous for edge placements and agent reaction)
-  const travelTime = SOI_ANGULAR_RADIUS / speed // seconds
+  // 6. Compute tick budget: 3x travel time (generous for edge placements and agent reaction)
+  const travelTime = SOI_ANGULAR_RADIUS / rockSpeedForSize(rockSize) // seconds
   const tickBudget = Math.ceil((3 * travelTime) / (dtMs / 1000))
 
   return { engine, maxTicks: tickBudget }

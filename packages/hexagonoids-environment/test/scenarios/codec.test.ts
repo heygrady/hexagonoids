@@ -52,14 +52,14 @@ function createTestSnapshot(seed: string, ticks = 50): ScenarioSnapshot {
   return lastSnapshot
 }
 
-describe('compact-v4 codec', () => {
+describe('scenario bank codec', () => {
   it('round-trips a snapshot through encode/decode', () => {
     const snapshot = createTestSnapshot('codec-roundtrip-1')
     expect(snapshot.rocks.length).toBeGreaterThan(0)
 
     const encoded = encodeScenarioBankDocument([snapshot])
-    expect(encoded.version).toBe(5)
-    expect(encoded.format).toBe('compact-v5')
+    expect(encoded.version).toBe(6)
+    expect(encoded.format).toBe('compact-v6')
 
     const decoded = decodeScenarioBankDocument(encoded)
     expect(decoded).toHaveLength(1)
@@ -171,70 +171,15 @@ describe('compact-v4 codec', () => {
     }
   })
 
-  it('decodes compact-v3 format with bullets: []', () => {
-    // Simulate a v3 document
-    const snapshot = createTestSnapshot('codec-v3-compat')
-
-    // Manually build a v3 document
-    const v3Doc = {
-      version: 3,
-      format: 'compact-v3',
-      precision: 6,
-      scenarios: [
-        [
-          snapshot.id,
-          snapshot.difficulty,
-          snapshot.gameTime,
-          snapshot.wave,
-          [
-            snapshot.ship.x,
-            snapshot.ship.y,
-            snapshot.ship.z,
-            snapshot.ship.yaw,
-            snapshot.ship.angularVelocityX,
-            snapshot.ship.angularVelocityY,
-            snapshot.ship.angularVelocityZ,
-            snapshot.ship.alive ? 1 : 0,
-            snapshot.ship.firedAt,
-          ],
-          [
-            snapshot.player.score,
-            snapshot.player.lives,
-            snapshot.player.alive ? 1 : 0,
-            snapshot.player.startedAt,
-            snapshot.player.diedAt,
-            snapshot.player.regeneratedAt,
-            snapshot.player.waveSpawnedAt,
-            snapshot.player.nextWaveCheckAt,
-            snapshot.player.lastRockEncounterAt,
-            snapshot.player.leftPressedAt,
-            snapshot.player.rightPressedAt,
-            snapshot.player.thrustPressedAt,
-          ],
-          snapshot.rocks.map((r) => [
-            r.x,
-            r.y,
-            r.z,
-            r.angularVelocityX,
-            r.angularVelocityY,
-            r.angularVelocityZ,
-            r.size,
-          ]),
-        ],
-      ],
-    }
-
-    const decoded = decodeScenarioBankDocument(v3Doc)
-    expect(decoded).toHaveLength(1)
-
-    const result = decoded[0]!
-    expect(result.id).toBe(snapshot.id)
-    expect(result.bullets).toEqual([])
-    expect(result.rocks.length).toBe(snapshot.rocks.length)
-    // v3 preserves angular velocity directly (no heading+speed conversion)
-    expect(result.ship.angularVelocityX).toBe(snapshot.ship.angularVelocityX)
-    expect(result.ship.angularVelocityY).toBe(snapshot.ship.angularVelocityY)
-    expect(result.ship.angularVelocityZ).toBe(snapshot.ship.angularVelocityZ)
+  it('refuses a bank that does not say which way the ship pointed', () => {
+    const bank = encodeScenarioBankDocument([createTestSnapshot('codec-old')])
+    expect(() =>
+      decodeScenarioBankDocument({
+        ...bank,
+        version: 5,
+        format: 'compact-v5',
+      })
+    ).toThrow(/build the bank again/)
   })
 
   it('preserves failureSignature and captureType', () => {

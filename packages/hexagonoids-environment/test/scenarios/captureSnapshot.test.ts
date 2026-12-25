@@ -46,7 +46,7 @@ describe('captureSnapshot', () => {
 
     const snapshot = captureSnapshot(state, PLAYER_ID)
 
-    expect(snapshot.version).toBe(1)
+    expect(snapshot.version).toBe(2)
     expect(snapshot.id).toContain('scenario-')
     expect(snapshot.difficulty).toBe(0)
     expect(snapshot.gameTime).toBe(state.now)
