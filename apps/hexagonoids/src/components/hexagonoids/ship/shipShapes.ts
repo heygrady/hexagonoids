@@ -25,8 +25,11 @@ const mirrored = (half: Corner[]): Corner[] => [
     .toReversed(),
 ]
 
-/** The ring moved inwards. `widthAt` says how far, for the edge from corner `i` to the next one. */
-const inset = (ring: Corner[], widthAt: (i: number) => number): Corner[] => {
+/** How thick the lines are. */
+const LINE = 8
+
+/** The ring moved inwards by the thickness of a line. */
+const inset = (ring: Corner[]): Corner[] => {
   const cornerAt = (i: number): Corner =>
     ring[(i + ring.length) % ring.length] ?? [0, 0]
   /** A point on the moved edge, and the direction of the edge. */
@@ -36,8 +39,7 @@ const inset = (ring: Corner[], widthAt: (i: number) => number): Corner[] => {
     const length = Math.hypot(nextX - x, nextY - y)
     const dx = (nextX - x) / length
     const dy = (nextY - y) / length
-    const width = widthAt((i + ring.length) % ring.length)
-    return { x: x - dy * width, y: y + dx * width, dx, dy }
+    return { x: x - dy * LINE, y: y + dx * LINE, dx, dy }
   }
   return ring.map((_, i) => {
     const a = edgeAt(i - 1)
@@ -49,38 +51,23 @@ const inset = (ring: Corner[], widthAt: (i: number) => number): Corner[] => {
 }
 
 /**
- * A ship from the corners of its left half, from the nose to the stern. All its lines have the same width.
- * `across` names the corners from which a line goes to the other side.
+ * A ship from the corners of its left half, from the nose to the stern.
  *
- * Give no ship a line in front of a pointed stern. That looks like a flame, as if it always thrusts.
+ * What makes a ship look right in flight: it is longer than wide, its nose reaches further from its middle than
+ * any other corner, and it has no line in front of a pointed stern, which looks like a flame. A ship with three
+ * equal points looks like a propeller, and a wide one seems to fly sideways.
  */
-const shipFrom = (
-  half: Corner[],
-  flameShift: number,
-  { width = 8, across = [] }: { width?: number; across?: number[] } = {}
-): ShipShape => {
+const shipFrom = (half: Corner[], flameShift: number): ShipShape => {
   const outline = mirrored(half)
-  const rim = inset(outline, () => width)
-  const cuts = [0, ...across, half.length - 1]
-  const holes = cuts.slice(1).map((end, room) => {
-    const start = cuts[room] ?? 0
-    const side = half.slice(start, end + 1)
-    const ring = mirrored(side)
-    // Two rooms share the line between them, so each gives way for half of it.
-    return inset(ring, (i) => {
-      const isFront = i === ring.length - 1 && start > 0
-      const isBack = i === side.length - 1 && end < half.length - 1
-      return isFront || isBack ? width / 2 : width
-    })
-  })
+  const hole = inset(outline)
   const pieces = outline.map((corner, i) => {
     const next = (i + 1) % outline.length
-    const corners = [corner, outline[next], rim[next], rim[i]]
+    const corners = [corner, outline[next], hole[next], hole[i]]
     return corners.filter((c) => c !== undefined)
   })
   return {
     outline: polygon(...outline),
-    holes: holes.map((ring) => polygon(...ring)),
+    holes: [polygon(...hole)],
     pieces: pieces.map((ring) => polygon(...ring)),
     flameShift,
   }
@@ -106,40 +93,6 @@ const OPPONENT_SHAPES = {
       [-31, 17],
     ],
     -7
-  ),
-  /** A flying wing with cut-off tips. */
-  wing: shipFrom(
-    [
-      [32, 0],
-      [2, 49],
-      [-21, 49],
-      [-6, 17],
-    ],
-    18
-  ),
-  /** A thin body with wings that point back. */
-  swallow: shipFrom(
-    [
-      [54, 0],
-      [-6, 16],
-      [-36, 42],
-      [-22, 13],
-    ],
-    2
-  ),
-  /** The visitor from the arcade game of 1979, seen from the side. It flies with its dome ahead. */
-  saucer: shipFrom(
-    [
-      [26, 9],
-      [9, 18],
-      [-9, 46],
-      [-26, 18],
-    ],
-    -2,
-    {
-      width: 6,
-      across: [1, 2],
-    }
   ),
 }
 
