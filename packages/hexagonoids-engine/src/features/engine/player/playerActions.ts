@@ -1,6 +1,7 @@
 import type { RNG } from '@neat-evolution/utils'
 import type { SpatialPoint } from '../../spatial-index/index.js'
 import {
+  ARENA_RETURN_PERIOD,
   PLAYER_STARTING_LIVES,
   SHIP_REGENERATION_WAIT_PERIOD,
 } from '../constants.js'
@@ -9,6 +10,7 @@ import { elapsed } from '../gameTime.js'
 import { destroyShip, spawnShip } from '../ship/shipActions.js'
 import type { GameState } from '../types.js'
 
+import { isOpponent } from './isOpponent.js'
 import { decrementLives, incrementScore } from './playerSetters.js'
 
 function randomUnitPoint(rng: RNG): SpatialPoint {
@@ -56,9 +58,10 @@ export function restartGame(game: GameState, playerId: string, rng: RNG): void {
   game.ships.clear()
   game.rocks.clear()
   game.bullets.clear()
-  game.players.delete(playerId)
+  game.players.clear()
 
   // Reset game-level state
+  game.mode = 'single'
   game.endedAt = null
   game.startedAt = game.now
 
@@ -144,5 +147,8 @@ export function canRegenerate(game: GameState, playerId: string): boolean {
   if (player == null) return false
   if (player.alive) return false
   if (player.lives <= 0) return false
-  return elapsed(game, player.diedAt) >= SHIP_REGENERATION_WAIT_PERIOD
+  const wait = isOpponent(player)
+    ? ARENA_RETURN_PERIOD
+    : SHIP_REGENERATION_WAIT_PERIOD
+  return elapsed(game, player.diedAt) >= wait
 }

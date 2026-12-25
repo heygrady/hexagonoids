@@ -15,13 +15,14 @@ import {
 import { createGameTimer } from '../engine/gameTimer'
 import { createSegmentPolygons } from './createSegmentPolygons'
 import { turnNodeBy } from './orientation'
+import type { ShipLook } from './shipShapes'
 
 // Monotonic counter for unique mesh names; avoids non-reproducible Date.now() suffixes.
 let _spawnCount = 0
 
 /**
  * Spawn a visual-only ship explosion at the given position.
- * Creates 3 segment meshes that fly apart and self-dispose after a timeout.
+ * Its pieces fly apart and self-dispose after a timeout.
  * It runs on the game's clock, `now`, so it stops while the game is paused.
  */
 export function spawnExplosion(
@@ -29,10 +30,11 @@ export function spawnExplosion(
   shipOrientation: Quaternion,
   shipYaw: number,
   globe: TransformNode | null,
-  now: () => number
+  now: () => number,
+  look: ShipLook = 'player'
 ): void {
   const spawnId = _spawnCount++
-  const segments = createSegmentPolygons(scene, `explosion_${spawnId}`)
+  const segments = createSegmentPolygons(scene, `explosion_${spawnId}`, look)
   const timePassed = createGameTimer(now)
   let age = 0
 
@@ -145,7 +147,7 @@ export function spawnExplosion(
         const orient = segMesh.parent
         const pos = orient?.parent
         const origin = pos?.parent
-        segMesh.dispose(false, true)
+        segMesh.dispose()
         orient?.dispose()
         pos?.dispose()
         origin?.dispose()

@@ -8,6 +8,7 @@ The rules of the game, how it is drawn, its sound and its controls. It does not 
 it, or observe mode; the [agents](agents.md) track does.
 
 Read first: [how the game is put together](../../apps/hexagonoids/docs/structure.md),
+[the arena](../../packages/hexagonoids-engine/docs/arena.md),
 [collisions](../../packages/hexagonoids-engine/docs/collisions.md) and
 [how rocks fill the world](../../packages/hexagonoids-engine/docs/rocks.md).
 
@@ -16,6 +17,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 ## Now
 
+- Arena mode is built, and waits for the owner to play it
+  ([261225-game-arena](../tickets/open/261225-game-arena.md)).
 - The sound effects are done
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done
@@ -44,6 +47,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   [the switch](../tickets/open/261225-game-lite-switch.md) and
   [no store around the engine](../tickets/open/261225-game-no-engine-store.md).
 - Improve the sound effects ([261225-game-better-sounds](../tickets/open/261225-game-better-sounds.md)).
-- More game modes, such as an arena with other ships. The rock rules hold for several ships. No ticket yet.
+- Trained agents as opponents in the arena, once they play well enough. A pilot is one function, so they fit in
+  without a change to the game.
 - Parked: music, through the same audio code as the sound effects
   ([261225-game-music](../tickets/parked/261225-game-music.md)).

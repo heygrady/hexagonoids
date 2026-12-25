@@ -48,7 +48,7 @@ export const EXPLOSION_MEDIUM_LIFETIME = BULLET_LIFETIME / 2
 export const EXPLOSION_SMALL_LIFETIME = BULLET_LIFETIME / 3
 
 /** Maximum number of ships to keep in cache pools */
-export const SHIP_CACHE_SIZE = 10
+export const SHIP_CACHE_SIZE = 10 // the most opponents in the arena
 
 /** Maximum number of rocks to keep in cache pools */
 export const ROCK_CACHE_SIZE = 12 // the most large rocks in a wave

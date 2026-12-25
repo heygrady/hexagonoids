@@ -69,8 +69,11 @@ export function pointAround(
   }
 }
 
-/** Where a rock comes in: at the edge of a centre's range, off screen, and out of range of the others. */
-function findEntry(
+/**
+ * Where something comes in, a rock or an opponent's ship: at the edge of a centre's range, off screen, and
+ * out of range of the others.
+ */
+export function findEntry(
   centres: readonly SpatialPoint[],
   centre: SpatialPoint,
   rng: RNG,

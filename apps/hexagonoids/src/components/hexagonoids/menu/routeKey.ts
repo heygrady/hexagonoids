@@ -40,8 +40,13 @@ const MENU_KEYS: Record<string, MenuKey> = {
   ' ': 'choose',
 }
 
-/** The other flight keys move through a list, where nothing needs typing. */
-const LIST_KEYS: Record<string, MenuKey> = { w: 'up', s: 'down' }
+/** The other flight keys do the same, where nothing needs typing. */
+const LIST_KEYS: Record<string, MenuKey> = {
+  w: 'up',
+  s: 'down',
+  a: 'left',
+  d: 'right',
+}
 
 function menuKeyFor(key: string, typing: boolean): MenuKey | undefined {
   const menuKey = MENU_KEYS[key]

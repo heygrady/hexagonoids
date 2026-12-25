@@ -13,10 +13,13 @@ export interface ShipProps {
 export const Ship: Component<ShipProps> = (props) => {
   const registry = useNodeRegistry()
 
-  let nodes: ShipNodes
+  let nodes: ShipNodes | undefined
+  // Kept from the start: once the ship is gone, `props.pool` can no longer tell whose it was.
+  let pool: ObjectPool<ShipNodes> | undefined
 
   onSettled(() => {
-    nodes = props.pool.acquire()
+    pool = props.pool
+    nodes = pool.acquire()
 
     registry.register(`ship:${props.shipId}`, {
       originNode: nodes.originNode,
@@ -30,9 +33,7 @@ export const Ship: Component<ShipProps> = (props) => {
 
   onCleanup(() => {
     registry.unregister(`ship:${props.shipId}`)
-    if (nodes != null) {
-      props.pool.release(nodes)
-    }
+    if (nodes !== undefined) pool?.release(nodes)
   })
 
   return null

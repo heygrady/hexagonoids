@@ -2,54 +2,73 @@ import { type Component, For, Show } from 'solid-js'
 
 import { BackRow } from './BackRow'
 import { useGameScreen } from './GameScreenProvider'
+import type { HighScore } from './highScores'
 import { MenuScreen } from './MenuScreen'
 import { VectorText } from './VectorText'
 
+interface ScoreTableProps {
+  title: string
+  scores: readonly HighScore[]
+}
+
+const ScoreTable: Component<ScoreTableProps> = (props) => (
+  <section class="game-menu-table" aria-label={props.title}>
+    <h3>
+      <VectorText text={props.title} />
+    </h3>
+    <Show
+      when={props.scores.length > 0}
+      fallback={
+        <p class="game-menu-note">
+          <VectorText text="No scores yet" />
+        </p>
+      }
+    >
+      <table>
+        <thead class="sr-only">
+          <tr>
+            <th scope="col">Place</th>
+            <th scope="col">Initials</th>
+            <th scope="col">Score</th>
+            <th scope="col">Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={props.scores}>
+            {({ initials, score, date }, index) => (
+              <tr>
+                <td>
+                  <VectorText text={String(index() + 1)} />
+                </td>
+                <td>
+                  <VectorText text={initials} />
+                </td>
+                <td>
+                  <VectorText text={String(score)} />
+                </td>
+                <td>
+                  <VectorText text={date} />
+                </td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+    </Show>
+  </section>
+)
+
+/** The best scores of both games, next to each other. */
 export const HighScoresScreen: Component = () => {
   const { highScores } = useGameScreen()
-  const scores = highScores.list()
+  const [play, arena] = [highScores.list('play'), highScores.list('arena')]
 
   return (
     <MenuScreen title="High scores">
-      <Show
-        when={scores.length > 0}
-        fallback={
-          <p class="game-menu-note">
-            <VectorText text="No scores yet" />
-          </p>
-        }
-      >
-        <table class="game-menu-scores">
-          <thead class="sr-only">
-            <tr>
-              <th scope="col">Place</th>
-              <th scope="col">Initials</th>
-              <th scope="col">Score</th>
-              <th scope="col">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            <For each={scores}>
-              {({ initials, score, date }, index) => (
-                <tr>
-                  <td>
-                    <VectorText text={String(index() + 1)} />
-                  </td>
-                  <td>
-                    <VectorText text={initials} />
-                  </td>
-                  <td>
-                    <VectorText text={String(score)} />
-                  </td>
-                  <td>
-                    <VectorText text={date} />
-                  </td>
-                </tr>
-              )}
-            </For>
-          </tbody>
-        </table>
-      </Show>
+      <div class="game-menu-tables">
+        <ScoreTable title="Play" scores={play} />
+        <ScoreTable title="Arena" scores={arena} />
+      </div>
       <div class="game-menu-rows">
         <BackRow />
       </div>

@@ -1,10 +1,14 @@
 import {
   createGame,
+  defaultPlayerState,
   type EngineHooks,
   type EngineInstance,
+  fireBullet,
   type PlayerInputState,
+  pointAround,
   restartGame,
   spawnRock,
+  spawnShip,
 } from '@heygrady/hexagonoids-engine'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { render } from '@solidjs/web'
@@ -40,9 +44,9 @@ vi.mock('../../src/components/hexagonoids/menu/GameScreenProvider', () => {
   return { useGameScreen: () => ({ paused }) }
 })
 vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
-  const [soundOn, setSoundOn] = createSignal(true)
+  const [sound, setSoundOn] = createSignal(true)
   mocks.setSoundOn = setSoundOn
-  return { useSettings: () => ({ soundOn }) }
+  return { useSettings: () => ({ settings: () => ({ sound: sound() }) }) }
 })
 vi.mock('../../src/components/solid-babylon/hooks/onBeforeRender', () => ({
   onBeforeRender: (frame: () => void) => mocks.frames.add(frame),
@@ -167,14 +171,110 @@ describe('events', () => {
   })
 })
 
+describe('other ships', () => {
+  /** An opponent this many degrees from the player. */
+  const addOpponent = (degrees: number) => {
+    engine().mutate((state) => {
+      state.mode = 'arena'
+      const own = [...state.ships.values()][0]
+      if (own === undefined) throw new Error('No ship')
+      const place = pointAround(own, 0, (degrees * Math.PI) / 180)
+      const ship = spawnShip(state, 'opponent-1', place, engine().rng)
+      state.players.set('opponent-1', {
+        ...defaultPlayerState,
+        id: 'opponent-1',
+        shipId: ship.id,
+        lives: Number.POSITIVE_INFINITY,
+      })
+    })
+  }
+  const others = { left: false, right: false, thrust: true, fire: true }
+  const tickOpponent = () => {
+    engine().tick({ 'opponent-1': others }, 16, mocks.hooks)
+    for (const frame of mocks.frames) frame()
+  }
+
+  it('are quiet when they are near', () => {
+    renderSound()
+    addOpponent(7)
+    tickOpponent()
+    expect(play).toHaveBeenCalledExactlyOnceWith('other-shot', {
+      velocity: expect.closeTo(0.3, 2),
+    })
+    expect(hold).toHaveBeenCalledExactlyOnceWith('other-thruster')
+  })
+
+  it('are not heard from far away', () => {
+    renderSound()
+    addOpponent(40)
+    tickOpponent()
+    expect(play).not.toHaveBeenCalled()
+    expect(hold).not.toHaveBeenCalled()
+  })
+
+  it('stop with the game', () => {
+    renderSound()
+    addOpponent(7)
+    tickOpponent()
+    mocks.setPaused?.(true)
+    flush()
+    expect(release).toHaveBeenLastCalledWith('other-thruster')
+  })
+
+  it('break rocks more quietly than the player', () => {
+    renderSound()
+    addOpponent(7)
+    tickOpponent()
+    play.mockClear()
+    engine().mutate((state) => {
+      for (const bullet of state.bullets.values()) {
+        spawnRock(state, bullet, 2, engine().rng)
+      }
+    })
+    tick()
+    expect(play).toHaveBeenCalledExactlyOnceWith('rock-break-large', {
+      velocity: expect.any(Number),
+    })
+  })
+
+  it.each([
+    ['softly when somebody else did it', 'opponent-2', { velocity: 0.3 }],
+    ['with a bang when the player did it', DEFAULT_PLAYER_ID, undefined],
+  ])('are lost %s', (_, shooter, options) => {
+    renderSound()
+    addOpponent(7)
+    tick()
+    const { state } = engine()
+    const [own, other] = [...state.ships.values()]
+    if (own === undefined || other === undefined) throw new Error('No ships')
+    engine().mutate(() => {
+      const bullet = fireBullet(state, own, engine().rng)
+      if (bullet == null) throw new Error('No bullet')
+      bullet.playerId = shooter
+    })
+    const bullet = [...state.bullets.values()][0]
+    if (bullet === undefined) throw new Error('No bullet')
+    mocks.hooks.onCollision?.(
+      { id: bullet.id, type: 'bullet' },
+      { id: other.id, type: 'ship' },
+      'bullet-ship'
+    )
+    const expected =
+      options === undefined
+        ? ['other-ship-destroyed']
+        : ['other-ship-destroyed', { velocity: expect.closeTo(0.3, 2) }]
+    expect(play).toHaveBeenCalledExactlyOnceWith(...expected)
+  })
+})
+
 describe('thruster', () => {
   it('holds while the engine burns, and stops with the key', () => {
     startThrusting()
     tick({ thrust: true })
-    expect(release).not.toHaveBeenCalled()
+    expect(release).not.toHaveBeenCalledWith('thruster')
 
     tick()
-    expect(release).toHaveBeenLastCalledWith('thruster')
+    expect(release).toHaveBeenCalledWith('thruster')
   })
 
   it.each([
@@ -187,7 +287,7 @@ describe('thruster', () => {
     tick({ thrust: true })
 
     expect(engine().state.endedAt === null).toBe(lives > 0)
-    expect(release).toHaveBeenLastCalledWith('thruster')
+    expect(release).toHaveBeenCalledWith('thruster')
     expect(hold).not.toHaveBeenCalled()
   })
 
@@ -196,7 +296,7 @@ describe('thruster', () => {
     // At once: a hidden tab draws no more frames.
     mocks.setPaused?.(true)
     flush()
-    expect(release).toHaveBeenLastCalledWith('thruster')
+    expect(release).toHaveBeenCalledWith('thruster')
 
     for (const frame of mocks.frames) frame()
     expect(hold).not.toHaveBeenCalled()
@@ -206,7 +306,7 @@ describe('thruster', () => {
     startThrusting()
     scene.setKey('running', false)
 
-    expect(release).toHaveBeenLastCalledWith('thruster')
+    expect(release).toHaveBeenCalledWith('thruster')
   })
 })
 

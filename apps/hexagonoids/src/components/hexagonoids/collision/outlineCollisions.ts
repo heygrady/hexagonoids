@@ -1,23 +1,35 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { type Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
+import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
+import { BULLET_RADIUS, type SpatialPoint } from '@heygrady/hexagonoids-engine'
 import { intersection } from 'martinez-polygon-clipping'
 
+import { RADIUS } from '../constants'
 import type { CullableEntry } from '../NodeRegistry'
 import { ROCK_1, ROCK_2, ROCK_3, ROCK_4 } from '../rock/createRockPolygon'
-import { SHIP_POLYGON } from '../ship/createShipPolygon'
+import { getShipLook } from '../ship/createShipPolygon'
+import { SHIP_SHAPES } from '../ship/shipShapes'
 
 /** A point on the flat sheet. See {@link outlineOnSheet}. */
 type SheetPoint = [right: number, forward: number]
 
 // Pre-convert Vector2 polygon definitions to Vector3 on the XZ plane (y=0),
 // matching PolygonMeshBuilder's coordinate layout.
-const SHIP_OUTLINE_3D = SHIP_POLYGON.map((v) => new Vector3(v.x, 0, v.y))
+const toFlat3D = (outline: Vector2[]): Vector3[] =>
+  outline.map((v) => new Vector3(v.x, 0, v.y))
+
+const SHIP_OUTLINES_3D = new Map(
+  Object.entries(SHIP_SHAPES).map(([look, { outline }]) => [
+    look,
+    toFlat3D(outline),
+  ])
+)
 
 const ROCK_OUTLINES_3D = [
-  ROCK_1.map((v) => new Vector3(v.x, 0, v.y)),
-  ROCK_2.map((v) => new Vector3(v.x, 0, v.y)),
-  ROCK_3.map((v) => new Vector3(v.x, 0, v.y)),
-  ROCK_4.map((v) => new Vector3(v.x, 0, v.y)),
+  toFlat3D(ROCK_1),
+  toFlat3D(ROCK_2),
+  toFlat3D(ROCK_3),
+  toFlat3D(ROCK_4),
 ]
 
 /**
@@ -33,6 +45,13 @@ function getRockOutline(rockMesh: AbstractMesh): Vector3[] {
   const match = source.name.match(/rockMaster_(\d+)/)
   const index = match != null ? parseInt(match[1], 10) : 0
   return ROCK_OUTLINES_3D[index] ?? ROCK_OUTLINES_3D[0]
+}
+
+/** The outline of a drawn ship. The opponents have other ships than the player. */
+const getShipOutline = (shipMesh: AbstractMesh): Vector3[] => {
+  const look =
+    shipMesh instanceof InstancedMesh ? getShipLook(shipMesh) : 'player'
+  return SHIP_OUTLINES_3D.get(look) ?? []
 }
 
 /** The three directions that place the flat sheet. `up` goes from the globe's centre to the ship. */
@@ -55,9 +74,15 @@ function sheetUnderShip(shipMesh: AbstractMesh): Sheet {
   }
 }
 
+/** The corners of a mesh, in the world. */
+function cornersInWorld(mesh: AbstractMesh, localVertices: Vector3[]) {
+  const worldMatrix = mesh.getWorldMatrix()
+  return localVertices.map((v) => Vector3.TransformCoordinates(v, worldMatrix))
+}
+
 /**
- * Draw a mesh's outline on the flat sheet: follow the line from the globe's centre through each corner
- * until it meets the sheet.
+ * Draw an outline on the flat sheet: follow the line from the globe's centre through each corner until it
+ * meets the sheet.
  *
  * Seen from the centre, a straight edge stays straight, so two outlines overlap on the sheet exactly when
  * they overlap on the globe. That is not so on a map of latitude and longitude, which tears a shape that
@@ -65,15 +90,11 @@ function sheetUnderShip(shipMesh: AbstractMesh): Sheet {
  * of the globe, which is enough: the caller has already checked that the two are close.
  */
 function outlineOnSheet(
-  mesh: AbstractMesh,
-  localVertices: Vector3[],
+  corners: Vector3[],
   { right, up, forward }: Sheet
 ): SheetPoint[] {
-  const worldMatrix = mesh.getWorldMatrix()
-  const corner = new Vector3()
   const result: SheetPoint[] = []
-  for (const vertex of localVertices) {
-    Vector3.TransformCoordinatesToRef(vertex, worldMatrix, corner)
+  for (const corner of corners) {
     const height = Vector3.Dot(corner, up)
     result.push([
       Vector3.Dot(corner, right) / height,
@@ -121,53 +142,68 @@ function isPolygonInsidePolygon(
 }
 
 /**
- * Verify a ship-rock collision using martinez polygon clipping.
- *
- * Draws both mesh outlines on a flat sheet under the ship and checks for
- * polygon intersection. This provides precise collision detection for flat
- * polygons on a curved surface, where Babylon's triangle-based
- * `intersectsMesh` is unreliable.
+ * Whether two outlines on the sheet overlap, using martinez polygon clipping. Babylon's triangle-based
+ * `intersectsMesh` is unreliable for flat shapes on a curved surface.
  */
-export function verifyShipRockCollision(
-  shipEntry: CullableEntry,
-  rockEntry: CullableEntry
-): boolean {
-  const shipMesh = shipEntry.visualNode
-  const rockMesh = rockEntry.visualNode
-
-  const sheet = sheetUnderShip(shipMesh)
-  const shipPoly = outlineOnSheet(shipMesh, SHIP_OUTLINE_3D, sheet)
-  const rockPoly = outlineOnSheet(rockMesh, getRockOutline(rockMesh), sheet)
-
+function doOverlap(a: SheetPoint[], b: SheetPoint[]): boolean {
   // Degenerate polygon: fewer than 4 points means the outline couldn't be built.
   // Fail-closed — a missing outline is not a collision.
-  if (shipPoly.length < 4 || rockPoly.length < 4) return false
+  if (a.length < 4 || b.length < 4) return false
 
   try {
     // Martinez expects [polygon] where polygon is array of rings (closed)
-    const result = intersection([shipPoly], [rockPoly])
-
-    if (result.length > 0) {
-      return true
-    }
-
+    if (intersection([a], [b]).length > 0) return true
     // Fallback: check if one polygon is entirely inside the other
     // (martinez does not report containment as intersection)
-    if (
-      isPolygonInsidePolygon(shipPoly, rockPoly) ||
-      isPolygonInsidePolygon(rockPoly, shipPoly)
-    ) {
-      return true
-    }
-
-    return false
+    return isPolygonInsidePolygon(a, b) || isPolygonInsidePolygon(b, a)
   } catch (err) {
     // Martinez threw on these polygon inputs — log for debugging and allow the
     // collision so the player isn't silently protected by a bug.
-    console.warn(
-      'verifyShipRockCollision: martinez threw; allowing collision',
-      err
-    )
+    console.warn('outlineCollisions: martinez threw; allowing collision', err)
     return true
   }
+}
+
+/** Whether a drawn ship touches something with these corners in the world. */
+function doesShipTouch(shipMesh: AbstractMesh, corners: Vector3[]): boolean {
+  const sheet = sheetUnderShip(shipMesh)
+  return doOverlap(
+    outlineOnSheet(cornersInWorld(shipMesh, getShipOutline(shipMesh)), sheet),
+    outlineOnSheet(corners, sheet)
+  )
+}
+
+export function verifyShipRockCollision(
+  { visualNode: ship }: CullableEntry,
+  { visualNode: rock }: CullableEntry
+): boolean {
+  return doesShipTouch(ship, cornersInWorld(rock, getRockOutline(rock)))
+}
+
+export function verifyShipShipCollision(
+  { visualNode: ship }: CullableEntry,
+  { visualNode: other }: CullableEntry
+): boolean {
+  return doesShipTouch(ship, cornersInWorld(other, getShipOutline(other)))
+}
+
+/** A bullet is a disc, and six corners are enough for one this small. */
+const BULLET_CORNERS = 6
+
+/** `bullet` is a point on the globe with radius 1. */
+export function verifyBulletShipCollision(
+  { x, y, z }: SpatialPoint,
+  { visualNode: ship }: CullableEntry
+): boolean {
+  const centre = new Vector3(x, y, z).scaleInPlace(RADIUS)
+  const { right, forward } = sheetUnderShip(ship)
+  const across = right.normalizeToNew()
+  const along = forward.normalizeToNew()
+  const corners = Array.from({ length: BULLET_CORNERS }, (_, i) => {
+    const angle = (i / BULLET_CORNERS) * Math.PI * 2
+    return centre
+      .add(across.scale(Math.cos(angle) * BULLET_RADIUS))
+      .addInPlace(along.scale(Math.sin(angle) * BULLET_RADIUS))
+  })
+  return doesShipTouch(ship, corners)
 }

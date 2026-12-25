@@ -11,6 +11,10 @@ import {
 const after = (state: ScreenState, ...events: ScreenEvent[]) =>
   events.reduce(nextScreen, state)
 
+const start: ScreenEvent = { type: 'start', game: 'play' }
+const startArena: ScreenEvent = { type: 'start', game: 'arena' }
+const openArena: ScreenEvent = { type: 'open', sub: 'arena' }
+
 const end = (madeTheList: boolean): ScreenEvent => ({
   type: 'end',
   score: 1200,
@@ -26,7 +30,7 @@ const escape = (state: ScreenState) => {
 
 describe('a game', () => {
   it('starts from the title, pauses and carries on', () => {
-    const playing = after(screenAt('title'), { type: 'start' })
+    const playing = after(screenAt('title'), start)
     expect(playing.phase).toBe('playing')
     const paused = after(playing, { type: 'pause' })
     expect(paused.phase).toBe('paused')
@@ -42,14 +46,14 @@ describe('a game', () => {
     })
     const settings = after(over, { type: 'open', sub: 'settings' })
     expect(escape(settings).lastGame).toEqual(over.lastGame)
-    expect(after(over, { type: 'start' })).toEqual(screenAt('playing'))
+    expect(after(over, start)).toEqual(screenAt('playing'))
   })
 
   it('asks for initials first when the score made the list', () => {
     const over = after(screenAt('playing'), end(true))
     expect(over.sub).toBe('initials')
     // Nothing skips the initials.
-    expect(after(over, { type: 'start' }, { type: 'back' })).toBe(over)
+    expect(after(over, start, { type: 'back' })).toBe(over)
     expect(escape(over)).toBe(over)
 
     const saved = after(over, { type: 'initials-saved', row: 3 })
@@ -62,7 +66,7 @@ describe('a game', () => {
 
   it('can be ended from the pause, but not thrown away', () => {
     const paused = screenAt('paused')
-    expect(nextScreen(paused, { type: 'start' })).toBe(paused)
+    expect(nextScreen(paused, start)).toBe(paused)
     // The player is not flying, so the menu listens at once.
     expect(after(paused, end(true))).toMatchObject({
       phase: 'title',
@@ -87,6 +91,44 @@ describe('a game', () => {
   })
 })
 
+describe('a game in the arena', () => {
+  it('starts from its own screen only', () => {
+    const title = screenAt('title')
+    expect(nextScreen(title, startArena)).toBe(title)
+    const arena = after(title, openArena)
+    expect(arena).toMatchObject({ phase: 'title', sub: 'arena' })
+    expect(nextScreen(arena, start)).toBe(arena)
+    expect(after(arena, startArena)).toEqual(screenAt('playing', 'arena'))
+  })
+
+  it('stays the same game through a pause', () => {
+    const paused = after(screenAt('playing', 'arena'), { type: 'pause' })
+    expect(paused).toEqual(screenAt('paused', 'arena'))
+    expect(nextScreen(paused, openArena)).toBe(paused)
+    expect(escape(paused)).toEqual(screenAt('playing', 'arena'))
+  })
+
+  it.each(['playing', 'paused'] as const)(
+    'ends from %s on its own screen, one step from the main menu',
+    (phase) => {
+      const over = after(screenAt(phase, 'arena'), end(false))
+      expect(over).toMatchObject({
+        phase: 'title',
+        sub: 'arena',
+        lastGame: { score: 1200, row: null },
+      })
+      expect(after(over, startArena).phase).toBe('playing')
+      expect(escape(over)).toMatchObject({ sub: null, from: 'arena' })
+    }
+  )
+
+  it('goes there after the initials too', () => {
+    const over = after(screenAt('playing', 'arena'), end(true))
+    expect(over.sub).toBe('initials')
+    expect(after(over, { type: 'initials-saved', row: 0 }).sub).toBe('arena')
+  })
+})
+
 describe('screens over the main menu', () => {
   it.each(['title', 'paused'] as const)(
     'open and close from %s, and remember which one it was',
@@ -100,7 +142,7 @@ describe('screens over the main menu', () => {
 
   it('must be closed before the game can start or carry on', () => {
     const open = after(screenAt('paused'), { type: 'open', sub: 'settings' })
-    expect(after(open, { type: 'start' }, { type: 'resume' })).toBe(open)
+    expect(after(open, start, { type: 'resume' })).toBe(open)
   })
 
   it('do not open during a game', () => {
@@ -112,8 +154,10 @@ describe('screens over the main menu', () => {
 
 it('is never more than one step from the main menu', () => {
   const events: ScreenEvent[] = [
-    { type: 'start' },
+    start,
+    startArena,
     { type: 'pause' },
+    openArena,
     { type: 'open', sub: 'high-scores' },
     { type: 'open', sub: 'settings' },
     end(true),
@@ -133,6 +177,7 @@ it('is never more than one step from the main menu', () => {
     'paused null',
     'paused settings',
     'playing null',
+    'title arena',
     'title high-scores',
     'title initials',
     'title null',
@@ -140,8 +185,9 @@ it('is never more than one step from the main menu', () => {
   ])
   for (const state of open.values()) {
     if (state.sub === null) continue
-    const saved: ScreenEvent = { type: 'initials-saved', row: 0 }
-    const back = nextScreen(state, stepBack(state) ?? saved)
+    // The initials have no way back. Saving them leads on.
+    const saved = after(state, { type: 'initials-saved', row: 0 })
+    const back = saved.sub === null ? saved : escape(saved)
     expect(back).toMatchObject({ phase: state.phase, sub: null })
   }
 })
