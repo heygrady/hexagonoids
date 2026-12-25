@@ -44,8 +44,7 @@
     "@heygrady/hexagonoids-engine": "workspace:^",
     "@neat-evolution/environment": "^0.5.8",
     "@neat-evolution/executor": "^0.3.13",
-    "@neat-evolution/utils": "^0.6.0",
-    "quick-lru": "^7.3.0"
+    "@neat-evolution/utils": "^0.6.0"
   },
   "devDependencies": {
     "@neat-evolution/core": "^0.5.0",
@@ -54,6 +53,6 @@
     "vite-plus": "catalog:"
   },
   "engines": {
-    "node": ">=16"
+    "node": ">=24"
   }
 }

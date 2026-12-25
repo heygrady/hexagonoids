@@ -43,7 +43,7 @@
   "dependencies": {
     "@babylonjs/core": "^9.40.0",
     "@neat-evolution/utils": "^0.6.0",
-    "quick-lru": "^7.3.0"
+    "quick-lru": "^8.0.0"
   },
   "devDependencies": {
     "solid-js": "^2.0.5",
@@ -51,7 +51,7 @@
     "vite-plus": "catalog:"
   },
   "engines": {
-    "node": ">=16"
+    "node": ">=24"
   },
   "peerDependencies": {
     "solid-js": "^2.0.0"

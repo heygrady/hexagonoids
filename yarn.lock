@@ -1277,20 +1277,19 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@types/d3-ease": "npm:^3.0.2"
-    "@types/earcut": "npm:^2"
     astro: "npm:7.5.2"
     d3-ease: "npm:^3.0.2"
     daisyui: "npm:^5.8.3"
-    earcut: "npm:^2.2.4"
+    earcut: "npm:^3.2.5"
     events: "npm:^3.3.0"
     glicko2: "npm:^1.2.4"
     h3-js: "npm:^4.5.0"
     idb-keyval: "npm:^6.3.0"
     jsdom: "npm:^29.1.1"
-    martinez-polygon-clipping: "npm:^0.7.3"
-    nanostores: "npm:^0.9.5"
+    martinez-polygon-clipping: "npm:^0.9.1"
+    nanostores: "npm:^1.5.5"
     p-defer: "npm:^4.0.1"
-    quick-lru: "npm:^7.3.0"
+    quick-lru: "npm:^8.0.0"
     quickhull3d: "npm:^3.1.2"
     solid-js: "npm:^2.0.5"
     tailwindcss: "npm:^4.3.5"
@@ -1333,7 +1332,7 @@ __metadata:
   dependencies:
     "@babylonjs/core": "npm:^9.40.0"
     "@neat-evolution/utils": "npm:^0.6.0"
-    quick-lru: "npm:^7.3.0"
+    quick-lru: "npm:^8.0.0"
     solid-js: "npm:^2.0.5"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
@@ -1356,7 +1355,6 @@ __metadata:
     "@neat-evolution/executor": "npm:^0.3.13"
     "@neat-evolution/neat": "npm:^0.6.8"
     "@neat-evolution/utils": "npm:^0.6.0"
-    quick-lru: "npm:^7.3.0"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
   languageName: unknown
@@ -1431,7 +1429,7 @@ __metadata:
   dependencies:
     "@neat-evolution/executor": "npm:^0.3.13"
     "@neat-evolution/utils": "npm:^0.6.0"
-    quick-lru: "npm:^7.3.0"
+    quick-lru: "npm:^8.0.0"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
   languageName: unknown
@@ -3290,13 +3288,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/earcut@npm:^2":
-  version: 2.1.1
-  resolution: "@types/earcut@npm:2.1.1"
-  checksum: 10/7845dab97ba2bf379caeb4fb91bb732e6710b0ce018a8e357f023cb96ac2fa5c64352461e93ecac2504966dcf6b0b882d117c2258cf15a679bd0063b3cee0e14
-  languageName: node
-  linkType: hard
-
 "@types/estree-jsx@npm:^1.0.5":
   version: 1.0.5
   resolution: "@types/estree-jsx@npm:1.0.5"
@@ -5012,10 +5003,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"earcut@npm:^2.2.4":
-  version: 2.2.4
-  resolution: "earcut@npm:2.2.4"
-  checksum: 10/ca8b24714cc2fa67f98fbca6ddcf64bb42ee8d75d0b4f1a81486b3282b0f7f1bf9ec49ad4d02149985886a0c8a03a173463f2acb1f51fa0bb7ba2e1d4aa1254d
+"earcut@npm:^3.2.5":
+  version: 3.2.5
+  resolution: "earcut@npm:3.2.5"
+  checksum: 10/4dd4a09ca83abb0e0d32aa55796c0f6f4bb858568baef2adfa74ec44ecdb51865a1232de0362f1b152b47c038e93a291a8cda8d338624d85aad241286a0cca08
   languageName: node
   linkType: hard
 
@@ -6273,14 +6264,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"martinez-polygon-clipping@npm:^0.7.3":
-  version: 0.7.3
-  resolution: "martinez-polygon-clipping@npm:0.7.3"
+"martinez-polygon-clipping@npm:^0.9.1":
+  version: 0.9.1
+  resolution: "martinez-polygon-clipping@npm:0.9.1"
   dependencies:
     robust-predicates: "npm:^2.0.4"
     splaytree: "npm:^0.1.4"
-    tinyqueue: "npm:^1.2.0"
-  checksum: 10/e889d1efd306c7d41101c158c24ce5bd7bbf6371392217073750fa3d4fda594ac9de58c33526b8d049771d621ee640268c3f2a2a5e706b5e39ca4da324c79f18
+    tinyqueue: "npm:3.0.0"
+  checksum: 10/650538593caedad49b93f64356e9d5a58895c99f0aea7ba0b9cda1bfc96c3547f8e9b59d5a7d391deb91f3f9e4a1615aa5ed270d665575a1274c906f336e4ede
   languageName: node
   linkType: hard
 
@@ -6598,10 +6589,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nanostores@npm:^0.9.5":
-  version: 0.9.5
-  resolution: "nanostores@npm:0.9.5"
-  checksum: 10/34b33678b79afc09855641ad1a5d6ec6a626b8fb64e003a36cc4f5cec736fa21471d723f51f979762ce9dd72e1ac7a1010565ab6e393c2404f2c4f2e382adc35
+"nanostores@npm:^1.5.5":
+  version: 1.5.5
+  resolution: "nanostores@npm:1.5.5"
+  checksum: 10/11f847353832b2c20ba17bb9c22f0e5d517913c11d828afe727b8bfd7e426ec2fd7a62b6ac9bc59778162fbfcc1ddf8657b82bdbfa098d5903c8e50034bc3ecb
   languageName: node
   linkType: hard
 
@@ -7280,6 +7271,13 @@ __metadata:
   version: 7.3.0
   resolution: "quick-lru@npm:7.3.0"
   checksum: 10/5acbfe925c47065a479df2df6899491fded29e910f56a436094c7370031b5cdcbfbf44f70bb10f2c4ade0d6b1f8c90e20cce780494e9f6eedd5fdef8ff8a90a8
+  languageName: node
+  linkType: hard
+
+"quick-lru@npm:^8.0.0":
+  version: 8.0.0
+  resolution: "quick-lru@npm:8.0.0"
+  checksum: 10/04b84820b516d4abfb7dded301e4b9cdab7ed58ba825b5acefdd04c9b22d0ec7dfee7ddbcc5f9c56be3dded7eaec1b03c8292994b6302f36e042c16b017c43ac
   languageName: node
   linkType: hard
 
@@ -8276,10 +8274,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tinyqueue@npm:^1.2.0":
-  version: 1.2.3
-  resolution: "tinyqueue@npm:1.2.3"
-  checksum: 10/3eb8ad9f2cb43b0f4621da74010b839dfede733816eabd792ab9de58b33ce86acbde97dfd42bc70e27e332c72d20c4f11c74a5d9947ff39e7567fd3eb84ce735
+"tinyqueue@npm:3.0.0":
+  version: 3.0.0
+  resolution: "tinyqueue@npm:3.0.0"
+  checksum: 10/44195ae628e98f4de49acefac1fafa63a7f2b5d8a5c23ace6f49917109db3435db8ec9854f87c0d50f8a8c6a73f1526f3941921618a071e4ee1d246afacf69bb
   languageName: node
   linkType: hard
 
