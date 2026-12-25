@@ -50,7 +50,7 @@ describe('captureSnapshot', () => {
     expect(snapshot.id).toContain('scenario-')
     expect(snapshot.difficulty).toBe(0)
     expect(snapshot.gameTime).toBe(state.now)
-    expect(snapshot.wave).toBe(state.wave)
+    expect(snapshot.wave).toBe(state.players.get(PLAYER_ID)?.wave)
     expect(snapshot.ship).toBeDefined()
     expect(snapshot.player).toBeDefined()
     expect(snapshot.rocks.length).toBeGreaterThan(0)
@@ -156,7 +156,7 @@ describe('restoreSnapshot round-trip', () => {
     const { state: restored } = restoreSnapshot(snapshot)
 
     expect(restored.now).toBe(snapshot.gameTime)
-    expect(restored.wave).toBe(snapshot.wave)
+    expect(restored.players.get(PLAYER_ID)?.wave).toBe(snapshot.wave)
   })
 
   it('restored state can simulate without crashes', () => {

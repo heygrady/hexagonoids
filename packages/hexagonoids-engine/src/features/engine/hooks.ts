@@ -10,8 +10,8 @@ export interface EngineHooks {
   /** Provide a spawn position for player regeneration. If undefined, falls back to random. */
   getRegenerationPosition?: (playerId: string) => SpatialPoint | undefined
   /**
-   * Whether the player would see a large rock at this point. New rocks start where the answer is no.
-   * Without this hook they start on a border around the ship, on screen or not.
+   * Whether somebody would see a large rock at this point. A rock comes in only where the answer is no,
+   * and one that has drifted away is moved only then. Without this hook, nobody is watching.
    */
   isRockOnScreen?: (point: SpatialPoint) => boolean
   /** Optional narrow-phase verification. Return false to reject a broad-phase collision. */

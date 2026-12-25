@@ -1,15 +1,16 @@
 import type { AbstractEngineOptions } from '@babylonjs/core/Engines/abstractEngine'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
-import { Quaternion } from '@babylonjs/core/Maths/math.vector'
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { SceneOptions } from '@babylonjs/core/scene'
 import {
   type CollisionType,
   type EntityRef,
-  evaluateWaveSpawnGate,
-  nextWaveDelayMs,
+  pointAround,
   ROCK_LARGE_SIZE,
   ROCK_MEDIUM_SIZE,
-  ROCK_WAVE_GRACE_PERIOD,
+  ROCK_RANGE,
+  returnLostRocks,
+  spawnRock,
   spawnWave,
 } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
@@ -64,6 +65,11 @@ import { UI } from './UI'
 
 const PLAYER_ID = DEFAULT_PLAYER_ID
 
+/** How many rocks drift past behind the title. About half of them are on screen. */
+const TITLE_ROCKS = 8
+/** How often to look for title rocks that have drifted away, in milliseconds. */
+const TITLE_CHECK_PERIOD = 500
+
 export interface HexagonoidsCanvasProps extends JSX.CanvasHTMLAttributes<HTMLCanvasElement> {
   enableWebGPU?: boolean
   debug?: boolean
@@ -81,9 +87,7 @@ function EngineGameLoop() {
   const hooks = useEngineHooks()
   const registry = useNodeRegistry()
 
-  // --- Regeneration position hook ---
-  // Spawn regenerated ship at the camera center so it's always visible.
-  function getRegenerationPosition() {
+  function getPointUnderCamera() {
     const cameraPosition = scene.getTransformNodeByName('shipCameraPosition')
     if (cameraPosition == null) return undefined
     cameraPosition.computeWorldMatrix(true)
@@ -92,7 +96,8 @@ function EngineGameLoop() {
     const point = pos.normalizeToNew()
     return { x: point.x, y: point.y, z: point.z }
   }
-  hooks.getRegenerationPosition = getRegenerationPosition
+  // A new ship starts where the player looks.
+  hooks.getRegenerationPosition = getPointUnderCamera
 
   hooks.verifyCollision = createVerifyCollision(() => engine.state, registry)
 
@@ -140,34 +145,36 @@ function EngineGameLoop() {
   }
   useEngineEvent('onCollision', onCollision)
 
-  // Attract-mode: use the same engine wave policy as player mode.
-  let attractNextWaveAt = ROCK_WAVE_GRACE_PERIOD
-  let attractCheckedAt = 0
+  // Behind the title: rocks that nobody shoots. As in a game, the ones that drift away come back.
+  let titleCheckedAt = Number.NEGATIVE_INFINITY
   onBeforeRender(() => {
-    const state = engine.state
-    // Observe mode sets the clock back.
-    if (state.now < attractCheckedAt) attractNextWaveAt = 0
-    attractCheckedAt = state.now
-    // Only run attract-mode spawning when no players are in the game
+    const { state } = engine
     if (state.players.size > 0) return
-    if (state.now < attractNextWaveAt) return
+    // The clock can also go back: observe mode sets it.
+    const waited = state.now - titleCheckedAt
+    if (waited >= 0 && waited < TITLE_CHECK_PERIOD) return
+    titleCheckedAt = state.now
 
-    const gate = evaluateWaveSpawnGate(
-      state,
-      { x: 1, y: 0, z: 0 },
-      0,
-      null,
-      engine
-    )
-    if (!gate.canSpawn) {
-      attractNextWaveAt = state.now + gate.deferMs
-      return
-    }
-
+    // There is no ship, so they gather around the place that the camera looks at.
+    const point = getPointUnderCamera()
+    if (point === undefined) return
+    const centre = { ...point, angularVelocity: Vector3.Zero() }
     engine.mutate((s) => {
-      spawnWave(s, { x: 1, y: 0, z: 0 }, engine.rng, { isRockOnScreen })
+      if (s.rocks.size === 0) {
+        // The page has just opened, so they may start in view.
+        for (let i = 0; i < TITLE_ROCKS; i++) {
+          const bearing = engine.rng.gen() * Math.PI * 2
+          const distance = engine.rng.gen() * ROCK_RANGE
+          const start = pointAround(centre, bearing, distance)
+          spawnRock(s, start, ROCK_LARGE_SIZE, engine.rng)
+        }
+      }
+      const missing = TITLE_ROCKS - s.rocks.size
+      if (missing > 0) {
+        spawnWave(s, centre, missing, engine.rng, isRockOnScreen)
+      }
+      returnLostRocks(s, [centre], engine.rng, isRockOnScreen)
     })
-    attractNextWaveAt = state.now + nextWaveDelayMs(0)
   })
 
   return null

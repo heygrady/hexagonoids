@@ -7,8 +7,9 @@
 The rules of the game, how it is drawn, its sound and its controls. It does not own the agents that play
 it, or observe mode; the [agents](agents.md) track does.
 
-Read first: [how the game is put together](../../apps/hexagonoids/docs/structure.md) and
-[collisions](../../packages/hexagonoids-engine/docs/collisions.md).
+Read first: [how the game is put together](../../apps/hexagonoids/docs/structure.md),
+[collisions](../../packages/hexagonoids-engine/docs/collisions.md) and
+[how rocks fill the world](../../packages/hexagonoids-engine/docs/rocks.md).
 
 Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engine`,
 `packages/h3-babylon`.
@@ -19,6 +20,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done
   ([261225-game-menus](../tickets/closed/261225-game-menus.md)).
+- Rocks stay near the ship now, and waves grow by one
+  ([261225-game-rock-population](../tickets/closed/261225-game-rock-population.md)).
 - The owner decides what else a complete game needs
   ([261225-game-complete-game](../tickets/open/261225-game-complete-game.md)).
 - Turning, split rocks and new rocks behave as the code always said they should
@@ -41,6 +44,6 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   [the switch](../tickets/open/261225-game-lite-switch.md) and
   [no store around the engine](../tickets/open/261225-game-no-engine-store.md).
 - Improve the sound effects ([261225-game-better-sounds](../tickets/open/261225-game-better-sounds.md)).
-- More game modes, such as a battle against an AI. No ticket yet.
+- More game modes, such as an arena with other ships. The rock rules hold for several ships. No ticket yet.
 - Parked: music, through the same audio code as the sound effects
   ([261225-game-music](../tickets/parked/261225-game-music.md)).

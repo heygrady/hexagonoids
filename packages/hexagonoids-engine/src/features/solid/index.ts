@@ -7,7 +7,7 @@ export { useEntityPool } from './hooks/useEntityPool.js'
 // Context hooks
 export { GameStateContext, useGameState } from './hooks/useGameState.js'
 // Game store
-export { useGameOver, useGameTime, useWave } from './stores/gameStore.js'
+export { useGameOver, useGameTime } from './stores/gameStore.js'
 // Pool stores
 export {
   useBulletIds,

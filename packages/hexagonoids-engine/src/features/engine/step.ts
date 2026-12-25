@@ -12,11 +12,8 @@ import { moveBullet } from './physics/moveBullet.js'
 import { moveRock } from './physics/moveRock.js'
 import { moveShip } from './physics/moveShip.js'
 import { turnShip } from './physics/turnShip.js'
-import {
-  canRegenerate,
-  checkWaveSpawn,
-  regeneratePlayer,
-} from './player/playerActions.js'
+import { canRegenerate, regeneratePlayer } from './player/playerActions.js'
+import { supplyRocks } from './rock/rockSupply.js'
 import { fireBullet } from './ship/shipActions.js'
 import type { GameState, PlayerInputs } from './types.js'
 
@@ -116,7 +113,7 @@ function moveEntities(state: GameState, dtMs: number): void {
  * 5. Detect collisions
  * 6. Handle collisions (split rocks, kill players, score points)
  * 7. Regenerate dead players (if respawn delay elapsed and lives > 0)
- * 8. Spawn rock waves
+ * 8. Bring in rocks
  * 9. Game over — endedAt set by killPlayer; onGameOver hook fired by handleCollisions
  */
 /**
@@ -132,7 +129,6 @@ export function step(
 ): void {
   const gameOver = state.endedAt != null
   const queries = spatialQueries ?? createManagedSpatialQueries(() => state)
-  let spatialIndexDirty = true
 
   // 1. Advance game time
   advanceGameTime(state, dtMs)
@@ -150,15 +146,9 @@ export function step(
 
   // 5–6. Detect and handle collisions
   if (!gameOver) {
-    if (spatialIndexDirty) {
-      queries.invalidateSpatialIndex()
-      spatialIndexDirty = false
-    }
+    queries.invalidateSpatialIndex()
     const collisions = detectCollisions(state, RADIUS, queries)
     handleCollisions(state, collisions, rng, hooks)
-    if (collisions.length > 0) {
-      spatialIndexDirty = true
-    }
   }
 
   // 7. Regenerate players
@@ -168,21 +158,12 @@ export function step(
         const pos = hooks?.getRegenerationPosition?.(player.id)
         regeneratePlayer(state, player.id, rng, pos)
         hooks?.onPlayerRegenerated?.(player.id)
-        spatialIndexDirty = true
       }
     }
   }
 
-  // 8. Spawn waves
+  // 8. Bring in rocks
   if (!gameOver) {
-    if (spatialIndexDirty) {
-      queries.invalidateSpatialIndex()
-      spatialIndexDirty = false
-    }
-    const isRockOnScreen = hooks?.isRockOnScreen
-    const options = isRockOnScreen != null ? { isRockOnScreen } : undefined
-    for (const player of state.players.values()) {
-      checkWaveSpawn(state, player.id, rng, queries, options)
-    }
+    supplyRocks(state, rng, hooks?.isRockOnScreen)
   }
 }

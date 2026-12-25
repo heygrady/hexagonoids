@@ -18,7 +18,6 @@ export function reseedGame(state: GameState, playerId: string, rng: RNG): void {
   state.players.clear()
 
   // Reset game state
-  state.wave = 0
   state.now = 0
   state.startedAt = null
   state.endedAt = null

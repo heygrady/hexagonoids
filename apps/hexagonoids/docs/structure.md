@@ -39,10 +39,11 @@ The engine calls back into the app through hooks. `EngineGameLoop` sets four:
 | ------------------------- | ---------------------------------------------------------------------------- |
 | `getRegenerationPosition` | puts a new ship at the centre of the camera, so the player can see it        |
 | `verifyCollision`         | compares the drawn outlines of a ship and a rock before the crash counts     |
-| `isRockOnScreen`          | says whether the camera would see a new rock, which then starts further out  |
+| `isRockOnScreen`          | says whether the camera would see a rock, so that none appears in view       |
 | `onCollision`             | shows sparks for a hit rock and an explosion for a crashed ship; visual only |
 
-`EngineGameLoop` also adds rocks to the title screen while the game has no players.
+`EngineGameLoop` also keeps rocks around the title screen while the game has no players. How rocks come
+in and come back is in [the engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md).
 
 The engine asks for the outline check in the middle of a tick, before the nodes have moved.
 `collision/createVerifyCollision.ts` moves the ship and the rock first, and turns the ship to its new
