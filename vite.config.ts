@@ -8,8 +8,6 @@ export default defineConfig({
       '**/*.md',
       '**/*.{yml,yaml}',
       '**/fixtures/**/*.json',
-      // The formatter treats a line break as JSX does. Astro 5 keeps it as a visible space.
-      '**/*.astro',
     ],
     printWidth: 80,
     semi: false,
