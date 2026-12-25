@@ -6,7 +6,7 @@ import {
   type RewardConfig,
   SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
-import { createMemoryMetricSink } from '@neat-evolution/stats'
+import { createMemoryMetricSink } from '@neat-evolution/telemetry'
 import {
   buildRewardCandidateSpecs,
   formatSearchSurfaceLabel,
@@ -251,7 +251,7 @@ async function runTrainingSummary({
     rlRewardBulletAimOutOfRange: rewardConfig.bulletAimOutOfRangeScale,
     rlRewardBulletMissDemerit: rewardConfig.bulletMissDemerit,
     rlRewardThrust: rewardConfig.thrustReward,
-    stats: recorder,
+    telemetry: recorder,
     afterEvaluate: () => {
       const allBreakdowns = recorder.get(METRIC_GAUNTLET_BREAKDOWN)
       const genBreakdowns = allBreakdowns.slice(

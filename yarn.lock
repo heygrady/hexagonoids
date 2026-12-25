@@ -1728,7 +1728,7 @@ __metadata:
     "@neat-evolution/hyperneat": "npm:^0.6.8"
     "@neat-evolution/neat": "npm:^0.6.8"
     "@neat-evolution/rl-core": "npm:^0.0.1"
-    "@neat-evolution/stats": "npm:^0.1.0"
+    "@neat-evolution/telemetry": "npm:^0.1.0"
     "@neat-evolution/worker-runtime": "npm:^0.1.0"
     "@oclif/core": "npm:^4"
     "@swc/cli": "npm:^0.7.9"
@@ -1791,7 +1791,7 @@ __metadata:
     "@neat-evolution/executor": "npm:^0.3.13"
     "@neat-evolution/neat": "npm:^0.6.8"
     "@neat-evolution/rl-core": "npm:^0.0.1"
-    "@neat-evolution/stats": "npm:^0.1.0"
+    "@neat-evolution/telemetry": "npm:^0.1.0"
     "@neat-evolution/utils": "npm:^0.6.0"
     "@swc/cli": "npm:^0.7.9"
     "@swc/core": "npm:^1.15.3"
@@ -2686,8 +2686,9 @@ __metadata:
   resolution: "@neat-evolution/evaluation-runtime@portal:../../packages/evaluation-runtime::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
     "@neat-evolution/executor": "workspace:*"
+    "@neat-evolution/ml-core": "workspace:*"
     "@neat-evolution/optimizer": "workspace:*"
-    "@neat-evolution/stats": "workspace:*"
+    "@neat-evolution/telemetry": "workspace:*"
     "@neat-evolution/utils": "workspace:*"
     "@swc/helpers": "npm:^0.5.19"
   languageName: node
@@ -2698,7 +2699,7 @@ __metadata:
   resolution: "@neat-evolution/evaluation-schedule@portal:../../packages/evaluation-schedule::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
     "@neat-evolution/core": "workspace:^"
-    "@neat-evolution/stats": "workspace:^"
+    "@neat-evolution/telemetry": "workspace:^"
     "@neat-evolution/utils": "workspace:^"
     "@neat-evolution/worker-runtime": "workspace:^"
     "@swc/helpers": "npm:^0.5.19"
@@ -2714,7 +2715,7 @@ __metadata:
     "@neat-evolution/evaluation-runtime": "workspace:^"
     "@neat-evolution/evaluation-schedule": "workspace:^"
     "@neat-evolution/executor": "workspace:^"
-    "@neat-evolution/stats": "workspace:^"
+    "@neat-evolution/telemetry": "workspace:^"
     "@swc/helpers": "npm:^0.5.19"
   languageName: node
   linkType: soft
@@ -2735,7 +2736,7 @@ __metadata:
     "@neat-evolution/executor": "workspace:*"
     "@neat-evolution/hyperneat": "workspace:*"
     "@neat-evolution/neat": "workspace:*"
-    "@neat-evolution/stats": "workspace:*"
+    "@neat-evolution/telemetry": "workspace:*"
     "@neat-evolution/utils": "workspace:*"
     "@neat-evolution/worker-evaluator": "workspace:*"
     "@neat-evolution/worker-reproducer": "workspace:*"
@@ -2751,7 +2752,7 @@ __metadata:
     "@neat-evolution/core": "workspace:^"
     "@neat-evolution/evaluator": "workspace:^"
     "@neat-evolution/logger": "workspace:^"
-    "@neat-evolution/stats": "workspace:^"
+    "@neat-evolution/telemetry": "workspace:^"
     "@neat-evolution/utils": "workspace:^"
     "@swc/helpers": "npm:^0.5.19"
     quick-lru: "npm:^7.3.0"
@@ -2763,6 +2764,7 @@ __metadata:
   resolution: "@neat-evolution/executor@portal:../../packages/executor::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
     "@neat-evolution/core": "workspace:^"
+    "@neat-evolution/ml-core": "workspace:^"
     "@swc/helpers": "npm:^0.5.19"
   languageName: node
   linkType: soft
@@ -2787,6 +2789,12 @@ __metadata:
   languageName: node
   linkType: soft
 
+"@neat-evolution/ml-core@portal:../../packages/ml-core::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@neat-evolution/ml-core@portal:../../packages/ml-core::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  languageName: node
+  linkType: soft
+
 "@neat-evolution/neat@portal:../../packages/neat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
   version: 0.0.0-use.local
   resolution: "@neat-evolution/neat@portal:../../packages/neat::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
@@ -2804,6 +2812,7 @@ __metadata:
   resolution: "@neat-evolution/optimizer@portal:../../packages/optimizer::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   dependencies:
     "@neat-evolution/core": "workspace:*"
+    "@neat-evolution/ml-core": "workspace:*"
     "@swc/helpers": "npm:^0.5.19"
   languageName: node
   linkType: soft
@@ -2814,16 +2823,17 @@ __metadata:
   dependencies:
     "@neat-evolution/evaluation-runtime": "workspace:*"
     "@neat-evolution/executor": "workspace:*"
+    "@neat-evolution/ml-core": "workspace:*"
     "@neat-evolution/optimizer": "workspace:*"
-    "@neat-evolution/stats": "workspace:*"
+    "@neat-evolution/telemetry": "workspace:*"
     "@neat-evolution/utils": "workspace:*"
     "@swc/helpers": "npm:^0.5.19"
   languageName: node
   linkType: soft
 
-"@neat-evolution/stats@portal:../../packages/stats::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
+"@neat-evolution/telemetry@portal:../../packages/telemetry::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@neat-evolution/stats@portal:../../packages/stats::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
+  resolution: "@neat-evolution/telemetry@portal:../../packages/telemetry::locator=%40heygrady%2Fhexagonoids-repo%40workspace%3A."
   languageName: node
   linkType: soft
 
@@ -2846,7 +2856,7 @@ __metadata:
     "@neat-evolution/evaluation-schedule": "workspace:^"
     "@neat-evolution/evaluator": "workspace:^"
     "@neat-evolution/executor": "workspace:^"
-    "@neat-evolution/stats": "workspace:^"
+    "@neat-evolution/telemetry": "workspace:^"
     "@neat-evolution/utils": "workspace:^"
     "@neat-evolution/worker-runtime": "workspace:^"
     "@swc/helpers": "npm:^0.5.19"

@@ -206,7 +206,7 @@ export interface TrainOptions {
   rlWarmupGenerations?: number | undefined
   speciationThreshold?: number | undefined
   speciationThresholdMoveAmount?: number | undefined
-  stats?: import('@neat-evolution/stats').MetricSink | undefined
+  telemetry?: import('@neat-evolution/telemetry').MetricSink | undefined
   afterEvaluate?: (population: unknown, iteration: number) => void
 }
 
@@ -902,7 +902,7 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
       evaluation: {
         schedule: { kind: 'custom', schedule },
         backend: evaluatorBackend,
-        ...(options.stats != null ? { stats: options.stats } : {}),
+        ...(options.telemetry != null ? { telemetry: options.telemetry } : {}),
       },
       ...(warmupLearner != null ? { learner: warmupLearner } : {}),
       ...(config.signal != null ? { signal: config.signal } : {}),
@@ -957,7 +957,7 @@ export async function train(options: TrainOptions = {}): Promise<TrainResult> {
     evaluation: {
       schedule: { kind: 'custom', schedule },
       backend: evaluatorBackend,
-      ...(options.stats != null ? { stats: options.stats } : {}),
+      ...(options.telemetry != null ? { telemetry: options.telemetry } : {}),
     },
     ...(runtimeConfig.learner != null
       ? {

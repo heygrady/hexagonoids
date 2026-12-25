@@ -24,7 +24,7 @@ import {
   SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
 import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtime'
-import { createMemoryMetricSink } from '@neat-evolution/stats'
+import { createMemoryMetricSink } from '@neat-evolution/telemetry'
 import { createRNG } from '@neat-evolution/utils'
 import { loadScenarioBank } from '../../data/scenarios.js'
 import { defaultProfile } from '../profiles/index.js'
@@ -190,7 +190,7 @@ function evaluateWithRecorder(
     METRIC_EPISODE_FITNESS,
   ])
   const rng = createRNG(seed)
-  const context: PartialEvaluationContext = { rng, stats: recorder }
+  const context: PartialEvaluationContext = { rng, telemetry: recorder }
 
   let fitness: number
   if (entry.type === 'executor') {

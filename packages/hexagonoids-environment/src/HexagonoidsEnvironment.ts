@@ -18,7 +18,7 @@ import {
   type StepAgentFactory,
   type StepAgentFactoryOptions,
 } from '@neat-evolution/rl-core'
-import type { MetricSink } from '@neat-evolution/stats'
+import type { MetricSink } from '@neat-evolution/telemetry'
 import { createRNG, type RNG } from '@neat-evolution/utils'
 import { createGameAgent, type GameAgent } from './agents/createGameAgent.js'
 import { MEMORY_ROCK_PERCEPTION } from './agents/types.js'
@@ -462,14 +462,14 @@ export class HexagonoidsEnvironment
     context?: PartialEvaluationContext,
     executor?: StaticExecutor
   ): number {
-    const stats = context?.stats
+    const telemetry = context?.telemetry
     const evaluationRng =
       context?.rng != null ? context.rng.derive('evaluation') : undefined
     const onlineAdaptationScore = this.evaluateGauntlet({
       evaluationRng,
       agent,
       gameAgent,
-      stats,
+      telemetry,
     })
     if (executor != null) {
       context?.recordTelemetry?.(executor, 'hexagonoids.seedPack', {
@@ -493,7 +493,7 @@ export class HexagonoidsEnvironment
           evaluationRng: context?.rng.derive('redeveloped-final'),
           agent: finalAgent,
           gameAgent: createGameAgent(finalAgent),
-          stats,
+          telemetry,
         })
         finalAgent.finalize()
         return { score, result: score }
@@ -533,21 +533,21 @@ export class HexagonoidsEnvironment
     evaluationRng,
     agent,
     gameAgent,
-    stats,
+    telemetry,
   }: {
     evaluationRng: RNG | undefined
     agent: StepAgent
     gameAgent: GameAgent
-    stats: MetricSink | undefined
+    telemetry: MetricSink | undefined
   }): number {
     const gauntletRng = evaluationRng?.derive('gauntlet')
     const seed = gauntletRng?.toSeed() ?? this.nextAgentSeed()
     const bank = this.config.scenarioBank
     const hasBank = bank != null && bank.length > 0
 
-    // Check what stats are wanted (zero-cost when no recorder)
-    const wantsBreakdown = stats?.wants(METRIC_GAUNTLET_BREAKDOWN) === true
-    const wantsEpisode = stats?.wants(METRIC_EPISODE_FITNESS) === true
+    // Check which telemetry records are requested (zero-cost without a sink)
+    const wantsBreakdown = telemetry?.wants(METRIC_GAUNTLET_BREAKDOWN) === true
+    const wantsEpisode = telemetry?.wants(METRIC_EPISODE_FITNESS) === true
     const wantsStats = wantsBreakdown || wantsEpisode
 
     // Determine active weights — zero out unavailable evaluation modes.
@@ -574,7 +574,7 @@ export class HexagonoidsEnvironment
     this.currentHookAnnotations =
       this.config.runtimeHooks != null ? {} : undefined
 
-    // Collect per-episode breakdowns when stats active
+    // Collect per-episode breakdowns when telemetry active
     const scenarioBreakdowns: FitnessBreakdown[] = []
     const fullGameBreakdowns: FitnessBreakdown[] = []
     const curriculumBreakdowns: FitnessBreakdown[] = []
@@ -599,7 +599,7 @@ export class HexagonoidsEnvironment
         gameAgent,
         nextEpisodeIndex,
         wantsStats ? fullGameBreakdowns : undefined,
-        stats
+        telemetry
       )
       const bgConfig =
         this.config.behavioralGateConfig ?? DEFAULT_BEHAVIORAL_GATE_CONFIG
@@ -624,8 +624,8 @@ export class HexagonoidsEnvironment
         totalReward: rewardAccumulator.total,
       })
 
-      if (wantsBreakdown && stats != null) {
-        stats.record(METRIC_GAUNTLET_BREAKDOWN, breakdown)
+      if (wantsBreakdown && telemetry != null) {
+        telemetry.record(METRIC_GAUNTLET_BREAKDOWN, breakdown)
       }
 
       return breakdown.fitness
@@ -649,7 +649,7 @@ export class HexagonoidsEnvironment
         gameAgent,
         nextEpisodeIndex,
         wantsStats ? scenarioBreakdowns : undefined,
-        stats
+        telemetry
       )
     }
     if (fw > 0) {
@@ -660,7 +660,7 @@ export class HexagonoidsEnvironment
         gameAgent,
         nextEpisodeIndex,
         wantsStats ? fullGameBreakdowns : undefined,
-        stats
+        telemetry
       )
     }
     if (cw > 0) {
@@ -671,7 +671,7 @@ export class HexagonoidsEnvironment
         gameAgent,
         nextEpisodeIndex,
         wantsStats ? curriculumBreakdowns : undefined,
-        stats,
+        telemetry,
         wantsStats ? curriculumParams : undefined
       )
     }
@@ -706,8 +706,8 @@ export class HexagonoidsEnvironment
       totalReward: rewardAccumulator.total,
     })
 
-    if (wantsBreakdown && stats != null) {
-      stats.record(METRIC_GAUNTLET_BREAKDOWN, breakdown)
+    if (wantsBreakdown && telemetry != null) {
+      telemetry.record(METRIC_GAUNTLET_BREAKDOWN, breakdown)
     }
 
     return breakdown.fitness
@@ -957,13 +957,13 @@ export class HexagonoidsEnvironment
   }
 
   /**
-   * Score a single episode's metrics. When stats are active, returns the
+   * Score a single episode's metrics. When telemetry is active, returns the
    * full FitnessBreakdown; otherwise returns just the scalar fitness.
    */
   private scoreMetricsWithBreakdown(
     metrics: RawMetrics,
     breakdowns: FitnessBreakdown[] | undefined,
-    stats: MetricSink | undefined,
+    telemetry: MetricSink | undefined,
     maxTicks?: number
   ): number {
     const deathBudgetTicks = maxTicks ?? metrics.elapsedTicks
@@ -976,7 +976,10 @@ export class HexagonoidsEnvironment
       ...(maxTicks != null ? { maxTicks } : {}),
     }
 
-    if (breakdowns != null || stats?.wants(METRIC_EPISODE_FITNESS) === true) {
+    if (
+      breakdowns != null ||
+      telemetry?.wants(METRIC_EPISODE_FITNESS) === true
+    ) {
       const breakdown = computeFitnessBreakdown(
         metrics,
         this.config.fitnessWeights,
@@ -986,8 +989,8 @@ export class HexagonoidsEnvironment
       if (breakdowns != null) {
         breakdowns.push(breakdown)
       }
-      if (stats?.wants(METRIC_EPISODE_FITNESS) === true) {
-        stats.record(METRIC_EPISODE_FITNESS, breakdown)
+      if (telemetry?.wants(METRIC_EPISODE_FITNESS) === true) {
+        telemetry.record(METRIC_EPISODE_FITNESS, breakdown)
       }
       return breakdown.fitness
     }
@@ -1071,7 +1074,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: MetricSink,
+    telemetry?: MetricSink,
     paramsOut?: CurriculumScenarioParams[]
   ): number {
     const { curriculumCount } = this.config.simulation
@@ -1121,7 +1124,11 @@ export class HexagonoidsEnvironment
         paramsOut.push(params)
       }
 
-      const fitness = this.scoreMetricsWithBreakdown(metrics, breakdowns, stats)
+      const fitness = this.scoreMetricsWithBreakdown(
+        metrics,
+        breakdowns,
+        telemetry
+      )
       fitnessSum += fitness
 
       const progress = episodeProgress[index]
@@ -1147,7 +1154,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: MetricSink
+    telemetry?: MetricSink
   ): number {
     const count = this.config.scenarioSeedsPerOrganism
     if (count <= 1) {
@@ -1159,7 +1166,7 @@ export class HexagonoidsEnvironment
         gameAgent,
         nextEpisodeIndex,
         breakdowns,
-        stats
+        telemetry
       )
     }
     let sum = 0
@@ -1172,7 +1179,7 @@ export class HexagonoidsEnvironment
         gameAgent,
         nextEpisodeIndex,
         breakdowns,
-        stats
+        telemetry
       )
     }
     return sum / count
@@ -1185,7 +1192,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: MetricSink
+    telemetry?: MetricSink
   ): number {
     const count = this.config.fullGameSeedsPerOrganism
     if (count <= 1) {
@@ -1196,7 +1203,7 @@ export class HexagonoidsEnvironment
         gameAgent,
         nextEpisodeIndex,
         breakdowns,
-        stats
+        telemetry
       )
     }
     let sum = 0
@@ -1208,7 +1215,7 @@ export class HexagonoidsEnvironment
         gameAgent,
         nextEpisodeIndex,
         breakdowns,
-        stats
+        telemetry
       )
     }
     return sum / count
@@ -1221,7 +1228,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: MetricSink
+    telemetry?: MetricSink
   ): number {
     const episodeIndex = nextEpisodeIndex()
     agent.startEpisode({
@@ -1257,7 +1264,7 @@ export class HexagonoidsEnvironment
     const fitness = this.scoreMetricsWithBreakdown(
       metrics,
       breakdowns,
-      stats,
+      telemetry,
       this.config.simulation.maxTicks
     )
     agent.endEpisode({
@@ -1278,7 +1285,7 @@ export class HexagonoidsEnvironment
     gameAgent: GameAgent,
     nextEpisodeIndex: () => number,
     breakdowns?: FitnessBreakdown[],
-    stats?: MetricSink
+    telemetry?: MetricSink
   ): number {
     const { scenariosPerOrganism, scenarioMaxTicks } = this.config.simulation
 
@@ -1336,7 +1343,7 @@ export class HexagonoidsEnvironment
       const fitness = this.scoreMetricsWithBreakdown(
         metrics,
         breakdowns,
-        stats,
+        telemetry,
         this.config.simulation.scenarioMaxTicks
       )
       agent.endEpisode({

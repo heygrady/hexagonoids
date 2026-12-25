@@ -6,7 +6,7 @@ import {
   METRIC_GAUNTLET_BREAKDOWN,
   SHAPING_TERM_SEMANTICS,
 } from '@heygrady/hexagonoids-environment'
-import { createMemoryMetricSink } from '@neat-evolution/stats'
+import { createMemoryMetricSink } from '@neat-evolution/telemetry'
 import { Flags } from '@oclif/core'
 
 import { formatNumber } from '../command-base/output.js'
@@ -142,7 +142,7 @@ export default class RlDiagnosticCommand extends TrainLikeCommand {
       ...options,
       ...(cpuProfile && { workerCpuProfiles: true }),
       ...(heapProfile && { workerHeapProfiles: true }),
-      ...(alignmentRecorder != null && { stats: alignmentRecorder }),
+      ...(alignmentRecorder != null && { telemetry: alignmentRecorder }),
       ...(inspectAlignment && {
         afterEvaluate: (population: unknown, iteration: number) => {
           const allBreakdowns = alignmentRecorder?.get(
