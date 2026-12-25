@@ -14,6 +14,7 @@ A 3D Asteroids clone rendered on a spherical surface using H3 hexagonal grids:
 - Destroy asteroids while avoiding collisions
 - Score tracking and game states
 - Keyboard controls for movement and shooting
+- Sound effects, which start with the first key press (M turns them off and on)
 
 ### Tic-Tac-Toe NEAT Demo
 

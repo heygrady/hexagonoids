@@ -25,6 +25,7 @@
     "@heygrady/hexagonoids-demo": "workspace:^",
     "@heygrady/hexagonoids-engine": "workspace:^",
     "@heygrady/hexagonoids-environment": "workspace:^",
+    "@heygrady/solid-tone-core": "^0.1.0",
     "@heygrady/tictactoe-demo": "workspace:^",
     "@heygrady/tictactoe-environment": "workspace:^",
     "@nanostores/solid": "^1.1.1",
@@ -69,6 +70,7 @@
     "@types/jsdom": "^28",
     "baseline-browser-mapping": "^2.10.0",
     "jsdom": "^28.1.0",
+    "node-web-audio-api": "2.0.0",
     "vite": "^6.4.1",
     "vite-plugin-solid": "^2.11.8",
     "vite-plus": "catalog:"

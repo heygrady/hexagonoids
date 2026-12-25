@@ -63,6 +63,7 @@ import { spawnExplosion } from './ship/spawnExplosion'
 import { ShipCamera } from './ShipCamera'
 import { Ships } from './Ships'
 import { StartScreen } from './StartScreen'
+import { GameSound } from './sound'
 import type { AppMode } from './types'
 import { UI } from './UI'
 
@@ -310,6 +311,7 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
                         <Score />
                         <StartScreen />
                         <EndScreen />
+                        <GameSound />
                       </UI>
                     </CameraLighting>
                   </ShipCamera>
