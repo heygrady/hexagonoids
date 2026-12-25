@@ -1,6 +1,7 @@
 /**
- * EXPERIMENT, to be removed. Whether the outlines of a ship and a rock touch. The same test as
- * `verifyShipRockCollision`, but it works from engine state and does not need a mesh.
+ * EXPERIMENT, to be removed. Whether the outlines of a ship and a rock touch. It works from
+ * engine state and does not need a mesh. This is the test that the game had when the experiment was
+ * made: wrong near the poles and near longitude 180. Do not copy it.
  */
 
 import { intersection } from 'martinez-polygon-clipping'

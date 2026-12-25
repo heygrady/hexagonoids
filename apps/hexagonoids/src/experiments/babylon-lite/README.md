@@ -14,4 +14,5 @@ picture as the game does today, and it is where the phases of the
 | `today.*`, `lite.*`, `vite.config.ts`                                                   | two pages, to compare today's game with this one                |
 | [`test/experiments/babylonLite.test.ts`](../../../test/experiments/babylonLite.test.ts) | tests that need no graphics card                                |
 
-It leaves out the menus, sound, observe mode and spawn debug.
+It leaves out the menus, sound, observe mode and spawn debug. `collision.ts` is the crash check that the game
+had when the experiment was made. The game's own has been corrected since, so do not copy this one.
