@@ -20,6 +20,10 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 - Agents in observe mode play no better than random button presses, also now that they are told the right
   directions. The ticket has the numbers and what to look at next
   ([261225-agents-observe-beats-random](../tickets/open/261225-agents-observe-beats-random.md)).
+- Tic-tac-toe is the place to find a method that trains strong agents
+  ([project](../projects/02-tictactoe-training/README.md)). What limits training is measured, and the
+  owner approved the design of a new tournament. Next: build it, apply the settings, then try both on
+  hexagonoids.
 - Agents do not see rocks beyond the range of a bullet
   ([261225-agents-far-rocks-hidden](../tickets/open/261225-agents-far-rocks-hidden.md)).
 - A new neat-js release is coming, and this repo moves to it
@@ -35,5 +39,6 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 - [261225-agents-training-benchmarks](../tickets/open/261225-agents-training-benchmarks.md)
 - [261225-agents-training-tools-drift](../tickets/open/261225-agents-training-tools-drift.md)
 - [261225-agents-tournament-ids](../tickets/open/261225-agents-tournament-ids.md)
+- [261225-agents-ttt-hyperneat-signs](../tickets/open/261225-agents-ttt-hyperneat-signs.md)
 - Parked: a companion pilot
   ([261225-agents-companion-pilot](../tickets/parked/261225-agents-companion-pilot.md)).

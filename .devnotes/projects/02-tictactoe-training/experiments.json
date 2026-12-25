@@ -1,0 +1,943 @@
+{
+  "score": {
+    "from": 101,
+    "runs": 12,
+    "common": {
+      "agents": 10000
+    },
+    "conditions": {
+      "page, sparse": {
+        "score": "page"
+      },
+      "seed only, sparse": {
+        "score": "seed"
+      },
+      "exam, sparse": {
+        "score": "exam"
+      },
+      "page, full": {
+        "score": "page",
+        "start": "full"
+      },
+      "seed only, full": {
+        "score": "seed",
+        "start": "full"
+      },
+      "exam, full": {
+        "score": "exam",
+        "start": "full"
+      }
+    }
+  },
+  "search": {
+    "from": 101,
+    "runs": 12,
+    "common": {
+      "agents": 10000,
+      "score": "exam"
+    },
+    "conditions": {
+      "sparse": {},
+      "full": {
+        "start": "full"
+      },
+      "bias input": {
+        "biasInput": true
+      },
+      "bias on nodes": {
+        "genome": {
+          "mutateHiddenBiasProbability": 0.8,
+          "mutateHiddenBiasSize": 0.3,
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 0.3
+        }
+      },
+      "faster links": {
+        "neat": {
+          "addLinkProbability": 0.9
+        }
+      },
+      "faster, no removal": {
+        "neat": {
+          "addLinkProbability": 0.9,
+          "removeLinkProbability": 0
+        }
+      },
+      "800 first mutations": {
+        "initialMutations": 800
+      },
+      "population 400": {
+        "population": 400
+      },
+      "population 1000": {
+        "population": 1000
+      },
+      "HyperNEAT, page": {
+        "algorithm": "HyperNEAT"
+      },
+      "HyperNEAT, signed": {
+        "algorithm": "HyperNEAT",
+        "genome": {
+          "outputActivations": ["Tanh"]
+        }
+      }
+    }
+  },
+  "tune": {
+    "from": 101,
+    "runs": 12,
+    "common": {
+      "agents": 10000,
+      "score": "exam",
+      "start": "full"
+    },
+    "conditions": {
+      "full": {},
+      "bias input": {
+        "biasInput": true
+      },
+      "bias on nodes": {
+        "genome": {
+          "mutateHiddenBiasProbability": 0.8,
+          "mutateHiddenBiasSize": 0.3,
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 0.3
+        }
+      },
+      "weight step 0.1": {
+        "neat": {
+          "mutateLinkWeightSize": 0.1
+        }
+      },
+      "weight step 0.2": {
+        "neat": {
+          "mutateLinkWeightSize": 0.2
+        }
+      },
+      "weight step 1": {
+        "neat": {
+          "mutateLinkWeightSize": 1
+        }
+      },
+      "one link at a time": {
+        "neat": {
+          "mutateOnlyOneLink": true
+        }
+      },
+      "weights only": {
+        "neat": {
+          "addNodeProbability": 0,
+          "addLinkProbability": 0,
+          "removeNodeProbability": 0,
+          "removeLinkProbability": 0
+        }
+      },
+      "more nodes": {
+        "neat": {
+          "addNodeProbability": 0.3,
+          "addLinkProbability": 0.5
+        }
+      },
+      "population 400": {
+        "population": 400
+      },
+      "population 50": {
+        "population": 50
+      },
+      "one species": {
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        }
+      }
+    }
+  },
+  "hyper": {
+    "from": 101,
+    "runs": 12,
+    "common": {
+      "agents": 10000,
+      "score": "exam",
+      "algorithm": "HyperNEAT"
+    },
+    "conditions": {
+      "page: line, 4-4": {},
+      "line, 16": {
+        "genome": {
+          "hiddenLayerSizes": [16]
+        }
+      },
+      "line, no hidden": {
+        "genome": {
+          "hiddenLayerSizes": []
+        }
+      },
+      "grid, no hidden": {
+        "genome": {
+          "hiddenLayerSizes": [],
+          "inputConfig": [
+            [-0.8, -0.6],
+            [-0.5, -0.6],
+            [-0.2, -0.6],
+            [-0.8, 0],
+            [-0.5, 0],
+            [-0.2, 0],
+            [-0.8, 0.6],
+            [-0.5, 0.6],
+            [-0.2, 0.6],
+            [0.2, -0.6],
+            [0.5, -0.6],
+            [0.8, -0.6],
+            [0.2, 0],
+            [0.5, 0],
+            [0.8, 0],
+            [0.2, 0.6],
+            [0.5, 0.6],
+            [0.8, 0.6]
+          ],
+          "outputConfig": [
+            [-0.3, -0.6],
+            [0, -0.6],
+            [0.3, -0.6],
+            [-0.3, 0],
+            [0, 0],
+            [0.3, 0],
+            [-0.3, 0.6],
+            [0, 0.6],
+            [0.3, 0.6]
+          ]
+        }
+      },
+      "grid, no hidden, signed": {
+        "genome": {
+          "hiddenLayerSizes": [],
+          "inputConfig": [
+            [-0.8, -0.6],
+            [-0.5, -0.6],
+            [-0.2, -0.6],
+            [-0.8, 0],
+            [-0.5, 0],
+            [-0.2, 0],
+            [-0.8, 0.6],
+            [-0.5, 0.6],
+            [-0.2, 0.6],
+            [0.2, -0.6],
+            [0.5, -0.6],
+            [0.8, -0.6],
+            [0.2, 0],
+            [0.5, 0],
+            [0.8, 0],
+            [0.2, 0.6],
+            [0.5, 0.6],
+            [0.8, 0.6]
+          ],
+          "outputConfig": [
+            [-0.3, -0.6],
+            [0, -0.6],
+            [0.3, -0.6],
+            [-0.3, 0],
+            [0, 0],
+            [0.3, 0],
+            [-0.3, 0.6],
+            [0, 0.6],
+            [0.3, 0.6]
+          ],
+          "outputActivations": ["Linear", "Tanh"]
+        }
+      },
+      "grid, 18 hidden, signed": {
+        "genome": {
+          "hiddenLayers": [
+            [
+              [-0.8, -0.6],
+              [-0.5, -0.6],
+              [-0.2, -0.6],
+              [-0.8, 0],
+              [-0.5, 0],
+              [-0.2, 0],
+              [-0.8, 0.6],
+              [-0.5, 0.6],
+              [-0.2, 0.6],
+              [0.2, -0.6],
+              [0.5, -0.6],
+              [0.8, -0.6],
+              [0.2, 0],
+              [0.5, 0],
+              [0.8, 0],
+              [0.2, 0.6],
+              [0.5, 0.6],
+              [0.8, 0.6]
+            ]
+          ],
+          "inputConfig": [
+            [-0.8, -0.6],
+            [-0.5, -0.6],
+            [-0.2, -0.6],
+            [-0.8, 0],
+            [-0.5, 0],
+            [-0.2, 0],
+            [-0.8, 0.6],
+            [-0.5, 0.6],
+            [-0.2, 0.6],
+            [0.2, -0.6],
+            [0.5, -0.6],
+            [0.8, -0.6],
+            [0.2, 0],
+            [0.5, 0],
+            [0.8, 0],
+            [0.2, 0.6],
+            [0.5, 0.6],
+            [0.8, 0.6]
+          ],
+          "outputConfig": [
+            [-0.3, -0.6],
+            [0, -0.6],
+            [0.3, -0.6],
+            [-0.3, 0],
+            [0, 0],
+            [0.3, 0],
+            [-0.3, 0.6],
+            [0, 0.6],
+            [0.3, 0.6]
+          ],
+          "outputActivations": ["Linear", "Tanh"]
+        }
+      }
+    }
+  },
+  "pairs": {
+    "from": 101,
+    "runs": 12,
+    "common": {
+      "agents": 10000,
+      "score": "pairs",
+      "start": "full"
+    },
+    "conditions": {
+      "panel, all parts": {
+        "tournament": {}
+      },
+      "no sharing": {
+        "tournament": {
+          "share": false
+        }
+      },
+      "no hall": {
+        "tournament": {
+          "panel": 20,
+          "hall": 0
+        }
+      },
+      "no openings": {
+        "tournament": {
+          "openings": 1,
+          "plies": 0
+        }
+      },
+      "none of the three": {
+        "tournament": {
+          "panel": 20,
+          "hall": 0,
+          "openings": 1,
+          "plies": 0,
+          "share": false
+        }
+      },
+      "swiss": {
+        "tournament": {
+          "pairing": "swiss"
+        }
+      },
+      "random pairs": {
+        "tournament": {
+          "pairing": "random"
+        }
+      }
+    }
+  },
+  "explore": {
+    "from": 301,
+    "runs": 6,
+    "common": {
+      "agents": 10000,
+      "score": "sharedTests",
+      "start": "full"
+    },
+    "conditions": {
+      "slips 0": {
+        "tournament": {
+          "slips": 0
+        }
+      },
+      "slips 0, starts": {
+        "tournament": {
+          "slips": 0,
+          "plies": 3
+        }
+      },
+      "slips 0.1": {
+        "tournament": {
+          "slips": 0.1
+        }
+      },
+      "slips 0.25": {
+        "tournament": {
+          "slips": 0.25
+        }
+      },
+      "slips 0.5": {
+        "tournament": {
+          "slips": 0.5
+        }
+      },
+      "slips 1 (random)": {
+        "tournament": {
+          "slips": 1
+        }
+      },
+      "0.25, starts": {
+        "tournament": {
+          "slips": 0.25,
+          "plies": 3
+        }
+      },
+      "0.25, draw 0.8": {
+        "tournament": {
+          "slips": 0.25,
+          "points": [1, 0.8, 0]
+        }
+      },
+      "0.25, no sharing": {
+        "tournament": {
+          "slips": 0.25,
+          "share": false
+        }
+      },
+      "0.25, one species": {
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "tournament": {
+          "slips": 0.25
+        }
+      },
+      "0.25, 10x games": {
+        "tournament": {
+          "slips": 0.25,
+          "tests": 40
+        }
+      }
+    }
+  },
+  "explore2": {
+    "from": 401,
+    "runs": 6,
+    "common": {
+      "agents": 10000,
+      "score": "sharedTests",
+      "start": "full"
+    },
+    "conditions": {
+      "20 movers": {
+        "tournament": {
+          "movers": 20,
+          "panel": 0,
+          "hall": 0,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      },
+      "mix": {
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      },
+      "mix, sharing": {
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": true
+        }
+      },
+      "mix, draw 0.5": {
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "slips": 0.25,
+          "points": [1, 0.5, 0],
+          "share": false
+        }
+      },
+      "mix, draw 0.9": {
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "slips": 0.25,
+          "points": [1, 0.9, 0],
+          "share": false
+        }
+      },
+      "mix, one species": {
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      },
+      "no movers, one species": {
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "tournament": {
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      },
+      "mix, 1 species, 1600 games": {
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "tests": 40,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      }
+    }
+  },
+  "confirm": {
+    "from": 201,
+    "runs": 12,
+    "common": {
+      "agents": 10000
+    },
+    "conditions": {
+      "page today": {
+        "score": "page"
+      },
+      "page, full, one species": {
+        "score": "page",
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        }
+      },
+      "seed only, full, one species": {
+        "score": "seed",
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        }
+      },
+      "mix": {
+        "score": "sharedTests",
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "tests": 40,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      },
+      "mix, sharing": {
+        "score": "sharedTests",
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "tests": 40,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": true
+        }
+      },
+      "only movers": {
+        "score": "sharedTests",
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "tournament": {
+          "movers": 20,
+          "panel": 0,
+          "hall": 0,
+          "tests": 40,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      },
+      "only agents": {
+        "score": "sharedTests",
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "tournament": {
+          "movers": 0,
+          "panel": 10,
+          "hall": 10,
+          "tests": 40,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      },
+      "mix, 160 games": {
+        "score": "sharedTests",
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "tests": 4,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      },
+      "mix, sparse": {
+        "score": "sharedTests",
+        "tournament": {
+          "movers": 10,
+          "panel": 5,
+          "hall": 5,
+          "tests": 40,
+          "slips": 0.25,
+          "points": [1, 0.8, 0],
+          "share": false
+        }
+      },
+      "exam, full, one species": {
+        "score": "exam",
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        }
+      }
+    }
+  },
+  "explore3": {
+    "from": 501,
+    "runs": 6,
+    "common": {
+      "agents": 10000,
+      "score": "hardTests",
+      "start": "full",
+      "pop": {
+        "speciesTarget": 1,
+        "speciationThreshold": 10
+      }
+    },
+    "conditions": {
+      "memory 0": {
+        "tournament": {
+          "memory": 0
+        }
+      },
+      "memory 0.25": {
+        "tournament": {
+          "memory": 0.25
+        }
+      },
+      "memory 0.5": {
+        "tournament": {
+          "memory": 0.5
+        }
+      },
+      "memory 0.8": {
+        "tournament": {
+          "memory": 0.8
+        }
+      },
+      "memory 0.5, agents 0.5": {
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5
+        }
+      },
+      "memory 0, agents 0.5": {
+        "tournament": {
+          "memory": 0,
+          "agents": 0.5
+        }
+      },
+      "memory 0.5, agents 1": {
+        "tournament": {
+          "memory": 0.5,
+          "agents": 1
+        }
+      },
+      "memory 0.5, 160 games": {
+        "tournament": {
+          "memory": 0.5,
+          "games": 160
+        }
+      }
+    }
+  },
+  "confirm2": {
+    "from": 601,
+    "runs": 12,
+    "common": {
+      "agents": 10000
+    },
+    "conditions": {
+      "movers": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0
+        }
+      },
+      "movers + memory": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5
+        }
+      },
+      "movers + agents": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0,
+          "agents": 0.5
+        }
+      },
+      "movers + agents + memory": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5
+        }
+      },
+      "agents + memory": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 1
+        }
+      },
+      "all three, 160 games": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5,
+          "games": 160
+        }
+      }
+    }
+  },
+  "confirm3": {
+    "from": 601,
+    "runs": 24,
+    "common": {
+      "agents": 10000
+    },
+    "conditions": {
+      "movers": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0
+        }
+      },
+      "movers + memory": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5
+        }
+      },
+      "movers + agents": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0,
+          "agents": 0.5
+        }
+      },
+      "movers + agents + memory": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5
+        }
+      }
+    }
+  },
+  "holes": {
+    "from": 601,
+    "runs": 24,
+    "common": {
+      "agents": 10000
+    },
+    "conditions": {
+      "keep what all lost": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5,
+          "keepAll": true
+        }
+      },
+      "starts after 0 to 2 moves": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5,
+          "plies": 2
+        }
+      },
+      "both": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5,
+          "keepAll": true,
+          "plies": 2
+        }
+      }
+    }
+  },
+  "long": {
+    "from": 601,
+    "runs": 12,
+    "common": {
+      "agents": 50000,
+      "points": 20
+    },
+    "conditions": {
+      "movers + agents + memory": {
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        },
+        "score": "hardTests",
+        "tournament": {
+          "memory": 0.5,
+          "agents": 0.5
+        }
+      },
+      "exam, full, one species": {
+        "score": "exam",
+        "start": "full",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 10
+        }
+      },
+      "exam, sparse": {
+        "score": "exam"
+      }
+    }
+  }
+}

@@ -23,3 +23,5 @@ takes a species number of 64 or more to see this, so it is rare.
 ## Log
 
 - 2026-12-25: filed. Checked by running the function.
+- 2026-12-25: this goes away with the new tournament
+  ([261225-agents-ttt-tournament](261225-agents-ttt-tournament.md)), if that one does not pack ids.

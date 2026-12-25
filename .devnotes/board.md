@@ -34,6 +34,10 @@ and judge ([261225-game-physics-feel](tickets/open/261225-game-physics-feel.md))
 | [261225-agents-training-benchmarks](tickets/open/261225-agents-training-benchmarks.md)   | Three training benchmarks fail                                |
 | [261225-agents-training-tools-drift](tickets/open/261225-agents-training-tools-drift.md) | Help text, scripts and comments that no longer match the code |
 | [261225-agents-tournament-ids](tickets/open/261225-agents-tournament-ids.md)             | Tournament ids can clash with more than 64 species            |
+| [261225-agents-ttt-limits](tickets/open/261225-agents-ttt-limits.md)                     | Tic-tac-toe, phase 2: a start from which agents can learn     |
+| [261225-agents-ttt-tournament](tickets/open/261225-agents-ttt-tournament.md)             | Tic-tac-toe, phase 3: one tournament in place of two          |
+| [261225-agents-ttt-champion](tickets/open/261225-agents-ttt-champion.md)                 | Tic-tac-toe, phase 4: offer the strongest agent               |
+| [261225-agents-ttt-hyperneat-signs](tickets/open/261225-agents-ttt-hyperneat-signs.md)   | HyperNEAT cannot say no in tic-tac-toe                        |
 
 ## repo
 
