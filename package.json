@@ -30,7 +30,7 @@
     "preview": "yarn workspace @heygrady/hexagonoids-app preview",
     "release": "yarn build && changeset publish",
     "test": "turbo run test",
-    "test:ci": "turbo run test --concurrency=2 -- --passWithNoTests --run",
+    "test:ci": "turbo run test --concurrency=2",
     "vercel-build": "./scripts/inject-npm-auth.sh && yarn install && yarn build",
     "version": "changeset version && yarn install",
     "work-session": "node ../tone-studio/scripts/work-session/bin/index.js"
