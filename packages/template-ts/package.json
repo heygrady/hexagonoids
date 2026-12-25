@@ -32,7 +32,7 @@
     "check": "yarn build && vp check",
     "format": "yarn build && vp check --fix",
     "lint": "yarn build && vp lint",
-    "test": "yarn build && vp test"
+    "test": "yarn build && vp test --passWithNoTests"
   },
   "devDependencies": {
     "typescript": "~7.0.2",
