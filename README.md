@@ -81,6 +81,10 @@ yarn test
 # Run tests with coverage
 yarn coverage
 
+# Draw with the new renderer in Chromium, without a graphics card
+yarn workspace @heygrady/hexagonoids-app playwright-core install --only-shell chromium # once
+yarn test:browser
+
 # Check formatting, lint, types and workspaces
 yarn check
 

@@ -34,6 +34,7 @@
     "preview": "yarn workspace @heygrady/hexagonoids-app preview",
     "release": "yarn build && changeset publish",
     "test": "yarn build:packages && vp test",
+    "test:browser": "vp test --run --config apps/hexagonoids/test/render/browser/vite.config.ts",
     "vercel-build": "vp run --no-cache --filter '!@heygrady/hexagonoids-repo' pack",
     "version": "changeset version && yarn install"
   },

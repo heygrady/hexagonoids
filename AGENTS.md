@@ -48,6 +48,7 @@ Run from the repo root. Do not `cd` into a package: the working folder carries o
 | `yarn lint`                | the linter alone                                                   |
 | `yarn check`               | the gate: format, lint, types, `.astro` files, workspaces          |
 | `yarn test`                | every test; `yarn coverage` adds coverage                          |
+| `yarn test:browser`        | the renderer in Chromium, with WebGPU in software                  |
 | `yarn demo`                | the hexagonoids training runner; add `train`, `baseline`, `replay` |
 
 `check`, `lint` and `test` build the packages first, because packages import each other's `dist/`.

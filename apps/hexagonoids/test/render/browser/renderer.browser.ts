@@ -1,0 +1,231 @@
+import { fileURLToPath } from 'node:url'
+
+import type { Browser, Page } from 'playwright-core'
+import { build } from 'vite'
+import { afterEach, beforeAll, beforeEach, expect, it } from 'vite-plus/test'
+
+import { ADDRESS, launchWithWebGpu, readPicture } from './launchWithWebGpu'
+import type { Thing, Tools } from './page'
+
+declare global {
+  interface Window {
+    tools: Tools
+  }
+}
+
+const [WIDTH, HEIGHT] = [1200, 400]
+
+let browser: Browser
+let files: Map<string, string>
+
+beforeAll(async () => {
+  // Built as the site is, and served from memory: no server and no port.
+  const built = await build({
+    configFile: false,
+    logLevel: 'warn',
+    build: {
+      write: false,
+      target: 'esnext',
+      rolldownOptions: {
+        input: fileURLToPath(new URL('page.ts', import.meta.url)),
+        output: { entryFileNames: 'page.js' },
+      },
+    },
+  })
+  if (Array.isArray(built) || !('output' in built)) throw new Error('No build')
+  files = new Map(
+    built.output.map((file) => [
+      `/${file.fileName}`,
+      file.type === 'chunk' ? file.code : '',
+    ])
+  )
+})
+
+// One for each test, because two of them crash a part of it.
+beforeEach(async () => {
+  browser = await launchWithWebGpu()
+})
+afterEach(() => browser.close())
+
+/** Open the page. `before` runs in it before any of its own code. */
+async function open(before?: () => void) {
+  const page = await browser.newPage({
+    viewport: { width: WIDTH, height: HEIGHT },
+  })
+  const problems: string[] = []
+  page.on('pageerror', (error) => problems.push(error.message))
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type())) {
+      problems.push(message.text())
+    }
+  })
+  await page.route('**/*', (route) => {
+    const body = files.get(new URL(route.request().url()).pathname)
+    return body === undefined
+      ? route.fulfill({
+          contentType: 'text/html',
+          body: `<body style="margin:0;background:#000">
+            <canvas style="display:block;width:${WIDTH}px;height:${HEIGHT}px"></canvas>
+            <script type="module" src="/page.js"></script>`,
+        })
+      : route.fulfill({ contentType: 'text/javascript', body })
+  })
+  if (before !== undefined) await page.addInitScript(before)
+  await page.goto(ADDRESS)
+  await page.waitForFunction(() => 'tools' in window)
+  return { page, problems }
+}
+
+/** Stop the process that draws, as a crash of the driver does. The browser starts a new one. */
+async function crashGraphics() {
+  const session = await browser.newBrowserCDPSession()
+  await session.send('Browser.crashGpuProcess')
+}
+
+async function show(page: Page, ...things: Thing[]) {
+  await page.evaluate((all) => window.tools.show(all), things)
+  return readPicture(page)
+}
+
+type Picture = Awaited<ReturnType<typeof readPicture>>
+type Box = [left: number, top: number, width: number, height: number]
+
+/** Where `page.ts` puts the things that are drawn in white. */
+const PLACES = {
+  ship: [345, 175, 50, 50],
+  rock: [780, 145, 95, 110],
+  digit: [590, 130, 60, 80],
+} satisfies Partial<Record<Thing, Box>>
+
+function colorAt({ pixels, width }: Picture, x: number, y: number) {
+  const at = (y * width + x) * 4
+  const [red = 0, green = 0, blue = 0] = pixels.slice(at, at + 3)
+  return { red, green, blue }
+}
+
+function whitePixels(picture: Picture, [left, top, width, height]: Box) {
+  let count = 0
+  for (let y = top; y < top + height; y++) {
+    for (let x = left; x < left + width; x++) {
+      const { red, green, blue } = colorAt(picture, x, y)
+      if (Math.min(red, green, blue) > 225) count++
+    }
+  }
+  return count
+}
+
+function different(a: Picture, b: Picture) {
+  return a.pixels.filter((value, i) => value !== b.pixels[i]).length
+}
+
+it('draws the globe, the cells and everything that flies', async () => {
+  const { page, problems } = await open()
+  expect(await page.evaluate(() => window.tools.start())).toBe('ok')
+
+  const all = await show(page, 'ship', 'rock', 'digit', 'cell')
+  expect(whitePixels(all, PLACES.ship)).toBeGreaterThan(50)
+  expect(whitePixels(all, PLACES.rock)).toBeGreaterThan(300)
+  expect(whitePixels(all, PLACES.digit)).toBeGreaterThan(100)
+
+  // The same lists, now empty: what is left is the globe on its background.
+  const globe = await show(page)
+  for (const place of Object.values(PLACES)) {
+    expect(whitePixels(globe, place)).toBe(0)
+  }
+  expect(colorAt(globe, 5, 5)).toEqual({ red: 15, green: 23, blue: 41 })
+  const ball = colorAt(globe, 300, 200)
+  expect(ball.green).toBeGreaterThan(80)
+  expect(ball.blue).toBeGreaterThan(ball.red)
+
+  // A lit cell brightens the globe, and a marker of spawn debug is red over blue.
+  const lit = colorAt(all, 580, 110)
+  expect(lit.green).toBeGreaterThan(colorAt(globe, 580, 110).green + 20)
+  const marked = colorAt(await show(page, 'marker'), 580, 110)
+  expect(marked.red).toBeGreaterThan(200)
+  expect(marked.green).toBeLessThan(100)
+
+  await page.evaluate(() => window.tools.dispose())
+  expect(problems).toEqual([])
+})
+
+it('stops, and can draw a single picture', async () => {
+  const { page, problems } = await open()
+  await page.evaluate(() => window.tools.start())
+  await show(page, 'ship')
+
+  expect(await page.evaluate(() => window.tools.stopAndDrawOne())).toEqual([
+    0, 1,
+  ])
+  expect(whitePixels(await readPicture(page), PLACES.ship)).toBeGreaterThan(50)
+  expect(problems).toEqual([])
+})
+
+it('draws the last picture again when the device is lost in a pause', async () => {
+  const { page } = await open()
+  await page.evaluate(() => window.tools.start())
+  await show(page, 'ship')
+  await page.evaluate(() => window.tools.stopAndDrawOne())
+  const before = await readPicture(page)
+
+  await crashGraphics()
+  await page.waitForFunction(() => window.tools.devices === 2)
+  await expect
+    .poll(async () => different(await readPicture(page), before), {
+      timeout: 20_000,
+    })
+    .toBe(0)
+  expect(whitePixels(before, PLACES.ship)).toBeGreaterThan(50)
+})
+
+it('goes on when the graphics device is lost', async () => {
+  const { page } = await open()
+  await page.evaluate(() => window.tools.start())
+  const before = await show(page, 'ship', 'rock', 'digit', 'cell')
+
+  await crashGraphics()
+  await page.waitForFunction(() => window.tools.devices === 2)
+  const after = await show(page, 'ship', 'rock', 'digit', 'cell')
+
+  expect(await page.evaluate(() => window.tools.losses)).toEqual(['unknown'])
+  expect(await page.evaluate(() => window.tools.reports)).toEqual([])
+  expect(different(after, before)).toBe(0)
+})
+
+it('says so when a lost graphics device cannot be replaced', async () => {
+  const { page } = await open()
+  await page.evaluate(() => window.tools.start())
+  await page.evaluate(() => {
+    GPU.prototype.requestAdapter = () => Promise.resolve(null)
+  })
+
+  await crashGraphics()
+  await page.waitForFunction(() => window.tools.reports.length > 0)
+
+  expect(await page.evaluate(() => window.tools.reports)).toEqual([
+    'NoWebGpuError: This computer has no WebGPU',
+  ])
+})
+
+it('tells apart a missing WebGPU and any other fault', async () => {
+  const noBrowser = await open(() => {
+    Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined })
+  })
+  expect(await noBrowser.page.evaluate(() => window.tools.start())).toBe(
+    'no WebGPU: This browser has no WebGPU'
+  )
+
+  const noAdapter = await open(() => {
+    GPU.prototype.requestAdapter = () => Promise.resolve(null)
+  })
+  expect(await noAdapter.page.evaluate(() => window.tools.start())).toBe(
+    'no WebGPU: This computer has no WebGPU'
+  )
+
+  const broken = await open(() => {
+    GPUAdapter.prototype.requestDevice = () =>
+      Promise.reject(new Error('The device is broken'))
+  })
+  expect(await broken.page.evaluate(() => window.tools.start())).toBe(
+    'fault: Error: The device is broken'
+  )
+})

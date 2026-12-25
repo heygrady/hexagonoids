@@ -1307,6 +1307,7 @@ __metadata:
     martinez-polygon-clipping: "npm:^0.9.1"
     nanostores: "npm:^1.5.5"
     p-defer: "npm:^4.0.1"
+    playwright-core: "npm:^1.66.0"
     quick-lru: "npm:^8.0.0"
     quickhull3d: "npm:^3.1.2"
     solid-js: "npm:^2.0.5"
@@ -7180,6 +7181,15 @@ __metadata:
   version: 4.0.7
   resolution: "picomatch@npm:4.0.7"
   checksum: 10/66e1df34bc39c72fa3756be4069f7887ea3e35e94bba1c3f6167763007698cb04b8a0a365161d186fda6e9571a2d3efb606b2966eb6a7dea6252911224dc2f48
+  languageName: node
+  linkType: hard
+
+"playwright-core@npm:^1.66.0":
+  version: 1.66.1
+  resolution: "playwright-core@npm:1.66.1"
+  bin:
+    playwright-core: cli.js
+  checksum: 10/0211da43a7dcc60b3b4d15cd730ca9d550f2be1fff593a2c29a7db1f7900056d56afd14cc9a201c6e0f3545144f9d2799bca79adf660f3aeb7dbda26a41c685a
   languageName: node
   linkType: hard
 
