@@ -100,7 +100,9 @@ describe('.get() reads (per-frame)', () => {
         const _vx = ship.angularVelocityX
         const _vy = ship.angularVelocityY
         const _vz = ship.angularVelocityZ
-      })
+      }),
+      // A read is so short that the usual half second collects too many samples.
+      { time: 10, warmupTime: 10 }
     )
   })
 })

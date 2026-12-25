@@ -37,7 +37,8 @@
     "check": "yarn build && vp check",
     "format": "yarn build && vp check --fix",
     "lint": "yarn build && vp lint",
-    "test": "yarn build && vp test"
+    "test": "yarn build && vp test",
+    "bench": "yarn build && vp test bench"
   },
   "dependencies": {
     "@babylonjs/core": "^8.52.0",
