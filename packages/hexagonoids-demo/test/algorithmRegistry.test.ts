@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_TRAINING_METHOD,
   getAlgorithmDefinition,
   getAlgorithmDefinitions,
   HEXAGONOIDS_IO,
   SUPPORTED_ALGORITHMS,
   type SupportedAlgorithm,
 } from '../src/algorithmRegistry.js'
+import { defaultProfile } from '../src/features/profiles/index.js'
 
 describe('algorithmRegistry', () => {
   it('exposes all five supported methods', () => {
@@ -17,6 +19,11 @@ describe('algorithmRegistry', () => {
       'DES-HyperNEAT',
     ])
     expect(getAlgorithmDefinitions()).toHaveLength(5)
+  })
+
+  it('trains DES-HyperNEAT by default', () => {
+    expect(DEFAULT_TRAINING_METHOD).toBe('DES-HyperNEAT')
+    expect(defaultProfile.config?.method).toBe(DEFAULT_TRAINING_METHOD)
   })
 
   it('can create populations for fixed hexagonoids I/O', () => {

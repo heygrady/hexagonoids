@@ -1,6 +1,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import {
+  DEFAULT_TRAINING_METHOD,
   SUPPORTED_ALGORITHMS,
   type SupportedAlgorithm,
   type TrainOptions,
@@ -105,7 +106,8 @@ export function ObserveController() {
   const urlOverrides: Partial<TrainOptions> = {}
 
   // Method: profile → URL override
-  let observeMethod: SupportedAlgorithm = profileOptions.method ?? 'HyperNEAT'
+  let observeMethod: SupportedAlgorithm =
+    profileOptions.method ?? DEFAULT_TRAINING_METHOD
   const requestedMethod = searchParams.get('method')
   if (
     requestedMethod != null &&

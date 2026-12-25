@@ -5,6 +5,7 @@ import { createExecutor, type SyncExecutor } from '@neat-evolution/executor'
 import {
   createGenomeFromSerialized,
   createPhenotypeForGenome,
+  DEFAULT_TRAINING_METHOD,
   HEXAGONOIDS_IO,
   type SupportedAlgorithm,
 } from './algorithmRegistry.js'
@@ -22,8 +23,6 @@ export interface HexagonoidsEvolutionManagerOptions
 }
 
 type Trainer = (options: TrainOptions) => Promise<TrainResult>
-
-const DEFAULT_METHOD: SupportedAlgorithm = 'NEAT'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return value != null && typeof value === 'object'
@@ -46,7 +45,7 @@ export class HexagonoidsEvolutionManager {
   constructor(options: HexagonoidsEvolutionManagerOptions = {}) {
     const { trainer, deserializeOrganism, method, ...trainOptions } = options
     this.trainOptions = { ...trainOptions }
-    this.method = method ?? DEFAULT_METHOD
+    this.method = method ?? DEFAULT_TRAINING_METHOD
     this.trainer = trainer
     this.deserializeOrganism = deserializeOrganism
   }

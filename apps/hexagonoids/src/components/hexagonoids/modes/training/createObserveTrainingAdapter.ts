@@ -3,6 +3,7 @@ import {
   createPhenotypeForGenome,
   createPopulationForTraining,
   createWorkerReproducerFactoryForMethod,
+  DEFAULT_TRAINING_METHOD,
   getAlgorithmDefinition,
   MultiSeedGenerationStrategy,
   type SupportedAlgorithm,
@@ -56,8 +57,6 @@ export interface ObserveTrainingAdapter {
   onGenerationBest(cb: (evt: ObserveGenerationBestEvent) => void): () => void
   onStatus(cb: (evt: ObserveTrainingStatusEvent) => void): () => void
 }
-
-const DEFAULT_OBSERVE_METHOD: SupportedAlgorithm = 'HyperNEAT'
 
 function hasGenome(value: unknown): value is { genome: AnyErasedGenome } {
   return value != null && typeof value === 'object' && 'genome' in value
@@ -168,7 +167,7 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
       generationTarget = 1
       emitStatus('starting')
 
-      const method = config.method ?? DEFAULT_OBSERVE_METHOD
+      const method = config.method ?? DEFAULT_TRAINING_METHOD
       const iterations = config.iterations ?? 500
       const threadCount = normalizeThreadCount(config.threadCount)
       const evaluationSeedsPerOrganism = normalizeEvaluationSeedsPerOrganism(

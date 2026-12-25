@@ -18,6 +18,7 @@ import { hardwareConcurrency } from '@neat-evolution/worker-threads'
 import type { SupportedAlgorithm } from './algorithmRegistry.js'
 import {
   createPopulationForTraining,
+  DEFAULT_TRAINING_METHOD,
   getAlgorithmDefinition,
 } from './algorithmRegistry.js'
 import { buildEnvironmentOptions } from './buildEnvironmentOptions.js'
@@ -38,7 +39,6 @@ import {
 } from './workerTraining.js'
 
 const DEFAULT_OUTPUT_DIR = fileURLToPath(new URL('../../', import.meta.url))
-const DEFAULT_METHOD: SupportedAlgorithm = 'NEAT'
 const DEFAULT_BASE_SEED = 'hexagonoids-phase03'
 const CREATE_ENVIRONMENT_PATHNAME = resolve(
   DEFAULT_OUTPUT_DIR,
@@ -48,7 +48,7 @@ const CREATE_EXECUTOR_PATHNAME = '@neat-evolution/executor'
 
 const toRunConfig = (options: TrainOptions) => {
   return {
-    method: options.method ?? DEFAULT_METHOD,
+    method: options.method ?? DEFAULT_TRAINING_METHOD,
     populationSize: options.populationSize ?? 100,
     iterations: options.iterations ?? 50,
     secondsLimit: options.secondsLimit ?? 900,

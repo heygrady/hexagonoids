@@ -9,6 +9,7 @@ import {
 } from '@heygrady/hexagonoids-environment'
 
 import {
+  DEFAULT_TRAINING_METHOD,
   SUPPORTED_ALGORITHMS,
   type SupportedAlgorithm,
 } from './algorithmRegistry.js'
@@ -27,7 +28,6 @@ interface ReplayCliOptions {
   useFastThrust: boolean
 }
 
-const DEFAULT_METHOD: SupportedAlgorithm = 'NEAT'
 const DEFAULT_SEED = 'hexagonoids-replay'
 
 const isSupportedAlgorithm = (value: string): value is SupportedAlgorithm => {
@@ -57,7 +57,7 @@ const parseReplayOptions = (args: string[]): ReplayCliOptions => {
     dtMs: number
     useFastThrust: boolean
   } = {
-    method: DEFAULT_METHOD,
+    method: DEFAULT_TRAINING_METHOD,
     seed: DEFAULT_SEED,
     maxTicks: DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.maxTicks,
     dtMs: DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.dtMs,

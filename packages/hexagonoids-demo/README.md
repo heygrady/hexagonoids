@@ -32,6 +32,10 @@ yarn workspace @heygrady/hexagonoids-demo demo baseline \
 
 Runs evolution and writes artifacts (`best-*.json`, heroes log).
 
+The default method is DES-HyperNEAT. It often needs 5 to 30 generations before
+fitness rises above zero, and an occasional run stops early without learning.
+Run it again, or raise `--earlyStopPatience`.
+
 ```bash
 yarn workspace @heygrady/hexagonoids-demo demo train
 ```
