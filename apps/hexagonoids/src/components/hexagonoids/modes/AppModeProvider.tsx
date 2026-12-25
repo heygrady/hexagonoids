@@ -5,7 +5,6 @@ import {
   createSignal,
   onCleanup,
   type Setter,
-  untrack,
   useContext,
 } from 'solid-js'
 
@@ -62,13 +61,14 @@ export function AppModeProvider(props: {
   children: JSX.Element
   initialAppMode?: AppMode
 }) {
-  const initialAppMode =
-    untrack(() => props.initialAppMode) ??
-    (typeof window !== 'undefined'
-      ? getAppModeFromPathname(window.location.pathname)
-      : undefined) ??
-    'play'
-  const [appMode, setAppMode] = createSignal<AppMode>(initialAppMode)
+  const [appMode, setAppMode] = createSignal<AppMode>(
+    () =>
+      props.initialAppMode ??
+      (typeof window !== 'undefined'
+        ? getAppModeFromPathname(window.location.pathname)
+        : undefined) ??
+      'play'
+  )
   // The progress of one visit to observe mode. It reads the mode, so Solid sets it back to its
   // first value when the mode changes.
   const createProgress = <T extends number | object | null>(first: T) =>
