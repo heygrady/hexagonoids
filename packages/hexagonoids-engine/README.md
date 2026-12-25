@@ -91,12 +91,12 @@ Requires `solid-js` 2 as a peer dependency. Import from the `/solid` subpath.
 | Reactive engine | `createReactiveEngine(options?, hooks?)`, `ReactiveEngine` |
 | Entity pool hook | `useEntityPool(engine, entityId, store)` |
 | Context | `GameStateContext`, `useGameState()` |
-| Entity hooks | `useBullet`, `useRock`, `useShip` |
-| Player hooks | `usePlayer`, `usePlayerLives`, `usePlayerScore` |
 | Pool hooks | `useBulletIds`, `usePlayerIds`, `useRockIds`, `useShipIds` |
 | Game hooks | `useGameOver`, `useGameTime`, `useWave` |
 
-`ReactiveEngine` exposes `state` (SolidJS store), `tick(inputs, dt)`, `mutate(fn)`, and `Accessor<string[]>` signals `shipIds`, `rockIds`, `bulletIds`, `playerIds`. All hooks take `ReactiveEngine` as their first argument. No JSX Provider is exported — consuming apps use `<GameStateContext.Provider>` directly.
+`ReactiveEngine` exposes `state` (SolidJS store), `tick(inputs, dt)`, `mutate(fn)`, and `Accessor<string[]>` signals `shipIds`, `rockIds`, `bulletIds`, `playerIds`. All hooks take `ReactiveEngine` as their first argument. No JSX Provider is exported — consuming apps use `<GameStateContext value={engine}>` directly.
+
+There are no hooks for one ship, rock, bullet or player. The engine changes them in place on every tick, which Solid does not see. Read them from `engine.state` in a frame callback.
 
 ### More detail
 

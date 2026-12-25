@@ -1270,6 +1270,7 @@ __metadata:
     "@neat-evolution/worker-evaluator": "npm:^0.9.0"
     "@neat-evolution/worker-reproducer": "npm:^0.9.0"
     "@solid-primitives/intersection-observer": "npm:^3.0.0"
+    "@solidjs/diagnostics": "npm:^2.0.5"
     "@solidjs/vite-plugin": "npm:^3.0.1"
     "@solidjs/web": "npm:^2.0.5"
     "@tailwindcss/typography": "npm:^0.5.20"
@@ -1332,6 +1333,8 @@ __metadata:
   dependencies:
     "@babylonjs/core": "npm:^9.40.0"
     "@neat-evolution/utils": "npm:^0.6.0"
+    "@solidjs/diagnostics": "npm:^2.0.5"
+    "@solidjs/web": "npm:^2.0.5"
     quick-lru: "npm:^8.0.0"
     solid-js: "npm:^2.0.5"
     typescript: "npm:~7.1.2"
@@ -1370,6 +1373,7 @@ __metadata:
     "@commitlint/config-workspace-scopes": "npm:^21.3.0"
     "@manypkg/cli": "npm:^0.25.1"
     "@types/node": "npm:^24.19.5"
+    eslint-plugin-solid: "npm:^0.20.1"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
   languageName: unknown
@@ -2903,6 +2907,22 @@ __metadata:
     "@solidjs/compiler-win32-x64-msvc":
       optional: true
   checksum: 10/d84a4bb294d28f4082f7142ed8c25d23241ef328c29b789d40503e225e4598b9dc1c129f281b0ce2fbcdf8e13f2e2e72301211e27545ccdb04f1c5ce7509bff9
+  languageName: node
+  linkType: hard
+
+"@solidjs/diagnostics@npm:^2.0.5":
+  version: 2.0.5
+  resolution: "@solidjs/diagnostics@npm:2.0.5"
+  dependencies:
+    "@solidjs/signals": "npm:^2.0.5"
+  peerDependencies:
+    "@solidjs/web": ^2.0.5
+    solid-js: ^2.0.5
+    vitest: ">=2.0.0"
+  peerDependenciesMeta:
+    vitest:
+      optional: true
+  checksum: 10/47637fd5f2b40baa1335be6be333a294c12c558889d7fd4992ecffac5eb9e16a687a97ddf884f87e9f9d219c3c7c5338048f9ed9cc259ea6efa6bec956ed7b8e
   languageName: node
   linkType: hard
 
@@ -5074,6 +5094,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"entities@npm:^6.0.0":
+  version: 6.0.1
+  resolution: "entities@npm:6.0.1"
+  checksum: 10/62af1307202884349d2867f0aac5c60d8b57102ea0b0e768b16246099512c28e239254ad772d6834e7e14cb1b6f153fc3d0c031934e3183b086c86d3838d874a
+  languageName: node
+  linkType: hard
+
 "entities@npm:^9.0.0":
   version: 9.0.0
   resolution: "entities@npm:9.0.0"
@@ -5149,6 +5176,34 @@ __metadata:
   languageName: node
   linkType: hard
 
+"eslint-plugin-solid@npm:^0.20.1":
+  version: 0.20.1
+  resolution: "eslint-plugin-solid@npm:0.20.1"
+  dependencies:
+    eslint-visitor-keys: "npm:^3.4.3"
+    estraverse: "npm:^5.3.0"
+    is-html: "npm:^2.0.0"
+    kebab-case: "npm:^1.0.2"
+    known-css-properties: "npm:^0.30.0"
+    parse5: "npm:^7.3.0"
+    style-to-object: "npm:^1.0.6"
+    validate-html-nesting: "npm:^1.2.4"
+  peerDependencies:
+    eslint: ^9.0.0 || ^10.0.0
+  peerDependenciesMeta:
+    eslint:
+      optional: true
+  checksum: 10/3af2f74dd3bdf8e83ccf3fe2c29eba145afa1050e32f777f09215ded1b5580a593bde4be989e6349cb94661a9d549c322e08fe0a40ac14bc58857e53bb336462
+  languageName: node
+  linkType: hard
+
+"eslint-visitor-keys@npm:^3.4.3":
+  version: 3.4.3
+  resolution: "eslint-visitor-keys@npm:3.4.3"
+  checksum: 10/3f357c554a9ea794b094a09bd4187e5eacd1bc0d0653c3adeb87962c548e6a1ab8f982b86963ae1337f5d976004146536dcee5d0e2806665b193fbfbf1a9231b
+  languageName: node
+  linkType: hard
+
 "esrap@npm:^2.4.2":
   version: 2.4.2
   resolution: "esrap@npm:2.4.2"
@@ -5160,6 +5215,13 @@ __metadata:
     "@typescript-eslint/types":
       optional: true
   checksum: 10/4bd72889864c05c1244d056798a34ad947b07fec030d4e403ffb4d2affd7e627b2c56dd83c9632879aed56ac08c1b11df13ba3344eaf16a05ff9b0243cc8cefa
+  languageName: node
+  linkType: hard
+
+"estraverse@npm:^5.3.0":
+  version: 5.3.0
+  resolution: "estraverse@npm:5.3.0"
+  checksum: 10/37cbe6e9a68014d34dbdc039f90d0baf72436809d02edffcc06ba3c2a12eb298048f877511353b130153e532aac8d68ba78430c0dd2f44806ebc7c014b01585e
   languageName: node
   linkType: hard
 
@@ -5649,6 +5711,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"html-tags@npm:^3.0.0":
+  version: 3.3.1
+  resolution: "html-tags@npm:3.3.1"
+  checksum: 10/d0e808544b92d8b999cbcc86d539577255a2f0f2f4f73110d10749d1d36e6fe6ad706a0355a8477afb6e000ecdc93d8455b3602951f9a2b694ac9e28f1b52878
+  languageName: node
+  linkType: hard
+
 "html-void-elements@npm:^3.0.0":
   version: 3.0.0
   resolution: "html-void-elements@npm:3.0.0"
@@ -5804,6 +5873,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"inline-style-parser@npm:0.2.7":
+  version: 0.2.7
+  resolution: "inline-style-parser@npm:0.2.7"
+  checksum: 10/cdfe719bd694b53bfbad20a645a9a4dda89c3ff56ee2b95945ad4eea86c541501f49f852d23bc2f73cd8127b6b62ea9027f697838e323a7f7d0d9b760e27a632
+  languageName: node
+  linkType: hard
+
 "ip@npm:^2.0.0":
   version: 2.0.0
   resolution: "ip@npm:2.0.0"
@@ -5838,6 +5914,15 @@ __metadata:
   version: 3.0.0
   resolution: "is-fullwidth-code-point@npm:3.0.0"
   checksum: 10/44a30c29457c7fb8f00297bce733f0a64cd22eca270f83e58c105e0d015e45c019491a4ab2faef91ab51d4738c670daff901c799f6a700e27f7314029e99e348
+  languageName: node
+  linkType: hard
+
+"is-html@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "is-html@npm:2.0.0"
+  dependencies:
+    html-tags: "npm:^3.0.0"
+  checksum: 10/0cc233e3851453913023560bcd2411a9294bfa18f994d4428f2692d2cfb7f90e5521a42cd4c6a62bf1bc7d42301cb214de442766cbd12a9aa52398d34ab5a2a7
   languageName: node
   linkType: hard
 
@@ -6022,10 +6107,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"kebab-case@npm:^1.0.2":
+  version: 1.0.2
+  resolution: "kebab-case@npm:1.0.2"
+  checksum: 10/bf01164e11c544ee9b3aa1a91c2e7d6aa6b3356b834a5e885d43f36db14aae5d347cd4a298a566133321b82fde6bac6b597f148ac19bfd3d3fc81e1034a79729
+  languageName: node
+  linkType: hard
+
 "kleur@npm:^4.1.5":
   version: 4.1.5
   resolution: "kleur@npm:4.1.5"
   checksum: 10/44d84cc4eedd4311099402ef6d4acd9b2d16e08e499d6ef3bb92389bd4692d7ef09e35248c26e27f98acac532122acb12a1bfee645994ae3af4f0a37996da7df
+  languageName: node
+  linkType: hard
+
+"known-css-properties@npm:^0.30.0":
+  version: 0.30.0
+  resolution: "known-css-properties@npm:0.30.0"
+  checksum: 10/baed51f1c6baf0a904d0c5a041ebdc3a33a22af65a8dcdf7c2ecc22f80360ee44d2992737b745ed2e16a74f37cbb668a27d1e469d776286688921d0b8f0d3c04
   languageName: node
   linkType: hard
 
@@ -7049,6 +7148,15 @@ __metadata:
     json-parse-even-better-errors: "npm:^2.3.0"
     lines-and-columns: "npm:^1.1.6"
   checksum: 10/62085b17d64da57f40f6afc2ac1f4d95def18c4323577e1eced571db75d9ab59b297d1d10582920f84b15985cbfc6b6d450ccbf317644cfa176f3ed982ad87e2
+  languageName: node
+  linkType: hard
+
+"parse5@npm:^7.3.0":
+  version: 7.3.0
+  resolution: "parse5@npm:7.3.0"
+  dependencies:
+    entities: "npm:^6.0.0"
+  checksum: 10/b0e48be20b820c655b138b86fa6fb3a790de6c891aa2aba536524f8027b4dca4fe538f11a0e5cf2f6f847d120dbb9e4822dcaeb933ff1e10850a2ef0154d1d88
   languageName: node
   linkType: hard
 
@@ -8131,6 +8239,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"style-to-object@npm:^1.0.6":
+  version: 1.0.14
+  resolution: "style-to-object@npm:1.0.14"
+  dependencies:
+    inline-style-parser: "npm:0.2.7"
+  checksum: 10/06b86a5cf435dafac908d19082842983f9052d8cf3682915b1bd9251e3fe9b8065dbd2aef060dc5dfa0fa2ee24d717b587a5205f571513a10f30e3947f9d28ff
+  languageName: node
+  linkType: hard
+
 "supports-color@npm:^5.3.0":
   version: 5.5.0
   resolution: "supports-color@npm:5.5.0"
@@ -8829,6 +8946,13 @@ __metadata:
   version: 1.0.2
   resolution: "util-deprecate@npm:1.0.2"
   checksum: 10/474acf1146cb2701fe3b074892217553dfcf9a031280919ba1b8d651a068c9b15d863b7303cb15bd00a862b498e6cf4ad7b4a08fb134edd5a6f7641681cb54a2
+  languageName: node
+  linkType: hard
+
+"validate-html-nesting@npm:^1.2.4":
+  version: 1.2.4
+  resolution: "validate-html-nesting@npm:1.2.4"
+  checksum: 10/3c73ea60afc7ba47c21b4e4e73354a62ab644c5fdf283fa9824f5ee8b9d670089153d9692049a0fee165de11ec99279738ca2a879fa1513e6dcc95bbda75218f
   languageName: node
   linkType: hard
 

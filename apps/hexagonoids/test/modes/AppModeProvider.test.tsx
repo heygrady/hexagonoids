@@ -48,6 +48,31 @@ describe('AppModeProvider', () => {
     }
   )
 
+  it('starts the observe progress again when the mode changes', () => {
+    let context: ReturnType<typeof useAppMode> | undefined
+    const Observer = () => {
+      context = useAppMode()
+      return <output>{context.observeTrainingGeneration()}</output>
+    }
+    dispose = render(
+      () => (
+        <AppModeProvider initialAppMode="observe">
+          <Observer />
+        </AppModeProvider>
+      ),
+      document.body
+    )
+    const generation = screen.getByRole('status')
+
+    context?.setObserveTrainingGeneration(7)
+    flush()
+    expect(generation.textContent).toBe('7')
+
+    context?.setAppMode('play')
+    flush()
+    expect(generation.textContent).toBe('1')
+  })
+
   it('falls back to normal play when history returns to a removed mode', () => {
     renderAt('/mode/observe')
     window.history.replaceState({}, '', '/mode/record')
