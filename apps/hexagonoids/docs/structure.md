@@ -10,18 +10,22 @@ engine's state, passes it the keys, and adds effects. Paths below start at
 `HexagonoidsCanvas.tsx` holds it all:
 
 ```text
-SceneCanvas                  the canvas, the Babylon engine and scene
-  EngineProvider             the game engine and its hooks
-    AppModeProvider          play, observe or spawn-debug, from the URL
+SceneCanvas                    the canvas, the Babylon engine and scene
+  EngineProvider               the game engine and its hooks
+    AppModeProvider            play, observe or spawn-debug, from the URL
       Globe
-        InputBridgeProvider  which keys are down
-          NodeRegistryProvider
-            EngineGameLoop   connects the engine's hooks to the scene
-            ModeGameLoop     advances the game, one way per mode
-            Ships, Bullets, Rocks
-            EntityVisualSync copies positions from the engine to the meshes
-            Cells, Lights
-            ShipCamera       with Culling and the UI: score, start, end and observe screens
+        InputBridgeProvider    which flight keys are down
+          SettingsProvider     sound on or off
+            GameScreenProvider which screen is open, and the high scores
+              NodeRegistryProvider
+                EngineGameLoop   connects the engine's hooks to the scene
+                ModeGameLoop     advances the game, one way per mode
+                Ships, Bullets, Rocks
+                EntityVisualSync copies positions from the engine to the meshes
+                Cells, Lights
+                ShipCamera       with Culling and the UI: the score and the observe text
+                GameSound        plays sounds as things happen
+                GameMenu         every menu, and the keyboard
 ```
 
 **The order matters.** Babylon calls per-frame functions in the order they were added. The game loops
@@ -54,8 +58,8 @@ shapes on a sphere.
 Any other `/mode/*` path plays the normal game. `ModeGameLoop` mounts one of the three at a time, so
 two loops never advance the same game.
 
-From the start screen, Shift+O opens observe mode and Shift+S opens spawn debug. The hint shows only
-in development builds, but the keys work everywhere. Escape leaves observe mode.
+Observe and spawn debug are tools for developers. In development builds the main menu lists them. A
+production build opens them by their address only. Escape in either goes to the main menu.
 
 ### Observe mode
 
@@ -74,16 +78,59 @@ the run:
 The fixed settings are in `modes/constants.ts`. An agent plays for ten seconds, or until its game ends,
 before a newer one can take over.
 
-## Start and restart
+## Screens and menus
 
-`StartScreen` and `EndScreen` call the engine's `restartGame` inside one `engine.mutate()`, then move
-the camera to the new ship. There is no player before the first key press. The end screen ignores
-keys for its first second.
+The menus are HTML, drawn over the canvas by `menu/GameMenu.tsx`. The rows are real buttons, so the
+mouse, touch and screen readers work. The letters come from the game's font, as SVG paths. During play
+the menu is not on the page at all.
+
+**One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
+(`title`, `playing`, `paused`, `game-over`, or `tool` for a developer tool) and the open sub-screen
+(`high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same
+one if the event makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the
+only thing that starts, pauses or ends a game, and it lets go of every key on the way.
+
+**Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
+entry.
+
+**Pause.** While a game is paused, the game loop does not call `engine.tick()`, so `engine.state.now`
+stands still. Sparks, explosions and the camera run on that clock (`engine/gameTimer.ts`), so they stop
+and go on with it. Use the game's clock, not `Date.now()`, for a new effect.
+
+**After a game.** Menus ignore keys for the first second, so a key that the player was holding does
+nothing. A game counts for the high scores only in play mode, and only when it ends by itself.
 
 ## Input
 
-`engine/useInputBridge.ts` keeps the pressed keys in a plain object, not in a Solid signal. The game
-loop reads it once per frame, outside Solid's tracking, so a signal would add work and nothing else.
+`menu/useGameKeys.ts` has the only keyboard listeners in the game. For each key it asks `routeKey` in
+`menu/routeKey.ts`, a plain function, who gets it:
+
+| Goes to | When                                                                            |
+| ------- | ------------------------------------------------------------------------------- |
+| ship    | a flight key, while playing                                                     |
+| menu    | arrows, W and S, Space and Enter, and letters on the initials screen            |
+| back    | Escape: one step back, pause or resume                                          |
+| nobody  | a held key that repeats, or any menu key just after a game                      |
+| page    | everything else, shortcuts, and keys for a link or field elsewhere on the page  |
+
+The page also gets every key while the game is scrolled out of view.
+
+`engine/inputBridge.ts` keeps the flight keys in a plain object, not in a Solid signal. The game loop
+reads it once per frame, outside Solid's tracking, so a signal would add work and nothing else. A key
+that was down when a menu closed does nothing until it is pressed again. So the Space that picks a row
+never fires a shot.
+
+## What the browser stores
+
+Two small keys in `localStorage`, and nothing else:
+
+| Key                      | Holds                                                                         | Size          |
+| ------------------------ | ----------------------------------------------------------------------------- | ------------- |
+| `hexagonoids:settings`   | sound on or off                                                               | about 15 bytes |
+| `hexagonoids:high-scores` | the last initials used, and the best 10 scores with their initials and date | under 1 KB    |
+
+The list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
+as empty. When the browser blocks storage, the game keeps both in memory until the page closes.
 
 ## Meshes and pools
 
@@ -108,8 +155,10 @@ cell under each one, and `cell/CellManager.ts` lights it and fades it over two s
 The score and the screens use the font
 [Asteroids Display](https://fontstruct.com/fontstructions/show/1534627/asteroids-display), converted
 to `hud/AsteroidsFont.json` with [facetype.js](http://gero3.github.io/facetype.js/).
-`hud/createTextMesh.ts` turns it into meshes the way
+`hud/createTextMesh.ts` turns it into meshes for the score, the way
 [Babylon describes](https://doc.babylonjs.com/features/featuresDeepDive/mesh/creation/set/text).
+`hud/textPath.ts` turns it into SVG paths for the menus. The font has no parentheses, slash or
+ampersand.
 
 ## Training modules for the browser
 

@@ -32,21 +32,19 @@ import {
   EXPLOSION_SMALL_SPEED,
 } from './constants'
 import { Culling } from './Culling'
-import { EndScreen } from './EndScreen'
 import {
   EngineProvider,
   useEngineEvent,
   useEngineHooks,
 } from './engine/EngineProvider'
+import { InputBridgeProvider, useInputs } from './engine/InputBridgeProvider'
 import { useGameLoop } from './engine/useGameLoop'
-import {
-  InputBridgeContext,
-  useInputBridge,
-  useInputs,
-} from './engine/useInputBridge'
 import { EntityVisualSync } from './EntityVisualSync'
 import { Globe } from './Globe'
 import { Lights } from './Lights'
+import { GameMenu } from './menu/GameMenu'
+import { GameScreenProvider, useGameScreen } from './menu/GameScreenProvider'
+import { SettingsProvider } from './menu/SettingsProvider'
 import { AppModeProvider, useAppMode } from './modes/AppModeProvider'
 import { ObserveController } from './modes/ObserveController'
 import { ObserveOverlay } from './modes/ObserveOverlay'
@@ -63,7 +61,6 @@ import { spawnExplosion } from './ship/spawnExplosion'
 import { ShipCamera } from './ShipCamera'
 import { Ships } from './Ships'
 import { GameSound } from './sound'
-import { StartScreen } from './StartScreen'
 import type { AppMode } from './types'
 import { UI } from './UI'
 
@@ -196,8 +193,12 @@ function EngineGameLoop() {
 
   // Attract-mode: use the same engine wave policy as player mode.
   let attractNextWaveAt = ROCK_WAVE_GRACE_PERIOD
+  let attractCheckedAt = 0
   onBeforeRender(() => {
     const state = engine.state
+    // Observe mode sets the clock back.
+    if (state.now < attractCheckedAt) attractNextWaveAt = 0
+    attractCheckedAt = state.now
     // Only run attract-mode spawning when no players are in the game
     if (state.players.size > 0) return
     if (state.now < attractNextWaveAt) return
@@ -229,7 +230,8 @@ function EngineGameLoop() {
  */
 function PlayModeGameLoop() {
   const inputs = useInputs()
-  useGameLoop(inputs, PLAYER_ID)
+  const { paused } = useGameScreen()
+  useGameLoop(inputs, PLAYER_ID, paused)
   return null
 }
 
@@ -252,15 +254,6 @@ function ModeGameLoop() {
         <SpawnDebugController />
       </Match>
     </Switch>
-  )
-}
-
-function InputBridgeProvider(props: { children: JSX.Element }) {
-  const inputs = useInputBridge()
-  return (
-    <InputBridgeContext.Provider value={inputs}>
-      {props.children}
-    </InputBridgeContext.Provider>
   )
 }
 
@@ -295,28 +288,31 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
           <Show when={ready()}>
             <Globe>
               <InputBridgeProvider>
-                <NodeRegistryProvider>
-                  <EngineGameLoop />
-                  <ModeGameLoop />
-                  <Ships />
-                  <Bullets />
-                  <Rocks />
-                  <EntityVisualSync />
-                  <Cells />
-                  <Lights />
-                  <ShipCamera debug={props.debug}>
-                    <CameraLighting>
-                      <Culling />
-                      <UI>
-                        <ObserveOverlay />
-                        <Score />
-                        <StartScreen />
-                        <EndScreen />
-                        <GameSound />
-                      </UI>
-                    </CameraLighting>
-                  </ShipCamera>
-                </NodeRegistryProvider>
+                <SettingsProvider>
+                  <GameScreenProvider>
+                    <NodeRegistryProvider>
+                      <EngineGameLoop />
+                      <ModeGameLoop />
+                      <Ships />
+                      <Bullets />
+                      <Rocks />
+                      <EntityVisualSync />
+                      <Cells />
+                      <Lights />
+                      <ShipCamera debug={props.debug}>
+                        <CameraLighting>
+                          <Culling />
+                          <UI>
+                            <ObserveOverlay />
+                            <Score />
+                          </UI>
+                        </CameraLighting>
+                      </ShipCamera>
+                      <GameSound />
+                      <GameMenu />
+                    </NodeRegistryProvider>
+                  </GameScreenProvider>
+                </SettingsProvider>
               </InputBridgeProvider>
             </Globe>
           </Show>

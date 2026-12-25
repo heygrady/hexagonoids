@@ -44,15 +44,13 @@ afterEach(() => {
   beforeRenderCallback = null
 })
 
-function setupGameLoop(inputs: {
-  left: boolean
-  right: boolean
-  thrust: boolean
-  fire: boolean
-}) {
+function setupGameLoop(
+  inputs: { left: boolean; right: boolean; thrust: boolean; fire: boolean },
+  paused?: () => boolean
+) {
   createRoot((rootDispose) => {
     dispose = rootDispose
-    useGameLoop(inputs, 'player-1')
+    useGameLoop(inputs, 'player-1', paused)
   })
 }
 
@@ -80,5 +78,19 @@ describe('useGameLoop', () => {
     beforeRenderCallback!()
 
     expect(mockTick).toHaveBeenCalledWith({ 'player-1': inputs }, MAX_DELTA)
+  })
+
+  it('does not tick while the game is paused', () => {
+    mockTick.mockClear()
+    let paused = true
+    const inputs = { left: false, right: false, thrust: true, fire: false }
+    setupGameLoop(inputs, () => paused)
+
+    beforeRenderCallback?.()
+    expect(mockTick).not.toHaveBeenCalled()
+
+    paused = false
+    beforeRenderCallback?.()
+    expect(mockTick).toHaveBeenCalledOnce()
   })
 })

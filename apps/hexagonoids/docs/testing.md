@@ -23,13 +23,19 @@ breaks when code moves and catches nothing.
 
 A new branch in a `<Switch>`, a renamed import or plain markup needs no test.
 
-## Keyboard input
+## The whole game
 
-Send real events to `window`. See `test/engine/useInputBridge.test.ts`.
+`test/helpers/renderGame.tsx` puts the whole game on a page, without a graphics card. A test can press
+keys, play frames and end a game. See `test/menu/GameMenu.test.tsx`, which covers the menus, pause and
+the keyboard. The rules behind them are plain functions with tests of their own, next to it.
+
+Send keys to the element that has the focus, the way a browser does.
 
 ```ts
-window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
-expect(inputs.left).toBe(true)
+const { state, frames } = await renderGame(() => mocks.engine)
+fireEvent.keyDown(document.activeElement ?? document.body, { key: ' ' })
+frames(3)
+expect(state.bullets.size).toBe(0)
 ```
 
 ## The game loop

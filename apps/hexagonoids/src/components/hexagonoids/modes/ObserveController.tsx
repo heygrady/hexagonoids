@@ -1,12 +1,10 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector'
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import {
   DEFAULT_TRAINING_METHOD,
   SUPPORTED_ALGORITHMS,
   type SupportedAlgorithm,
   type TrainOptions,
 } from '@heygrady/hexagonoids-demo'
-import { MAX_DELTA, restartGame } from '@heygrady/hexagonoids-engine'
+import { MAX_DELTA } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import {
   type AgentContext,
@@ -21,11 +19,8 @@ import type { SyncExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { onCleanup } from 'solid-js'
 import { useScene } from '../../solid-babylon/hooks/useScene'
-import { DEFAULT_PLAYER_ID, RADIUS } from '../constants'
-import { useInputs } from '../engine/useInputBridge'
-import { getYawPitch } from '../ship/getYawPitch'
-import { moveNodeTo } from '../ship/orientation'
-import type { AppMode } from '../types'
+import { DEFAULT_PLAYER_ID } from '../constants'
+import { moveCameraToShip } from '../ship/moveCameraToShip'
 import { useAppMode } from './AppModeProvider'
 import {
   OBSERVE_EVALUATION_SEEDS_PER_ORGANISM,
@@ -46,9 +41,7 @@ import { getObserveProfile } from './training/profiles'
 export function ObserveController() {
   const scene = useScene()
   const engine = useGameState()
-  const inputs = useInputs()
   const {
-    setAppMode,
     setObserveTrainingGeneration,
     setObserveTrainingElapsedSeconds,
     setObserveRunningGeneration,
@@ -212,14 +205,7 @@ export function ObserveController() {
   }
 
   const maybeShowSummary = () => {
-    if (
-      !trainingCompleted ||
-      currentExecutor != null ||
-      summaryShown ||
-      engine.state.endedAt != null
-    ) {
-      return
-    }
+    if (!trainingCompleted || currentExecutor != null || summaryShown) return
     summaryShown = true
     const averageWaitMs =
       waitCount > 0 ? Math.round(totalWaitMs / waitCount) : 0
@@ -339,15 +325,7 @@ export function ObserveController() {
         break
     }
 
-    const player = engine.state.players.get(DEFAULT_PLAYER_ID)
-    const ship =
-      player?.shipId != null ? engine.state.ships.get(player.shipId) : undefined
-    const cameraOriginNode = scene.getTransformNodeByName('shipCameraOrigin')
-    if (ship != null && cameraOriginNode instanceof TransformNode) {
-      const pos = new Vector3(ship.x * RADIUS, ship.y * RADIUS, ship.z * RADIUS)
-      const [yaw, pitch] = getYawPitch(pos)
-      moveNodeTo(cameraOriginNode, yaw, pitch)
-    }
+    moveCameraToShip(scene, engine.state, DEFAULT_PLAYER_ID)
     setObserveRunningGeneration(generation)
     setObserveRunningFitness(fitness)
     console.log(
@@ -379,11 +357,6 @@ export function ObserveController() {
       latestAvailable.organism
     )
     return true
-  }
-
-  const exitToMode = (mode: AppMode) => {
-    inputs.reset()
-    setAppMode(mode)
   }
 
   const unbindBest = adapter.onGenerationBest((evt) => {
@@ -453,43 +426,6 @@ export function ObserveController() {
     scenarioMode: true,
   })
 
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      exitToMode('play')
-      return
-    }
-
-    if (!summaryShown) return
-    if (event.shiftKey && event.key === 'S') {
-      event.preventDefault()
-      exitToMode('spawn-debug')
-      return
-    }
-    if (event.shiftKey && event.key === 'O') {
-      event.preventDefault()
-      setAppMode('play')
-      queueMicrotask(() => {
-        if (disposed) return
-        setAppMode('observe')
-      })
-      return
-    }
-    if (
-      event.key === ' ' ||
-      event.key === 'Space' ||
-      event.key === 'Spacebar'
-    ) {
-      event.preventDefault()
-      inputs.reset()
-      engine.mutate((state) => {
-        restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
-      })
-      exitToMode('play')
-    }
-  }
-
-  window.addEventListener('keydown', handleKeyDown)
   const beforeRender = scene.onBeforeRenderObservable.add(() => {
     if (disposed) return
     if (currentExecutor == null) {
@@ -542,10 +478,6 @@ export function ObserveController() {
       return
     }
 
-    if (trainingCompleted) {
-      return
-    }
-
     const nextTarget =
       currentGeneration != null
         ? currentGeneration + 1
@@ -559,7 +491,6 @@ export function ObserveController() {
     disposed = true
     shouldTick = false
     scene.onBeforeRenderObservable.remove(beforeRender)
-    window.removeEventListener('keydown', handleKeyDown)
     unbindBest()
     unbindStatus()
     void adapter.stop()

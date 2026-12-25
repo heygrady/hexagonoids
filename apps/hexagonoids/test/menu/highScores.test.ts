@@ -1,0 +1,134 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import {
+  createHighScores,
+  HIGH_SCORES_KEY,
+  HIGH_SCORES_LENGTH,
+  type HighScore,
+} from '../../src/components/hexagonoids/menu/highScores'
+import { blockStorage, stubStorage } from '../helpers/storage'
+
+let saved = new Map<string, string>()
+const open = () => createHighScores(() => new Date(2026, 11, 5))
+const save = (scores: unknown, lastInitials: unknown = null) =>
+  saved.set(HIGH_SCORES_KEY, JSON.stringify({ scores, lastInitials }))
+const row = (initials: string, score: number): HighScore => ({
+  initials,
+  score,
+  date: '2026-12-01',
+})
+const summary = (scores: readonly HighScore[]) =>
+  scores.map(({ initials, score }) => `${initials} ${score}`)
+
+beforeEach(() => {
+  saved = stubStorage()
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('the list', () => {
+  it('goes from the best score down, and is there next time', () => {
+    const highScores = open()
+    expect(highScores.add('AAA', 500)).toBe(0)
+    expect(highScores.add('BBB', 900)).toBe(0)
+    expect(highScores.add('CCC', 700)).toBe(1)
+
+    expect(summary(open().list())).toEqual(['BBB 900', 'CCC 700', 'AAA 500'])
+    expect(open().list()[0]?.date).toBe('2026-12-05')
+    expect(open().lastInitials()).toBe('CCC')
+  })
+
+  it('puts an equal score below the older one', () => {
+    const highScores = open()
+    highScores.add('OLD', 500)
+    expect(highScores.add('NEW', 500)).toBe(1)
+    expect(summary(highScores.list())).toEqual(['OLD 500', 'NEW 500'])
+  })
+
+  it('keeps the best ten', () => {
+    save(Array.from({ length: 10 }, (_, i) => row('OLD', 1000 - i * 100)))
+    const highScores = open()
+
+    // 100 is the lowest score on the list.
+    expect(highScores.madeTheList(100)).toBe(false)
+    expect(highScores.add('NEW', 100)).toBeNull()
+    expect(highScores.madeTheList(150)).toBe(true)
+    expect(highScores.add('NEW', 150)).toBe(9)
+    expect(highScores.list()).toHaveLength(HIGH_SCORES_LENGTH)
+    expect(highScores.list().at(-1)).toMatchObject({ initials: 'NEW' })
+  })
+
+  it('has no place for zero', () => {
+    expect(open().madeTheList(0)).toBe(false)
+  })
+
+  it('stays under a kilobyte in storage', () => {
+    const highScores = open()
+    for (let i = 0; i < 50; i++) {
+      highScores.add('WWW', Number.MAX_SAFE_INTEGER - i)
+    }
+    expect([...saved.keys()]).toEqual([HIGH_SCORES_KEY])
+    expect(saved.get(HIGH_SCORES_KEY)?.length).toBeLessThan(1000)
+  })
+
+  it('keeps a score that another tab added', () => {
+    const [here, there] = [open(), open()]
+    here.add('AAA', 100)
+    there.add('BBB', 200)
+    here.add('CCC', 300)
+    expect(summary(here.list())).toEqual(['CCC 300', 'BBB 200', 'AAA 100'])
+  })
+})
+
+describe('damaged storage', () => {
+  it.each(['', '{', 'null', '7', '[]', '{"scores":"many"}'])(
+    'reads %j as an empty list, and still saves',
+    (text) => {
+      saved.set(HIGH_SCORES_KEY, text)
+      const highScores = open()
+      expect(highScores.list()).toEqual([])
+      expect(highScores.lastInitials()).toBeNull()
+      expect(highScores.add('AAA', 100)).toBe(0)
+      expect(summary(open().list())).toEqual(['AAA 100'])
+    }
+  )
+
+  it('keeps the rows that are still good, in order', () => {
+    save(
+      [
+        row('LOW', 100),
+        null,
+        row('no', 900),
+        { ...row('TXT', 1), score: '800' },
+        row('NEG', -5),
+        { initials: 'DAY', score: 700, date: 'yesterday' },
+        row('TOP', 600),
+      ],
+      '<b>'
+    )
+    expect(summary(open().list())).toEqual(['TOP 600', 'LOW 100'])
+    expect(open().lastInitials()).toBeNull()
+  })
+})
+
+describe('blocked storage', () => {
+  it('keeps the list for this visit', () => {
+    blockStorage()
+    const highScores = open()
+    expect(highScores.list()).toEqual([])
+    expect(highScores.add('AAA', 100)).toBe(0)
+    expect(highScores.add('BBB', 200)).toBe(0)
+    expect(summary(highScores.list())).toEqual(['BBB 200', 'AAA 100'])
+  })
+
+  it('keeps the list for this visit when storage is full', () => {
+    save([row('OLD', 100)])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: () => {
+        throw new DOMException('Full', 'QuotaExceededError')
+      },
+    })
+    const highScores = open()
+    highScores.add('NEW', 200)
+    expect(summary(highScores.list())).toEqual(['NEW 200', 'OLD 100'])
+  })
+})

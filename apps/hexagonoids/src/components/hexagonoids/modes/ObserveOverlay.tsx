@@ -1,6 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import { type Component, createEffect, onCleanup } from 'solid-js'
 
 import { useScene } from '../../solid-babylon/hooks/useScene'
@@ -11,7 +10,6 @@ import { useAppMode } from './AppModeProvider'
 
 export const ObserveOverlay: Component = () => {
   const scene = useScene()
-  const engine = useGameState()
   const hudNode = useUI()
   const {
     appMode,
@@ -47,12 +45,12 @@ export const ObserveOverlay: Component = () => {
 
   const summaryLine1Origin = new TransformNode('observeSummaryLine1', scene)
   summaryLine1Origin.parent = hudNode
-  summaryLine1Origin.position.set(0, 0.02, 0.22)
+  summaryLine1Origin.position.set(0, 0, 0.22)
   summaryLine1Origin.setEnabled(false)
 
   const summaryLine2Origin = new TransformNode('observeSummaryLine2', scene)
   summaryLine2Origin.parent = hudNode
-  summaryLine2Origin.position.set(0, -0.08, 0.22)
+  summaryLine2Origin.position.set(0, 0, 0.3)
   summaryLine2Origin.setEnabled(false)
 
   const hideNode = (origin: TransformNode) => {
@@ -73,7 +71,7 @@ export const ObserveOverlay: Component = () => {
     }
 
     const summary = observeSummary()
-    if (summary != null && engine.state.endedAt == null) {
+    if (summary != null) {
       hideNode(trainingOrigin)
       hideNode(runningOrigin)
 
@@ -88,10 +86,7 @@ export const ObserveOverlay: Component = () => {
         mesh.isVisible = true
       })
 
-      updateText(
-        summaryLine2Origin,
-        'Space: Play | Shift+O: Observe | Shift+S: Spawn Debug'
-      )
+      updateText(summaryLine2Origin, 'Press Esc for the main menu')
       summaryLine2Origin.setEnabled(true)
       summaryLine2Origin.getChildMeshes().forEach((mesh) => {
         mesh.scaling.setAll(0.036)

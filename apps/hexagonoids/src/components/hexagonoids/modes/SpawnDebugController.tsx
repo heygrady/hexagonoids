@@ -15,9 +15,10 @@ import { onCleanup } from 'solid-js'
 import { useScene } from '../../solid-babylon/hooks/useScene'
 import { createCellPolygon } from '../cell/createCellPolygon'
 import { DEFAULT_PLAYER_ID, RADIUS } from '../constants'
+import { useInputs } from '../engine/InputBridgeProvider'
 import { useGameLoop } from '../engine/useGameLoop'
-import { useInputs } from '../engine/useInputBridge'
 import { getYawPitch } from '../ship/getYawPitch'
+import { moveCameraToShip } from '../ship/moveCameraToShip'
 import { moveNodeTo } from '../ship/orientation'
 
 const MARKER_RESOLUTION = 3
@@ -80,12 +81,7 @@ export function SpawnDebugController() {
   }
 
   // Snap camera to player at mode start.
-  const cameraOriginNode = scene.getTransformNodeByName('shipCameraOrigin')
-  if (cameraOriginNode instanceof TransformNode) {
-    const pos = new Vector3(ship.x * RADIUS, ship.y * RADIUS, ship.z * RADIUS)
-    const [yaw, pitch] = getYawPitch(pos)
-    moveNodeTo(cameraOriginNode, yaw, pitch)
-  }
+  moveCameraToShip(scene, engine.state, PLAYER_ID)
 
   // Spawn the first wave immediately to inspect the initial spawn result.
   engine.mutate((state) => {

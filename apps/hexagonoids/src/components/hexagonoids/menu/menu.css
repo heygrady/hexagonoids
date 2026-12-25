@@ -1,0 +1,176 @@
+/*
+ * The menus lie over the canvas and scale with it, from a phone to a full
+ * screen. All sizes are in `--u`: one percent of the height of the largest
+ * 16:9 frame that fits.
+ */
+.game-menu {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  color: #fff;
+  background: rgb(15 23 41 / 0.6);
+  user-select: none;
+}
+
+/* On the title screen the rocks behind it are part of the picture. */
+.game-menu-on-title {
+  background: rgb(15 23 41 / 0.25);
+}
+
+.game-menu-screen {
+  --u: min(1cqh, 0.5625cqw);
+
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 4);
+}
+
+/* Drawn words. The font size is the height of a capital letter. */
+.vector-text svg {
+  display: block;
+  width: auto;
+  height: 1.333em;
+  overflow: visible;
+}
+
+.vector-text path,
+.game-menu-marker path,
+.game-menu-initial button path {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  fill-rule: evenodd;
+}
+
+.game-menu-title {
+  font-size: calc(var(--u) * 9);
+}
+
+.game-menu-title-large {
+  font-size: calc(var(--u) * 14);
+}
+
+.game-menu-score {
+  font-size: calc(var(--u) * 6);
+}
+
+.game-menu-note {
+  font-size: calc(var(--u) * 5);
+}
+
+.game-menu-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 3);
+  font-size: calc(var(--u) * 5.5);
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.game-menu-row:focus {
+  opacity: 1;
+  outline: none;
+}
+
+/* The ship points at the focused row. */
+.game-menu-marker {
+  width: auto;
+  height: 0.75em;
+  margin-bottom: 0.333em;
+  visibility: hidden;
+}
+
+.game-menu-row:focus .game-menu-marker,
+.game-menu-scores [aria-current] .game-menu-marker {
+  visibility: visible;
+}
+
+.game-menu-tools {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  color: #ffe633;
+  font-size: calc(var(--u) * 2.8);
+}
+
+.game-menu-tools .game-menu-row {
+  font-size: inherit;
+}
+
+.game-menu-scores {
+  font-size: calc(var(--u) * 3.6);
+}
+
+.game-menu-scores td {
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 2.5);
+}
+
+.game-menu-scores td:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7em;
+}
+
+.game-menu-scores td:nth-child(3) .vector-text svg {
+  margin-left: auto;
+}
+
+/* After a game, the player's own row stands out. */
+.game-menu-scores-new tr:not([aria-current]) {
+  opacity: 0.6;
+}
+
+.game-menu-initials {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 5);
+  padding-bottom: calc(var(--u) * 2);
+}
+
+.game-menu-initial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(var(--u) * 12);
+}
+
+.game-menu-initial button {
+  padding: calc(var(--u) * 2.5);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.game-menu-initial button path {
+  fill: none;
+}
+
+.game-menu-initial button svg {
+  width: calc(var(--u) * 7);
+}
+
+.game-menu-initial [role='spinbutton'] {
+  opacity: 0.75;
+  cursor: pointer;
+  outline: none;
+}
+
+.game-menu-initial [role='spinbutton'] .vector-text svg {
+  height: 1em;
+}
+
+.game-menu-initial [role='spinbutton']:focus,
+.game-menu-initial:focus-within button {
+  opacity: 1;
+}

@@ -18,7 +18,7 @@ const ROCK_BREAKS = {
 }
 
 /** Plays sounds as things happen in the game. */
-export function useGameSounds(): void {
+export function useGameSounds(paused: () => boolean): void {
   const engine = useGameState()
 
   useEngineEvent('onCollision', (_a, b, type) => {
@@ -40,11 +40,12 @@ export function useGameSounds(): void {
     if (firedAt !== lastFiredAt && firedAt !== null) play('shot')
     lastFiredAt = firedAt
 
-    if (ship != null && player?.thrustPressedAt != null) hold('thruster')
+    const thrusting = ship != null && player?.thrustPressedAt != null
+    if (thrusting && !paused()) hold('thruster')
     else release('thruster')
   })
 
-  // The game pauses when it is scrolled out of view, and then draws no frames.
+  // The game also stops when it is scrolled out of view, and then draws no frames.
   const [$scene] = useSceneStore()
   onCleanup(
     $scene.listen(({ running }) => {

@@ -7,14 +7,14 @@ import {
   spawnRock,
 } from '@heygrady/hexagonoids-engine'
 import type { LazyAudioProps } from '@heygrady/solid-tone-core'
-import { cleanup, fireEvent, render } from '@solidjs/testing-library'
+import { cleanup, render } from '@solidjs/testing-library'
 import { map } from 'nanostores'
-import { createEffect } from 'solid-js'
+import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
-  appMode: 'play',
-  hint: undefined as boolean | undefined,
+  setSoundOn: undefined as ((on: boolean) => void) | undefined,
+  paused: false,
   frames: new Set<() => void>(),
   engine: undefined as EngineInstance | undefined,
   hooks: {} as EngineHooks,
@@ -34,17 +34,14 @@ vi.mock('@heygrady/solid-tone-core', () => ({
     return null
   },
 }))
-vi.mock('../../src/components/hexagonoids/modes/AppModeProvider', () => ({
-  useAppMode: () => ({ appMode: () => mocks.appMode }),
+vi.mock('../../src/components/hexagonoids/menu/GameScreenProvider', () => ({
+  useGameScreen: () => ({ paused: () => mocks.paused }),
 }))
-vi.mock('../../src/components/hexagonoids/sound/SoundHint', () => ({
-  SoundHint: (props: { on: boolean }) => {
-    createEffect(() => {
-      mocks.hint = props.on
-    })
-    return null
-  },
-}))
+vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
+  const [soundOn, setSoundOn] = createSignal(true)
+  mocks.setSoundOn = setSoundOn
+  return { useSettings: () => ({ soundOn }) }
+})
 vi.mock('../../src/components/solid-babylon/hooks/onBeforeRender', () => ({
   onBeforeRender: (frame: () => void) => mocks.frames.add(frame),
 }))
@@ -62,7 +59,6 @@ vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
 
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
 import { GameSound } from '../../src/components/hexagonoids/sound/GameSound'
-import { STORAGE_KEY } from '../../src/components/hexagonoids/sound/soundPreference'
 
 const { play, hold, release } = mocks
 let scene = map({ running: true })
@@ -105,13 +101,7 @@ function startThrusting() {
 }
 
 beforeEach(() => {
-  // Newer Node versions have an unusable localStorage of their own.
-  const saved = new Map<string, string>()
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => saved.get(key) ?? null,
-    setItem: (key: string, value: string) => saved.set(key, value),
-  })
-  mocks.appMode = 'play'
+  mocks.paused = false
   mocks.hooks = {}
   mocks.frames.clear()
   scene = map({ running: true })
@@ -129,7 +119,6 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 describe('events', () => {
@@ -193,7 +182,16 @@ describe('thruster', () => {
     expect(hold).not.toHaveBeenCalled()
   })
 
-  it('stops when the game pauses', () => {
+  it('stops when the game pauses, and stays off', () => {
+    startThrusting()
+    mocks.paused = true
+    for (const frame of mocks.frames) frame()
+
+    expect(release).toHaveBeenLastCalledWith('thruster')
+    expect(hold).not.toHaveBeenCalled()
+  })
+
+  it('stops when the game is scrolled out of view', () => {
     startThrusting()
     scene.setKey('running', false)
 
@@ -201,54 +199,18 @@ describe('thruster', () => {
   })
 })
 
-describe('mute key', () => {
-  const pressM = (init = {}) => fireEvent.keyDown(window, { key: 'm', ...init })
-
-  it('mutes, and is remembered', () => {
-    render(() => <GameSound />)
-    expect(mocks.hint).toBe(true)
-    expect(mocks.audio?.muted).toBe(false)
-
-    pressM()
-    expect(mocks.hint).toBe(false)
-    expect(mocks.audio?.muted).toBe(true)
-
-    cleanup()
-    render(() => <GameSound />)
-    expect(mocks.audio?.muted).toBe(true)
-  })
-
-  it('leaves browser shortcuts alone', () => {
-    render(() => <GameSound />)
-    pressM({ metaKey: true })
-
-    expect(mocks.hint).toBe(true)
-  })
-
-  it('ignores a broken saved setting', () => {
-    localStorage.setItem(STORAGE_KEY, 'null')
-    render(() => <GameSound />)
-
-    expect(mocks.hint).toBe(true)
-  })
-
-  it.each(['observe', 'spawn-debug'])('starts muted in %s', (mode) => {
-    mocks.appMode = mode
-    render(() => <GameSound />)
-    expect(mocks.audio?.muted).toBe(true)
-
-    pressM()
-    expect(mocks.audio?.muted).toBe(false)
-    pressM()
-    expect(mocks.audio?.muted).toBe(true)
-  })
+it('is silent when the player turns sound off', () => {
+  render(() => <GameSound />)
+  expect(mocks.audio?.muted).toBe(false)
+  mocks.setSoundOn?.(false)
+  expect(mocks.audio?.muted).toBe(true)
+  mocks.setSoundOn?.(true)
+  expect(mocks.audio?.muted).toBe(false)
 })
 
-it('says sound is off when audio cannot be used', () => {
+it('carries on when audio cannot be used', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
   render(() => <GameSound />)
   mocks.audio?.onError?.(new Error('No Web Audio'))
-
-  expect(mocks.hint).toBe(false)
   expect(warn).toHaveBeenCalledOnce()
 })

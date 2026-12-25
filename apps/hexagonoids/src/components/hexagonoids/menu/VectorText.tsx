@@ -1,0 +1,17 @@
+import { type Component, createMemo } from 'solid-js'
+
+import { TEXT_HEIGHT, textToPath } from '../hud/textPath'
+
+/** Words drawn as white lines, with the same words for screen readers. */
+export const VectorText: Component<{ text: string }> = (props) => {
+  const path = createMemo(() => textToPath(props.text))
+
+  return (
+    <span class="vector-text">
+      <span class="sr-only">{props.text}</span>
+      <svg aria-hidden="true" viewBox={`0 0 ${path().width} ${TEXT_HEIGHT}`}>
+        <path d={path().d} />
+      </svg>
+    </span>
+  )
+}
