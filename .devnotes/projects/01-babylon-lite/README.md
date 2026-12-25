@@ -82,7 +82,7 @@ Facts about today's picture that a port has to keep:
 | Sparks and wreckage as nodes with callbacks                 | plain records that the frame moves                    | **real** |
 | The crash check on mesh matrices                            | the same check from engine state                      | **real** |
 | `onBeforeRenderObservable`, many listeners                  | one callback for each frame                           | **real** |
-| Observe mode's words, with `CreateText`                     | words on the page, drawn like the menus               | small    |
+| Observe mode's words, with `CreateText`                     | words on the page, drawn like the menus               | done     |
 | `InstancedMesh` for ships, rocks, bullets                   | thin instances: one matrix each                       | small    |
 | `PolygonMeshBuilder`, `CreateDisc`                          | `createMeshFromData` with triangles from `earcut`     | small    |
 | `CreateText` for the score                                  | the same letters as triangles, a thin instance each   | small    |
@@ -91,9 +91,8 @@ Facts about today's picture that a port has to keep:
 | `runRenderLoop`, `NullEngine`                               | `startEngine` and `stopEngine`; tests need no engine  | small    |
 | A choice of WebGPU or WebGL                                 | WebGPU, or a message                                  | small    |
 
-**Used by nothing, so delete and do not port:** the files in
-[261225-repo-unused-files](../../tickets/open/261225-repo-unused-files.md), and what only tests use
-(`velocity.ts`, `getNextPosition.ts` and `getNextPoint.ts` in `ship/`).
+**Used by nothing, so deleted and not ported:** the files in
+[261225-repo-unused-files](../../tickets/closed/261225-repo-unused-files.md).
 
 **The old set-up for Babylon as browser modules.** Lite makes these unnecessary: the deep import paths,
 the two imports for their side effects (`Meshes/instancedMesh` and `Culling/ray`), and the late
@@ -124,8 +123,8 @@ nothing to do with Babylon. They keep the training workers apart from the page, 
 - **Tests run without a graphics card.** The frame, the view, the cells and the crash check are plain
   functions, so they run in Node as in `test/experiments/babylonLite.test.ts`. Lite's own null engine
   only calls the frame callback; it cannot make a mesh. One test in a real browser covers the renderer.
-  Chromium draws the game in software, so CI needs no graphics card. That works on a Mac. It has not run
-  yet on the Linux machines that CI uses ([what to try](browser-test.md)).
+  Chromium draws the game in software, so CI needs no graphics card. It passes on a Mac and on the Linux
+  machines that CI uses ([what to try if it stops](browser-test.md)).
 
 ### Browsers without WebGPU
 
@@ -186,22 +185,22 @@ engine needs it to know the cells.
 | #   | Ticket                                                                              | After                                                | Main files                                      |
 | --- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
 | 1   | [smaller home page](../../tickets/closed/261225-repo-smaller-home-page.md)          | done                                                 | `astro.config.js`                               |
-| 2   | [engine maths](../../tickets/open/261225-game-engine-maths.md)                      | `fix/physics-bugs`, `fix/agent-directions`           | `packages/hexagonoids-engine`, `-environment`   |
-| 3   | [Lite renderer](../../tickets/closed/261225-game-lite-renderer.md)                    | nothing                                              | new files in `render/`                          |
-| 4a  | [unused files](../../tickets/open/261225-repo-unused-files.md)                      | `feat/menus`                                         | files that nothing imports                      |
-| 4b  | [observe mode's words](../../tickets/open/261225-game-observe-text.md)              | `feat/menus`, `chore/solid-2-checks`                 | `modes/ObserveOverlay.tsx`, `menu/`             |
-| 5   | [plain frame](../../tickets/open/261225-game-plain-frame.md)                        | 2, 3, `feat/menus`                                   | new files in `frame/`                           |
-| 6   | [the switch](../../tickets/open/261225-game-lite-switch.md)                         | 4a, 4b, 5, `chore/solid-2-checks`                    | most of `components/hexagonoids`                |
+| 2   | [engine maths](../../tickets/open/261225-game-engine-maths.md)                      | nothing                                              | `packages/hexagonoids-engine`, `-environment`   |
+| 3   | [Lite renderer](../../tickets/closed/261225-game-lite-renderer.md)                  | done                                                 | new files in `render/`                          |
+| 4a  | [unused files](../../tickets/closed/261225-repo-unused-files.md)                    | done                                                 | files that nothing imports                      |
+| 4b  | [observe mode's words](../../tickets/closed/261225-game-observe-text.md)            | done                                                 | `modes/ObserveOverlay.tsx`, `menu/`             |
+| 5   | [plain frame](../../tickets/open/261225-game-plain-frame.md)                        | 2                                                    | new files in `frame/`, `ship/shipShapes.ts`     |
+| 6   | [the switch](../../tickets/open/261225-game-lite-switch.md)                         | 5                                                    | most of `components/hexagonoids`                |
 | 7   | [no store around the engine](../../tickets/open/261225-game-no-engine-store.md)     | 6                                                    | `engine/`, `hexagonoids-engine/features/solid`  |
 | 8   | [last of Babylon.js](../../tickets/open/261225-repo-babylon-cleanup.md)             | 6                                                    | `packages/h3-babylon`, docs, the experiment     |
 
-- **At the same time:** 3 now (1 is done), and 2 as soon as the two fixes are on `main`. 4a and 4b when the
-  menus are in. 7 and 8 at the end.
+- **At the same time:** 2, 5 and 6 come one after another. 7 and 8 can run together at the end.
 - Phases 3 and 5 add code that the site does not use yet. The game stays on Babylon.js until phase 6,
   which is the only large step. It can be undone as one commit.
-- The app phases wait for `chore/solid-2-checks`, which checks the app's Solid code and adds a linter for
-  it. Phases 4b, 6 and 7 must pass that linter. Every ticket has a line that says how it keeps to the
-  rules of Solid 2.
+- The arena came after the experiment. Its seven other ships are in the tickets of phases 5 and 6. The renderer
+  can draw them as it is.
+- Phases 6 and 7 must pass the linter for Solid. Every ticket has a line that says how it keeps to the rules of
+  Solid 2.
 
 **What should not be done:** a phase that ports file by file, with both engines in one scene. The two
 cannot share a canvas, so half a port does not run.
@@ -215,8 +214,8 @@ cannot share a canvas, so half a port does not run.
 - **A graphics card can drop its connection.** Lite's own recovery crashes the page in 1.48.0, because it
   forgets the matrices of thin instances. The renderer makes the whole scene again instead, and a browser
   test crashes the graphics process to prove it.
-- **Work in flight moves the ground.** `fix/physics-bugs` changes the crash check that phase 5 copies. Take
-  the check from `main` at that time, not from the experiment.
+- **Work in flight moves the ground.** The arena and the physics fixes changed the crash check since the
+  experiment was made. Phase 5 takes it from `main`, not from the experiment.
 
 ## In this folder
 
@@ -233,7 +232,6 @@ pages are built into `apps/hexagonoids/dist/babylon-lite`.
 
 ## Not checked
 
-- The browser test on Linux, where CI runs it.
 - Spawn debug's red markers against today's. They have the same colours, but no picture compares them.
 - Real iPhones, Android phones, Windows and Linux. Everything ran on one Apple computer.
 - The menus, sound and observe mode on Lite. The experiment leaves them out.

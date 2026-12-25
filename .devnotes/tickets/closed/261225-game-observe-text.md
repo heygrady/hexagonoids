@@ -1,6 +1,6 @@
 ---
 title: Draw observe mode's words on the page
-status: open
+status: closed
 track: game
 created: 2026-12-25
 updated: 2026-12-25
@@ -20,12 +20,19 @@ drive the page. Pick the line with `Show` or `Switch`. No effect is needed.
 
 ## Done when
 
-- [ ] The same four lines show at the same moments, in the same place and size at 1280 by 720, and within
+- [x] The same four lines show at the same moments, in the same place and size at 1280 by 720, and within
       a few pixels in a narrow window.
-- [ ] `ObserveOverlay.tsx` does not import Babylon.js.
-- [ ] A test checks which line shows for each state.
-- [ ] A screen reader can read the lines.
+- [x] `ObserveOverlay.tsx` does not import Babylon.js.
+- [x] A test checks which line shows for each state.
+- [x] A screen reader can read the lines.
 
 ## Log
 
 - 2026-12-25: filed.
+- 2026-12-25: compared pictures of all four lines before and after, at 1280 by 720 and in a window 480 wide. The
+  edges of every line are at most 1 pixel apart. The words of the menus have a line around each letter; these
+  do not, because that made them twice as heavy as before.
+- 2026-12-25: all four lines are white. The old code asked for yellow and grey in two of them, but the lights
+  made those white too.
+- 2026-12-25: `ObserveOverlay` moved out of `UI`, which is for things in the 3D scene. It and `GameMenu` find the
+  box around the canvas with `useCanvasContainer`. Done.
