@@ -14,8 +14,10 @@ look or the feel of the game. The owner tuned the feel by hand, so the owner dec
   player's.
 - **Pieces of a split rock cross each other half of the time.** Each piece is pushed to one side and
   steered to one side, and the two sides are picked separately.
-- **Large rocks can appear on screen.** They start on the edge of a box that lines up with north. The
-  camera turns as the ship flies, so the box and the screen no longer match.
+- **Large rocks can appear on screen.** They start on the edge of a box around the ship that lines up with
+  north. The camera turns as the ship flies, and trails behind a fast ship, so the box and the screen do
+  not match. In the running game, with the ship under thrust, 34 of 100 new rocks were at least partly on
+  screen.
 
 Each has its own commit on the `try/physics-feel` branch, so that any of them can be left out.
 

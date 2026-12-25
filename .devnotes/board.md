@@ -16,7 +16,6 @@ and judge ([261225-game-physics-feel](tickets/open/261225-game-physics-feel.md))
 | ---------------------------------------------------------------------- | ------------------------------------------------------- |
 | [261225-game-sound-effects](tickets/open/261225-game-sound-effects.md) | Sounds for flying, shooting, rocks breaking and crashes |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md) | Decide what a complete game needs                       |
-| [261225-game-physics-fixes](tickets/open/261225-game-physics-fixes.md) | Faults found by the physics review                      |
 | [261225-game-physics-feel](tickets/open/261225-game-physics-feel.md)   | Three physics changes that a player can see or feel     |
 
 ## agents

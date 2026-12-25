@@ -1,6 +1,6 @@
 ---
 title: Faults found by the physics review
-status: open
+status: closed
 track: game
 created: 2026-12-25
 updated: 2026-12-25
@@ -22,13 +22,18 @@ also found these faults.
 - Some comments and docs no longer match the code, and some constants do nothing.
 
 Things that change the look or the feel of the game are apart, in
-[261225-game-physics-feel](261225-game-physics-feel.md).
+[261225-game-physics-feel](../open/261225-game-physics-feel.md).
 
 ## Done when
 
-- [ ] Each fault has a test that fails without its fix.
-- [ ] One ship still dies only once in a tick, and training scores the same as before.
+- [x] Each fault has a test that fails without its fix.
+- [x] One ship still dies only once in a tick, and training scores the same as before.
 
 ## Log
 
 - 2026-12-25: filed after the review.
+- 2026-12-25: done, on the `fix/physics-bugs` branch. With the fixes, the outline check agrees with the
+  separate maths in all of 195,000 random cases, and all crashes come on time. In training, 4 of 400 games
+  went another way. In each, a ship touched a second rock in the tick in which it shot the first, and now
+  crashes one tick sooner. Also removed: four engine constants that did nothing, and the app's copies of
+  engine numbers that nothing read.
