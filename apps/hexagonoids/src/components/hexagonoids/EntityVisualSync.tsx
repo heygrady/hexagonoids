@@ -6,6 +6,7 @@ import {
   TAIL_BLINK_DURATION,
 } from './constants'
 import { useNodeRegistry } from './NodeRegistry'
+import { poseShipNodes } from './ship/poseShipNodes'
 
 /**
  * Single-pass visual sync for all active entity nodes.
@@ -23,18 +24,7 @@ export const EntityVisualSync: Component = () => {
       const entry = registry.get(`ship:${ship.id}`)
       if (entry == null) continue
 
-      const o = ship.orientation
-      entry.originNode.rotationQuaternion?.copyFromFloats(o.x, o.y, o.z, o.w)
-
-      if (entry.orientationNode?.rotationQuaternion != null) {
-        const halfYaw = ship.yaw * 0.5
-        entry.orientationNode.rotationQuaternion.copyFromFloats(
-          0,
-          Math.sin(halfYaw),
-          0,
-          Math.cos(halfYaw)
-        )
-      }
+      poseShipNodes(entry, ship)
 
       // First frame after spawn: enable and show now that orientation is set
       if (entry.needsInit) {
