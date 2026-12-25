@@ -69,12 +69,16 @@ describe('train', () => {
     expect(report.rejected).toHaveLength(1)
   })
 
-  it('gives the same agent for the same seed', async () => {
-    const runs = []
-    for (const name of ['a', 'b']) {
-      const outputDir = join(directory, name)
-      runs.push(await train({ ...quick, outputDir, baseSeed: 'same' }))
+  it('gives the same agent for the same seed, with any number of threads', async () => {
+    const best = []
+    for (const threadCount of [1, 3, 3]) {
+      const outputDir = join(directory, String(best.length))
+      const options = { ...quick, threadCount, maxTicks: 300, iterations: 3 }
+      const result = await train({ ...options, outputDir, baseSeed: 'same' })
+      if (result.mode !== 'training') throw new Error('Expected a training')
+      best.push(result.best)
     }
-    expect(runs[0]).toMatchObject({ best: (runs[1] as { best: object }).best })
+    expect(best[1]).toEqual(best[0])
+    expect(best[2]).toEqual(best[0])
   })
 })

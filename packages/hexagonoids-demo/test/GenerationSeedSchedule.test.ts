@@ -10,19 +10,24 @@ const entries = Array.from(
   (_, index) => [0, index, {}] as unknown as GenomeEntry
 )
 
-/** Scores a genome with its index, plus the number at the end of the seed. */
+/** Scores a genome with its index, plus the number at the end of its seed. */
 function createContext(seeds: Set<unknown>): EvaluationSchedulerContext {
   return {
     parallelism: 2,
     rng: createRNG('test'),
-    evaluateIndependentBatch: async (page: GenomeEntry[], seed: string) => {
-      seeds.add(seed)
-      return page.map(([speciesIndex, organismIndex]): EvaluationResult => ({
-        speciesIndex,
-        organismIndex,
-        fitness: organismIndex + Number(seed.at(-1)),
-      }))
-    },
+    evaluateIndependentBatch: async (
+      page: GenomeEntry[],
+      pageSeeds: string[]
+    ) =>
+      page.map(([speciesIndex, organismIndex], index): EvaluationResult => {
+        const seed = pageSeeds[index]
+        seeds.add(seed)
+        return {
+          speciesIndex,
+          organismIndex,
+          fitness: organismIndex + Number(seed?.at(-1)),
+        }
+      }),
   } as unknown as EvaluationSchedulerContext
 }
 

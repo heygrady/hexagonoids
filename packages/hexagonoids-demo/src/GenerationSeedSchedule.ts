@@ -47,7 +47,13 @@ export class GenerationSeedSchedule implements EvaluationSchedule {
 
     const scored = pages.map(async (page) => {
       const games = await Promise.all(
-        seeds.map((seed) => context.evaluateIndependentBatch(page, seed))
+        seeds.map((seed) =>
+          // One seed for each genome. A single seed would be split into other ones by place in the page.
+          context.evaluateIndependentBatch(
+            page,
+            page.map(() => seed)
+          )
+        )
       )
       return page.map((_, index): FitnessData => {
         const results = games.map((game) => {
