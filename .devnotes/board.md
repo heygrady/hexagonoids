@@ -15,6 +15,7 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | ---------------------------------------------------------------------- | ------------------------------------------------------- |
 | [261225-game-sound-effects](tickets/open/261225-game-sound-effects.md) | Sounds for flying, shooting, rocks breaking and crashes |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md) | Decide what a complete game needs                       |
+| [261225-game-entity-hooks](tickets/open/261225-game-entity-hooks.md)   | The engine's entity and player hooks never update       |
 
 ## agents
 

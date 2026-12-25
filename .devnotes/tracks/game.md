@@ -26,5 +26,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 ## Backlog
 
+- The engine's entity and player hooks never update
+  ([261225-game-entity-hooks](../tickets/open/261225-game-entity-hooks.md)).
 - Parked: music, through the same audio code as the sound effects
   ([261225-game-music](../tickets/parked/261225-game-music.md)).
