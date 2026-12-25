@@ -1,23 +1,17 @@
 import { setStatus } from '../GameSetters.js'
-import {
-  EvolutionStatus,
-  GameStatus,
-  type RuntimeGenerationSnapshot,
-} from '../GameState.js'
+import { EvolutionStatus, GameStatus } from '../GameState.js'
 import type { GameStore } from '../GameStore.js'
 
 import {
   bindGameSetters,
   getOpponent,
-  initializeOpponent,
   playMatch,
-  startBackgroundEvolution,
   waitForEvolutionOrSkip,
   waitForRunningStatus,
 } from './shared.js'
+import { commitPending, startBackgroundEvolution } from './training.js'
 
 export const start = async ($game: GameStore) => {
-  const evolutionManager = $game.get().evolutionManager
   const gameSetters = bindGameSetters($game)
   const interactiveGame = $game.get().interactiveGame
 
@@ -29,57 +23,11 @@ export const start = async ($game: GameStore) => {
   setStatus($game, GameStatus.InProgress)
   gameSetters.setEvolutionStatus(EvolutionStatus.Running)
 
-  // Initialize population based on whether we have restored state
-  const hasRestoredState = $game.get().committed != null
-
-  // DEBUG: Log restored state check
-  console.log('[start] hasRestoredState:', hasRestoredState, {
-    committedGen: $game.get().committed?.generation,
-    bestGen: $game.get().best?.generation,
-    opponentGen: $game.get().opponent?.generation,
-  })
-
-  if (!hasRestoredState) {
-    // Fresh start - mutate and evaluate population, create generation 0 snapshots
-    console.log('[start] Calling initializePopulation...')
-    await evolutionManager.initializePopulation()
-    console.log('[start] initializePopulation complete')
-
-    const bestExecutor = evolutionManager.getBestExecutor()
-    console.log('[start] Got bestExecutor:', bestExecutor != null)
-    const best = evolutionManager.population.best()
-    console.log(
-      '[start] Got best organism:',
-      best != null,
-      'fitness:',
-      best?.fitness
-    )
-    if (best?.fitness != null) {
-      const gen0Snapshot: RuntimeGenerationSnapshot = {
-        generation: 0,
-        fitness: best.fitness,
-        bestOrganismData: best.toJSON(),
-        executor: bestExecutor,
-      }
-      gameSetters.setCommitted({ ...gen0Snapshot })
-      gameSetters.setBest(gen0Snapshot)
-
-      // Set opponent based on useBestOpponent setting
-      console.log('[start] Calling initializeOpponent...')
-      initializeOpponent($game, gameSetters)
-      console.log('[start] initializeOpponent complete')
-    } else {
-      console.warn('[start] No best organism found after initializePopulation!')
-    }
-  } else {
-    // Restored state - skip mutations but still evaluate the population
-    console.log('[GameActions] Using restored population state, evaluating...')
-    await evolutionManager.population.evaluate()
-
-    const opponent = getOpponent($game)
-    if (opponent != null) {
-      interactiveGame.setAIExecutor(opponent.executor)
-    }
+  if ($game.get().committed == null) {
+    // The best of the first generation is the first opponent
+    startBackgroundEvolution($game, 1)
+    await $game.get().evolutionPromise
+    commitPending($game)
   }
 
   const gameLoop = async () => {
@@ -101,12 +49,9 @@ export const start = async ($game: GameStore) => {
 
       // 3. Trigger Evolution (Background)
       // Only start if not already running (e.g. from previous continuous loop)
-      const currentEvolutionPromise = $game.get().evolutionPromise
-      if (
-        currentEvolutionPromise === null ||
-        currentEvolutionPromise === undefined
-      ) {
-        startBackgroundEvolution($game)
+      if ($game.get().evolutionPromise === undefined) {
+        const { generationsPerMatch } = $game.get().$settings.get().committed
+        startBackgroundEvolution($game, generationsPerMatch)
       }
 
       // 4. Play Match (2 Games)
@@ -131,11 +76,7 @@ export const start = async ($game: GameStore) => {
       // Apply pending generation update if ready
       // This updates the "Training Center" stats after the match/wait is done
       // The opponent for the next match will be determined by getOpponent() at the start of the next iteration
-      const pendingSnapshot = $game.get().pending
-      if (pendingSnapshot !== undefined) {
-        gameSetters.setCommitted({ ...pendingSnapshot })
-        gameSetters.setPending(undefined)
-      }
+      commitPending($game)
 
       // Loop immediately. Evolution continues in background if not finished.
     }

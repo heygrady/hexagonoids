@@ -4,7 +4,6 @@ import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
 import { useGame } from './hooks/useGame.js'
 import { subscribeSettings, useSettings } from './hooks/useSettings.js'
 import { useStore } from './hooks/useStore.js'
-import { clearPopulationFromStorage } from './stores/game/PopulationPersistence.js'
 import { clearSettingsFromStorage } from './stores/settings/SettingsPersistence.js'
 import {
   AlgorithmType,
@@ -126,19 +125,11 @@ export function SettingsPanel() {
 
   // Reset current population (clears saved data and restarts fresh)
   const handleResetPopulation = async () => {
-    const currentSettings = settings().committed
-    // Clear saved population for current algorithm/activation
-    await clearPopulationFromStorage(
-      currentSettings.algorithm,
-      currentSettings.activation
-    )
-
     // Set resetting status before restart
     $game.setKey('operationStatus', 'resetting')
 
-    // Restart to create fresh population (skipSave prevents race condition)
     try {
-      await gameActions.restart({ skipSave: true })
+      await gameActions.restart({ clearSaved: true })
       showSavedIndicator()
       setShowResetConfirm(false)
       closeModal()
