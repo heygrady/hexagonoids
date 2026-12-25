@@ -1,4 +1,3 @@
-import { action } from 'nanostores'
 import type { OmitFirstArg } from '../../../../types/nanostores.js'
 
 import type { PlayerToken } from '../player/PlayerState.js'
@@ -12,9 +11,9 @@ export interface BoardSetters {
 }
 
 export const bindBoardSetters = ($board: BoardStore): BoardSetters => ({
-  setCell: action($board, 'setCell', setCell),
-  resetBoard: action($board, 'resetBoard', resetBoard),
-  updateBoard: action($board, 'updateBoard', updateBoard),
+  setCell: setCell.bind(null, $board),
+  resetBoard: resetBoard.bind(null, $board),
+  updateBoard: updateBoard.bind(null, $board),
 })
 
 export const setCell = (

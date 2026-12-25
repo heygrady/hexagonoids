@@ -66,12 +66,11 @@ These tools do what Vite+ does not:
 
 | Tool             | Does                                                                                  |
 | ---------------- | ------------------------------------------------------------------------------------- |
-| Astro            | builds the site, with its own Vite 6 (`apps/hexagonoids/astro.config.js`)             |
-| `astro-check`    | types in `.astro` files. It needs TypeScript 5, which `.yarnrc.yml` gives to it alone |
+| Astro            | builds the site, with its own Vite 8 (`apps/hexagonoids/astro.config.js`)             |
+| `astro-check`    | types in `.astro` files. It needs TypeScript 6, which `.yarnrc.yml` gives to it alone |
 | Changesets       | versions, changelogs and publishing                                                   |
 | commitlint       | commit messages                                                                       |
 | manypkg          | the same dependency versions in every workspace                                       |
-| the `vercel` CLI | deploys by hand                                                                       |
 
 ## Add a package
 
@@ -106,3 +105,4 @@ Vercel builds the site from `vercel.json`:
 - Both commands in `vercel.json` start the Yarn in `.yarn/releases` directly. Plain `yarn` fails
   there: Vercel keeps its own copy inside the repo folder, and the `"type": "module"` in our root
   `package.json` makes Node read that copy as an ES module.
+- `npx vercel` deploys by hand. The Vercel command line tool is not a dependency.

@@ -20,7 +20,6 @@ export interface SphereArenaCameraOptions {
   radius: number
   globeRadius: number
   globeMesh: Mesh
-  debug?: boolean
 }
 
 export interface SphereArenaCamera {
@@ -199,17 +198,7 @@ export const createSphereArenaCamera = (
   const boxNode = boxFromBoundingBox(scene, boundingBox)
   boxNode.parent = originNode
 
-  // Debug visualization: show culling box as red wireframe
-  if (options.debug === true) {
-    const debugMaterial = new StandardMaterial('cullingBoxDebugMaterial', scene)
-    debugMaterial.wireframe = true
-    debugMaterial.emissiveColor = Color3.Red()
-    boxNode.material = debugMaterial
-    boxNode.isVisible = true
-    console.log('[SphereArenaCamera] Debug mode enabled - culling box visible')
-  } else {
-    boxNode.isVisible = false
-  }
+  boxNode.isVisible = false
 
   return {
     camera,
@@ -220,4 +209,21 @@ export const createSphereArenaCamera = (
     boxNode,
     points,
   }
+}
+
+/** Show the culling box as a red wireframe, or hide it. */
+export function showCullingBox(
+  { boxNode }: SphereArenaCamera,
+  visible: boolean
+): void {
+  if (visible && boxNode.material === null) {
+    const material = new StandardMaterial(
+      'cullingBoxDebugMaterial',
+      boxNode.getScene()
+    )
+    material.wireframe = true
+    material.emissiveColor = Color3.Red()
+    boxNode.material = material
+  }
+  boxNode.isVisible = visible
 }

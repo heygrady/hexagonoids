@@ -260,12 +260,9 @@ export class SwissTournamentStrategy<
 
         // Try to find an opponent we haven't faced before
         for (const entry of remainingEntries) {
-          if (
-            !(
-              previousOpponents.get(toId(currentEntry))?.has(toId(entry)) ??
-              false
-            )
-          ) {
+          if (!(
+            previousOpponents.get(toId(currentEntry))?.has(toId(entry)) ?? false
+          )) {
             opponent = entry
             break
           }

@@ -37,13 +37,13 @@
   "dependencies": {
     "@neat-evolution/executor": "^0.3.13",
     "@neat-evolution/utils": "^0.6.0",
-    "quick-lru": "^7.3.0"
+    "quick-lru": "^8.0.0"
   },
   "devDependencies": {
-    "typescript": "~7.0.2",
+    "typescript": "~7.1.2",
     "vite-plus": "catalog:"
   },
   "engines": {
-    "node": ">=16"
+    "node": ">=24"
   }
 }

@@ -1,8 +1,8 @@
+import type { JSX } from '@solidjs/web'
 import {
   type Accessor,
   createContext,
   createSignal,
-  type JSX,
   onCleanup,
   type Setter,
   useContext,
@@ -35,7 +35,7 @@ interface AppModeContextValue {
   } | null>
 }
 
-const AppModeContext = createContext<AppModeContextValue>()
+const AppModeContext = createContext<AppModeContextValue | null>(null)
 
 function getAppModeFromPathname(pathname: string): AppMode | undefined {
   const [, first, second] = pathname.split('/')
@@ -61,24 +61,31 @@ export function AppModeProvider(props: {
   children: JSX.Element
   initialAppMode?: AppMode
 }) {
-  const initialAppMode =
-    props.initialAppMode ??
-    (typeof window !== 'undefined'
-      ? getAppModeFromPathname(window.location.pathname)
-      : undefined) ??
-    'play'
-  const [appMode, setAppMode] = createSignal<AppMode>(initialAppMode)
+  const [appMode, setAppMode] = createSignal<AppMode>(
+    () =>
+      props.initialAppMode ??
+      (typeof window !== 'undefined'
+        ? getAppModeFromPathname(window.location.pathname)
+        : undefined) ??
+      'play'
+  )
+  // The progress of one visit to observe mode. It reads the mode, so Solid sets it back to its
+  // first value when the mode changes.
+  const createProgress = <T extends number | object | null>(first: T) =>
+    createSignal<T>(() => {
+      appMode()
+      return first
+    })
   const [observeTrainingGeneration, setObserveTrainingGeneration] =
-    createSignal(1)
+    createProgress<number>(1)
   const [observeTrainingElapsedSeconds, setObserveTrainingElapsedSeconds] =
-    createSignal(0)
-  const [observeRunningGeneration, setObserveRunningGeneration] = createSignal<
+    createProgress<number>(0)
+  const [observeRunningGeneration, setObserveRunningGeneration] =
+    createProgress<number | null>(null)
+  const [observeRunningFitness, setObserveRunningFitness] = createProgress<
     number | null
   >(null)
-  const [observeRunningFitness, setObserveRunningFitness] = createSignal<
-    number | null
-  >(null)
-  const [observeSummary, setObserveSummary] = createSignal<{
+  const [observeSummary, setObserveSummary] = createProgress<{
     generations: number
     bestGeneration: number
     bestFitness: number
@@ -114,7 +121,7 @@ export function AppModeProvider(props: {
   }
 
   return (
-    <AppModeContext.Provider
+    <AppModeContext
       value={{
         appMode,
         setAppMode: setAppModeWithUrl,
@@ -131,6 +138,6 @@ export function AppModeProvider(props: {
       }}
     >
       {props.children}
-    </AppModeContext.Provider>
+    </AppModeContext>
   )
 }

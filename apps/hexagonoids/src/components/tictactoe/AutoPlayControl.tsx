@@ -1,7 +1,7 @@
-import { useStore } from '@nanostores/solid'
 import { Show } from 'solid-js'
 
 import { useGame } from './hooks/useGame.js'
+import { useStore } from './hooks/useStore.js'
 
 export function AutoPlayControl() {
   const [$game, gameActions] = useGame()
@@ -20,9 +20,10 @@ export function AutoPlayControl() {
       <Show when={game().autoPlay || game().isWaitingForEvolution}>
         <button
           onClick={handleToggleAutoPlay}
-          class={`btn btn-primary btn-sm ${
-            !game().autoPlay ? 'animate-pulse' : ''
-          }`}
+          class={[
+            'btn btn-primary btn-sm',
+            { 'animate-pulse': !game().autoPlay },
+          ]}
         >
           {game().autoPlay ? 'Wait for Training' : 'Keep Playing'}
         </button>

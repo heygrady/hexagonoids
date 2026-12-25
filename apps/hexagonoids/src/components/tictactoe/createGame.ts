@@ -52,7 +52,7 @@ const extractModulePath = (
   // The function looks like this (in both prod and dev):
   // () => __vitePreload(() => import("./NEATAlgorithmPathname.bf49d966.js"), [...])
   // We need to extract the path from the import() call
-  const importMatch = fnString.match(/import\(["']([^"']+)["']\)/)
+  const importMatch = fnString.match(/import\(["'`]([^"'`]+)["'`]\)/)
   if (importMatch != null) {
     // use the bundled filename as the href
     return new URL(importMatch[1], import.meta.url).href

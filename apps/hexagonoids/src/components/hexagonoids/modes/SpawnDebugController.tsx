@@ -2,13 +2,17 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import type { Scene } from '@babylonjs/core/scene'
 import { latLngToVector3, vector3ToLatLng } from '@heygrady/h3-babylon'
 import {
   restartGame,
   sampleSpawnBorderPoint,
   spawnWave,
 } from '@heygrady/hexagonoids-engine'
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
+import {
+  type ReactiveEngine,
+  useGameState,
+} from '@heygrady/hexagonoids-engine/solid'
 import { cellToLatLng, latLngToCell } from 'h3-js'
 import { onCleanup } from 'solid-js'
 
@@ -16,7 +20,7 @@ import { useScene } from '../../solid-babylon/hooks/useScene'
 import { createCellPolygon } from '../cell/createCellPolygon'
 import { DEFAULT_PLAYER_ID, RADIUS } from '../constants'
 import { useGameLoop } from '../engine/useGameLoop'
-import { useInputs } from '../engine/useInputBridge'
+import { type InputBridge, useInputs } from '../engine/useInputBridge'
 import { getYawPitch } from '../ship/getYawPitch'
 import { moveNodeTo } from '../ship/orientation'
 
@@ -55,14 +59,13 @@ function createMarker(
   return originNode
 }
 
-export function SpawnDebugController() {
-  const engine = useGameState()
-  const inputs = useInputs()
-  const scene = useScene()
+/** Start a game, spawn the first wave, and mark where everything appeared. */
+function startSpawnDebug(
+  engine: ReactiveEngine,
+  inputs: InputBridge,
+  scene: Scene
+): Set<TransformNode> {
   const PLAYER_ID = DEFAULT_PLAYER_ID
-
-  useGameLoop(inputs, PLAYER_ID)
-
   const disposables = new Set<TransformNode>()
 
   // Start a fresh game snapshot for spawn debugging.
@@ -76,7 +79,7 @@ export function SpawnDebugController() {
     player?.shipId != null ? engine.state.ships.get(player.shipId) : undefined
   if (ship == null) {
     console.warn('[SPAWN-DEBUG] Unable to find player ship')
-    return null
+    return disposables
   }
 
   // Snap camera to player at mode start.
@@ -95,7 +98,7 @@ export function SpawnDebugController() {
   const spawnedRocks = Array.from(engine.state.rocks.values())
   if (spawnedRocks.length === 0) {
     console.warn('[SPAWN-DEBUG] No rock spawned in first wave')
-    return null
+    return disposables
   }
 
   const [shipLat, shipLng] = vector3ToLatLng(
@@ -138,7 +141,7 @@ export function SpawnDebugController() {
   const globe = scene.getMeshByName('globe')
   if (!(globe instanceof TransformNode)) {
     console.warn('[SPAWN-DEBUG] Globe node not found')
-    return null
+    return disposables
   }
 
   disposables.add(createMarker(globe, playerCell, 'spawnDebugPlayer'))
@@ -165,7 +168,24 @@ export function SpawnDebugController() {
     disposables.add(createMarker(globe, h, `spawnDebugBorder_${borderIndex++}`))
   })
 
+  return disposables
+}
+
+export function SpawnDebugController() {
+  const engine = useGameState()
+  const inputs = useInputs()
+  const scene = useScene()
+
+  // Start in the first frame, before the first tick. Solid does not allow a component to change
+  // the game while it is being created.
+  let disposables = new Set<TransformNode>()
+  const startObserver = scene.onBeforeRenderObservable.addOnce(() => {
+    disposables = startSpawnDebug(engine, inputs, scene)
+  })
+  useGameLoop(inputs, DEFAULT_PLAYER_ID)
+
   onCleanup(() => {
+    scene.onBeforeRenderObservable.remove(startObserver)
     disposables.forEach((node) => {
       node.dispose(false, true)
     })

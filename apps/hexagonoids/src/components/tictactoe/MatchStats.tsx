@@ -1,7 +1,6 @@
-import { useStore } from '@nanostores/solid'
-
 import { GLICKO_DEFAULT_RATING } from './constants/glickoSettings.js'
 import { useGame } from './hooks/useGame.js'
+import { useStore } from './hooks/useStore.js'
 
 export function MatchStats() {
   const [$game] = useGame()

@@ -1,9 +1,9 @@
-import { useStore } from '@nanostores/solid'
 import { Activation } from '@neat-evolution/core'
-import { createMemo, createSignal, For, onMount, Show } from 'solid-js'
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
 
 import { useGame } from './hooks/useGame.js'
 import { subscribeSettings, useSettings } from './hooks/useSettings.js'
+import { useStore } from './hooks/useStore.js'
 import { clearPopulationFromStorage } from './stores/game/PopulationPersistence.js'
 import { clearSettingsFromStorage } from './stores/settings/SettingsPersistence.js'
 import {
@@ -170,7 +170,7 @@ export function SettingsPanel() {
   }
 
   // Sync dialog open state with settings
-  onMount(() => {
+  onSettled(() => {
     if (settings().isOpen && dialogRef !== undefined) {
       dialogRef.showModal()
     }

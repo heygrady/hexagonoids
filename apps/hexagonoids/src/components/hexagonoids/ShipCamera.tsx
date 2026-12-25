@@ -1,9 +1,10 @@
 import { latLngToVector3 } from '@heygrady/h3-babylon'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
+import type { JSX } from '@solidjs/web'
 import {
   type Component,
   createContext,
-  type JSX,
+  createEffect,
   onCleanup,
   useContext,
 } from 'solid-js'
@@ -16,11 +17,12 @@ import { moveCamera } from './ship/moveCamera'
 import { moveNodeTo } from './ship/orientation'
 import {
   createSphereArenaCamera,
+  showCullingBox,
   type SphereArenaCamera,
 } from './sphereArenaCamera/SphereArenaCamera'
 
 export type CameraContextValue = SphereArenaCamera
-export const CameraContext = createContext<CameraContextValue>()
+export const CameraContext = createContext<CameraContextValue | null>(null)
 export const useCamera = () => {
   const context = useContext(CameraContext)
   if (context == null) {
@@ -57,7 +59,6 @@ export const ShipCamera: Component<ShipCameraProps> = (props) => {
       radius: CAMERA_RADIUS,
       globeRadius: RADIUS,
       globeMesh: globe,
-      debug: props.debug,
     })
 
     // Use default starting position (ship starts at origin)
@@ -77,6 +78,13 @@ export const ShipCamera: Component<ShipCameraProps> = (props) => {
   // tell the scene about it
   setCameraContext(cameraContext)
 
+  createEffect(
+    () => props.debug === true,
+    (debug) => {
+      showCullingBox(cameraContext, debug)
+    }
+  )
+
   // Per-frame camera tracking: follow the player's ship
   const trackingObserver = scene.onBeforeRenderObservable.add(() => {
     const player = engine.state.players.get(PLAYER_ID)
@@ -93,9 +101,5 @@ export const ShipCamera: Component<ShipCameraProps> = (props) => {
     cameraContext.originNode.dispose(false, true)
   })
 
-  return (
-    <CameraContext.Provider value={cameraContext}>
-      {props.children}
-    </CameraContext.Provider>
-  )
+  return <CameraContext value={cameraContext}>{props.children}</CameraContext>
 }

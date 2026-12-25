@@ -1,6 +1,6 @@
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import type { Component } from 'solid-js'
-import { onCleanup, onMount } from 'solid-js'
+import { onCleanup, onSettled } from 'solid-js'
 
 import {
   ROCK_LARGE_SCALE,
@@ -24,7 +24,7 @@ export const Rock: Component<RockProps> = (props) => {
 
   let nodes: RockNodes
 
-  onMount(() => {
+  onSettled(() => {
     nodes = props.pool.acquire()
 
     // Set scale based on engine rock size

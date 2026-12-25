@@ -31,7 +31,7 @@ hosting.
   `@neat-evolution/*`.
 - Vite+ is the one tool: oxfmt, oxlint, TypeScript 7, Vitest, tsdown (`vp pack`), the task runner
   and the Git hooks. The root `vite.config.ts` holds the format, lint and staged-file rules.
-- Astro 5 builds the app with its own Vite 6. `astro-check` covers the types in `.astro` files.
+- Astro 7 builds the app with its own Vite 8. `astro-check` covers the types in `.astro` files.
 - Changesets does releases, commitlint checks commit messages and manypkg checks the workspaces.
 
 ## Commands
@@ -111,6 +111,29 @@ Packages. Any package that trains or runs a network may use it.
 - **Runs repeat from a seed.** Take the RNG as an argument; do not call `Math.random()` in the
   engine, the environments or `hexagonoids-demo`.
 - **Page paths are public.** `/mode/*` serves the game through the rewrite in `vercel.json`.
+
+## Solid 2
+
+The site and `hexagonoids-engine/solid` use Solid 2, which is not Solid 1 and not React. Its guides
+come with the installed version, so read them there and do not work from memory:
+
+- **Before you edit Solid code,** read `node_modules/solid-js/skills/solid-2.0/SKILL.md`. Look names up
+  in `node_modules/solid-js/CHEATSHEET.md`.
+- **When a code appears,** such as `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, read its section in
+  `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md` and fix the cause. Do not hide it with
+  `untrack`, `ownedWrite` or `runWithOwner(null, …)`. A code fails the test that caused it, and the
+  linter catches many of the same mistakes.
+- **To see what ran again and why,** read
+  `node_modules/@solidjs/diagnostics/skills/agent-loops/SKILL.md`.
+
+Three rules catch most mistakes:
+
+1. Read props where you use them (`props.name`). Do not destructure them, and pass values, not
+   accessors.
+2. `createEffect` takes two functions: the first reads, the second acts. Never write in the first one, a
+   memo or a component's body. Change the game (`engine.mutate()`, `tick()`) only in an event handler or
+   a frame callback.
+3. Change a store through its draft: `setStore((s) => { s.user.name = 'B' })`.
 
 ## Read before you change
 

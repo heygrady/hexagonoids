@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js'
-import { onCleanup, onMount } from 'solid-js'
+import { onCleanup, onSettled } from 'solid-js'
 
 import type { BulletNodes } from './engine/nodeTypes'
 import { useNodeRegistry } from './NodeRegistry'
@@ -15,7 +15,7 @@ export const Bullet: Component<BulletProps> = (props) => {
 
   let nodes: BulletNodes
 
-  onMount(() => {
+  onSettled(() => {
     nodes = props.pool.acquire()
 
     registry.register(`bullet:${props.bulletId}`, {

@@ -175,7 +175,7 @@ export interface GameState {
   /** Game mode */
   mode: GameMode
 
-  /** Whether ship thrust uses fast scalar math (vs quaternion validation path). */
+  /** Whether thrust and movement use the fast scalar maths. The slower, plain maths is there to check it. */
   useFastThrust: boolean
 
   /** Timestamp (game time ms) when the game started */

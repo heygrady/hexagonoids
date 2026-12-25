@@ -37,4 +37,8 @@ When a test passes in a mock hook, check that hook. If the test does not care ab
 
 ## The Solid layer
 
-Tests in `test/solid/` create the engine inside `createRoot` and call `dispose()` at the end.
+Tests in `test/solid/` create the engine and its hooks with `inRoot()`, which disposes them after the
+test. Change the game outside it: Solid does not allow a write where things are created.
+
+The tests run Solid's development build, and `test/helpers/noDiagnostics.ts` fails a test when Solid
+reports a mistake in it.

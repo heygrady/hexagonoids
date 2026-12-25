@@ -1,4 +1,3 @@
-import { useStore } from '@nanostores/solid'
 import type { Component } from 'solid-js'
 import { For } from 'solid-js'
 
@@ -6,6 +5,7 @@ import { Cell } from './Cell.js'
 import { subscribeBoard } from './hooks/useBoard.js'
 import { useGame } from './hooks/useGame.js'
 import { subscribeSettings } from './hooks/useSettings.js'
+import { useStore } from './hooks/useStore.js'
 
 export interface TicTacToeBoardProps {
   id?: string

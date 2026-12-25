@@ -13,7 +13,8 @@ import {
   spawnWave,
 } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
-import type { Component, JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import type { Component } from 'solid-js'
 import { createSignal, Match, Show, Switch } from 'solid-js'
 import { onBeforeRender } from '../solid-babylon/hooks/onBeforeRender'
 import { useScene } from '../solid-babylon/hooks/useScene'
@@ -21,7 +22,7 @@ import { type ReadyCallback, SceneCanvas } from '../solid-babylon/SceneCanvas'
 import { spawnSparks } from './bullet/spawnSparks'
 import { Bullets } from './Bullets'
 import { Cells } from './Cells'
-import { verifyShipRockCollision } from './collision/verifyShipRockCollision'
+import { createVerifyCollision } from './collision/createVerifyCollision'
 import {
   DEFAULT_PLAYER_ID,
   EXPLOSION_LARGE_LIFETIME,
@@ -48,11 +49,7 @@ import { ObserveController } from './modes/ObserveController'
 import { ObserveOverlay } from './modes/ObserveOverlay'
 import { SpawnDebugController } from './modes/SpawnDebugController'
 import { CameraLighting } from './NewLights'
-import {
-  type CullableEntry,
-  NodeRegistryProvider,
-  useNodeRegistry,
-} from './NodeRegistry'
+import { NodeRegistryProvider, useNodeRegistry } from './NodeRegistry'
 import { Rocks } from './Rocks'
 import { Score } from './Score'
 import { spawnExplosion } from './ship/spawnExplosion'
@@ -94,59 +91,7 @@ function EngineGameLoop() {
   }
   hooks.getRegenerationPosition = getRegenerationPosition
 
-  let lastNarrowPhaseSyncNow = Number.NaN
-  const narrowPhaseSyncedAt = new Map<string, number>()
-
-  // --- Narrow-phase collision verification hook ---
-  // Projects mesh outlines to lat/lng and checks for 2D polygon intersection
-  // via martinez polygon clipping, which is reliable for flat polygons on a
-  // curved sphere surface where Babylon's intersectsMesh is not.
-  function verifyCollision(
-    a: EntityRef,
-    b: EntityRef,
-    type: CollisionType
-  ): boolean {
-    if (type !== 'ship-rock') return true
-
-    const shipEntry = registry.get(`ship:${a.id}`)
-    const rockEntry = registry.get(`rock:${b.id}`)
-    if (shipEntry == null || rockEntry == null) return true
-
-    // Sync visual transforms lazily at most once per entity per game tick.
-    // This keeps narrow-phase collision verification correct while avoiding
-    // repeated world-matrix recomputation for the same entities.
-    const ship = engine.state.ships.get(a.id)
-    const rock = engine.state.rocks.get(b.id)
-    if (ship == null || rock == null) return true
-
-    const now = engine.state.now
-    if (now !== lastNarrowPhaseSyncNow) {
-      lastNarrowPhaseSyncNow = now
-      narrowPhaseSyncedAt.clear()
-    }
-
-    const syncEntry = (
-      key: string,
-      entry: CullableEntry,
-      orientation: { x: number; y: number; z: number; w: number }
-    ) => {
-      if (narrowPhaseSyncedAt.get(key) === now) return
-      entry.originNode.rotationQuaternion?.copyFromFloats(
-        orientation.x,
-        orientation.y,
-        orientation.z,
-        orientation.w
-      )
-      entry.visualNode.computeWorldMatrix(true)
-      narrowPhaseSyncedAt.set(key, now)
-    }
-
-    syncEntry(`ship:${a.id}`, shipEntry, ship.orientation)
-    syncEntry(`rock:${b.id}`, rockEntry, rock.orientation)
-
-    return verifyShipRockCollision(shipEntry, rockEntry)
-  }
-  hooks.verifyCollision = verifyCollision
+  hooks.verifyCollision = createVerifyCollision(() => engine.state, registry)
 
   // --- Collision effects hook ---
   // Spawns visual-only explosion/spark effects; does not affect game state.
@@ -252,9 +197,7 @@ function ModeGameLoop() {
 function InputBridgeProvider(props: { children: JSX.Element }) {
   const inputs = useInputBridge()
   return (
-    <InputBridgeContext.Provider value={inputs}>
-      {props.children}
-    </InputBridgeContext.Provider>
+    <InputBridgeContext value={inputs}>{props.children}</InputBridgeContext>
   )
 }
 

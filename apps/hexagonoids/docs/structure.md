@@ -39,9 +39,12 @@ The engine calls back into the app through hooks. `EngineGameLoop` sets three:
 
 `EngineGameLoop` also adds rocks to the title screen while the game has no players.
 
-The outline check is in `collision/verifyShipRockCollision.ts`. It turns both outlines into latitude
-and longitude and looks for an overlap, because Babylon's own mesh test is not reliable for flat
-shapes on a sphere.
+The engine asks for the outline check in the middle of a tick, before the nodes have moved.
+`collision/createVerifyCollision.ts` moves the ship and the rock first, and turns the ship to its new
+heading. The check itself is in `collision/verifyShipRockCollision.ts`. It draws both outlines on a flat sheet
+that touches the globe under the ship, and looks for an overlap there. Straight edges stay straight on
+that sheet, so the answer is right everywhere. A map of latitude and longitude is wrong near the poles
+and the 180-degree line, and Babylon's own mesh test is not reliable for flat shapes on a sphere.
 
 ## Modes
 

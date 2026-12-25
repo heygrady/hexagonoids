@@ -1,6 +1,7 @@
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
-import { type Component, createContext, type JSX, useContext } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { type Component, createContext, useContext } from 'solid-js'
 
 export interface CullableEntry {
   originNode: TransformNode
@@ -47,7 +48,7 @@ export class NodeRegistry {
   }
 }
 
-const NodeRegistryContext = createContext<NodeRegistry>()
+const NodeRegistryContext = createContext<NodeRegistry | null>(null)
 
 export const useNodeRegistry = (): NodeRegistry => {
   const context = useContext(NodeRegistryContext)
@@ -69,8 +70,6 @@ export const NodeRegistryProvider: Component<NodeRegistryProviderProps> = (
   const registry = new NodeRegistry()
 
   return (
-    <NodeRegistryContext.Provider value={registry}>
-      {props.children}
-    </NodeRegistryContext.Provider>
+    <NodeRegistryContext value={registry}>{props.children}</NodeRegistryContext>
   )
 }
