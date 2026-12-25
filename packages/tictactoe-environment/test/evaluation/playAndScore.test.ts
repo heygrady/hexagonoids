@@ -1,6 +1,6 @@
 import { type Board, type Player, simpleAI } from '@heygrady/tictactoe-game'
 import { createRNG } from '@neat-evolution/utils'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vite-plus/test'
 
 import { playAndScore, playGame } from '../../src/evaluation/playAndScore.js'
 

@@ -1,5 +1,5 @@
 import { createRoot } from 'solid-js'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import {
   createReactiveEngine,
   useGameOver,

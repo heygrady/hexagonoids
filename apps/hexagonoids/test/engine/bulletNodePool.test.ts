@@ -4,7 +4,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import '@babylonjs/core/Meshes/instancedMesh'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { Scene } from '@babylonjs/core/scene'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test } from 'vite-plus/test'
 
 import { createBulletNodePool } from '../../src/components/hexagonoids/engine/bulletNodePool'
 

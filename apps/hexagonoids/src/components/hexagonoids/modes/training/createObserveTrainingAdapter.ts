@@ -25,10 +25,8 @@ import type { Executor, SyncExecutor } from '@neat-evolution/executor'
 import { createExecutor } from '@neat-evolution/executor'
 import type { WorkerEvaluatorOptions } from '@neat-evolution/worker-evaluator'
 import { WorkerEvaluator } from '@neat-evolution/worker-evaluator'
-// eslint-disable-next-line import/default
 import workerEvaluatorScriptUrl from '@neat-evolution/worker-evaluator/workerEvaluatorScript?worker&url'
 import type { Terminable } from '@neat-evolution/worker-reproducer'
-// eslint-disable-next-line import/default
 import workerReproducerScriptUrl from '@neat-evolution/worker-reproducer/workerReproducerScript?worker&url'
 import { hardwareConcurrency } from '@neat-evolution/worker-threads'
 import { getModulePathnamesForAlgorithm } from './getModulePathnamesForAlgorithm'
@@ -189,9 +187,8 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
       let scenarioBank: ScenarioSnapshot[] | undefined
       if (config.scenarioMode !== false) {
         try {
-          const { loadScenarioBank } = await import(
-            '@heygrady/hexagonoids-demo/data/scenarios'
-          )
+          const { loadScenarioBank } =
+            await import('@heygrady/hexagonoids-demo/data/scenarios')
           scenarioBank = await loadScenarioBank()
           console.log(`[OBSERVE] Loaded ${scenarioBank.length} scenarios`)
         } catch (error) {

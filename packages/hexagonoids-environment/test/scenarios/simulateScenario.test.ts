@@ -5,7 +5,7 @@ import {
   startPlayer,
   step,
 } from '@heygrady/hexagonoids-engine'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { doNothingAgent } from '../../src/agents/doNothingAgent.js'
 import { randomAgent } from '../../src/agents/randomAgent.js'

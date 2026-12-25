@@ -1,5 +1,5 @@
 import { createRNG } from '@neat-evolution/utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { doNothingAgent } from '../../src/agents/doNothingAgent.js'
 import type { AgentContext } from '../../src/agents/types.js'
 

@@ -1,5 +1,5 @@
 import { heuristicAI, minimaxAI, simpleAI } from '@heygrady/tictactoe-game'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vite-plus/test'
 
 import { resolveOpponent } from '../../src/utils/resolveOpponent.js'
 

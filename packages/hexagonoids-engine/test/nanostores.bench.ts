@@ -17,7 +17,7 @@
  * 8. Realistic game frame: mixed operations (spawn, tick, despawn)
  */
 import { type MapStore, map } from 'nanostores'
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vite-plus/test'
 
 // ---------------------------------------------------------------------------
 // Types mirroring the hexagonoids entity state (simplified, no Babylon refs)
@@ -56,18 +56,21 @@ type ShipStore = MapStore<ShipState>
 describe('entity creation', () => {
   let counter = 0
 
-  bench('nanostores map()', () => {
-    const $ship = map<ShipState>({
-      ...defaultShipState,
-      id: `ship-${counter++}`,
-    })
-    // Prevent dead-code elimination
-    if ($ship.get().id === '') throw new Error()
-  })
-
-  bench('plain object', () => {
-    const ship: ShipState = { ...defaultShipState, id: `ship-${counter++}` }
-    if (ship.id === '') throw new Error()
+  test('compares variants', async ({ bench }) => {
+    await bench.compare(
+      bench('nanostores map()', () => {
+        const $ship = map<ShipState>({
+          ...defaultShipState,
+          id: `ship-${counter++}`,
+        })
+        // Prevent dead-code elimination
+        if ($ship.get().id === '') throw new Error()
+      }),
+      bench('plain object', () => {
+        const ship: ShipState = { ...defaultShipState, id: `ship-${counter++}` }
+        if (ship.id === '') throw new Error()
+      })
+    )
   })
 })
 
@@ -78,24 +81,27 @@ describe('.get() reads (per-frame)', () => {
   const $ship = map<ShipState>({ ...defaultShipState, id: 'ship-read' })
   const ship: ShipState = { ...defaultShipState, id: 'ship-read' }
 
-  bench('nanostores .get()', () => {
-    const state = $ship.get()
-    // Read multiple fields like the per-frame update does
-    const _lat = state.lat
-    const _lng = state.lng
-    const _yaw = state.yaw
-    const _vx = state.angularVelocityX
-    const _vy = state.angularVelocityY
-    const _vz = state.angularVelocityZ
-  })
-
-  bench('plain object read', () => {
-    const _lat = ship.lat
-    const _lng = ship.lng
-    const _yaw = ship.yaw
-    const _vx = ship.angularVelocityX
-    const _vy = ship.angularVelocityY
-    const _vz = ship.angularVelocityZ
+  test('compares variants', async ({ bench }) => {
+    await bench.compare(
+      bench('nanostores .get()', () => {
+        const state = $ship.get()
+        // Read multiple fields like the per-frame update does
+        const _lat = state.lat
+        const _lng = state.lng
+        const _yaw = state.yaw
+        const _vx = state.angularVelocityX
+        const _vy = state.angularVelocityY
+        const _vz = state.angularVelocityZ
+      }),
+      bench('plain object read', () => {
+        const _lat = ship.lat
+        const _lng = ship.lng
+        const _yaw = ship.yaw
+        const _vx = ship.angularVelocityX
+        const _vy = ship.angularVelocityY
+        const _vz = ship.angularVelocityZ
+      })
+    )
   })
 })
 
@@ -108,31 +114,34 @@ describe('.setKey() with change guard (per-frame position update)', () => {
   const ship: ShipState = { ...defaultShipState, id: 'ship-setkey' }
   let tick = 0
 
-  bench('nanostores .setKey()', () => {
-    tick++
-    const newLat = Math.sin(tick * 0.01) * 90
-    const newLng = Math.cos(tick * 0.01) * 180
+  test('compares variants', async ({ bench }) => {
+    await bench.compare(
+      bench('nanostores .setKey()', () => {
+        tick++
+        const newLat = Math.sin(tick * 0.01) * 90
+        const newLng = Math.cos(tick * 0.01) * 180
 
-    // Change-guard pattern from ShipSetters.ts
-    if ($ship.get().lat !== newLat) {
-      $ship.setKey('lat', newLat)
-    }
-    if ($ship.get().lng !== newLng) {
-      $ship.setKey('lng', newLng)
-    }
-  })
+        // Change-guard pattern from ShipSetters.ts
+        if ($ship.get().lat !== newLat) {
+          $ship.setKey('lat', newLat)
+        }
+        if ($ship.get().lng !== newLng) {
+          $ship.setKey('lng', newLng)
+        }
+      }),
+      bench('plain object mutation', () => {
+        tick++
+        const newLat = Math.sin(tick * 0.01) * 90
+        const newLng = Math.cos(tick * 0.01) * 180
 
-  bench('plain object mutation', () => {
-    tick++
-    const newLat = Math.sin(tick * 0.01) * 90
-    const newLng = Math.cos(tick * 0.01) * 180
-
-    if (ship.lat !== newLat) {
-      ship.lat = newLat
-    }
-    if (ship.lng !== newLng) {
-      ship.lng = newLng
-    }
+        if (ship.lat !== newLat) {
+          ship.lat = newLat
+        }
+        if (ship.lng !== newLng) {
+          ship.lng = newLng
+        }
+      })
+    )
   })
 })
 
@@ -143,12 +152,15 @@ describe('.set() full replace (pool reset)', () => {
   const $ship = map<ShipState>({ ...defaultShipState, id: 'ship-reset' })
   const ship: ShipState = { ...defaultShipState, id: 'ship-reset' }
 
-  bench('nanostores .set()', () => {
-    $ship.set({ ...defaultShipState, id: 'ship-reset' })
-  })
-
-  bench('plain Object.assign()', () => {
-    Object.assign(ship, defaultShipState, { id: 'ship-reset' })
+  test('compares variants', async ({ bench }) => {
+    await bench.compare(
+      bench('nanostores .set()', () => {
+        $ship.set({ ...defaultShipState, id: 'ship-reset' })
+      }),
+      bench('plain Object.assign()', () => {
+        Object.assign(ship, defaultShipState, { id: 'ship-reset' })
+      })
+    )
   })
 })
 
@@ -170,20 +182,23 @@ describe('pool store add/remove (entity lifecycle)', () => {
 
   let idx = 0
 
-  bench('nanostores pool add + remove', () => {
-    const i = idx++ % 100
-    const $ship = stores[i]
-    const id = `ship-${i}`
-    $pool.setKey(id, $ship)
-    $pool.setKey(id, undefined)
-  })
-
-  bench('plain object pool add + remove', () => {
-    const i = idx++ % 100
-    const ship = objects[i]
-    const id = `ship-${i}`
-    pool[id] = ship
-    delete pool[id]
+  test('compares variants', async ({ bench }) => {
+    await bench.compare(
+      bench('nanostores pool add + remove', () => {
+        const i = idx++ % 100
+        const $ship = stores[i]
+        const id = `ship-${i}`
+        $pool.setKey(id, $ship)
+        $pool.setKey(id, undefined)
+      }),
+      bench('plain object pool add + remove', () => {
+        const i = idx++ % 100
+        const ship = objects[i]
+        const id = `ship-${i}`
+        pool[id] = ship
+        delete pool[id]
+      })
+    )
   })
 })
 
@@ -241,42 +256,44 @@ describe('simulated game tick (50 entities)', () => {
     })
   }
 
-  bench('nanostores: setKey per field (current app pattern)', () => {
-    for (let i = 0; i < ENTITY_COUNT; i++) {
-      const $entity = nanoSetKeyEntities[i]
-      const state = $entity.get()
+  test('compares variants', async ({ bench }) => {
+    await bench.compare(
+      bench('nanostores: setKey per field (current app pattern)', () => {
+        for (let i = 0; i < ENTITY_COUNT; i++) {
+          const $entity = nanoSetKeyEntities[i]
+          const state = $entity.get()
 
-      const newLat = state.lat + state.angularVelocityX * dt
-      const newLng = state.lng + state.angularVelocityY * dt
+          const newLat = state.lat + state.angularVelocityX * dt
+          const newLng = state.lng + state.angularVelocityY * dt
 
-      if (state.lat !== newLat) {
-        $entity.setKey('lat', newLat)
-      }
-      if (state.lng !== newLng) {
-        $entity.setKey('lng', newLng)
-      }
-    }
-  })
+          if (state.lat !== newLat) {
+            $entity.setKey('lat', newLat)
+          }
+          if (state.lng !== newLng) {
+            $entity.setKey('lng', newLng)
+          }
+        }
+      }),
+      bench('nanostores: .set() batch (proposed engine pattern)', () => {
+        for (let i = 0; i < ENTITY_COUNT; i++) {
+          const $entity = nanoBatchEntities[i]
+          const state = $entity.get()
 
-  bench('nanostores: .set() batch (proposed engine pattern)', () => {
-    for (let i = 0; i < ENTITY_COUNT; i++) {
-      const $entity = nanoBatchEntities[i]
-      const state = $entity.get()
+          const newLat = state.lat + state.angularVelocityX * dt
+          const newLng = state.lng + state.angularVelocityY * dt
 
-      const newLat = state.lat + state.angularVelocityX * dt
-      const newLng = state.lng + state.angularVelocityY * dt
+          $entity.set({ ...state, lat: newLat, lng: newLng })
+        }
+      }),
+      bench('plain objects: direct mutation', () => {
+        for (let i = 0; i < ENTITY_COUNT; i++) {
+          const entity = plainEntities[i]
 
-      $entity.set({ ...state, lat: newLat, lng: newLng })
-    }
-  })
-
-  bench('plain objects: direct mutation', () => {
-    for (let i = 0; i < ENTITY_COUNT; i++) {
-      const entity = plainEntities[i]
-
-      entity.lat = entity.lat + entity.angularVelocityX * dt
-      entity.lng = entity.lng + entity.angularVelocityY * dt
-    }
+          entity.lat = entity.lat + entity.angularVelocityX * dt
+          entity.lng = entity.lng + entity.angularVelocityY * dt
+        }
+      })
+    )
   })
 })
 
@@ -294,14 +311,17 @@ describe('.setKey() with active subscriber vs without', () => {
 
   let tick = 0
 
-  bench('nanostores .setKey() (no subscriber)', () => {
-    tick++
-    $shipNoSub.setKey('lat', Math.sin(tick * 0.01) * 90)
-  })
-
-  bench('nanostores .setKey() (1 subscriber)', () => {
-    tick++
-    $shipWithSub.setKey('lat', Math.sin(tick * 0.01) * 90)
+  test('compares variants', async ({ bench }) => {
+    await bench.compare(
+      bench('nanostores .setKey() (no subscriber)', () => {
+        tick++
+        $shipNoSub.setKey('lat', Math.sin(tick * 0.01) * 90)
+      }),
+      bench('nanostores .setKey() (1 subscriber)', () => {
+        tick++
+        $shipWithSub.setKey('lat', Math.sin(tick * 0.01) * 90)
+      })
+    )
   })
 
   void unsub
@@ -364,95 +384,98 @@ describe('realistic game frame (50 entities, 2 spawn, 2 despawn)', () => {
   let nanoFrame = 0
   let plainFrame = 0
 
-  bench('nanostores: .set() batch + spawn/despawn', () => {
-    const f = nanoFrame++ % 50
+  test('compares variants', async ({ bench }) => {
+    await bench.compare(
+      bench('nanostores: .set() batch + spawn/despawn', () => {
+        const f = nanoFrame++ % 50
 
-    // Despawn 2
-    const despawn1 = nanoEntities[f % ENTITY_COUNT]
-    const despawn2 = nanoEntities[(f + 1) % ENTITY_COUNT]
-    $nanoPool.setKey(despawn1.get().id, undefined)
-    $nanoPool.setKey(despawn2.get().id, undefined)
+        // Despawn 2
+        const despawn1 = nanoEntities[f % ENTITY_COUNT]
+        const despawn2 = nanoEntities[(f + 1) % ENTITY_COUNT]
+        $nanoPool.setKey(despawn1.get().id, undefined)
+        $nanoPool.setKey(despawn2.get().id, undefined)
 
-    // Spawn 2
-    const spare1 = nanoSpares[f % 100]
-    const spare2 = nanoSpares[(f + 1) % 100]
-    spare1.set({
-      ...defaultShipState,
-      id: `spawned-${f}-0`,
-      lat: f * 0.1,
-      lng: f * 0.2,
-      angularVelocityX: 0.5,
-      angularVelocityY: 0.3,
-      angularVelocityZ: 0,
-    })
-    spare2.set({
-      ...defaultShipState,
-      id: `spawned-${f}-1`,
-      lat: f * -0.1,
-      lng: f * -0.2,
-      angularVelocityX: -0.5,
-      angularVelocityY: -0.3,
-      angularVelocityZ: 0,
-    })
-    $nanoPool.setKey(spare1.get().id, spare1)
-    $nanoPool.setKey(spare2.get().id, spare2)
+        // Spawn 2
+        const spare1 = nanoSpares[f % 100]
+        const spare2 = nanoSpares[(f + 1) % 100]
+        spare1.set({
+          ...defaultShipState,
+          id: `spawned-${f}-0`,
+          lat: f * 0.1,
+          lng: f * 0.2,
+          angularVelocityX: 0.5,
+          angularVelocityY: 0.3,
+          angularVelocityZ: 0,
+        })
+        spare2.set({
+          ...defaultShipState,
+          id: `spawned-${f}-1`,
+          lat: f * -0.1,
+          lng: f * -0.2,
+          angularVelocityX: -0.5,
+          angularVelocityY: -0.3,
+          angularVelocityZ: 0,
+        })
+        $nanoPool.setKey(spare1.get().id, spare1)
+        $nanoPool.setKey(spare2.get().id, spare2)
 
-    // Tick all 50 entities using .set() batch
-    for (let i = 0; i < ENTITY_COUNT; i++) {
-      const $entity = nanoEntities[i]
-      const state = $entity.get()
-      $entity.set({
-        ...state,
-        lat: state.lat + state.angularVelocityX * dt,
-        lng: state.lng + state.angularVelocityY * dt,
+        // Tick all 50 entities using .set() batch
+        for (let i = 0; i < ENTITY_COUNT; i++) {
+          const $entity = nanoEntities[i]
+          const state = $entity.get()
+          $entity.set({
+            ...state,
+            lat: state.lat + state.angularVelocityX * dt,
+            lng: state.lng + state.angularVelocityY * dt,
+          })
+        }
+
+        // Re-add despawned for next iteration
+        $nanoPool.setKey(despawn1.get().id, despawn1)
+        $nanoPool.setKey(despawn2.get().id, despawn2)
+      }),
+      bench('plain objects: mutation + spawn/despawn', () => {
+        const f = plainFrame++ % 50
+
+        // Despawn 2
+        const despawn1 = plainEntities[f % ENTITY_COUNT]
+        const despawn2 = plainEntities[(f + 1) % ENTITY_COUNT]
+        delete plainPool[despawn1.id]
+        delete plainPool[despawn2.id]
+
+        // Spawn 2
+        const spare1 = plainSpares[f % 100]
+        const spare2 = plainSpares[(f + 1) % 100]
+        Object.assign(spare1, defaultShipState, {
+          id: `spawned-${f}-0`,
+          lat: f * 0.1,
+          lng: f * 0.2,
+          angularVelocityX: 0.5,
+          angularVelocityY: 0.3,
+          angularVelocityZ: 0,
+        })
+        Object.assign(spare2, defaultShipState, {
+          id: `spawned-${f}-1`,
+          lat: f * -0.1,
+          lng: f * -0.2,
+          angularVelocityX: -0.5,
+          angularVelocityY: -0.3,
+          angularVelocityZ: 0,
+        })
+        plainPool[spare1.id] = spare1
+        plainPool[spare2.id] = spare2
+
+        // Tick all 50 entities
+        for (let i = 0; i < ENTITY_COUNT; i++) {
+          const entity = plainEntities[i]
+          entity.lat = entity.lat + entity.angularVelocityX * dt
+          entity.lng = entity.lng + entity.angularVelocityY * dt
+        }
+
+        // Re-add despawned for next iteration
+        plainPool[despawn1.id] = despawn1
+        plainPool[despawn2.id] = despawn2
       })
-    }
-
-    // Re-add despawned for next iteration
-    $nanoPool.setKey(despawn1.get().id, despawn1)
-    $nanoPool.setKey(despawn2.get().id, despawn2)
-  })
-
-  bench('plain objects: mutation + spawn/despawn', () => {
-    const f = plainFrame++ % 50
-
-    // Despawn 2
-    const despawn1 = plainEntities[f % ENTITY_COUNT]
-    const despawn2 = plainEntities[(f + 1) % ENTITY_COUNT]
-    delete plainPool[despawn1.id]
-    delete plainPool[despawn2.id]
-
-    // Spawn 2
-    const spare1 = plainSpares[f % 100]
-    const spare2 = plainSpares[(f + 1) % 100]
-    Object.assign(spare1, defaultShipState, {
-      id: `spawned-${f}-0`,
-      lat: f * 0.1,
-      lng: f * 0.2,
-      angularVelocityX: 0.5,
-      angularVelocityY: 0.3,
-      angularVelocityZ: 0,
-    })
-    Object.assign(spare2, defaultShipState, {
-      id: `spawned-${f}-1`,
-      lat: f * -0.1,
-      lng: f * -0.2,
-      angularVelocityX: -0.5,
-      angularVelocityY: -0.3,
-      angularVelocityZ: 0,
-    })
-    plainPool[spare1.id] = spare1
-    plainPool[spare2.id] = spare2
-
-    // Tick all 50 entities
-    for (let i = 0; i < ENTITY_COUNT; i++) {
-      const entity = plainEntities[i]
-      entity.lat = entity.lat + entity.angularVelocityX * dt
-      entity.lng = entity.lng + entity.angularVelocityY * dt
-    }
-
-    // Re-add despawned for next iteration
-    plainPool[despawn1.id] = despawn1
-    plainPool[despawn2.id] = despawn2
+    )
   })
 })

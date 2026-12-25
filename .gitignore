@@ -51,9 +51,6 @@ web_modules/
 # Optional npm cache directory
 .npm
 
-# Optional eslint cache
-.eslintcache
-
 # Optional stylelint cache
 .stylelintcache
 
@@ -138,7 +135,9 @@ dist
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
-.turbo
+
+# Vitest
+.vitest
 
 # Session recordings (dev only)
 apps/hexagonoids/.data/
@@ -152,7 +151,12 @@ devlogs/
 .claude
 .gemini
 CLAUDE.md
+!/CLAUDE.md
 GEMINI.md
+
+# Local checkouts and files the operator drops for agents
+.worktrees/
+.operator/
 
 *.cpuprofile
 .artifacts/

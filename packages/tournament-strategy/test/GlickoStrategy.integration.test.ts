@@ -4,7 +4,7 @@ import type {
   FitnessData,
   GenomeEntry,
 } from '@neat-evolution/evaluator'
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test, vi } from 'vite-plus/test'
 
 import { toId } from '../src/entities/toId.js'
 import { GlickoStrategy } from '../src/GlickoStrategy.js'

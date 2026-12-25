@@ -1,5 +1,5 @@
 import { degsToRads } from 'h3-js'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vite-plus/test'
 
 import {
   wrapHalfCircle,

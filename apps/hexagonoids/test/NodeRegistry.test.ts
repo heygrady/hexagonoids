@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vite-plus/test'
 import type { CullableEntry } from '../src/components/hexagonoids/NodeRegistry'
 import { NodeRegistry } from '../src/components/hexagonoids/NodeRegistry'
 

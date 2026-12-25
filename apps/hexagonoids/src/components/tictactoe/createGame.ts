@@ -7,9 +7,7 @@ import {
   validateModulePathnames,
 } from '@heygrady/tictactoe-demo'
 // Vite worker URL imports - must use ?worker&url suffix for Vite to bundle correctly
-// eslint-disable-next-line import/default
 import workerEvaluatorScriptUrl from '@neat-evolution/worker-evaluator/workerEvaluatorScript?worker&url'
-// eslint-disable-next-line import/default
 import workerReproducerScriptUrl from '@neat-evolution/worker-reproducer/workerReproducerScript?worker&url'
 
 import { GLICKO_MAX_HISTORY } from './constants/glickoSettings.js'

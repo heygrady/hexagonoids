@@ -1,5 +1,5 @@
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector'
-import { expect } from 'vitest'
+import { expect } from 'vite-plus/test'
 
 expect.extend({
   equalsWithEpsilon(received: Vector3, expected: Vector3, epsilon?: number) {

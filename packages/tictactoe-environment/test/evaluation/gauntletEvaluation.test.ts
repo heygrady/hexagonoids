@@ -1,6 +1,6 @@
 import { minimaxAI, simpleAI } from '@heygrady/tictactoe-game'
 import { createRNG } from '@neat-evolution/utils'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vite-plus/test'
 
 import { evaluateGauntlet } from '../../src/evaluation/gauntletEvaluation.js'
 import type { OpponentConfig } from '../../src/types/evaluation.js'

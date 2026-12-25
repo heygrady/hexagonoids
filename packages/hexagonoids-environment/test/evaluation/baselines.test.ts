@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { doNothingAgent } from '../../src/agents/doNothingAgent.js'
 import { randomAgent } from '../../src/agents/randomAgent.js'
 import type { RawMetrics } from '../../src/evaluation/RawMetrics.js'

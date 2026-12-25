@@ -3,7 +3,7 @@ import { Quaternion } from '@babylonjs/core/Maths/math.vector'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { Scene } from '@babylonjs/core/scene'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test } from 'vite-plus/test'
 import type { RockNodes } from '../../src/components/hexagonoids/engine/nodeTypes'
 import { createRockNodePool } from '../../src/components/hexagonoids/engine/rockNodePool'
 

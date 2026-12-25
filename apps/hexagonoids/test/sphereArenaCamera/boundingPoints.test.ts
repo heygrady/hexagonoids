@@ -1,5 +1,5 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vite-plus/test'
 
 import { boundingPoints } from '../../src/components/hexagonoids/sphereArenaCamera/SphereArenaCamera'
 

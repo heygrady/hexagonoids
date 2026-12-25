@@ -1,6 +1,6 @@
 import { MAX_DELTA } from '@heygrady/hexagonoids-engine'
 import { createRoot } from 'solid-js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // Capture the beforeRender callback
 let beforeRenderCallback: (() => void) | null = null

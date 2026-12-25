@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vite-plus/test'
 
 import { train } from '../src/train.js'
 
@@ -19,9 +19,10 @@ async function withTempOutputDir<T>(
 }
 
 describe('training flamegraph target', () => {
-  bench(
-    'hyperneat flamegraph run (32 genomes, 400 ticks, 1 generation)',
-    async () => {
+  test('hyperneat flamegraph run (32 genomes, 400 ticks, 1 generation)', async ({
+    bench,
+  }) => {
+    await bench('hyperneat flamegraph run (32 genomes, 400 ticks, 1 generation)', async () => {
       await withTempOutputDir('hex-flame-train', async (outputDir) => {
         await train({
           method: 'HyperNEAT',
@@ -36,12 +37,11 @@ describe('training flamegraph target', () => {
           outputDir,
         })
       })
-    },
-    {
+    }).run({
       iterations: 1,
       warmupIterations: 0,
       time: 0,
       warmupTime: 0,
-    }
-  )
+    })
+  })
 })

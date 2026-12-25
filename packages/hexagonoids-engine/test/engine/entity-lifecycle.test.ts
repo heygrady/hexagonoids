@@ -1,5 +1,5 @@
 import type { RNG } from '@neat-evolution/utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { GameState } from '../../src/index.js'
 import {
   advanceGameTime,
