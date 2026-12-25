@@ -20,8 +20,9 @@ Choices made here, for the owner to confirm by playing:
 - A kill is worth 1000 points.
 - After a game the arena's own screen opens, not the main menu, so that one key plays again.
 - High scores shows two tables next to each other, one for each game.
-- All ships look the same. The lights colour them like rocks, as the owner decided after playing: the player's
-  ship is white because it is under the spotlight.
+- Opponents fly a kite, which the owner picked from six designs. The lights colour all ships like rocks: the
+  player's is white because it is under the spotlight.
+- The goal is opponents that learn while the owner plays. The simple pilots stay until then.
 
 Simulated, with a stand-in for a decent player, 16 games each:
 
@@ -46,3 +47,5 @@ Opponents do not all hunt the player. With four of them, they shoot each other d
 ## Log
 
 - 2026-12-25: filed and built. Waiting on the owner to play it.
+- 2026-12-25: the owner played it, and wanted ships in the colours of the lights and with a design of their own.
+  Found on the way: the first explosion deleted the material that ships and rocks share, also in the normal game.

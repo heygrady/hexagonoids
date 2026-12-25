@@ -1,25 +1,33 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { type Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
+import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
 import { BULLET_RADIUS, type SpatialPoint } from '@heygrady/hexagonoids-engine'
 import { intersection } from 'martinez-polygon-clipping'
 
 import { RADIUS } from '../constants'
 import type { CullableEntry } from '../NodeRegistry'
 import { ROCK_1, ROCK_2, ROCK_3, ROCK_4 } from '../rock/createRockPolygon'
-import { SHIP_POLYGON } from '../ship/createShipPolygon'
+import { getShipLook } from '../ship/createShipPolygon'
+import { SHIP_SHAPES } from '../ship/shipShapes'
 
 /** A point on the flat sheet. See {@link outlineOnSheet}. */
 type SheetPoint = [right: number, forward: number]
 
 // Pre-convert Vector2 polygon definitions to Vector3 on the XZ plane (y=0),
 // matching PolygonMeshBuilder's coordinate layout.
-const SHIP_OUTLINE_3D = SHIP_POLYGON.map((v) => new Vector3(v.x, 0, v.y))
+const toFlat3D = (outline: Vector2[]): Vector3[] =>
+  outline.map((v) => new Vector3(v.x, 0, v.y))
+
+const SHIP_OUTLINES_3D = {
+  player: toFlat3D(SHIP_SHAPES.player.outline),
+  opponent: toFlat3D(SHIP_SHAPES.opponent.outline),
+}
 
 const ROCK_OUTLINES_3D = [
-  ROCK_1.map((v) => new Vector3(v.x, 0, v.y)),
-  ROCK_2.map((v) => new Vector3(v.x, 0, v.y)),
-  ROCK_3.map((v) => new Vector3(v.x, 0, v.y)),
-  ROCK_4.map((v) => new Vector3(v.x, 0, v.y)),
+  toFlat3D(ROCK_1),
+  toFlat3D(ROCK_2),
+  toFlat3D(ROCK_3),
+  toFlat3D(ROCK_4),
 ]
 
 /**
@@ -36,6 +44,12 @@ function getRockOutline(rockMesh: AbstractMesh): Vector3[] {
   const index = match != null ? parseInt(match[1], 10) : 0
   return ROCK_OUTLINES_3D[index] ?? ROCK_OUTLINES_3D[0]
 }
+
+/** The outline of a drawn ship. The opponents have another ship than the player. */
+const getShipOutline = (shipMesh: AbstractMesh): Vector3[] =>
+  SHIP_OUTLINES_3D[
+    shipMesh instanceof InstancedMesh ? getShipLook(shipMesh) : 'player'
+  ]
 
 /** The three directions that place the flat sheet. `up` goes from the globe's centre to the ship. */
 interface Sheet {
@@ -151,7 +165,7 @@ function doOverlap(a: SheetPoint[], b: SheetPoint[]): boolean {
 function doesShipTouch(shipMesh: AbstractMesh, corners: Vector3[]): boolean {
   const sheet = sheetUnderShip(shipMesh)
   return doOverlap(
-    outlineOnSheet(cornersInWorld(shipMesh, SHIP_OUTLINE_3D), sheet),
+    outlineOnSheet(cornersInWorld(shipMesh, getShipOutline(shipMesh)), sheet),
     outlineOnSheet(corners, sheet)
   )
 }
@@ -167,7 +181,7 @@ export function verifyShipShipCollision(
   { visualNode: ship }: CullableEntry,
   { visualNode: other }: CullableEntry
 ): boolean {
-  return doesShipTouch(ship, cornersInWorld(other, SHIP_OUTLINE_3D))
+  return doesShipTouch(ship, cornersInWorld(other, getShipOutline(other)))
 }
 
 /** A bullet is a disc, and six corners are enough for one this small. */

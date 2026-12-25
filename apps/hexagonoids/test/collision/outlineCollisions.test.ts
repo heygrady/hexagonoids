@@ -118,6 +118,7 @@ describe('ships in the arena', () => {
   let scene: Scene
   let ship: ShipNodes
   let other: ShipNodes
+  let kite: ShipNodes
 
   beforeAll(() => {
     engine = new NullEngine()
@@ -125,6 +126,7 @@ describe('ships in the arena', () => {
     const pool = createShipNodePool(scene)
     ship = pool.acquire()
     other = pool.acquire()
+    kite = createShipNodePool(scene, null, 'opponent').acquire()
   })
 
   afterAll(() => {
@@ -183,13 +185,13 @@ describe('ships in the arena', () => {
     expect(touchesShip(0, beside + GAP)).toEqual(new Set([false]))
   })
 
-  const isShotAt = (ahead: number, right: number) => {
+  const isShotAt = (ahead: number, right: number, target = ship) => {
     const answers = facings.map((facing) => {
-      stand(ship, facing)
+      stand(target, facing)
       const at = Vector3.Up().applyRotationQuaternion(
         move(facing, ahead, right)
       )
-      return verifyBulletShipCollision(at, nodes(ship))
+      return verifyBulletShipCollision(at, nodes(target))
     })
     return new Set(answers)
   }
@@ -204,5 +206,15 @@ describe('ships in the arena', () => {
     const [ahead, beside] = [NOSE * 0.7, WING]
     expect(Math.hypot(ahead, beside)).toBeLessThan(SHIP_RADIUS + BULLET_RADIUS)
     expect(isShotAt(ahead, beside)).toEqual(new Set([false]))
+  })
+
+  it('are hit where they are drawn, whichever ship it is', () => {
+    // The kite is widest near its middle, and the player's ship at its tail.
+    const kiteCorner = [-6 * SHIP_SCALE, 30 * SHIP_SCALE] as const
+    expect(isShotAt(...kiteCorner, kite)).toEqual(new Set([true]))
+    expect(isShotAt(...kiteCorner, ship)).toEqual(new Set([false]))
+    const tailCorner = [-38 * SHIP_SCALE, 30 * SHIP_SCALE] as const
+    expect(isShotAt(...tailCorner, kite)).toEqual(new Set([false]))
+    expect(isShotAt(...tailCorner, ship)).toEqual(new Set([true]))
   })
 })

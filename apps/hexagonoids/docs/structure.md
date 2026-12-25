@@ -96,8 +96,11 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
 
 - **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. To let trained agents fly,
   give `createOpponentPilots` another pilot there.
-- **Looks.** All ships are the same, and the lights colour them like rocks. The player's looks white because it is
-  under the spotlight.
+- **Looks.** Opponents fly a kite with a line across it. Both ships are in `ship/shipShapes.ts`: the outline that
+  counts for hits, the pieces they break into, and where the flame goes.
+- **Colours.** Ships, rocks, bullets and digits share one white material, and the lights colour it. The player's ship
+  looks white where the spotlight is strong. Never dispose of a mesh together with its material: that takes it from
+  all the others.
 - **Sound.** Other ships are quiet when they are near, and silent when they are far. See [Sound](#sound).
 
 ## Screens and menus
