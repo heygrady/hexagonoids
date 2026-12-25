@@ -12,6 +12,7 @@ import {
   TURN_RATE,
 } from '../constants'
 
+import { createGameTimer } from '../engine/gameTimer'
 import { createSegmentPolygons } from './createSegmentPolygons'
 import { turnNodeBy } from './orientation'
 
@@ -21,16 +22,19 @@ let _spawnCount = 0
 /**
  * Spawn a visual-only ship explosion at the given position.
  * Creates 3 segment meshes that fly apart and self-dispose after a timeout.
+ * It runs on the game's clock, `now`, so it stops while the game is paused.
  */
 export function spawnExplosion(
   scene: Scene,
   shipOrientation: Quaternion,
   shipYaw: number,
-  globe: TransformNode | null
+  globe: TransformNode | null,
+  now: () => number
 ): void {
   const spawnId = _spawnCount++
   const segments = createSegmentPolygons(scene, `explosion_${spawnId}`)
-  const spawnedAt = Date.now()
+  const timePassed = createGameTimer(now)
+  let age = 0
 
   const segmentData: Array<{
     originNode: TransformNode
@@ -120,23 +124,23 @@ export function spawnExplosion(
     shipOrientation,
     EXPLOSION_SMALL_SPEED,
     EXPLOSION_SMALL_LIFETIME,
-    globe
+    globe,
+    now
   )
 
   // Animate segments each frame
   const observer = scene.onBeforeRenderObservable.add(() => {
-    const elapsed = Date.now() - spawnedAt
-    let allDisposed = true
-
-    const dtMs = scene.getEngine().getDeltaTime()
+    const dtMs = timePassed()
     const dtSeconds = dtMs / 1000
+    age += dtMs
+    let allDisposed = true
 
     for (let i = 0; i < segmentData.length; i++) {
       const seg = segmentData[i]
       if (seg.disposed) continue
 
       // Check per-segment lifetime
-      if (elapsed > seg.lifetime) {
+      if (age > seg.lifetime) {
         const segMesh = segments[i]
         const orient = segMesh.parent
         const pos = orient?.parent

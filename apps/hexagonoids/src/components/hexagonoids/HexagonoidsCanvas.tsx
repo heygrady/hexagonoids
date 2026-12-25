@@ -33,17 +33,19 @@ import {
   EXPLOSION_SMALL_SPEED,
 } from './constants'
 import { Culling } from './Culling'
-import { EndScreen } from './EndScreen'
-import { EngineProvider, useEngineHooks } from './engine/EngineProvider'
-import { useGameLoop } from './engine/useGameLoop'
 import {
-  InputBridgeContext,
-  useInputBridge,
-  useInputs,
-} from './engine/useInputBridge'
+  EngineProvider,
+  useEngineEvent,
+  useEngineHooks,
+} from './engine/EngineProvider'
+import { InputBridgeProvider, useInputs } from './engine/InputBridgeProvider'
+import { useGameLoop } from './engine/useGameLoop'
 import { EntityVisualSync } from './EntityVisualSync'
 import { Globe } from './Globe'
 import { Lights } from './Lights'
+import { GameMenu } from './menu/GameMenu'
+import { GameScreenProvider, useGameScreen } from './menu/GameScreenProvider'
+import { SettingsProvider } from './menu/SettingsProvider'
 import { AppModeProvider, useAppMode } from './modes/AppModeProvider'
 import { ObserveController } from './modes/ObserveController'
 import { ObserveOverlay } from './modes/ObserveOverlay'
@@ -55,7 +57,7 @@ import { Score } from './Score'
 import { spawnExplosion } from './ship/spawnExplosion'
 import { ShipCamera } from './ShipCamera'
 import { Ships } from './Ships'
-import { StartScreen } from './StartScreen'
+import { GameSound } from './sound'
 import type { AppMode } from './types'
 import { UI } from './UI'
 
@@ -95,6 +97,7 @@ function EngineGameLoop() {
 
   // --- Collision effects hook ---
   // Spawns visual-only explosion/spark effects; does not affect game state.
+  const gameTime = () => engine.state.now
   function onCollision(a: EntityRef, b: EntityRef, type: CollisionType): void {
     const globe = scene.getMeshByName('globe')
 
@@ -119,7 +122,7 @@ function EngineGameLoop() {
             ? EXPLOSION_MEDIUM_LIFETIME
             : EXPLOSION_SMALL_LIFETIME
 
-      spawnSparks(scene, orientation, speed, lifetime, globe)
+      spawnSparks(scene, orientation, speed, lifetime, globe, gameTime)
     } else if (type === 'ship-rock') {
       // Ship segments + sparks at the ship position
       const ship = engine.state.ships.get(a.id)
@@ -128,15 +131,19 @@ function EngineGameLoop() {
       const o = ship.orientation
       const orientation = new Quaternion(o.x, o.y, o.z, o.w)
 
-      spawnExplosion(scene, orientation, ship.yaw, globe)
+      spawnExplosion(scene, orientation, ship.yaw, globe, gameTime)
     }
   }
-  hooks.onCollision = onCollision
+  useEngineEvent('onCollision', onCollision)
 
   // Attract-mode: use the same engine wave policy as player mode.
   let attractNextWaveAt = ROCK_WAVE_GRACE_PERIOD
+  let attractCheckedAt = 0
   onBeforeRender(() => {
     const state = engine.state
+    // Observe mode sets the clock back.
+    if (state.now < attractCheckedAt) attractNextWaveAt = 0
+    attractCheckedAt = state.now
     // Only run attract-mode spawning when no players are in the game
     if (state.players.size > 0) return
     if (state.now < attractNextWaveAt) return
@@ -168,7 +175,8 @@ function EngineGameLoop() {
  */
 function PlayModeGameLoop() {
   const inputs = useInputs()
-  useGameLoop(inputs, PLAYER_ID)
+  const { paused } = useGameScreen()
+  useGameLoop(inputs, PLAYER_ID, paused)
   return null
 }
 
@@ -191,13 +199,6 @@ function ModeGameLoop() {
         <SpawnDebugController />
       </Match>
     </Switch>
-  )
-}
-
-function InputBridgeProvider(props: { children: JSX.Element }) {
-  const inputs = useInputBridge()
-  return (
-    <InputBridgeContext value={inputs}>{props.children}</InputBridgeContext>
   )
 }
 
@@ -232,27 +233,31 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
           <Show when={ready()}>
             <Globe>
               <InputBridgeProvider>
-                <NodeRegistryProvider>
-                  <EngineGameLoop />
-                  <ModeGameLoop />
-                  <Ships />
-                  <Bullets />
-                  <Rocks />
-                  <EntityVisualSync />
-                  <Cells />
-                  <Lights />
-                  <ShipCamera debug={props.debug}>
-                    <CameraLighting>
-                      <Culling />
-                      <UI>
-                        <ObserveOverlay />
-                        <Score />
-                        <StartScreen />
-                        <EndScreen />
-                      </UI>
-                    </CameraLighting>
-                  </ShipCamera>
-                </NodeRegistryProvider>
+                <SettingsProvider>
+                  <GameScreenProvider>
+                    <NodeRegistryProvider>
+                      <EngineGameLoop />
+                      <ModeGameLoop />
+                      <Ships />
+                      <Bullets />
+                      <Rocks />
+                      <EntityVisualSync />
+                      <Cells />
+                      <Lights />
+                      <ShipCamera debug={props.debug}>
+                        <CameraLighting>
+                          <Culling />
+                          <UI>
+                            <ObserveOverlay />
+                            <Score />
+                          </UI>
+                        </CameraLighting>
+                      </ShipCamera>
+                      <GameSound />
+                      <GameMenu />
+                    </NodeRegistryProvider>
+                  </GameScreenProvider>
+                </SettingsProvider>
               </InputBridgeProvider>
             </Globe>
           </Show>

@@ -1,0 +1,19 @@
+import type { Component } from 'solid-js'
+
+import { BackRow } from './BackRow'
+import { MenuSwitch } from './MenuRow'
+import { MenuScreen } from './MenuScreen'
+import { useSettings } from './SettingsProvider'
+
+export const SettingsScreen: Component = () => {
+  const { soundOn, setSoundOn } = useSettings()
+
+  return (
+    <MenuScreen title="Settings">
+      <div class="game-menu-rows">
+        <MenuSwitch label="Sound" on={soundOn()} onChange={setSoundOn} />
+        <BackRow />
+      </div>
+    </MenuScreen>
+  )
+}
