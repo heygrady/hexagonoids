@@ -187,7 +187,7 @@ engine needs it to know the cells.
 | --- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
 | 1   | [smaller home page](../../tickets/closed/261225-repo-smaller-home-page.md)          | done                                                 | `astro.config.js`                               |
 | 2   | [engine maths](../../tickets/open/261225-game-engine-maths.md)                      | `fix/physics-bugs`, `fix/agent-directions`           | `packages/hexagonoids-engine`, `-environment`   |
-| 3   | [Lite renderer](../../tickets/open/261225-game-lite-renderer.md)                    | nothing                                              | new files in `render/`                          |
+| 3   | [Lite renderer](../../tickets/closed/261225-game-lite-renderer.md)                    | nothing                                              | new files in `render/`                          |
 | 4a  | [unused files](../../tickets/open/261225-repo-unused-files.md)                      | `feat/menus`                                         | files that nothing imports                      |
 | 4b  | [observe mode's words](../../tickets/open/261225-game-observe-text.md)              | `feat/menus`, `chore/solid-2-checks`                 | `modes/ObserveOverlay.tsx`, `menu/`             |
 | 5   | [plain frame](../../tickets/open/261225-game-plain-frame.md)                        | 2, 3, `feat/menus`                                   | new files in `frame/`                           |

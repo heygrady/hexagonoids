@@ -8,16 +8,7 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 **Waiting on the owner:** what a complete game needs, and where the training gym fits
 ([261225-game-complete-game](tickets/open/261225-game-complete-game.md)); three physics changes to play
-and judge ([261225-game-physics-feel](tickets/open/261225-game-physics-feel.md)).
-
-## game
-
-| Ticket                                                                 | Summary                                                 |
-| ---------------------------------------------------------------------- | ------------------------------------------------------- |
-| [261225-game-sound-effects](tickets/open/261225-game-sound-effects.md) | Sounds for flying, shooting, rocks breaking and crashes |
-| [261225-game-complete-game](tickets/open/261225-game-complete-game.md) | Decide what a complete game needs                       |
-| [261225-game-physics-feel](tickets/open/261225-game-physics-feel.md)   | Three physics changes that a player can see or feel     |
-([261225-game-complete-game](tickets/open/261225-game-complete-game.md)). Three choices for
+and judge ([261225-game-physics-feel](tickets/open/261225-game-physics-feel.md)); three choices for
 [the move to Babylon Lite](projects/01-babylon-lite/README.md#open-decisions).
 
 ## game
@@ -26,8 +17,8 @@ and judge ([261225-game-physics-feel](tickets/open/261225-game-physics-feel.md))
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
 | [261225-game-sound-effects](tickets/open/261225-game-sound-effects.md)     | Sounds for flying, shooting, rocks breaking and crashes   |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
+| [261225-game-physics-feel](tickets/open/261225-game-physics-feel.md)       | Three physics changes that a player can see or feel       |
 | [261225-game-engine-maths](tickets/open/261225-game-engine-maths.md)       | Lite, phase 2: the engine's own maths, without Babylon.js |
-| [261225-game-lite-renderer](tickets/open/261225-game-lite-renderer.md)     | Lite, phase 3: the renderer. Built; its CI job has to run |
 | [261225-game-observe-text](tickets/open/261225-game-observe-text.md)       | Lite, phase 4b: observe mode's words on the page          |
 | [261225-game-plain-frame](tickets/open/261225-game-plain-frame.md)         | Lite, phase 5: each frame as plain data, not used yet     |
 | [261225-game-lite-switch](tickets/open/261225-game-lite-switch.md)         | Lite, phase 6: draw the game with Babylon Lite            |

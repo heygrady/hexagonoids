@@ -1,6 +1,6 @@
 ---
 title: A renderer on Babylon Lite, not used yet
-status: open
+status: closed
 track: game
 created: 2026-12-25
 updated: 2026-12-25
@@ -39,7 +39,7 @@ engine makes the canvas sharper than today unless `maxDevicePixelRatio` is 1.
 ## Done when
 
 - [x] Only `render/renderer.ts` imports `@babylonjs/lite`.
-- [ ] The browser test passes in CI, with no graphics card.
+- [x] The browser test passes in CI, with no graphics card.
 - [x] A test loses the graphics device on purpose, and the picture comes back.
 - [x] The files that the site downloads do not change.
 
@@ -51,3 +51,4 @@ engine makes the canvas sharper than today unless `maxDevicePixelRatio` is 1.
 - 2026-12-25: Lite 1.48.0 has a fault. After a lost device, its recovery makes the meshes again, but not the
   matrices of thin instances. The next frame writes to a buffer of the old device, and Chromium ends the
   page. It happens in software and on a real graphics card. No issue in Lite's repo mentions it.
+- 2026-12-25: the browser test passes in CI on Linux, in 77 seconds. Done.
