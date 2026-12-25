@@ -30,12 +30,14 @@ yarn workspace @heygrady/hexagonoids-demo demo baseline \
 
 ### Train mode
 
-Runs evolution and writes artifacts (`best-*.json`, heroes log).
+Runs evolution and writes files: `best-<method>.json`, the best network of each generation in `genomes/`,
+and `generations-log.jsonl`. The first generation is number 1. The same options and the same `--baseSeed`
+give the same networks again.
 
 The default method is HyperNEAT, because it starts learning in the first
 generation or two. DES-HyperNEAT scored about the same on average, but it often
 needs 5 to 30 generations before fitness rises above zero, and an occasional run
-stops early without learning. If that happens, run it again or raise
+stops early without learning. If that happens, try another `--baseSeed` or raise
 `--earlyStopPatience`.
 
 ```bash
@@ -59,12 +61,12 @@ yarn workspace @heygrady/hexagonoids-demo demo train \
 
 ### Replay mode
 
-Loads a saved genome JSON and runs one simulation.
+Loads a saved network and runs one simulation. The file says which method made it. A file that an older
+version of this package wrote cannot be read: train a new one.
 
 ```bash
 yarn workspace @heygrady/hexagonoids-demo demo replay \
   --path packages/hexagonoids-demo/.artifacts/session04/neat/best-NEAT.json \
-  --method NEAT \
   --seed replay-1 \
   --maxTicks 1500 \
   --dtMs 33
@@ -90,6 +92,29 @@ For a CPU profile of a training run, see [docs/profiling.md](docs/profiling.md).
 `demo lab` trained. See [docs/scenario-bank.md](docs/scenario-bank.md) first: the default size would
 shrink the bank.
 
+## In code
+
+`createTraining` gives an `EvolutionSession` of
+[`@neat-evolution/evolution-session`](https://github.com/heygrady/neat-js/tree/main/packages/evolution-session)
+with the settings that suit this game. It works in Node and in a browser. Without `createWorker` it trains
+in the thread that calls it.
+
+```ts
+// train.ts
+import { createTraining, defaultProfile } from '@heygrady/hexagonoids-demo'
+
+const training = createTraining({
+  profile: { ...defaultProfile.config, populationSize: 32, maxTicks: 256 },
+  onGeneration: ({ number, champion }) => {
+    console.log(number, champion.fitness.toFixed(3))
+  },
+})
+await training.evolve({ generations: 3 })
+```
+
+In a browser, give it a worker file, or the page stands still while it trains. The site's Observe mode does
+that in `apps/hexagonoids/src/components/hexagonoids/modes/training/`.
+
 ## Notes
 
 - `baseline` and `train` share core numeric options (`--maxTicks`, `--dtMs`,
@@ -97,5 +122,5 @@ shrink the bank.
 - `train` additionally accepts evolution options (`--populationSize`,
   `--iterations`, `--secondsLimit`, `--earlyStopPatience`, `--threadCount`,
   `--logInterval`, `--outputDir`).
-- `replay` uses replay-specific options (`--path`, `--method`, `--seed`,
-  `--maxTicks`, `--dtMs`).
+- `replay` uses replay-specific options (`--path`, `--seed`, `--maxTicks`,
+  `--dtMs`).

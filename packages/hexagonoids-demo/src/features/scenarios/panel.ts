@@ -248,7 +248,7 @@ export async function selectReviewPanel(
 
   const allHandles: AgentHandle[] = []
   for (const source of sortedSources) {
-    allHandles.push(await createAgentHandle(runtime, source))
+    allHandles.push(createAgentHandle(runtime, source))
   }
 
   if (allHandles.length <= options.panelMax) {
@@ -333,7 +333,7 @@ export async function selectReviewPanelFromSignatures(
   if (sortedSources.length <= options.panelMax) {
     const allHandles: AgentHandle[] = []
     for (const source of sortedSources) {
-      allHandles.push(await createAgentHandle(runtime, source))
+      allHandles.push(createAgentHandle(runtime, source))
     }
     return {
       panelHandles: allHandles,
@@ -350,7 +350,7 @@ export async function selectReviewPanelFromSignatures(
   if (scoutCandidates.length === 0) {
     const allHandles: AgentHandle[] = []
     for (const source of sortedSources) {
-      allHandles.push(await createAgentHandle(runtime, source))
+      allHandles.push(createAgentHandle(runtime, source))
     }
     return {
       panelHandles: allHandles.slice(0, options.panelMax),
@@ -374,7 +374,7 @@ export async function selectReviewPanelFromSignatures(
   for (const sourceId of selectedSourceIds) {
     const source = sortedSources.find((s) => s.id === sourceId)
     if (source != null) {
-      panelHandles.push(await createAgentHandle(runtime, source))
+      panelHandles.push(createAgentHandle(runtime, source))
     }
   }
 

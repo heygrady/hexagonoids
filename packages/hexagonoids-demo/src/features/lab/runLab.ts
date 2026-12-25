@@ -1,6 +1,5 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import {
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
@@ -8,16 +7,15 @@ import {
   type GateConfig,
 } from '@heygrady/hexagonoids-environment'
 
-const PACKAGE_ROOT = fileURLToPath(new URL('../../../..', import.meta.url))
-
 import { LAB_ANALYSIS_DEFAULTS } from '../../configDefaults.js'
+import { packageRoot } from '../../packageRoot.js'
 import { type TrainOptions, train } from '../../train.js'
 import { defaultProfile } from '../profiles/index.js'
 import { loadProfile } from '../profiles/loadProfile.js'
 import type { TrainingProfile } from '../profiles/types.js'
+import { analyzeGenomesInWorkers } from './analyzeGenomesInWorkers.js'
 import { generateReport } from './generateReport.js'
 import type { LabConfig, LabOptions } from './types.js'
-import { createLabWorkerPool } from './workerLabPool.js'
 
 function createExperimentId(name?: string): string {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
@@ -45,7 +43,7 @@ export async function runLab(options: LabOptions = {}): Promise<{
   const profileConfig = profile.config ?? {}
 
   const experimentId = createExperimentId(options.name)
-  const experimentDir = resolve(PACKAGE_ROOT, '.artifacts', 'lab', experimentId)
+  const experimentDir = resolve(packageRoot, '.artifacts', 'lab', experimentId)
   await mkdir(experimentDir, { recursive: true })
 
   // Merge config: default profile → loaded profile → CLI options
@@ -131,13 +129,9 @@ export async function runLab(options: LabOptions = {}): Promise<{
 
   console.log(`Found ${genomeFiles.length} genomes to analyze.`)
 
-  const labPool = await createLabWorkerPool({
+  const behaviors = await analyzeGenomesInWorkers({
     threadCount: options.threadCount,
-  })
-
-  const behaviors = await labPool.analyzeGenomesParallel({
     genomePaths: genomeFiles,
-    method,
     seedsPerGenome: config.analysisSeedsPerGenome,
     maxTicks: config.analysisMaxTicks,
     dtMs: trainOptions.dtMs ?? 33,
@@ -150,7 +144,6 @@ export async function runLab(options: LabOptions = {}): Promise<{
     },
   })
 
-  await labPool.terminate()
   console.log('')
 
   // Phase 3: Report
