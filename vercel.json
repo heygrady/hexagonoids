@@ -6,6 +6,6 @@
       "destination": "/"
     }
   ],
-  "installCommand": "corepack enable && ./scripts/inject-npm-auth.sh && yarn install",
-  "buildCommand": "yarn vercel-build"
+  "installCommand": "./scripts/inject-npm-auth.sh && node .yarn/releases/yarn-*.cjs install",
+  "buildCommand": "node .yarn/releases/yarn-*.cjs vercel-build"
 }

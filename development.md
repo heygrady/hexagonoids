@@ -94,3 +94,6 @@ Vercel builds the site from `vercel.json`:
 - `engines.node` in `package.json` picks the Node version. Keep it on the major version in
   `.node-version`.
 - The rewrite sends every `/mode/*` path to the game.
+- Both commands in `vercel.json` start the Yarn in `.yarn/releases` directly. Plain `yarn` fails
+  there: Vercel keeps its own copy inside the repo folder, and the `"type": "module"` in our root
+  `package.json` makes Node read that copy as an ES module.
