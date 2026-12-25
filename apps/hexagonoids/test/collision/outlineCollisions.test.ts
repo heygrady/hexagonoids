@@ -24,6 +24,7 @@ import {
   createRockNodes,
   type RockNodes,
 } from '../../src/components/hexagonoids/rock/createRockNodes'
+import { toBabylon } from '../helpers/toBabylon'
 
 // The first rock shape has a notch, and the test turns the notch towards the ship. So the nose can be deep
 // inside the rock's circle and still touch nothing.
@@ -71,7 +72,7 @@ describe('verifyShipRockCollision', () => {
     const place = unitPointToQuaternion(
       ...new Vector3(x, y, z).normalize().asArray()
     )
-    const facing = place.multiply(
+    const facing = toBabylon(place).multiply(
       Quaternion.RotationAxis(Vector3.Up(), heading)
     )
     const distance = NOSE + noseToNotch + NOTCH_DEPTH
@@ -152,8 +153,8 @@ describe('ships in the arena', () => {
 
   const facings = places.flatMap(([, x, y, z]) =>
     headings.map((heading) =>
-      unitPointToQuaternion(
-        ...new Vector3(x, y, z).normalize().asArray()
+      toBabylon(
+        unitPointToQuaternion(...new Vector3(x, y, z).normalize().asArray())
       ).multiply(Quaternion.RotationAxis(Vector3.Up(), heading))
     )
   )

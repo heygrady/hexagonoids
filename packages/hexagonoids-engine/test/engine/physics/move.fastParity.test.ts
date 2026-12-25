@@ -1,4 +1,3 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import { latLngToQuaternion } from '../../../src/features/engine/physics/latLng.js'
 import type { BulletState, RockState, ShipState } from '../../../src/index.js'
@@ -7,7 +6,9 @@ import {
   moveBullet,
   moveRock,
   moveShip,
+  Quaternion,
   RADIUS,
+  Vector3,
 } from '../../../src/index.js'
 import { pointFromLatLng } from '../../helpers/points.js'
 

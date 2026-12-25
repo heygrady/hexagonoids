@@ -1,7 +1,12 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import type { RockState } from '../../../src/index.js'
-import { moveRock, RADIUS, ROCK_LARGE_SIZE } from '../../../src/index.js'
+import {
+  moveRock,
+  Quaternion,
+  RADIUS,
+  ROCK_LARGE_SIZE,
+  Vector3,
+} from '../../../src/index.js'
 import { pointFromLatLng } from '../../helpers/points.js'
 
 /** Create a fresh rock state for testing. */

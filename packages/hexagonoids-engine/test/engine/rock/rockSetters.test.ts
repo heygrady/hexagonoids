@@ -1,8 +1,8 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import type { RockState } from '../../../src/index.js'
 import {
   defaultRockState,
+  Quaternion,
   ROCK_LARGE_SIZE,
   ROCK_LARGE_VALUE,
   ROCK_MEDIUM_SIZE,
@@ -10,6 +10,7 @@ import {
   ROCK_SMALL_SIZE,
   ROCK_SMALL_VALUE,
   setRockSize,
+  Vector3,
 } from '../../../src/index.js'
 
 function createRock(overrides: Partial<RockState> = {}): RockState {

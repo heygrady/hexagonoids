@@ -30,18 +30,6 @@ export default defineConfig({
   root: here,
   base: './',
   plugins: [solid(), ownIds],
-  resolve: {
-    // The Lite page has no Babylon.js in it at all: the engine package gets the small maths instead.
-    alias:
-      page === 'lite'
-        ? [
-            {
-              find: /^@babylonjs\/core\/Maths\/math\.vector(\.js)?$/,
-              replacement: `${here}maths.ts`,
-            },
-          ]
-        : [],
-  },
   build: {
     outDir: `${here}../../../dist/babylon-lite/${page}`,
     emptyOutDir: true,

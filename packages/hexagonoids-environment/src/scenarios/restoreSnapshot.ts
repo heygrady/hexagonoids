@@ -1,4 +1,3 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import {
   createGame,
   defaultBulletState,
@@ -7,8 +6,10 @@ import {
   defaultShipState,
   type EngineInstance,
   generateId,
+  Quaternion,
   resetIdCounter,
   unitPointToQuaternion,
+  Vector3,
 } from '@heygrady/hexagonoids-engine'
 
 import type { ScenarioSnapshot } from './types.js'

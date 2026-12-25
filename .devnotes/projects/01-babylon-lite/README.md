@@ -75,7 +75,7 @@ Facts about today's picture that a port has to keep:
 
 | Today                                                       | With Lite                                             | Work     |
 | ----------------------------------------------------------- | ----------------------------------------------------- | -------- |
-| `Vector3`, `Quaternion` in the engine                       | the engine's own small maths module                   | **real** |
+| `Vector3`, `Quaternion` in the engine                       | the engine's own small maths module                   | done     |
 | `scene.pick` and a bounding box, to hide what is off screen | plain maths (`view.ts`)                               | **real** |
 | `TransformNode` trees for each ship, rock, bullet, camera   | matrices written from engine state                    | **real** |
 | `CreatePolyhedron`, a mesh and a material for each cell     | one mesh of one triangle, copied for every cell       | **real** |
@@ -103,10 +103,10 @@ nothing to do with Babylon. They keep the training workers apart from the page, 
 
 ## Decisions
 
-- **The engine gets its own maths module and no Babylon.** A copy of the few functions it needs gives the
-  same game to the last bit: 40 games, 360,000 ticks and 140 million numbers (`check-maths.mjs`). It is no
-  faster, but it takes the engine from 28 kB to 12 kB (gzip) in every page and worker. Write its fields
-  with `declare`, as in the experiment. Without that, a tick takes 22% longer.
+- **The engine has its own maths module and no Babylon.** A copy of the few functions it needs gives the
+  same game to the last bit: 120 runs of Play, the arena and training, with 423 million numbers
+  (`check-maths.mjs`). It takes the engine from 28 kB to 12 kB (gzip) in every page and worker. Its fields
+  are written with `declare`. Without that, a tick takes 22% longer.
 - **`h3-babylon` goes away.** The engine has the same helpers in `physics/latLng.ts`, and only the app
   uses the package. An empty package is not worth keeping. Versions that are published stay published.
 - **One file knows about Lite.** The renderer takes lists of matrices and colours. All else is plain data
@@ -186,7 +186,7 @@ engine needs it to know the cells.
 | #   | Ticket                                                                              | After                                                | Main files                                      |
 | --- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
 | 1   | [smaller home page](../../tickets/closed/261225-repo-smaller-home-page.md)          | done                                                 | `astro.config.js`                               |
-| 2   | [engine maths](../../tickets/open/261225-game-engine-maths.md)                      | `fix/physics-bugs`, `fix/agent-directions`           | `packages/hexagonoids-engine`, `-environment`   |
+| 2   | [engine maths](../../tickets/closed/261225-game-engine-maths.md)                    | done                                                 | `packages/hexagonoids-engine`, `-environment`   |
 | 3   | [Lite renderer](../../tickets/closed/261225-game-lite-renderer.md)                    | nothing                                              | new files in `render/`                          |
 | 4a  | [unused files](../../tickets/open/261225-repo-unused-files.md)                      | `feat/menus`                                         | files that nothing imports                      |
 | 4b  | [observe mode's words](../../tickets/open/261225-game-observe-text.md)              | `feat/menus`, `chore/solid-2-checks`                 | `modes/ObserveOverlay.tsx`, `menu/`             |
@@ -222,7 +222,7 @@ cannot share a canvas, so half a port does not run.
 
 | File                                          | What                                                                    |
 | --------------------------------------------- | ----------------------------------------------------------------------- |
-| `check-maths.mjs`                             | plays whole games with both maths modules and compares every bit        |
+| `check-maths.mjs`                             | plays whole games with two builds of the engine, compares every bit     |
 | `compare.mjs`                                 | plays one game on two pages and compares the pictures                   |
 | `measure.mjs`                                 | downloads, first picture, time for each frame, memory, draw calls       |
 | `browser-test.md`                             | what to try when the browser test finds no WebGPU in CI                 |
@@ -238,4 +238,3 @@ pages are built into `apps/hexagonoids/dist/babylon-lite`.
 - Real iPhones, Android phones, Windows and Linux. Everything ran on one Apple computer.
 - The menus, sound and observe mode on Lite. The experiment leaves them out.
 - What a player feels. Nobody has played the experiment by hand.
-- The maths module against the physics fixes that are not on `main` yet.

@@ -5,17 +5,18 @@
  *   ROCK_LARGE_SPEED, ROCK_MEDIUM_SPEED, ROCK_SMALL_SPEED — radians per second
  *   RADIUS = 5
  */
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import { latLngToQuaternion } from '../../../src/features/engine/physics/latLng.js'
 import type { RockState } from '../../../src/index.js'
 import {
   headingToAngularVelocity,
   moveRock,
+  Quaternion,
   RADIUS,
   ROCK_LARGE_SPEED,
   ROCK_MEDIUM_SPEED,
   ROCK_SMALL_SPEED,
+  Vector3,
 } from '../../../src/index.js'
 import { pointFromLatLng } from '../../helpers/points.js'
 

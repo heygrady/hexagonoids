@@ -9,8 +9,9 @@ import {
   createGame,
   type EngineHooks,
   type PlayerInputState,
-  type RockState,
   restartGame,
+  type RockState,
+  Vector3,
 } from '@heygrady/hexagonoids-engine'
 import { cellToLatLng, latLngToCell } from 'h3-js'
 
@@ -53,7 +54,6 @@ import { DIGITS } from '../../components/hexagonoids/render/shapes'
 import { createCells, visit, writeCells } from './cells'
 import { outlinesTouch } from './collision'
 import { addExplosion, addSparks, createEffects, moveEffects } from './effects'
-import { Vector3 } from './maths'
 import { createView, follow, lookAt, type View, visibleTest } from './view'
 
 const PLAYER = DEFAULT_PLAYER_ID

@@ -1,10 +1,11 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import {
   createGame,
+  Quaternion,
   ROCK_LARGE_SIZE,
   spawnRock,
   startPlayer,
   unitPointToQuaternion,
+  Vector3,
 } from '@heygrady/hexagonoids-engine'
 import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vite-plus/test'

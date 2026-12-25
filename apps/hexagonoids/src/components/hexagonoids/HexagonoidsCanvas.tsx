@@ -1,17 +1,18 @@
 import type { AbstractEngineOptions } from '@babylonjs/core/Engines/abstractEngine'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { Quaternion } from '@babylonjs/core/Maths/math.vector'
 import type { SceneOptions } from '@babylonjs/core/scene'
 import {
   type CollisionType,
   type EntityRef,
   pointAround,
+  returnLostRocks,
   ROCK_LARGE_SIZE,
   ROCK_MEDIUM_SIZE,
   ROCK_RANGE,
-  returnLostRocks,
   spawnRock,
   spawnWave,
+  Vector3,
 } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import type { JSX } from '@solidjs/web'

@@ -1,6 +1,7 @@
 # Seeds and repeatable games
 
-In the engine, the same seed and the same inputs give the same game. Two things make that true.
+In the engine, the same seed and the same inputs give the same game, to the last bit. Three things make that
+true.
 
 A game in the browser does not repeat exactly. The app picks each rock's drawn shape at random, and
 its crash check uses that shape. The length of each frame also changes from run to run.
@@ -19,6 +20,15 @@ keep a copy.
 Ids such as `rock-12` come from one counter in `src/features/engine/generateId.ts`. **All games in a
 process share it.** `resetIdCounter()` sets it back to zero, so do not call it while another live game
 still makes ids.
+
+## Sums in a fixed order
+
+`(a + b) + c` and `a + (b + c)` can differ in the last bit, and a minute later that is another game. So the vectors
+in `src/features/engine/maths/vectors.ts` keep the order of their sums. They began as a copy of Babylon.js 9.40.0, and
+`test/engine/maths/vectors.quantitative.test.ts` holds its exact results.
+
+For a change that must not change the game, `.devnotes/projects/01-babylon-lite/check-maths.mjs` plays whole games with the
+old and the new build and compares every number.
 
 ## Reset, restart or restore
 
