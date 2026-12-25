@@ -1270,6 +1270,7 @@ __metadata:
     "@neat-evolution/worker-evaluator": "npm:^0.9.0"
     "@neat-evolution/worker-reproducer": "npm:^0.9.0"
     "@solid-primitives/intersection-observer": "npm:^3.0.0"
+    "@solidjs/diagnostics": "npm:^2.0.5"
     "@solidjs/vite-plugin": "npm:^3.0.1"
     "@solidjs/web": "npm:^2.0.5"
     "@tailwindcss/typography": "npm:^0.5.20"
@@ -1332,6 +1333,8 @@ __metadata:
   dependencies:
     "@babylonjs/core": "npm:^9.40.0"
     "@neat-evolution/utils": "npm:^0.6.0"
+    "@solidjs/diagnostics": "npm:^2.0.5"
+    "@solidjs/web": "npm:^2.0.5"
     quick-lru: "npm:^8.0.0"
     solid-js: "npm:^2.0.5"
     typescript: "npm:~7.1.2"
@@ -2904,6 +2907,22 @@ __metadata:
     "@solidjs/compiler-win32-x64-msvc":
       optional: true
   checksum: 10/d84a4bb294d28f4082f7142ed8c25d23241ef328c29b789d40503e225e4598b9dc1c129f281b0ce2fbcdf8e13f2e2e72301211e27545ccdb04f1c5ce7509bff9
+  languageName: node
+  linkType: hard
+
+"@solidjs/diagnostics@npm:^2.0.5":
+  version: 2.0.5
+  resolution: "@solidjs/diagnostics@npm:2.0.5"
+  dependencies:
+    "@solidjs/signals": "npm:^2.0.5"
+  peerDependencies:
+    "@solidjs/web": ^2.0.5
+    solid-js: ^2.0.5
+    vitest: ">=2.0.0"
+  peerDependenciesMeta:
+    vitest:
+      optional: true
+  checksum: 10/47637fd5f2b40baa1335be6be333a294c12c558889d7fd4992ecffac5eb9e16a687a97ddf884f87e9f9d219c3c7c5338048f9ed9cc259ea6efa6bec956ed7b8e
   languageName: node
   linkType: hard
 
