@@ -96,12 +96,7 @@ yarn workspace @heygrady/hexagonoids-demo demo --help
 yarn workspace @heygrady/hexagonoids-demo bench test/training.performance.bench.ts
 ```
 
-Generate a CPU profile for flamegraph inspection:
-
-```bash
-node --cpu-prof ./node_modules/vitest/vitest.mjs bench --run \
-  packages/hexagonoids-demo/test/training.flamegraph.bench.ts
-```
+For a CPU profile of a training run, see [docs/profiling.md](docs/profiling.md).
 
 ## Notes
 

@@ -1,37 +1,20 @@
 ---
 name: monorepo-tips
-description: Cross-cutting gotchas and conventions for the hexagonoids monorepo — TypeScript strict config overrides, exactOptionalPropertyTypes, prebuild:cjs history, and documentation structure.
+description: Cross-cutting gotchas and conventions for the hexagonoids monorepo — TypeScript strict options, exactOptionalPropertyTypes, and documentation structure.
 tags: [work-session, typescript, monorepo]
 ---
 
 # Monorepo Tips
 
-## TypeScript: noPropertyAccessFromIndexSignature (Fixed)
+## TypeScript options
 
-The base tsconfig chain extends `@tsconfig/strictest`, which sets
-`noPropertyAccessFromIndexSignature: true`. This forces bracket notation
-(`obj['key']`) for `Record<string, unknown>` access, which conflicts with
-Biome's `useLiteralKeys` rule (requires dot notation `obj.key`).
-
-**Resolution**: All library package `tsconfig.json` files override this:
-
-```json
-{
-  "compilerOptions": {
-    "noPropertyAccessFromIndexSignature": false
-  }
-}
-```
-
-This allows dot notation everywhere, eliminating the Biome conflict. If you
-create a new package by copying `template-ts`, verify this override is present.
-
-The ideal fix would be to set this in `@heygrady/tsconfig-bases` so individual
-packages don't need to repeat it, but that's an external dependency.
+Every library package extends `tsconfig.base.json` at the root of the repo. It holds the strict
+options, so a package does not repeat them. `noPropertyAccessFromIndexSignature` is not one of them:
+write `obj.key`, not `obj['key']`, for a `Record<string, unknown>`.
 
 ## TypeScript: exactOptionalPropertyTypes
 
-`exactOptionalPropertyTypes` is enabled via `@tsconfig/strictest`. This has a
+`exactOptionalPropertyTypes` is on in `tsconfig.base.json`. This has a
 non-obvious consequence when constructing objects where optional fields might
 be `undefined` at runtime:
 
@@ -52,7 +35,7 @@ optional assignment constraints.
 
 ## TypeScript: noUncheckedIndexedAccess
 
-Also from `@tsconfig/strictest`. Array indexing returns `T | undefined` even
+Also on in `tsconfig.base.json`. Array indexing returns `T | undefined` even
 when you've verified the index is in-bounds (e.g., with `Math.min` clamping).
 Use `?? fallback` to satisfy TypeScript:
 
@@ -60,22 +43,13 @@ Use `?? fallback` to satisfy TypeScript:
 const count = ROCK_WAVE_SIZES[waveIndex] ?? 0
 ```
 
-## prebuild:cjs Append Bug (Fixed)
-
-The `prebuild:cjs` script in `template-ts` originally used `>>` (append) instead
-of `>` (overwrite). This defect propagated to every package copied from the
-template. Running `prebuild:cjs` without a clean step would silently produce
-invalid JSON by appending a second object to the file.
-
-**Status**: Fixed in all template-derived packages. Future packages copied
-from the template inherit the corrected `>`.
-
 ## Documentation Structure
 
 There is **no `docs/` directory** in this monorepo. Documentation infrastructure
 referenced by primers (package charters, ADR index, integration playbooks,
 context maps) does not exist. All package-level documentation lives exclusively
-in per-package `CLAUDE.md` files.
+in per-package `CLAUDE.md` files. The repo as a whole is described in the root
+`AGENTS.md` and `development.md`.
 
 Do not create stub docs/ directories or placeholder files — update the relevant
 `CLAUDE.md` instead.
@@ -108,7 +82,7 @@ When creating a new package by copying `template-ts`:
 
 1. `cp -r packages/template-ts packages/new-package`
 2. Update `package.json`: name, version, dependencies
-3. Verify `tsconfig.json` has `"noPropertyAccessFromIndexSignature": false`
-4. Verify `prebuild:cjs` uses `>` (not `>>`)
-5. Clear template placeholder files from `src/` and `test/`
+3. Change the package folder in `vite.config.ts` (`packTasks('packages/new-package')`)
+4. Clear template placeholder files from `src/` and `test/`
+5. Add a row to the package table in `AGENTS.md`
 6. Add runtime dependencies via `yarn workspace @heygrady/new-package add ...`
