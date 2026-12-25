@@ -95,6 +95,9 @@ export function createTraining({
             hiddenActivation,
             hiddenActivations: allActivations,
             outputActivations: [Activation.Softmax],
+            // The library's defaults, except that DES-HyperNEAT has 0 there.
+            mutateHiddenBiasProbability: 0.8,
+            mutateOutputBiasProbability: 0.8,
           },
     onGeneration: async (generation) => {
       if (championRating == null) {
