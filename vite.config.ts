@@ -1,3 +1,4 @@
+import solid from 'eslint-plugin-solid/configs/v2'
 import { defineConfig } from 'vite-plus'
 
 export default defineConfig({
@@ -22,7 +23,10 @@ export default defineConfig({
     plugins: ['typescript', 'unicorn', 'oxc', 'import'],
     options: { typeAware: true, typeCheck: true },
     // Solid writes `for` and not `htmlFor`.
-    settings: { 'jsx-a11y': { attributes: { for: ['for'] } } },
+    settings: {
+      ...solid.settings,
+      'jsx-a11y': { attributes: { for: ['for'] } },
+    },
     rules: {
       // Biome's recommended rules that are not on by default here.
       'array-callback-return': 'error',
@@ -62,6 +66,15 @@ export default defineConfig({
       {
         files: ['apps/**/*.tsx'],
         plugins: ['jsx-a11y'],
+      },
+      {
+        // The code that uses Solid. A mistake that breaks reactivity must not hide among warnings.
+        files: [
+          'apps/hexagonoids/**/*.{ts,tsx}',
+          'packages/hexagonoids-engine/{src/features,test}/solid/**/*.ts',
+        ],
+        jsPlugins: ['eslint-plugin-solid'],
+        rules: { ...solid.rules, 'solid/reactivity': 'error' },
       },
       {
         files: ['**/*.test.{ts,tsx}'],
