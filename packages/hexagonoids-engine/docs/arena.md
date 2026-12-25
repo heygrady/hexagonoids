@@ -7,11 +7,11 @@ A game against other ships. `startArena(state, playerId, opponents, rng)` starts
 
 1. **Opponents are players.** They have the same ship, speed, gun and rocks. Their ids are `opponent-1`,
    `opponent-2` and so on. The only difference is that they have endless lives; `isOpponent(player)` looks
-   at that. So only a player who runs out of lives ends the game.
+   at that. So only a player who runs out of lives ends the game, and from then on nothing scores.
 2. **Ships can shoot each other and crash into each other.** A ship that is shot down is worth
-   `ARENA_KILL_VALUE` to the player who fired. When two ships crash, both are lost and nobody scores. A
-   player's own bullets do no harm to them. These hits count only while `state.mode` is `arena`, so nothing
-   changes in other games or in training.
+   `ARENA_KILL_VALUE` to the player who fired, also if that player has crashed since. When two ships crash
+   into each other, both are lost and nobody scores. A player's own bullets do no harm to them. These hits
+   count only while `state.mode` is `arena`, so nothing changes in other games or in training.
 3. **Opponents come to the fight.** The globe is large and the screen shows 3% of it, so ships that start
    anywhere would never meet. An opponent comes in the way a rock does: just out of range of a player who is
    not an opponent, off screen, clear of rocks and other ships, and already on its way there.
@@ -62,5 +62,5 @@ that no two fly alike.
 | `reaction`            | 100 to 170 ms | they are slower to see and to act                          |
 
 A kill is worth 1000 because a large rock with all of its pieces is worth 1050, and because the small saucer
-of the arcade game was worth 1000. In simulated games the arena then pays about as much per second as Play
-does.
+of the arcade game was worth 1000. In simulated games the arena then pays 10 to 30% more per second than Play,
+and a game is about half as long.
