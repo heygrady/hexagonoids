@@ -33,14 +33,18 @@ import {
 } from './constants'
 import { Culling } from './Culling'
 import { EndScreen } from './EndScreen'
-import { EngineProvider, useEngineHooks } from './engine/EngineProvider'
+import { EntityVisualSync } from './EntityVisualSync'
+import {
+  EngineProvider,
+  useEngineEvent,
+  useEngineHooks,
+} from './engine/EngineProvider'
 import { useGameLoop } from './engine/useGameLoop'
 import {
   InputBridgeContext,
   useInputBridge,
   useInputs,
 } from './engine/useInputBridge'
-import { EntityVisualSync } from './EntityVisualSync'
 import { Globe } from './Globe'
 import { Lights } from './Lights'
 import { AppModeProvider, useAppMode } from './modes/AppModeProvider'
@@ -186,7 +190,7 @@ function EngineGameLoop() {
       spawnExplosion(scene, orientation, ship.yaw, globe)
     }
   }
-  hooks.onCollision = onCollision
+  useEngineEvent('onCollision', onCollision)
 
   // Attract-mode: use the same engine wave policy as player mode.
   let attractNextWaveAt = ROCK_WAVE_GRACE_PERIOD
