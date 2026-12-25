@@ -8,7 +8,7 @@ updated: 2026-12-25
 
 The game has new rules for rocks and turning, and agents get their directions right now. Every agent and
 the bank of 1,024 saved moments come from before that. Train once, after the training itself is better:
-what the tic-tac-toe study finds comes first, and the move to neat-js's session package too.
+what the tic-tac-toe study finds comes first.
 
 ## Done when
 
@@ -20,3 +20,6 @@ what the tic-tac-toe study finds comes first, and the move to neat-js's session 
 ## Log
 
 - 2026-12-25: filed, from [261225-game-rock-population](../closed/261225-game-rock-population.md).
+- 2026-12-25: training runs on the released neat-js now
+  ([261225-agents-neat-js-release](../closed/261225-agents-neat-js-release.md)), so only the study is left to
+  wait for.

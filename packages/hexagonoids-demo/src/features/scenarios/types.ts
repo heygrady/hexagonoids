@@ -7,9 +7,7 @@ import type {
   HexagonoidsEnvironmentConfig,
   RawMetrics,
 } from '@heygrady/hexagonoids-environment'
-import type { SyncExecutor } from '@neat-evolution/executor'
-
-import type { SupportedAlgorithm } from '../../algorithmRegistry.js'
+import type { StaticExecutor } from '@neat-evolution/executor'
 
 export type SourceKind = 'best-of-lab' | 'hero-gen' | 'existing-bank'
 
@@ -50,7 +48,7 @@ export interface SourceGenome {
   labId: string
   kind: SourceKind
   genomePath: string
-  method: SupportedAlgorithm | null
+  method: string | null
   generation: number | null
   measuredFitness: number | null
   io: GenomeIoShape | null
@@ -136,7 +134,7 @@ export interface AgentHandle {
   label: string
   source: SourceGenome
   agent: AgentFn
-  executor: SyncExecutor
+  executor: StaticExecutor
 }
 
 export interface PanelAgentScore {
@@ -197,23 +195,14 @@ export interface ScenarioRunCounts {
   finalScenarios: number
 }
 
-interface EvolutionManager {
-  createOrganism(method: SupportedAlgorithm, serialized: unknown): unknown
-  organismToExecutor(organism: unknown): SyncExecutor
-}
-
 export interface ScenarioRuntime {
-  createNodeEvolutionManager(config: {
-    method: SupportedAlgorithm
-  }): EvolutionManager
-  loadGenome(pathname: string): unknown
   generateScenarios(config: {
     count: number
     baseSeed: string
     rewindFrames: number
     maxGames: number
     agent: AgentFn
-    executor: SyncExecutor
+    executor: StaticExecutor
     captureTypes?: Array<'death' | 'kill'>
     killRatio?: number
   }): ScenarioSnapshot[]
@@ -225,7 +214,7 @@ export interface ScenarioRuntime {
     scenario: ScenarioSnapshot,
     simConfig: { maxTicks: number; dtMs: number },
     seed: string,
-    executor?: SyncExecutor
+    executor?: StaticExecutor
   ): RawMetrics
   weightedFitnessSum(
     metrics: RawMetrics,

@@ -1,8 +1,10 @@
-export * from './algorithmRegistry.js'
+export {
+  DEFAULT_TRAINING_METHOD,
+  SUPPORTED_ALGORITHMS,
+} from './algorithmSettings.js'
 export { buildEnvironmentOptions } from './buildEnvironmentOptions.js'
 export * from './configDefaults.js'
-export * from './EvolutionManager.js'
-export * from './evaluation/evaluateOrganism.js'
+export { createTraining, type TrainingOptions } from './createTraining.js'
 export * from './evaluation/seedSchedule.js'
 export type { LabConfig, LabSpecificOptions } from './features/lab/types.js'
 
@@ -16,4 +18,3 @@ export type {
   TrainingProfile,
 } from './features/profiles/types.js'
 export type { TrainOptions } from './train.js'
-export * from './workerTraining.js'

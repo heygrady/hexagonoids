@@ -12,8 +12,6 @@ const shared: PackConfig = {
   root: 'src',
   entry,
   unbundle: true,
-  // hexagonoids-demo loads its own entry points by name in its workers.
-  deps: { neverBundle: /^@heygrady\// },
   platform: 'node',
   target: 'node20',
   report: false,

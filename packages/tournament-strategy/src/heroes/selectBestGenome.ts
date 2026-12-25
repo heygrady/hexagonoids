@@ -1,4 +1,4 @@
-import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/core'
 import type { Player as GlickoPlayer } from 'glicko2'
 
 import { toId } from '../entities/toId.js'

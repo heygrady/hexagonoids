@@ -1,4 +1,4 @@
-import type { AnyGenome } from '@neat-evolution/evaluator'
+import type { AnyGenome } from '@neat-evolution/core'
 
 import type { FitnessCalculator, ScoreComponents } from './score/types.js'
 

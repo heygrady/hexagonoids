@@ -102,11 +102,8 @@ export const setIsOpen = ($settings: SettingsStore, isOpen: boolean) => {
 // Apply draft settings to committed
 export const applyDraftSettings = ($settings: SettingsStore) => {
   const current = $settings.get()
-  // Capture previous settings before overwriting (for correct save key in restart)
   $settings.set({
     ...current,
-    previousAlgorithm: current.committed.algorithm,
-    previousActivation: current.committed.activation,
     committed: { ...current.committed, ...current.draft },
   })
 }

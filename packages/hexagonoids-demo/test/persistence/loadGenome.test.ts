@@ -5,36 +5,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { loadGenome } from '../../src/persistence/loadGenome.js'
-import {
-  SERIALIZED_ORGANISM_KIND,
-  SERIALIZED_ORGANISM_VERSION,
-} from '../../src/serialization/serializedOrganism.js'
 
 describe('loadGenome', () => {
-  it('loads a serialized organism JSON object', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'hexagonoids-load-genome-'))
-    const pathname = join(directory, 'best-NEAT.json')
-    const payload = {
-      __kind: SERIALIZED_ORGANISM_KIND,
-      version: SERIALIZED_ORGANISM_VERSION,
-      genome: {
-        config: { foo: 'bar' },
-        state: { nodes: [] },
-        genomeOptions: { initConfig: { inputs: 30, outputs: 4 } },
-        factoryOptions: {},
-      },
-      organismState: {
-        generation: 3,
-        fitness: 10.25,
-      },
-    }
-
-    await writeFile(pathname, `${JSON.stringify(payload)}\n`, 'utf8')
-
-    const loaded = loadGenome(pathname)
-    expect(loaded).toEqual(payload)
-  })
-
   it('throws an explicit parse error for invalid JSON', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'hexagonoids-load-genome-'))
     const pathname = join(directory, 'broken.json')
@@ -45,20 +17,22 @@ describe('loadGenome', () => {
     )
   })
 
-  it('throws when required genome shape fields are missing', async () => {
+  it('refuses a genome of an earlier version', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'hexagonoids-load-genome-'))
-    const pathname = join(directory, 'invalid-shape.json')
+    const pathname = join(directory, 'old.json')
     await writeFile(
       pathname,
       JSON.stringify({
-        __kind: SERIALIZED_ORGANISM_KIND,
-        version: SERIALIZED_ORGANISM_VERSION,
+        __kind: 'SerializedOrganism',
+        version: 1,
+        genome: { config: {}, state: {}, factoryOptions: {} },
+        organismState: { generation: 3, fitness: 10.25 },
       }),
       'utf8'
     )
 
     expect(() => loadGenome(pathname)).toThrowError(
-      `Genome file "${pathname}" is missing required "genome" object.`
+      `"${pathname}" is not a genome that this version can read. Train a new one.`
     )
   })
 })

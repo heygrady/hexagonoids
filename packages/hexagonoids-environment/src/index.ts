@@ -68,6 +68,7 @@ export { createMetricsCollector } from './evaluation/RawMetrics.js'
 export { computePossibleDeaths } from './evaluation/scenarioContext.js'
 export { simulateGame } from './evaluation/simulateGame.js'
 // Environment
+export { createEnvironment } from './createEnvironment.js'
 export { HexagonoidsEnvironment } from './HexagonoidsEnvironment.js'
 export type {
   FitnessWeights,

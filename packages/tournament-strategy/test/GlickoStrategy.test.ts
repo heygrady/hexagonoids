@@ -1,33 +1,15 @@
-import type { EvaluationContext } from '@neat-evolution/evaluation-strategy'
-import type {
-  AnyGenome,
-  FitnessData,
-  GenomeEntry,
-} from '@neat-evolution/evaluator'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/core'
+import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, test, vi } from 'vite-plus/test'
 import { GlickoStrategy } from '../src/GlickoStrategy.js'
+import { createTestContext } from './createTestContext.js'
 
 describe('GlickoStrategy', () => {
-  const mockContext: EvaluationContext<AnyGenome<any>> = {
-    evaluateGenomeEntry: vi.fn(
-      async (entry: GenomeEntry<AnyGenome<any>>, _seed?: string) =>
-        [entry[0], entry[1], Math.random()] as FitnessData
-    ),
-    evaluateGenomeEntryBatch: vi.fn(
-      async (entries: Array<GenomeEntry<AnyGenome<any>>>, _seed?: string) => {
-        const results: FitnessData[] = []
-        for (const entry of entries) {
-          results.push([entry[0], entry[1], Math.random()])
-        }
-        return results
-      }
-    ),
-    dispatch: vi.fn(),
-    request: vi.fn(),
-    broadcast: vi.fn(),
-    addActionHandler: vi.fn(),
-    removeActionHandler: vi.fn(),
-  } as unknown as EvaluationContext<AnyGenome<any>>
+  const scores = createRNG('scores')
+  const mockContext = createTestContext({
+    alone: () => scores.gen(),
+    match: (entries) => entries.map(() => scores.gen()),
+  })
 
   const mockGenomes: Array<GenomeEntry<AnyGenome<any>>> = Array.from(
     { length: 20 },
@@ -114,5 +96,91 @@ describe('GlickoStrategy', () => {
     for (const [entry] of heroes) {
       expect(entry[0]).toBeGreaterThanOrEqual(100_000)
     }
+  })
+
+  describe('one run', () => {
+    // A genome that says who it is, so that a match has a fixed result.
+    const createGeneration = (number: number) =>
+      Array.from(
+        { length: 9 }, // odd, so each round needs a filler
+        (_, i): GenomeEntry<AnyGenome<any>> => [
+          i % 3,
+          i,
+          { id: number * 100 + i } as unknown as AnyGenome<any>,
+        ]
+      )
+    const idOf = ([, , genome]: GenomeEntry<AnyGenome<any>>) =>
+      (genome as unknown as { id: number }).id
+
+    const run = async (
+      strategy: GlickoStrategy,
+      generations: number[]
+    ): Promise<number[][]> => {
+      const all: number[][] = []
+      for (const number of generations) {
+        const context = createTestContext(
+          {
+            alone: (entry, seed) => createRNG(`${seed}:${idOf(entry)}`).gen(),
+            match: (entries, seed) =>
+              entries.map((entry) => createRNG(`${seed}:${idOf(entry)}`).gen()),
+          },
+          `generation ${number}`
+        )
+        const fitness: number[] = []
+        for await (const data of strategy.evaluate(
+          context,
+          createGeneration(number)
+        )) {
+          fitness.push(data[2])
+        }
+        all.push(fitness)
+      }
+      return all
+    }
+    const create = () =>
+      new GlickoStrategy({ individualSeeding: true, heroPoolRatio: 0.5 })
+
+    test('gives the same fitness for the same seeds', async () => {
+      const generations = [1, 2, 3]
+      expect(await run(create(), generations)).toEqual(
+        await run(create(), generations)
+      )
+    })
+
+    test('goes on from a saved state as if it never stopped', async () => {
+      const whole = await run(create(), [1, 2, 3, 4])
+
+      const first = create()
+      await run(first, [1, 2])
+      const saved = JSON.parse(
+        JSON.stringify(first.save((genome) => genome))
+      ) as unknown
+      const second = create()
+      second.restore(saved, (genome) => genome as AnyGenome)
+
+      expect(await run(second, [3, 4])).toEqual(whole.slice(2))
+      // Without the heroes, the scores are others.
+      expect(await run(create(), [3, 4])).not.toEqual(whole.slice(2))
+    })
+
+    test('forgets a generation that came after the saved state', async () => {
+      const strategy = create()
+      await run(strategy, [1, 2])
+      const saved = strategy.save((genome) => genome)
+      const [third] = await run(strategy, [3])
+      strategy.restore(saved, (genome) => genome as AnyGenome)
+
+      expect(strategy.save((genome) => genome)).toEqual(saved)
+      expect(await run(strategy, [3])).toEqual([third])
+    })
+
+    test('saves each hero once', async () => {
+      const strategy = create()
+      await run(strategy, [1, 2])
+      const saveGenome = vi.fn((genome: AnyGenome) => genome)
+      strategy.save(saveGenome)
+      strategy.save(saveGenome)
+      expect(saveGenome).toHaveBeenCalledTimes(2)
+    })
   })
 })

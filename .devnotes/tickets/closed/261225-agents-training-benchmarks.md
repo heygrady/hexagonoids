@@ -1,6 +1,6 @@
 ---
 title: Three training benchmarks fail
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -22,9 +22,11 @@ To see it: `yarn workspace @heygrady/hexagonoids-demo bench test/training`.
 
 ## Done when
 
-- [ ] The three benchmarks finish.
-- [ ] All four files find the package folder in one shared way, which works from `src` and from `dist`.
+- [x] The three benchmarks finish.
+- [x] All four files find the package folder in one shared way, which works from `src` and from `dist`.
 
 ## Log
 
 - 2026-12-25: filed. The benchmarks were run today, and all three failed.
+- 2026-12-25: done. `src/packageRoot.ts` finds the package folder, for all five files that need it. The
+  benchmarks now run the built package, because its workers are built files. All three finish.

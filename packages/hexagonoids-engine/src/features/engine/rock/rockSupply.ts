@@ -114,6 +114,12 @@ function aimAt(point: SpatialPoint, centre: SpatialPoint, rng: RNG): number {
   )
 }
 
+/**
+ * Rocks come in exactly at the edge of the range. This much is added to it, so that rounding does not decide
+ * whether a ship in the same place has them in range too.
+ */
+const ROUNDING = 1e-9
+
 /** Count a rock that comes in for `centre`, there and for everyone else in range of it. */
 function countIn(
   near: number[],
@@ -122,7 +128,7 @@ function countIn(
   point: SpatialPoint
 ): void {
   for (const [i, other] of centres.entries()) {
-    if (other === centre || dot(point, other) >= RANGE_DOT) {
+    if (other === centre || dot(point, other) >= RANGE_DOT - ROUNDING) {
       near[i] = (near[i] ?? 0) + 1
     }
   }

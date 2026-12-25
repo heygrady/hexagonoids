@@ -1,7 +1,6 @@
 import {
   DEFAULT_TRAINING_METHOD,
   SUPPORTED_ALGORITHMS,
-  type SupportedAlgorithm,
   type TrainOptions,
 } from '@heygrady/hexagonoids-demo'
 import { MAX_DELTA } from '@heygrady/hexagonoids-engine'
@@ -15,7 +14,9 @@ import {
   restoreSnapshot,
   type ScenarioSnapshot,
 } from '@heygrady/hexagonoids-environment'
-import type { SyncExecutor } from '@neat-evolution/executor'
+import type { Champion } from '@neat-evolution/evolution-session'
+import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
+import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { onCleanup } from 'solid-js'
 import { useScene } from '../../solid-babylon/hooks/useScene'
@@ -52,14 +53,14 @@ export function ObserveController() {
 
   let disposed = false
   let shouldTick = true
-  let currentExecutor: SyncExecutor | null = null
+  let currentExecutor: StaticExecutor | null = null
   let currentGeneration: number | null = null
   let currentRunBoundaryPassed = false
   let currentRunDeadlineAt = 0
   let latestAvailable: {
     generation: number
     fitness: number
-    organism: unknown
+    organism: Champion
   } | null = null
   let trainingTargetGeneration = 1
   let waitingStartedAt = performance.now()
@@ -100,14 +101,14 @@ export function ObserveController() {
   const urlOverrides: Partial<TrainOptions> = {}
 
   // Method: profile → URL override
-  let observeMethod: SupportedAlgorithm =
+  let observeMethod: AlgorithmName =
     profileOptions.method ?? DEFAULT_TRAINING_METHOD
   const requestedMethod = searchParams.get('method')
   if (
     requestedMethod != null &&
-    SUPPORTED_ALGORITHMS.includes(requestedMethod as SupportedAlgorithm)
+    SUPPORTED_ALGORITHMS.includes(requestedMethod as AlgorithmName)
   ) {
-    observeMethod = requestedMethod as SupportedAlgorithm
+    observeMethod = requestedMethod as AlgorithmName
     urlOverrides.method = observeMethod
   } else if (requestedMethod != null) {
     console.warn(
@@ -221,10 +222,10 @@ export function ObserveController() {
   const startGeneration = (
     generation: number,
     fitness: number,
-    organism: unknown
+    organism: Champion
   ) => {
     if (disposed) return
-    let executor: SyncExecutor
+    let executor: StaticExecutor
     try {
       executor = organismToExecutor(observeMethod, organism)
     } catch (error) {
@@ -421,7 +422,7 @@ export function ObserveController() {
     evaluationSeedsPerOrganism:
       profileOptions.evaluationSeedsPerOrganism ??
       OBSERVE_EVALUATION_SEEDS_PER_ORGANISM,
-    evaluationBaseSeed: OBSERVE_SEED,
+    baseSeed: OBSERVE_SEED,
     scenarioMode: true,
   })
 

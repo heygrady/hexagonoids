@@ -284,9 +284,8 @@ async function evaluateCandidate(
     console.log(
       `  Analyzing candidate ${index}${trials > 1 ? ` trial ${t}` : ''} best genome...`
     )
-    const behaviors = await analyzeGenomes({
+    const behaviors = analyzeGenomes({
       genomePaths: [bestGenomePath],
-      method: 'HyperNEAT',
       seedsPerGenome: 8,
       maxTicks: 3000,
       dtMs: 33,
@@ -429,9 +428,8 @@ async function evaluateBudgetCandidate(
   const bestGenomePath = genomeFiles[genomeFiles.length - 1]
 
   console.log(`  Analyzing budget ${index} best genome...`)
-  const behaviors = await analyzeGenomes({
+  const behaviors = analyzeGenomes({
     genomePaths: [bestGenomePath],
-    method: 'HyperNEAT',
     seedsPerGenome: 8,
     maxTicks: 3000,
     dtMs: 33,

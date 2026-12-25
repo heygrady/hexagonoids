@@ -38,7 +38,7 @@ straight ahead of the nose, and the `bearing` input was read. It should be 0°.
 How much this costs the agents has not been measured. It may be a large part of
 [261225-agents-observe-beats-random](../open/261225-agents-observe-beats-random.md). The `feat/lamarkian` branch
 has the same code, so plan the fix together with
-[261225-agents-neat-js-release](../open/261225-agents-neat-js-release.md).
+[261225-agents-neat-js-release](261225-agents-neat-js-release.md).
 
 A fix changes what every input means. Agents trained before it are of no use after it, and the scenario
 bank must be built again, because its groups and its ship directions come from the old numbers.
@@ -69,4 +69,4 @@ bank must be built again, because its groups and its ship directions come from t
 - 2026-12-25: done. What it did for the agents is in
   [261225-agents-observe-beats-random](../open/261225-agents-observe-beats-random.md). The same fix is
   still to do on the `feat/lamarkian` branch, and
-  [261225-agents-neat-js-release](../open/261225-agents-neat-js-release.md) says so.
+  [261225-agents-neat-js-release](261225-agents-neat-js-release.md) says so.

@@ -1,11 +1,8 @@
-import type { SupportedAlgorithm } from '@heygrady/tictactoe-demo'
+import type { Rating } from '@heygrady/tictactoe-demo'
 import type { Activation } from '@neat-evolution/core'
+import type { EvolutionCheckpoint } from '@neat-evolution/evolution-session'
+import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 import { del, get, set } from 'idb-keyval'
-
-import type {
-  RuntimeGenerationSnapshot,
-  SerializableGenerationSnapshot,
-} from './GameState.js'
 
 const POPULATION_STORAGE_PREFIX = 'tictactoe-population'
 const POPULATION_METADATA_KEY = 'tictactoe-population-metadata'
@@ -13,31 +10,29 @@ const POPULATION_METADATA_KEY = 'tictactoe-population-metadata'
 /**
  * Metadata for a stored population.
  */
-export interface PopulationMetadata {
-  algorithm: SupportedAlgorithm
+interface PopulationMetadata {
+  algorithm: AlgorithmName
   activation: Activation
   timestamp: number
-  generation?: number
-  size: number // Size in bytes of JSON-stringified population data
 }
 
 /**
- * Stored population data with generation snapshots.
+ * A stored population.
  */
-export interface StoredPopulationData {
-  populationData: any // From population.toJSON()
-  committedSnapshot?: SerializableGenerationSnapshot // Current training generation
-  bestSnapshot?: SerializableGenerationSnapshot // Historical best ever seen
+export interface StoredPopulation {
+  checkpoint: EvolutionCheckpoint
+  /** The ratings of the checkpoint's networks */
+  ratings: { champion?: Rating; best?: Rating }
 }
 
 /**
  * Generate storage key for a specific algorithm/activation combo.
- * @param {SupportedAlgorithm} algorithm - The algorithm type
+ * @param {AlgorithmName} algorithm - The algorithm
  * @param {Activation} activation - The activation function
  * @returns {string} Storage key like 'tictactoe-population-NEAT-GELU'
  */
-export const getPopulationStorageKey = (
-  algorithm: SupportedAlgorithm,
+const getPopulationStorageKey = (
+  algorithm: AlgorithmName,
   activation: Activation
 ): string => {
   return `${POPULATION_STORAGE_PREFIX}-${algorithm}-${activation}`
@@ -47,9 +42,7 @@ export const getPopulationStorageKey = (
  * Load metadata for all stored populations.
  * @returns {Promise<PopulationMetadata[]>} Array of metadata objects
  */
-export const loadPopulationMetadata = async (): Promise<
-  PopulationMetadata[]
-> => {
+const loadPopulationMetadata = async (): Promise<PopulationMetadata[]> => {
   try {
     const stored = await get<PopulationMetadata[]>(POPULATION_METADATA_KEY)
     return stored ?? []
@@ -74,176 +67,49 @@ const savePopulationMetadata = async (
 }
 
 /**
- * Save population data to IndexedDB with size logging.
- * @param {any} populationData - Population data from population.toJSON()
- * @param {SupportedAlgorithm} algorithm - The algorithm type
+ * Save a population to IndexedDB.
+ * @param {AlgorithmName} algorithm - The algorithm
  * @param {Activation} activation - The activation function
- * @param {RuntimeGenerationSnapshot} [committedSnapshot] - Current training generation snapshot
- * @param {RuntimeGenerationSnapshot} [bestSnapshot] - Historical best generation snapshot
+ * @param {StoredPopulation} population - The training to go on from
  */
 export const savePopulationToStorage = async (
-  populationData: any,
-  algorithm: SupportedAlgorithm,
+  algorithm: AlgorithmName,
   activation: Activation,
-  committedSnapshot?: RuntimeGenerationSnapshot,
-  bestSnapshot?: RuntimeGenerationSnapshot
+  population: StoredPopulation
 ): Promise<void> => {
   try {
-    const key = getPopulationStorageKey(algorithm, activation)
+    await set(getPopulationStorageKey(algorithm, activation), population)
 
-    // Convert runtime snapshots to serializable by removing executor
-    const committedSerialized: SerializableGenerationSnapshot | undefined =
-      committedSnapshot != null
-        ? {
-            generation: committedSnapshot.generation,
-            fitness: committedSnapshot.fitness,
-            bestOrganismData: committedSnapshot.bestOrganismData,
-            glickoData: committedSnapshot.glickoData,
-          }
-        : undefined
-
-    const bestSerialized: SerializableGenerationSnapshot | undefined =
-      bestSnapshot != null
-        ? {
-            generation: bestSnapshot.generation,
-            fitness: bestSnapshot.fitness,
-            bestOrganismData: bestSnapshot.bestOrganismData,
-            glickoData: bestSnapshot.glickoData,
-          }
-        : undefined
-
-    // Create stored data with population and both snapshots
-    const storedData: StoredPopulationData = {
-      populationData,
-      committedSnapshot: committedSerialized,
-      bestSnapshot: bestSerialized,
-    }
-
-    const jsonString = JSON.stringify(storedData)
-    const sizeBytes = jsonString.length
-    const sizeMB = (sizeBytes / (1024 * 1024)).toFixed(2)
-
-    // Log population size
-    const genInfo = []
-    if (committedSnapshot?.generation != null) {
-      genInfo.push(`Committed: gen ${committedSnapshot.generation}`)
-    }
-    if (bestSnapshot?.generation != null) {
-      genInfo.push(`Best: gen ${bestSnapshot.generation}`)
-    }
-    console.log(
-      `[PopulationPersistence] Saving ${algorithm}-${activation}:`,
-      `${sizeBytes.toLocaleString()} bytes (${sizeMB}MB)`,
-      genInfo.length > 0 ? `| ${genInfo.join(', ')}` : ''
-    )
-
-    // Save population data with snapshot
-    await set(key, storedData)
-
-    // Update metadata
     const metadata = await loadPopulationMetadata()
-    const existingIndex = metadata.findIndex(
-      (m) => m.algorithm === algorithm && m.activation === activation
+    const others = metadata.filter(
+      (m) => !(m.algorithm === algorithm && m.activation === activation)
     )
-
-    const newMetadata: PopulationMetadata = {
-      algorithm,
-      activation,
-      timestamp: Date.now(),
-      generation: committedSnapshot?.generation ?? bestSnapshot?.generation,
-      size: sizeBytes,
-    }
-
-    if (existingIndex >= 0) {
-      metadata[existingIndex] = newMetadata
-    } else {
-      metadata.push(newMetadata)
-    }
-
-    await savePopulationMetadata(metadata)
-
-    // Log total storage stats
-    const totalSize = metadata.reduce((sum, m) => sum + m.size, 0)
-    const totalMB = (totalSize / (1024 * 1024)).toFixed(2)
-    console.log(
-      `[PopulationPersistence] Total: ${metadata.length} combos, ${totalMB}MB used`
-    )
+    await savePopulationMetadata([
+      ...others,
+      { algorithm, activation, timestamp: Date.now() },
+    ])
   } catch (error) {
     console.warn('Failed to save population to IndexedDB:', error)
   }
 }
 
 /**
- * Load population data from IndexedDB for a specific algorithm/activation combo.
- * @param {SupportedAlgorithm} algorithm - The algorithm type
+ * Load a population from IndexedDB for a specific algorithm/activation combo.
+ * @param {AlgorithmName} algorithm - The algorithm
  * @param {Activation} activation - The activation function
- * @returns {Promise<StoredPopulationData | null>} Stored data with population and snapshot, or null if not found
+ * @returns {Promise<Partial<StoredPopulation>>} What was stored. An earlier version may have stored
+ * something else, so each part can be missing. The training checks the checkpoint itself.
  */
 export const loadPopulationFromStorage = async (
-  algorithm: SupportedAlgorithm,
+  algorithm: AlgorithmName,
   activation: Activation
-): Promise<StoredPopulationData | null> => {
+): Promise<Partial<StoredPopulation>> => {
   try {
-    const key = getPopulationStorageKey(algorithm, activation)
-    const stored = await get<any>(key)
-
-    if (stored == null) {
-      return null
-    }
-
-    // Validate data structure - must have the new StoredPopulationData format
-    if (
-      typeof stored !== 'object' ||
-      stored.populationData?.factoryOptions == null
-    ) {
-      console.warn(
-        `[PopulationPersistence] Discarding malformed data for ${algorithm}-${activation}`,
-        'Expected StoredPopulationData format with populationData.factoryOptions'
-      )
-      // Clear the malformed data
-      await del(key)
-      return null
-    }
-
-    const genInfo = []
-    if (stored.committedSnapshot?.generation != null) {
-      genInfo.push(`Committed: gen ${stored.committedSnapshot.generation}`)
-    }
-    if (stored.bestSnapshot?.generation != null) {
-      genInfo.push(`Best: gen ${stored.bestSnapshot.generation}`)
-    }
-    // Handle legacy generationSnapshot field for backwards compatibility
-    if (stored.generationSnapshot?.generation != null && genInfo.length === 0) {
-      genInfo.push(`Legacy: gen ${stored.generationSnapshot.generation}`)
-    }
-    console.log(
-      `[PopulationPersistence] Restored ${algorithm}-${activation} from storage`,
-      genInfo.length > 0 ? `(${genInfo.join(', ')})` : ''
-    )
-
-    return stored as StoredPopulationData
+    const stored = await get(getPopulationStorageKey(algorithm, activation))
+    return stored ?? {}
   } catch (error) {
     console.warn('Failed to load population from IndexedDB:', error)
-    return null
-  }
-}
-
-/**
- * List all stored population keys with metadata.
- * @returns {Promise<Array<{key: string, metadata: PopulationMetadata}>>} Array of stored populations
- */
-export const listStoredPopulations = async (): Promise<
-  Array<{ key: string; metadata: PopulationMetadata }>
-> => {
-  try {
-    const metadata = await loadPopulationMetadata()
-    return metadata.map((m) => ({
-      key: getPopulationStorageKey(m.algorithm, m.activation),
-      metadata: m,
-    }))
-  } catch (error) {
-    console.warn('Failed to list stored populations:', error)
-    return []
+    return {}
   }
 }
 
@@ -272,21 +138,11 @@ export const pruneOldPopulations = async (
     for (const m of toRemove) {
       const key = getPopulationStorageKey(m.algorithm, m.activation)
       await del(key)
-      console.log(
-        `[PopulationPersistence] Pruned ${m.algorithm}-${m.activation}`,
-        `(${new Date(m.timestamp).toLocaleString()})`
-      )
     }
 
     // Update metadata to only keep retained populations
     const retained = sorted.slice(metadata.length - keepCount)
     await savePopulationMetadata(retained)
-
-    const totalSize = retained.reduce((sum, m) => sum + m.size, 0)
-    const totalMB = (totalSize / (1024 * 1024)).toFixed(2)
-    console.log(
-      `[PopulationPersistence] After pruning: ${retained.length} combos, ${totalMB}MB used`
-    )
   } catch (error) {
     console.warn('Failed to prune old populations:', error)
   }
@@ -294,11 +150,11 @@ export const pruneOldPopulations = async (
 
 /**
  * Clear a specific population from IndexedDB.
- * @param {SupportedAlgorithm} algorithm - The algorithm type
+ * @param {AlgorithmName} algorithm - The algorithm
  * @param {Activation} activation - The activation function
  */
 export const clearPopulationFromStorage = async (
-  algorithm: SupportedAlgorithm,
+  algorithm: AlgorithmName,
   activation: Activation
 ): Promise<void> => {
   try {
@@ -311,8 +167,6 @@ export const clearPopulationFromStorage = async (
       (m) => !(m.algorithm === algorithm && m.activation === activation)
     )
     await savePopulationMetadata(filtered)
-
-    console.log(`[PopulationPersistence] Cleared ${algorithm}-${activation}`)
   } catch (error) {
     console.warn('Failed to clear population from IndexedDB:', error)
   }

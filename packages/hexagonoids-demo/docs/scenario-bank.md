@@ -37,7 +37,8 @@ An agent can only be used if it has the same number of inputs and outputs as tod
 Agents and moments from before the change are no use after it. Start again from nothing:
 
 1. Train agents without the old bank: `demo lab` with a profile that has `scenarioMode: false`. Use more
-   than one method, and more than one run of each, so that the judges differ.
+   than one method, and more than one run of each, so that the judges differ. Give each run its own
+   `--baseSeed`: the same seed trains the same agents.
 2. Build the bank from only those agents: `--no-merge-existing`, and a `--lab-root` with no older runs.
 
 The agents behind today's bank were trained this way, after

@@ -57,8 +57,6 @@ export default defineConfig({
       'typescript/no-empty-object-type': 'warn',
       // On by default here, and against how this code is written: hot paths preallocate arrays.
       'unicorn/no-new-array': 'off',
-      // TypeScript checks this, and knows Vite's `?worker&url` imports.
-      'import/default': 'off',
       // Its automatic fix can change what the code does, and `yarn format` applies it.
       'typescript/prefer-optional-chain': 'off',
     },

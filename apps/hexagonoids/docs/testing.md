@@ -74,6 +74,13 @@ Test modes through `AppModeProvider`, not by calling a mode's component. See
   `afterEach(() => vi.unstubAllGlobals())`. See `test/utils/screenDimensions.test.ts`.
 - **Do not mock `solid-js`.** Render the component, or use `createRoot`.
 
+## In a real browser
+
+`yarn test:browser` builds everything and then runs the `*.browser.ts` files in Playwright's Chromium: the
+renderer in `test/render/browser/`, and the training on both pages in `test/training/browser/`. It takes
+about two minutes, so it is not part of `yarn test`. CI runs it in a job of its own. The first time, install
+the browser: `yarn workspace @heygrady/hexagonoids-app playwright-core install chromium`.
+
 ## Babylon.js objects
 
 Babylon has a `NullEngine` that needs no graphics card. Make one with a real `Scene`, and dispose

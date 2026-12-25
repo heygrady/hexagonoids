@@ -6,27 +6,17 @@ import {
   GLICKO_WINDOW_SIZE,
   PLAYER_GLICKO_RD_FLOOR,
 } from '../../../constants/glickoSettings.js'
-import { getModulePathnamesForAlgorithm } from '../../../createGame.js'
 import { bindBoardSetters } from '../../board/BoardSetters.js'
 import { PlayerToken } from '../../player/PlayerState.js'
-import type { AlgorithmType } from '../../settings/SettingsStore.js'
 import { bindGameSetters } from '../GameSetters.js'
 import {
   EvolutionStatus,
   type GameOutcome,
+  type GenerationSnapshot,
   type MatchRecord,
-  type RuntimeGenerationSnapshot,
 } from '../GameState.js'
 import type { GameStore } from '../GameStore.js'
 import { savePlayerDataToStorage } from '../PlayerPersistence.js'
-import {
-  loadPopulationFromStorage,
-  pruneOldPopulations,
-  savePopulationToStorage,
-} from '../PopulationPersistence.js'
-
-// Default population size (matches NEAT-JS defaultPopulationOptions)
-export const DEFAULT_POPULATION_SIZE = 100
 
 /**
  * Convert InteractiveGame Player (1 or -1) to PlayerToken (X or O).
@@ -40,11 +30,11 @@ export const playerToToken = (player: 1 | -1): PlayerToken => {
 /**
  * Get the opponent snapshot based on the useBestOpponent setting.
  * @param {GameStore} $game - The game store
- * @returns {RuntimeGenerationSnapshot} The opponent snapshot to use
+ * @returns {GenerationSnapshot} The opponent snapshot to use
  */
 export const getOpponent = (
   $game: GameStore
-): RuntimeGenerationSnapshot | undefined => {
+): GenerationSnapshot | undefined => {
   const state = $game.get()
   const useBestOpponent = state.$settings.get().committed.useBestOpponent
 
@@ -194,235 +184,6 @@ export const updatePlayerRating = (
 // =============================================================================
 // Evolution Control
 // =============================================================================
-
-/**
- * Helper to create and store an evolution controller.
- * @param {GameStore} $game - The game store
- * @returns {AbortController} The created abort controller
- */
-export const createEvolutionController = ($game: GameStore) => {
-  const controller = new AbortController()
-  bindGameSetters($game).setAbortController(controller)
-  return controller
-}
-
-/**
- * Helper to clear the evolution controller if it matches.
- * @param {GameStore} $game - The game store
- * @param {AbortController} controller - The controller to clear
- */
-export const clearEvolutionController = (
-  $game: GameStore,
-  controller: AbortController
-) => {
-  // Only clear if it matches (race condition protection)
-  if ($game.get().abortController === controller) {
-    bindGameSetters($game).setAbortController(undefined)
-  }
-}
-
-/**
- * Starts evolution in the background.
- * @param {GameStore} $game - The game store
- */
-export const startBackgroundEvolution = ($game: GameStore) => {
-  const gameSetters = bindGameSetters($game)
-  const state = $game.get()
-  const evolutionManager = state.evolutionManager
-  const committedSettings = state.$settings.get().committed
-  const generations = committedSettings.generationsPerMatch
-
-  // Capture settings key at start to use for saving
-  // This prevents race condition when settings change mid-evolution
-  const saveAlgorithm = committedSettings.algorithm
-  const saveActivation = committedSettings.activation
-
-  // 1. Create and store controller
-  const abortController = createEvolutionController($game)
-
-  // Capture base generation for calculating absolute training generation
-  const baseGeneration = $game.get().committed?.generation ?? 0
-
-  // DEBUG: Log base generation calculation
-  console.log('[startBackgroundEvolution] baseGeneration:', baseGeneration, {
-    committed: $game.get().committed?.generation,
-    best: $game.get().best?.generation,
-    pending: $game.get().pending?.generation,
-    opponent: $game.get().opponent?.generation,
-  })
-
-  const promise = evolutionManager
-    .evolve({
-      iterations: generations,
-      signal: abortController.signal,
-      initialMutations: 0,
-      afterEvaluate: (population: any, iteration: number) => {
-        // Update real-time training progress
-        const best = population.best()
-        if (best?.fitness != null) {
-          // iteration is 0-indexed, so absolute generation is base + iteration + 1, e.g. 10 + 0 + 1 = 11, the just-evaluated generation
-          const currentGeneration = baseGeneration + iteration + 1
-
-          // DEBUG: Log generation calculation (only first iteration to avoid spam)
-          if (iteration === 0) {
-            console.log('[afterEvaluate] First iteration generation calc:', {
-              baseGeneration,
-              iteration,
-              currentGeneration,
-              committedGen: $game.get().committed?.generation,
-            })
-          }
-
-          // Get latest Glicko data from strategy callback
-          const glickoData = $game.get().latestGlickoData
-
-          // Validate that strategy callback and evaluator agree on best fitness
-          if (
-            glickoData != null &&
-            Math.abs(glickoData.fitness - best.fitness) > 1e-6
-          ) {
-            throw new Error(
-              `Fitness mismatch between strategy (${glickoData.fitness}) and evaluator (${best.fitness})`
-            )
-          }
-
-          const snapshot: RuntimeGenerationSnapshot = {
-            generation: currentGeneration,
-            fitness: best.fitness,
-            bestOrganismData: JSON.parse(JSON.stringify(best.toJSON())),
-            executor: evolutionManager.organismToExecutor(best),
-            glickoData:
-              glickoData != null
-                ? {
-                    rating: glickoData.rating,
-                    rd: glickoData.rd,
-                    vol: glickoData.vol,
-                  }
-                : undefined,
-          }
-          gameSetters.setTraining(snapshot)
-
-          // Track historical best fitness across all training
-          // This preserves the best ever seen, even if later generations regress
-          const currentBest = $game.get().best
-          if (currentBest == null || best.fitness > currentBest.fitness) {
-            gameSetters.setBest({ ...snapshot })
-          }
-        }
-      },
-      afterEvaluateInterval: 1,
-    })
-    .then((best: any) => {
-      // Success handling...
-      // NOTE: ignore best. It's not what we want.
-
-      // Validate algorithm hasn't changed during evolution (Layer 2 safety net)
-      const currentAlgorithm = $game.get().$settings.get().committed.algorithm
-      const currentActivation = $game.get().$settings.get().committed.activation
-
-      if (
-        currentAlgorithm !== saveAlgorithm ||
-        currentActivation !== saveActivation
-      ) {
-        console.log(
-          '[evolution.then] Algorithm/activation changed during evolution, skipping save',
-          {
-            saved: { algorithm: saveAlgorithm, activation: saveActivation },
-            current: {
-              algorithm: currentAlgorithm,
-              activation: currentActivation,
-            },
-          }
-        )
-        return best
-      }
-
-      // Promote training to pending
-      const training = $game.get().training
-      if (training != null) {
-        gameSetters.setPending({
-          ...training,
-        })
-        gameSetters.setTraining(undefined)
-      }
-
-      // Reset autoPlay when evolution finishes, per requirements
-      // "keepPlaying must reset to false when evolution promise finishes"
-      gameSetters.setAutoPlay(false)
-
-      // Save population to storage after successful evolution
-      // Use captured settings (saveAlgorithm/saveActivation) to avoid race condition
-      // when settings change mid-evolution
-      const populationData = evolutionManager.getPopulationData()
-      // Save both committed and best snapshots
-      // Use pending (just-finished training) since committed hasn't been promoted yet
-      const committedSnapshot = $game.get().pending ?? $game.get().committed
-      const bestSnapshot = $game.get().best
-
-      // DEBUG: Log what's being saved
-      console.log('[evolution.then] Saving population:', {
-        algorithm: saveAlgorithm,
-        activation: saveActivation,
-        committedGen: committedSnapshot?.generation,
-        bestGen: bestSnapshot?.generation,
-        pendingGen: $game.get().pending?.generation,
-        trainingGen: $game.get().training?.generation,
-      })
-
-      void savePopulationToStorage(
-        populationData,
-        saveAlgorithm,
-        saveActivation,
-        committedSnapshot,
-        bestSnapshot
-      )
-      void pruneOldPopulations(5) // Keep max 5 combos
-
-      return best
-    })
-    .catch((err: any) => {
-      if (err.name === 'AbortError' || err.message === 'Aborted') {
-        // Expected during reset - throw to skip .then() handler
-        // This prevents saving population data after algorithm has changed
-        throw err
-      }
-      console.error('[GameActions] Evolution error:', err)
-      throw err
-    })
-    .finally(() => {
-      // 2. Cleanup references
-      clearEvolutionController($game, abortController)
-      // Only clear promise if it matches (race condition protection)
-      if ($game.get().evolutionPromise === promise) {
-        gameSetters.setEvolutionPromise(undefined)
-      }
-    })
-
-  gameSetters.setEvolutionPromise(promise)
-}
-
-/**
- * Stops background evolution in progress.
- * @param {GameStore} $game - The game store
- */
-export const stopBackgroundEvolution = async ($game: GameStore) => {
-  const evolutionPromise = $game.get().evolutionPromise
-  const abortController = $game.get().abortController
-  const skipWaiting = $game.get().skipWaiting
-
-  // Trigger skip waiting if the game loop is blocked in waitForEvolutionOrSkip
-  skipWaiting?.()
-
-  // Signal abort
-  abortController?.abort()
-
-  // Wait for cleanup to complete
-  if (evolutionPromise !== null && evolutionPromise !== undefined) {
-    await evolutionPromise.catch(() => {
-      // Ignore AbortError - expected during stop
-    })
-  }
-}
 
 /**
  * Waits for the evolution status to be Running (or Ended to exit).
@@ -607,148 +368,5 @@ export const stopMatch = async ($game: GameStore) => {
   })
 }
 
-// =============================================================================
-// Shared Initialization Helpers (used by start and restart)
-// =============================================================================
-
-/**
- * Initialize the opponent from the current state and set it on the interactive game.
- * @param {GameStore} $game - The game store
- * @param {ReturnType<typeof bindGameSetters>} gameSetters - The game setters
- */
-export const initializeOpponent = (
-  $game: GameStore,
-  gameSetters: ReturnType<typeof bindGameSetters>
-) => {
-  const interactiveGame = $game.get().interactiveGame
-  const opponent = getOpponent($game)
-  console.log(
-    '[initializeOpponent] opponent:',
-    opponent != null,
-    'executor:',
-    opponent?.executor != null
-  )
-  if (opponent != null) {
-    gameSetters.setOpponent({ ...opponent })
-    interactiveGame.setAIExecutor(opponent.executor)
-    console.log('[initializeOpponent] AI executor set successfully')
-  } else {
-    console.warn('[initializeOpponent] No opponent available!')
-  }
-}
-
-/**
- * Clear all generation snapshots before loading new population.
- * This prevents old data from leaking into the new population context.
- * @param {ReturnType<typeof bindGameSetters>} gameSetters - The game setters
- */
-export const clearGenerationSnapshots = (
-  gameSetters: ReturnType<typeof bindGameSetters>
-) => {
-  gameSetters.setCommitted(undefined)
-  gameSetters.setBest(undefined)
-  gameSetters.setOpponent(undefined)
-  gameSetters.setTraining(undefined)
-  gameSetters.setPending(undefined)
-  gameSetters.setLatestGlickoData(undefined)
-}
-
-/**
- * Saved population data structure (from PopulationPersistence)
- */
-export interface SavedPopulationData {
-  populationData: {
-    config?: any
-    populationOptions?: any
-    genomeOptions?: any
-    factoryOptions?: any
-  }
-  committedSnapshot?: {
-    generation: number
-    fitness: number
-    bestOrganismData: any
-    glickoData?: { rating: number; rd: number; vol: number }
-  }
-  bestSnapshot?: {
-    generation: number
-    fitness: number
-    bestOrganismData: any
-    glickoData?: { rating: number; rd: number; vol: number }
-  }
-}
-
-/**
- * Restore generation snapshots from saved storage data.
- * Creates organisms and executors for committed and best snapshots.
- * @param {GameStore} $game - The game store
- * @param {ReturnType<typeof bindGameSetters>} gameSetters - The game setters
- * @param {SavedPopulationData} savedData - The saved population data
- * @param {any} evolutionManager - The evolution manager
- * @param {AlgorithmType} algorithm - The algorithm type for creating organisms
- */
-export const restoreSnapshotsFromStorage = (
-  $game: GameStore,
-  gameSetters: ReturnType<typeof bindGameSetters>,
-  savedData: SavedPopulationData,
-  evolutionManager: any,
-  algorithm: AlgorithmType
-) => {
-  const newSettings = $game.get().$settings.get().committed
-
-  // Restore committed snapshot
-  if (savedData.committedSnapshot?.bestOrganismData != null) {
-    const organism = evolutionManager.createOrganism(
-      algorithm,
-      savedData.committedSnapshot.bestOrganismData
-    )
-    const executor = evolutionManager.organismToExecutor(organism)
-    const committedSnapshot = {
-      ...savedData.committedSnapshot,
-      executor,
-    }
-    gameSetters.setCommitted(committedSnapshot)
-    const gen = committedSnapshot.generation
-    const fit = committedSnapshot.fitness.toFixed(4)
-    console.log(
-      `[GameActions] Restored committed generation ${gen} with fitness ${fit}`
-    )
-  }
-
-  // Restore best snapshot
-  if (savedData.bestSnapshot?.bestOrganismData != null) {
-    const organism = evolutionManager.createOrganism(
-      algorithm,
-      savedData.bestSnapshot.bestOrganismData
-    )
-    const executor = evolutionManager.organismToExecutor(organism)
-    const bestSnapshot = {
-      ...savedData.bestSnapshot,
-      executor,
-    }
-    gameSetters.setBest(bestSnapshot)
-    const gen = bestSnapshot.generation
-    const fit = bestSnapshot.fitness.toFixed(4)
-    console.log(
-      `[GameActions] Restored best generation ${gen} with fitness ${fit}`
-    )
-  }
-
-  // Set opponent based on useBestOpponent setting
-  const useBestOpponent = newSettings.useBestOpponent
-  const best = $game.get().best
-  const committed = $game.get().committed
-  if (useBestOpponent && best != null) {
-    gameSetters.setOpponent({ ...best })
-  } else if (committed != null) {
-    gameSetters.setOpponent({ ...committed })
-  }
-}
-
-// =============================================================================
-// Re-exports for convenience
-// =============================================================================
-
-export { getModulePathnamesForAlgorithm }
-export { loadPopulationFromStorage }
 export { bindBoardSetters }
 export { bindGameSetters }

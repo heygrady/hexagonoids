@@ -6,8 +6,10 @@ import { defineConfig } from 'vite-plus'
 export default defineConfig({
   test: {
     root: fileURLToPath(new URL('.', import.meta.url)),
-    include: ['*.browser.ts'],
-    testTimeout: 60_000,
+    include: ['**/*.browser.ts'],
+    // GitHub's machines have few processors and no graphics card. Things take several times as long there.
+    testTimeout: 240_000,
+    expect: { poll: { timeout: 60_000 } },
     hookTimeout: 180_000,
   },
 })

@@ -1,6 +1,10 @@
-import { Dispatcher } from '@neat-evolution/worker-actions'
-import { WorkerPool } from '@neat-evolution/worker-pool'
-import { hardwareConcurrency } from '@neat-evolution/worker-threads'
+import { Worker } from 'node:worker_threads'
+
+import {
+  Dispatcher,
+  hardwareConcurrency,
+  WorkerPool,
+} from '@neat-evolution/worker-runtime'
 
 import { makeScenarioCandidate } from './candidates.js'
 import type {
@@ -13,10 +17,8 @@ import {
   annotateBatch,
   collectCandidates,
   filterInstantDeath,
-  init,
   type ScenarioRef,
   scoutAgent,
-  terminate,
 } from './workerScenarioActions.js'
 
 export interface ScenarioWorkerPool {
@@ -60,34 +62,17 @@ function toScenarioRef(candidate: ScenarioCandidate): ScenarioRef {
   return { id: candidate.id, scenario: candidate.scenario }
 }
 
-export async function createScenarioWorkerPool(options?: {
-  threadCount?: number
-  verbose?: boolean
-}): Promise<ScenarioWorkerPool> {
-  const threadCount =
-    options?.threadCount ?? Math.max(1, hardwareConcurrency - 2)
-  const verbose = options?.verbose ?? false
+export function createScenarioWorkerPool(): ScenarioWorkerPool {
+  const threadCount = Math.max(1, hardwareConcurrency - 2)
+  const dispatcher = new Dispatcher(
+    new WorkerPool({
+      createWorker: () =>
+        new Worker(new URL('./workerScenarioScript.js', import.meta.url)),
+      threadCount,
+    })
+  )
 
-  const workerScriptUrl = new URL('./workerScenarioScript.js', import.meta.url)
-
-  const pool = new WorkerPool({
-    threadCount,
-    taskCount: threadCount,
-    workerScriptUrl,
-    workerOptions: {
-      name: 'ScenarioWorker',
-      type: 'module',
-    },
-    verbose,
-  })
-
-  const dispatcher = new Dispatcher(pool, { verbose })
-
-  // Wait for workers to be ready, then initialize runtimes
-  await pool.ready()
-  await dispatcher.broadcast(init({}))
-
-  console.log(`Scenario worker pool initialized: ${threadCount} threads`)
+  console.log(`Scenario worker pool: ${threadCount} threads`)
 
   return {
     async collectCandidatesParallel(
@@ -276,8 +261,7 @@ export async function createScenarioWorkerPool(options?: {
     },
 
     async terminate(): Promise<void> {
-      await dispatcher.broadcast(terminate(null))
-      await pool.terminate()
+      await dispatcher.terminate()
     },
   }
 }

@@ -1,4 +1,4 @@
-import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/core'
 
 /** Glicko-2 data for a persistent agent. */
 export interface GlickoPersistenceData {

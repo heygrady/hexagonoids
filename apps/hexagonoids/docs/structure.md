@@ -215,17 +215,24 @@ to `hud/AsteroidsFont.json` with [facetype.js](http://gero3.github.io/facetype.j
 `hud/textPath.ts` turns it into SVG paths for the menus. The font has no parentheses, slash or
 ampersand.
 
-## Training modules for the browser
+## Training in the browser
 
-A training worker loads its algorithm by URL, so the build must keep each algorithm in a file of its
-own. That takes three parts, for the game and for tic-tac-toe alike:
+Observe mode and tic-tac-toe train in web workers. Each has one worker file, `train.worker.ts`, that says
+which methods and which game its workers know:
 
-1. `modules/*Pathname.ts`: one small file for each algorithm, one for the environment and one for the
-   executor (the code that runs a network).
-2. `import.meta.glob('./modules/*.ts')`, which finds them. The code then reads the built file's path
-   out of the text of the import function. That is in `modes/training/getModulePathnamesForAlgorithm.ts`
-   and in `src/components/tictactoe/createGame.ts`.
-3. `manualChunks` in `astro.config.js`, which gives each of them its own file in the build. The
-   comments there say why.
+- `src/components/hexagonoids/modes/training/`, started in `createObserveTrainingAdapter.ts`
+- `src/components/tictactoe/`, started in `stores/game/actions/training.ts`
 
-This depends on how Vite writes a dynamic import, so check a production build after a Vite update.
+Vite makes a bundle of its own for each worker file. It finds them by the text
+`new Worker(new URL('./train.worker.ts', import.meta.url), { type: 'module' })`, so write that in one piece.
+Nothing about workers or their packages belongs in `astro.config.js`. The `yarn test:browser` command
+checks that both pages train, in the dev server from a cold start and in the production build, and that no
+code of the page ends up in a worker.
+
+**What it costs.** A bundle shares nothing with the page, so what both use is downloaded twice
+([vitejs/vite#16719](https://github.com/vitejs/vite/issues/16719)): at most the
+28 kB (gzip) of tic-tac-toe's worker.
+
+**Saved opponents.** Tic-tac-toe keeps its training in IndexedDB, one record for each pair of algorithm and
+activation, five at most. The session checks a record when it loads it. A damaged one, or one from an
+earlier version, is ignored, and the training starts fresh.

@@ -2,9 +2,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 
 import { INPUT_COUNT } from '@heygrady/hexagonoids-environment'
-import { z } from 'zod'
+import type { Champion } from '@neat-evolution/evolution-session'
 
-import type { SupportedAlgorithm } from '../../algorithmRegistry.js'
+import { readChampion } from '../../persistence/loadGenome.js'
 import { EXPECTED_OUTPUTS } from './options.js'
 import type {
   GenomeIoShape,
@@ -19,10 +19,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object'
 }
 
-function readJson(pathname: string): unknown {
-  return JSON.parse(readFileSync(pathname, 'utf8'))
-}
-
 function readJsonLines(pathname: string): unknown[] {
   if (!existsSync(pathname)) return []
   const lines = readFileSync(pathname, 'utf8')
@@ -33,76 +29,10 @@ function readJsonLines(pathname: string): unknown[] {
   return lines.map((line) => JSON.parse(line))
 }
 
-const algorithmEnum = z.enum([
-  'CPPN',
-  'NEAT',
-  'HyperNEAT',
-  'ES-HyperNEAT',
-  'DES-HyperNEAT',
-])
-
-const labConfigSchema = z
-  .object({
-    // Old flat layout
-    method: algorithmEnum.optional(),
-    // New nested layout
-    trainOptions: z
-      .object({
-        method: algorithmEnum.optional(),
-      })
-      .passthrough()
-      .optional(),
-  })
-  .passthrough()
-
-function genomeIoShape(serialized: unknown): GenomeIoShape | null {
-  if (!isRecord(serialized)) return null
-  const genome = serialized.genome
-  if (!isRecord(genome)) return null
-  const genomeOptions = genome.genomeOptions
-  if (!isRecord(genomeOptions)) return null
-  const initConfig = genomeOptions.initConfig
-  if (!isRecord(initConfig)) return null
-
-  const inputs = Number(initConfig.inputs)
-  const outputs = Number(initConfig.outputs)
-  if (!Number.isFinite(inputs) || !Number.isFinite(outputs)) return null
-
-  return { inputs, outputs }
-}
-
-function readLabConfig(pathname: string): {
-  method: SupportedAlgorithm
-} {
-  const fallback = {
-    method: 'HyperNEAT' as SupportedAlgorithm,
-  }
-  const configPath = join(pathname, 'config.json')
-  if (!existsSync(configPath)) return fallback
-
-  let parsed: unknown
-  try {
-    parsed = readJson(configPath)
-  } catch {
-    return fallback
-  }
-  const result = labConfigSchema.safeParse(parsed)
-  if (!result.success) return fallback
-
-  // Support both old flat layout and new nested trainOptions layout
-  const t = result.data.trainOptions
-  const method = t?.method ?? result.data.method ?? fallback.method
-
-  return { method }
-}
-
-function isCompatibleGenome(serialized: unknown): boolean {
-  const shape = genomeIoShape(serialized)
-  return (
-    shape != null &&
-    shape.outputs === EXPECTED_OUTPUTS &&
-    shape.inputs === INPUT_COUNT
-  )
+/** The inputs and outputs of the network. Some methods keep them in the genome's options. */
+function genomeIoShape({ genome }: Champion): GenomeIoShape {
+  const options = genome.genomeOptions as { initConfig?: GenomeIoShape }
+  return options.initConfig ?? genome.initConfig
 }
 
 function parseGenerationNumber(pathname: string): number | null {
@@ -249,23 +179,6 @@ function sampleHeroGenomePaths(labPath: string, heroCount: number): string[] {
     .map((entry) => entry.pathname)
 }
 
-function safeGenomeDescriptor(serialized: unknown): {
-  generation: number | null
-  fitness: number | null
-} {
-  if (!isRecord(serialized) || !isRecord(serialized.organismState)) {
-    return { generation: null, fitness: null }
-  }
-
-  const organismState = serialized.organismState
-  const generation = Number(organismState.generation)
-  const fitness = Number(organismState.fitness)
-  return {
-    generation: Number.isFinite(generation) ? generation : null,
-    fitness: Number.isFinite(fitness) ? fitness : null,
-  }
-}
-
 export function discoverSourceGenomes(options: ScenarioOptions): SourceReport {
   const labs = listRecentLabs(options.labRoot, options.maxLabs)
   const generationKinds = new Set<SourceKind>()
@@ -274,9 +187,6 @@ export function discoverSourceGenomes(options: ScenarioOptions): SourceReport {
 
   for (const labPath of labs) {
     const labId = basename(labPath)
-    const fitnessByGeneration = loadGenerationFitnessMap(labPath)
-    const labConfig = readLabConfig(labPath)
-
     const bestPaths = readdirSync(labPath)
       .filter((name) => name.startsWith('best-') && name.endsWith('.json'))
       .sort()
@@ -294,38 +204,23 @@ export function discoverSourceGenomes(options: ScenarioOptions): SourceReport {
     ]
 
     for (const source of sourcePaths) {
-      let serialized: unknown
+      let champion: Champion
       try {
-        serialized = readJson(source.pathname)
+        champion = readChampion(source.pathname)
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error)
-        rejected.push({
-          pathname: source.pathname,
-          reason: `failed to read JSON: ${reason}`,
-        })
+        rejected.push({ pathname: source.pathname, reason })
         continue
       }
 
-      const io = genomeIoShape(serialized)
-      if (!isCompatibleGenome(serialized)) {
+      const io = genomeIoShape(champion)
+      if (io.inputs !== INPUT_COUNT || io.outputs !== EXPECTED_OUTPUTS) {
         rejected.push({
           pathname: source.pathname,
-          reason:
-            io == null
-              ? 'missing initConfig inputs/outputs'
-              : `incompatible io ${io.inputs}/${io.outputs}`,
+          reason: `incompatible io ${io.inputs}/${io.outputs}`,
         })
         continue
       }
-
-      const descriptor = safeGenomeDescriptor(serialized)
-      const generation =
-        descriptor.generation ?? parseGenerationNumber(source.pathname)
-      const measuredFitness =
-        descriptor.fitness ??
-        (generation != null
-          ? (fitnessByGeneration.get(generation) ?? null)
-          : null)
 
       generationKinds.add(source.kind)
       discovered.push({
@@ -333,9 +228,9 @@ export function discoverSourceGenomes(options: ScenarioOptions): SourceReport {
         labId,
         kind: source.kind,
         genomePath: source.pathname,
-        method: labConfig.method,
-        generation,
-        measuredFitness,
+        method: champion.algorithm,
+        generation: champion.generation,
+        measuredFitness: champion.fitness,
         io,
       })
     }

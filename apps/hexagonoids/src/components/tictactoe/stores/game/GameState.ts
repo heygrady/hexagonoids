@@ -1,8 +1,5 @@
-import type {
-  EvolutionManager,
-  InteractiveGame,
-} from '@heygrady/tictactoe-demo'
-import type { SyncExecutor } from '@neat-evolution/executor'
+import type { InteractiveGame, Rating } from '@heygrady/tictactoe-demo'
+import type { StaticExecutor } from '@neat-evolution/executor'
 import type { Glicko2 } from 'glicko2'
 
 import type { BoardStore } from '../board/BoardStore.js'
@@ -58,31 +55,23 @@ export interface MatchRecord {
 }
 
 /**
- * Serializable snapshot of a generation's state (for storage)
+ * The champion of a generation, ready to play
  */
-export interface SerializableGenerationSnapshot {
+export interface GenerationSnapshot {
   generation: number
   fitness: number
-  bestOrganismData: any
-  glickoData?: {
-    rating: number
-    rd: number
-    vol: number
-  }
+  glickoData?: Rating
+  executor: StaticExecutor
 }
 
 /**
- * Runtime snapshot of a generation's state (with executor)
+ * The training for one pair of algorithm and activation
  */
-export interface RuntimeGenerationSnapshot extends SerializableGenerationSnapshot {
-  executor: SyncExecutor
+export interface TrainingRun {
+  /** Trains more generations and saves the result. Also resolves when `stop` ends it early. */
+  evolve: (generations: number) => Promise<void>
+  stop: () => Promise<void>
 }
-
-/**
- * Snapshot of a generation's state
- * @deprecated Use RuntimeGenerationSnapshot for runtime or SerializableGenerationSnapshot for storage
- */
-export type GenerationSnapshot = RuntimeGenerationSnapshot
 
 export interface GameLoop {
   isRunning: () => boolean
@@ -96,7 +85,7 @@ export interface GameState {
   players: PlayerStore[]
   playerIndex: number
   interactiveGame: InteractiveGame
-  evolutionManager: EvolutionManager
+  trainingRun?: TrainingRun
 
   // Generation tracking - cohesive entities
   committed?: GenerationSnapshot
@@ -105,21 +94,9 @@ export interface GameState {
   opponent?: GenerationSnapshot
   best?: GenerationSnapshot
 
-  // Latest Glicko data from strategy callback
-  latestGlickoData?: {
-    rating: number
-    rd: number
-    vol: number
-    fitness: number
-  }
-
   // Glicko-2 rating system
   glicko: Glicko2
-  playerGlickoData?: {
-    rating: number
-    rd: number
-    vol: number
-  }
+  playerGlickoData?: Rating
   matchHistory: MatchRecord[]
   matchCounter: number
 
@@ -133,9 +110,8 @@ export interface GameState {
   evolutionStatus: EvolutionStatus
   gameOutcome?: GameOutcome
   loop: GameLoop
-  abortController?: AbortController
   matchAbortController?: AbortController
-  evolutionPromise?: Promise<any>
+  evolutionPromise?: Promise<void>
   matchPromise?: Promise<void>
   skipWaiting?: () => void
   isWaitingForEvolution: boolean

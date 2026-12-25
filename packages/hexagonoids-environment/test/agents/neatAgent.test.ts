@@ -3,6 +3,8 @@ import {
   spawnRock,
   startPlayer,
 } from '@heygrady/hexagonoids-engine'
+import type { Inputs, StaticExecutor } from '@neat-evolution/executor'
+import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vite-plus/test'
 import { neatAgent } from '../../src/agents/neatAgent.js'
 import type { AgentContext } from '../../src/agents/types.js'
@@ -19,24 +21,20 @@ function setupGame(seed: string) {
 
 function createFixedRng(value = 0.5) {
   return {
+    ...createRNG('test'),
     gen: () => value,
-    genRange: (min: number, max: number) => min + (max - min) * value,
     genBool: () => value >= 0.5,
   }
 }
 
-function createCapturingExecutor(onExecute: (inputs: number[]) => void) {
-  return {
-    isAsync: false as const,
-    execute(inputs: ArrayLike<number>) {
-      const values = Array.from(inputs)
-      onExecute(values)
-      return [0, 0, 0, 0]
-    },
-    executeBatch(batch: ArrayLike<ArrayLike<number>>) {
-      return Array.from(batch, (inputs) => this.execute(inputs))
-    },
+function createCapturingExecutor(
+  onForward: (inputs: number[]) => void
+): StaticExecutor {
+  const forward = (inputs: Inputs) => {
+    onForward(Array.from(inputs))
+    return [0, 0, 0, 0]
   }
+  return { forward, forwardBatch: (batch) => batch.map(forward) }
 }
 
 describe('neatAgent', () => {

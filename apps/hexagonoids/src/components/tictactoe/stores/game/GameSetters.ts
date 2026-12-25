@@ -10,6 +10,7 @@ import type {
   GameOutcome,
   GameStatus,
   GenerationSnapshot,
+  TrainingRun,
 } from './GameState.js'
 import type { GameStore } from './GameStore.js'
 
@@ -27,7 +28,6 @@ export interface GameSetters {
   setBest: OmitFirstArg<typeof setBest>
 
   // Glicko rating setters
-  setLatestGlickoData: OmitFirstArg<typeof setLatestGlickoData>
   setPlayerGlickoData: OmitFirstArg<typeof setPlayerGlickoData>
 
   // Match statistics
@@ -40,8 +40,8 @@ export interface GameSetters {
   setEvolutionStatus: OmitFirstArg<typeof setEvolutionStatus>
   setGameOutcome: OmitFirstArg<typeof setGameOutcome>
   setLoop: OmitFirstArg<typeof setLoop>
-  setAbortController: OmitFirstArg<typeof setAbortController>
   setMatchAbortController: OmitFirstArg<typeof setMatchAbortController>
+  setTrainingRun: OmitFirstArg<typeof setTrainingRun>
   setEvolutionPromise: OmitFirstArg<typeof setEvolutionPromise>
   setMatchPromise: OmitFirstArg<typeof setMatchPromise>
   setSkipWaiting: OmitFirstArg<typeof setSkipWaiting>
@@ -65,7 +65,6 @@ export const bindGameSetters = ($game: GameStore): GameSetters => ({
   setBest: setBest.bind(null, $game),
 
   // Glicko rating setters
-  setLatestGlickoData: setLatestGlickoData.bind(null, $game),
   setPlayerGlickoData: setPlayerGlickoData.bind(null, $game),
 
   // Match statistics
@@ -78,8 +77,8 @@ export const bindGameSetters = ($game: GameStore): GameSetters => ({
   setEvolutionStatus: setEvolutionStatus.bind(null, $game),
   setGameOutcome: setGameOutcome.bind(null, $game),
   setLoop: setLoop.bind(null, $game),
-  setAbortController: setAbortController.bind(null, $game),
   setMatchAbortController: setMatchAbortController.bind(null, $game),
+  setTrainingRun: setTrainingRun.bind(null, $game),
   setEvolutionPromise: setEvolutionPromise.bind(null, $game),
   setMatchPromise: setMatchPromise.bind(null, $game),
   setSkipWaiting: setSkipWaiting.bind(null, $game),
@@ -154,20 +153,6 @@ export const setBest = (
   $game.setKey('best', snapshot)
 }
 
-export const setLatestGlickoData = (
-  $game: GameStore,
-  data:
-    | {
-        rating: number
-        rd: number
-        vol: number
-        fitness: number
-      }
-    | undefined
-) => {
-  $game.setKey('latestGlickoData', data)
-}
-
 export const setPlayerGlickoData = (
   $game: GameStore,
   data:
@@ -206,9 +191,13 @@ export const setEvolutionStatus = (
   $game.setKey('evolutionStatus', status)
 }
 
+export const setTrainingRun = ($game: GameStore, run: TrainingRun) => {
+  $game.setKey('trainingRun', run)
+}
+
 export const setEvolutionPromise = (
   $game: GameStore,
-  promise: Promise<any> | undefined
+  promise: Promise<void> | undefined
 ) => {
   $game.setKey('evolutionPromise', promise)
 }
@@ -229,13 +218,6 @@ export const setGameOutcome = (
 
 export const setLoop = ($game: GameStore, loop: GameLoop) => {
   $game.setKey('loop', loop)
-}
-
-export const setAbortController = (
-  $game: GameStore,
-  controller: AbortController | undefined
-) => {
-  $game.setKey('abortController', controller)
 }
 
 export const setMatchAbortController = (

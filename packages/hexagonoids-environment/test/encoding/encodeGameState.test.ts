@@ -6,6 +6,7 @@ import {
   startPlayer,
   unitPointToQuaternion,
 } from '@heygrady/hexagonoids-engine'
+import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vite-plus/test'
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
 import {
@@ -19,6 +20,12 @@ import {
 } from '../../src/encoding/encodingPresets.js'
 
 const PLAYER_ID = 'player-1'
+
+const middleRng = {
+  ...createRNG('test'),
+  gen: () => 0.5,
+  genBool: () => true,
+}
 
 function pointFromLatLng(lat: number, lng: number) {
   const latRad = (lat * Math.PI) / 180
@@ -169,11 +176,7 @@ describe('encodeGameState', () => {
       throw new Error('Expected alive ship for proximity test')
     }
 
-    spawnRock(state, offsetPoint(ship, 4, 0.4), ROCK_LARGE_SIZE, {
-      gen: () => 0.5,
-      genRange: (min: number, _max: number) => min,
-      genBool: () => true,
-    })
+    spawnRock(state, offsetPoint(ship, 4, 0.4), ROCK_LARGE_SIZE, middleRng)
 
     const result = encodeGameState(
       state,
@@ -203,11 +206,7 @@ describe('encodeGameState', () => {
       throw new Error('Expected alive ship for cone8 test')
     }
 
-    spawnRock(state, offsetPoint(ship, 4, -0.3), ROCK_LARGE_SIZE, {
-      gen: () => 0.5,
-      genRange: (min: number, _max: number) => min,
-      genBool: () => true,
-    })
+    spawnRock(state, offsetPoint(ship, 4, -0.3), ROCK_LARGE_SIZE, middleRng)
 
     const result = encodeGameState(
       state,
@@ -244,16 +243,8 @@ describe('encodeGameState', () => {
     }
 
     const heading = 0.2
-    spawnRock(state, offsetPoint(ship, 3, heading), ROCK_LARGE_SIZE, {
-      gen: () => 0.5,
-      genRange: (min: number, _max: number) => min,
-      genBool: () => true,
-    })
-    spawnRock(state, offsetPoint(ship, 5, heading), ROCK_LARGE_SIZE, {
-      gen: () => 0.5,
-      genRange: (min: number, _max: number) => min,
-      genBool: () => true,
-    })
+    spawnRock(state, offsetPoint(ship, 3, heading), ROCK_LARGE_SIZE, middleRng)
+    spawnRock(state, offsetPoint(ship, 5, heading), ROCK_LARGE_SIZE, middleRng)
 
     const result = encodeGameState(
       state,

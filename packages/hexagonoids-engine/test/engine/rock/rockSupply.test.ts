@@ -289,10 +289,12 @@ describe('several ships', () => {
   })
 
   it('share the rocks when they are together', () => {
-    const game = start('together', ...ids.slice(1))
-    for (const id of ids) put(shipOf(game, id), { x: 0, y: 0.6, z: 0.8 })
-    game.tick({}, STEP)
-    expect(game.state.rocks.size).toBe(waveSize(1))
+    for (let i = 0; i < 50; i++) {
+      const game = start(`together-${i}`, ...ids.slice(1))
+      for (const id of ids) put(shipOf(game, id), { x: 0, y: 0.6, z: 0.8 })
+      game.tick({}, STEP)
+      expect(game.state.rocks.size).toBe(waveSize(1))
+    }
   })
 
   it('get no wave while the world holds one for each of them', () => {

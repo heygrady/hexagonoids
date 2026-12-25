@@ -1,25 +1,20 @@
-import type { SyncExecutor } from '@neat-evolution/executor'
-import { beforeEach, describe, expect, test, vi } from 'vite-plus/test'
+import type { StaticExecutor } from '@neat-evolution/executor'
+import { createRNG } from '@neat-evolution/utils'
+import { beforeEach, describe, expect, test } from 'vite-plus/test'
 
 import { TicTacToeEnvironment } from '../src/TicTacToeEnvironment.js'
 
-// Helper to create a mock executor. We only need a unique instance for Map keys.
-const mockExecutor = (_name: string): SyncExecutor => {
-  return {
-    isAsync: false as const,
-    execute: vi.fn(() => Array(9).fill(0.1)),
-    executeBatch: vi.fn((batch: number[][]) =>
-      batch.map(() => Array(9).fill(0.1))
-    ),
-  } as unknown as SyncExecutor
-}
+// A network that likes every square equally.
+const mockExecutor = (): StaticExecutor => ({
+  forward: () => Array(9).fill(0.1),
+  forwardBatch: (batch) => batch.map(() => Array(9).fill(0.1)),
+})
 
 describe('TicTacToeEnvironment', () => {
   let environment: TicTacToeEnvironment
 
   beforeEach(() => {
     environment = new TicTacToeEnvironment()
-    vi.restoreAllMocks()
   })
 
   test('should have correct description', () => {
@@ -27,25 +22,25 @@ describe('TicTacToeEnvironment', () => {
     expect(environment.isAsync).toBe(false)
   })
 
-  describe('evaluateBatch', () => {
+  describe('evaluateGroup', () => {
     test('should throw an error if not exactly two executors are provided', () => {
-      const execA = mockExecutor('A')
-      expect(() => environment.evaluateBatch([])).toThrow(
-        'TicTacToeEnvironment evaluateBatch expects 2 executors (a single match), but received 0.'
+      const execA = mockExecutor()
+      expect(() => environment.evaluateGroup([])).toThrow(
+        'A match has 2 players, but this one got 0.'
       )
-      expect(() => environment.evaluateBatch([execA])).toThrow(
-        'TicTacToeEnvironment evaluateBatch expects 2 executors (a single match), but received 1.'
+      expect(() => environment.evaluateGroup([execA])).toThrow(
+        'A match has 2 players, but this one got 1.'
       )
-      expect(() => environment.evaluateBatch([execA, execA, execA])).toThrow(
-        'TicTacToeEnvironment evaluateBatch expects 2 executors (a single match), but received 3.'
+      expect(() => environment.evaluateGroup([execA, execA, execA])).toThrow(
+        'A match has 2 players, but this one got 3.'
       )
     })
 
     test('should evaluate a single match between two executors', () => {
-      const execA = mockExecutor('A')
-      const execB = mockExecutor('B')
+      const execA = mockExecutor()
+      const execB = mockExecutor()
 
-      const scores = environment.evaluateBatch([execA, execB])
+      const scores = environment.evaluateGroup([execA, execB])
       expect(scores).toHaveLength(2)
 
       // With uniform probability executors (low decisiveness):
@@ -60,6 +55,19 @@ describe('TicTacToeEnvironment', () => {
       expect(scores[1]).toBeGreaterThan(-1)
       expect(scores[0]).toBeLessThan(5) // Best case: win with perfect confidence
       expect(scores[1]).toBeLessThan(5)
+    })
+
+    test('takes its random numbers from the context', () => {
+      const executor = mockExecutor()
+      const scores = (seed: string) => ({
+        alone: environment.evaluate(executor, { rng: createRNG(seed) }),
+        match: environment.evaluateGroup([executor, executor], {
+          rng: createRNG(seed),
+        }),
+      })
+
+      expect(scores('a')).toEqual(scores('a'))
+      expect(scores('b').alone).not.toBe(scores('a').alone)
     })
   })
 })
