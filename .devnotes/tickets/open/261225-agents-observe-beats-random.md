@@ -12,8 +12,8 @@ random averaged 2,947. A visitor watches training that does not visibly work.
 
 What is known:
 
-- Agents are told the wrong direction to every rock
-  ([261225-agents-bearing-drifts](261225-agents-bearing-drifts.md)). Fix that first, then measure again.
+- Agents were told the wrong direction to every rock when this was measured. That is fixed
+  ([261225-agents-bearing-drifts](../closed/261225-agents-bearing-drifts.md)). Measure again.
 - DES-HyperNEAT, another method, scored about the same: 2,844.
 - The score rewards firing all the time.
 - Two runs with the same seed do not give the same agents, so one run proves little. Compare averages.

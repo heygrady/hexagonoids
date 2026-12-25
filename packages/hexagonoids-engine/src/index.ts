@@ -114,6 +114,8 @@ export {
   integrateAngularVelocity,
   integrateAngularVelocityFast,
 } from './features/engine/physics/quaternionPhysics.js'
+export type { ShipAxes } from './features/engine/physics/shipAxes.js'
+export { getShipAxes } from './features/engine/physics/shipAxes.js'
 export { easeCircleOut, turnShip } from './features/engine/physics/turnShip.js'
 // Player — actions & setters
 export {
@@ -140,6 +142,7 @@ export { reseedGame } from './features/engine/player/reseedGame.js'
 export {
   destroyRock,
   getSpawnBorderExtents,
+  headingTowardPoint,
   sampleSpawnBorderPoint,
   spawnRock,
   spawnWave,

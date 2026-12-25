@@ -16,7 +16,6 @@ import {
   DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
   type SimulationConfig,
 } from '../HexagonoidsEnvironmentConfig.js'
-import { yawToBearing } from '../utils/sphericalBearing.js'
 
 import { restoreSnapshot } from './restoreSnapshot.js'
 import type { ScenarioSnapshot } from './types.js'
@@ -149,7 +148,7 @@ export function simulateScenario(
 
     const rockPerception =
       ship?.alive === true
-        ? buildRockPerceptionPrecompute(ship, yawToBearing(ship.yaw), engine)
+        ? buildRockPerceptionPrecompute(ship, engine)
         : undefined
     context.memory[MEMORY_ROCK_PERCEPTION] = rockPerception
 

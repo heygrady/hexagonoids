@@ -42,7 +42,11 @@ export interface ShipState {
    */
   angularVelocity: Vector3
 
-  /** Rotation of the ship relative to the heading in radians */
+  /**
+   * Where the ship points, in radians from the forward side of its own frame
+   * (`orientation`). More is further right. It is not a direction on the map,
+   * because the frame turns as the ship flies: see `getShipAxes`.
+   */
   yaw: number
 
   /** Whether the ship is alive (not exploding) */

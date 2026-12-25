@@ -17,11 +17,10 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 
 ## Now
 
-- Agents see rocks in the wrong direction. Fix this before other work on training, because every result
-  so far was made with it
-  ([261225-agents-bearing-drifts](../tickets/open/261225-agents-bearing-drifts.md)).
 - Agents in observe mode play no better than random button presses
   ([261225-agents-observe-beats-random](../tickets/open/261225-agents-observe-beats-random.md)).
+- Agents do not see rocks beyond the range of a bullet
+  ([261225-agents-far-rocks-hidden](../tickets/open/261225-agents-far-rocks-hidden.md)).
 - A new neat-js release is coming, and this repo moves to it
   ([261225-agents-neat-js-release](../tickets/open/261225-agents-neat-js-release.md)).
 

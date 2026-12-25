@@ -4,11 +4,6 @@ An agent is a small neural network. Every tick it gets 90 numbers about the game
 four. The code is in `src/encoding/`, and the counts are in `encodingPresets.ts`. Agents are trained
 and scored at a fixed 33 ms per tick (`dtMs`), close to the engine's longest allowed step.
 
-**Known fault:** directions are wrong in the code today. A rock straight ahead of a new ship reads as
-straight behind, and the error changes as the ship flies. This page says what the numbers are meant to
-be. The ticket is
-[261225-agents-bearing-drifts](../../../.devnotes/tickets/open/261225-agents-bearing-drifts.md).
-
 ## The idea
 
 Picture a flat sheet that touches the globe under the ship, turned so that the ship's nose points up
@@ -17,6 +12,21 @@ sheet, so there is no curved-surface math after that.
 
 Dropping straight down (an orthographic projection) squeezes far things together and leaves near
 things apart. That is what a pilot needs, and it costs little to compute.
+
+## Which way is forward
+
+The engine's `getShipAxes(ship)` gives two arrows that lie flat on the globe under the ship: forward,
+where the nose points, and right, the side that the right button turns toward. Every number below that
+has a direction comes from those two arrows.
+
+- **Never use `ship.yaw` alone as a direction.** It is measured in the ship's own frame
+  (`ship.orientation`), and that frame turns against the map as the ship flies.
+- **`angularVelocity` is not the way a thing moves.** It is the axis that the thing turns around. The way
+  it moves is that axis crossed with its place on the globe.
+
+Agents were once told the wrong direction to everything because of these two. So the tests in
+`test/encoding/directions.test.ts` do not use the same formulas. They fire a bullet, press a button or
+let a ship fly, and check that the numbers agree with what happened.
 
 ## Inputs
 
@@ -32,13 +42,15 @@ The four numbers for a rock or a bullet:
 | ------------------------ | ------- | ------------------------------------------------------------------ |
 | `proximity`              | −1 to 1 | 1: touching. 0: as far as a bullet flies. −1: a quarter globe away |
 | `bearing`                | −1 to 1 | 0: ahead. 0.5: right. −0.5: left. 1 or −1: behind                  |
-| `velocityX`, `velocityY` | −1 to 1 | its speed compared with the ship's: to the right, and forward      |
+| `velocityX`, `velocityY` | −1 to 1 | how fast it moves across the sheet: to the right, and forward      |
 
 An empty slot is four zeros.
 
 - **Proximity** measures from edge to edge, so the sizes of the ship and the rock are taken off.
 - **Speeds** are divided by the fastest possible speed (`MAX_SPEED` for the ship, `MAX_CLOSING_SPEED`
   for the rest) and cut off at ±1.
+- **The sheet moves with the ship**, so its speed is already taken off. A bullet flying ahead reads the
+  same from a ship at rest and from a fast one.
 
 ### The eight directions
 
@@ -54,6 +66,11 @@ of the border where new rocks appear.
 An agent also remembers. A rock it has seen can fill an empty slot after it leaves that range, until
 the rock is destroyed or is a quarter of the globe away.
 
+**Known fault:** today an agent sees nothing past the range of a bullet, about 16°, and its memory is
+never used. An empty slot holds 0, and a rock beyond that range has a proximity below 0, so it counts as
+further away than nothing and is left out. The ticket is
+[261225-agents-far-rocks-hidden](../../../.devnotes/tickets/open/261225-agents-far-rocks-hidden.md).
+
 ## Outputs
 
 `[thrust, fire, left, right]`. A button is pressed when its number is above 0.75. The bar is high so
@@ -68,8 +85,6 @@ pressed, the stronger one wins. See `decodeOutputs.ts`.
   compared distances between ticks, and it was blind on the first one.
 - **Left out on purpose:** the gun's cooldown, the lives left and random noise. The engine already
   limits the gun, and the others did not help an agent choose its next move.
-- **`y` and `z` are swapped.** In the engine `y` is up; in this math `z` is up. Positions, directions
-  and speeds must all be swapped. Missing one of the three was a real bug once.
 
 ## Score
 

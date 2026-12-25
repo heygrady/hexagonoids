@@ -12,8 +12,8 @@ root:
 ```bash
 yarn workspace @heygrady/hexagonoids-demo demo scenarios \
   --max-labs 12 \
-  --count-per-source 128 \
-  --max-games 128 \
+  --count-per-source 512 \
+  --max-games 512 \
   --panel-max 16 \
   --panel-scout-count 256 \
   --final-count 1024 \
@@ -21,6 +21,8 @@ yarn workspace @heygrady/hexagonoids-demo demo scenarios \
 ```
 
 - **Always give `--final-count`.** The default is 200, which would shrink the bank.
+- **Take many moments from each agent.** Most of them are near-copies and are dropped. With
+  `--count-per-source 128` only 644 different ones were left, too few for the bank.
 - **`--dry-run`** lists the agents it would use, and stops.
 - **`--output <path>`** writes somewhere else, so you can compare before you replace the bank.
 - **`--report <path>`** also writes a JSON report about every choice.
@@ -28,8 +30,20 @@ yarn workspace @heygrady/hexagonoids-demo demo scenarios \
 The current bank is mixed in unless you give `--no-merge-existing`. The other options and their defaults
 are in `src/features/scenarios/options.ts`.
 
-An agent can only be used if it has the same number of inputs and outputs as today's agents. After a
-change to the inputs, train new agents first.
+An agent can only be used if it has the same number of inputs and outputs as today's agents.
+
+## After a change to what agents see
+
+Agents and moments from before the change are no use after it. Start again from nothing:
+
+1. Train agents without the old bank: `demo lab` with a profile that has `scenarioMode: false`. Use more
+   than one method, and more than one run of each, so that the judges differ.
+2. Build the bank from only those agents: `--no-merge-existing`, and a `--lab-root` with no older runs.
+
+The bank of 2026-12-25 was made this way, after
+[agents were told the wrong directions](../../../.devnotes/tickets/closed/261225-agents-bearing-drifts.md).
+It comes from three runs of HyperNEAT and three of NEAT, 50 generations each, with the command above and
+the seed `directions-v6`. Training took 13 minutes on six threads, and the build took one more.
 
 ## What the command does
 

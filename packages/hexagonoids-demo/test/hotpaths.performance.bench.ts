@@ -4,6 +4,7 @@ import {
   spawnBullet,
   spawnRock,
   startPlayer,
+  unitPointToQuaternion,
 } from '@heygrady/hexagonoids-engine'
 import {
   collectObservations,
@@ -73,6 +74,7 @@ function createInVisionRingScenario() {
   ship.x = origin.x
   ship.y = origin.y
   ship.z = origin.z
+  ship.orientation = unitPointToQuaternion(origin.x, origin.y, origin.z)
   ship.yaw = 0
 
   for (let ring = 0; ring < 3; ring++) {

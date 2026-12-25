@@ -66,7 +66,7 @@ const { state, rng } = createGame()
 | Types | `GameState`, `ShipState`, `RockState`, `BulletState`, `PlayerState`, `PlayerInputState`, `PlayerInputs`, `EntityRef`, `EntityType`, `CollisionType`, `CollisionPair`, `GameMode`, `EngineOptions`, `EngineHooks` |
 | Defaults | `defaultShipState`, `defaultRockState`, `defaultBulletState`, `defaultPlayerState` |
 | Game time | `advanceGameTime`, `elapsed` |
-| Ship physics | `accelerateShip(ship, thrusting, dtMs, duration)`, `turnShip(ship, direction, dtMs, duration)`, `moveShip(ship, dtMs)` |
+| Ship physics | `accelerateShip(ship, thrusting, dtMs, duration)`, `turnShip(ship, direction, dtMs, duration)`, `moveShip(ship, dtMs)`, `getShipAxes(ship)` for which way is forward and right |
 | Bullet/Rock | `moveBullet(bullet, dtMs)`, `moveRock(rock, dtMs)` |
 | Quaternion primitives | `integrateAngularVelocity`, `headingToAngularVelocity`, `applyAngularFriction`, `clampAngularVelocity`, `getPositionFromQuaternion`, `unitPointToQuaternion` |
 | ID generation | `generateId`, `resetIdCounter` |
@@ -74,7 +74,7 @@ const { state, rng } = createGame()
 | Bullet setters | `setBulletLocation`, `setBulletAngularVelocity` |
 | Player actions | `startPlayer`, `killPlayer`, `regeneratePlayer`, `scorePlayer`, `canRegenerate`, `checkWaveSpawn` |
 | Player setters | `setLives`, `setScore`, `decrementLives`, `incrementScore` |
-| Rock actions | `spawnRock`, `spawnWave`, `destroyRock`, `splitRock` |
+| Rock actions | `spawnRock`, `spawnWave`, `destroyRock`, `splitRock`, `headingTowardPoint` |
 | Rock setters | `setRockLocation`, `setRockSize`, `setRockAngularVelocity` |
 | Ship actions | `spawnShip`, `destroyShip`, `fireBullet` |
 | Ship setters | `setShipLocation`, `setShipYaw`, `setShipFiredAt`, `setShipAngularVelocity` |
