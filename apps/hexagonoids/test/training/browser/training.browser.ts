@@ -78,6 +78,7 @@ describe.each([
   beforeEach(async () => {
     site = await serve()
     page = await browser.newPage()
+    page.setDefaultTimeout(120_000)
     problems = []
     log = []
     loads = 0
@@ -156,9 +157,9 @@ describe.each([
   it('trains agents beside the game that they play', async () => {
     await page.goto(`${site.url}/mode/observe/?iterations=2`)
     await expect
-      .poll(() => log.join('\n'), { timeout: 50_000 })
+      .poll(() => log.join('\n'), { timeout: 120_000 })
       .toContain('[OBSERVE] switch generation=')
-    await expect.poll(() => page.workers(), { timeout: 50_000 }).toEqual([])
+    await expect.poll(() => page.workers()).toEqual([])
 
     expect(log.join('\n')).not.toContain('training error')
     expect(loads).toBe(1)

@@ -43,7 +43,13 @@ jobs:
         run: yarn test
 
   # Draws with WebGPU in software, because the runner has no graphics card, and trains on both pages.
+  # Each part has a machine of its own, because both keep the whole processor busy.
   browser:
+    name: browser (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [render, training]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -65,4 +71,4 @@ jobs:
         run: yarn workspace @heygrady/hexagonoids-app playwright-core install --with-deps chromium
 
       - name: Test in the browser
-        run: yarn test:browser
+        run: yarn test:browser ${{ matrix.part }}/browser
