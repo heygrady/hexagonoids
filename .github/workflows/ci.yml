@@ -41,3 +41,28 @@ jobs:
 
       - name: Test
         run: yarn test
+
+  # Draws one picture with WebGPU in software. The runner has no graphics card.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      YARN_NPM_AUTH_TOKEN: ${{ secrets.NEAT_EVOLUTION_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # Both the small headless Chromium and the full one: the test takes the first that works.
+      - name: Install Chromium
+        run: yarn workspace @heygrady/hexagonoids-app playwright-core install --with-deps chromium
+
+      - name: Test in the browser
+        run: yarn test:browser

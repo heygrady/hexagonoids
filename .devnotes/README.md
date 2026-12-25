@@ -9,6 +9,7 @@ tracks/<track>.md        an area of work: what it owns, what is happening now, w
 tickets/open/<id>.md     one file for each piece of work
 tickets/parked/<id>.md   put off on purpose, with what would bring it back
 tickets/closed/<id>.md   finished or cancelled; moved here, never deleted
+projects/<NN>-<slug>/    research and larger pieces of work: a README, scripts and small data
 log/<YYYY-MM-DD>.md      short notes for each day
 history/                 old plans and reports that explain why the code is as it is
 ```

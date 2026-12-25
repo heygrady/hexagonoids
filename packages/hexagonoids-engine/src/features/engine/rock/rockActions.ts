@@ -278,7 +278,8 @@ export function sampleSpawnBorderPoint(
   return { x: spawn.x, y: spawn.y, z: spawn.z, borderT: wrap01(borderT) }
 }
 
-function headingTowardPoint(
+/** The heading, for `spawnRock`, that sends a rock from one point to another. */
+export function headingTowardPoint(
   spawnPoint: SpatialPoint,
   targetPoint: SpatialPoint
 ): number {

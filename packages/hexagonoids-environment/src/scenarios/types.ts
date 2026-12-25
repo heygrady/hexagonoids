@@ -7,6 +7,8 @@ export interface ScenarioShipState {
   x: number
   y: number
   z: number
+  /** The ship's own frame, as a quaternion. `yaw` means nothing without it. */
+  orientation: { x: number; y: number; z: number; w: number }
   yaw: number
   angularVelocityX: number
   angularVelocityY: number
@@ -54,7 +56,7 @@ export interface ScenarioBulletState {
 }
 
 export interface ScenarioSnapshot {
-  version: 1
+  version: 2
   id: string
   difficulty: number
   gameTime: number

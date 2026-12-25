@@ -13,7 +13,7 @@ describe('generateScenarios', () => {
     expect(scenarios.length).toBeGreaterThanOrEqual(1)
   })
 
-  it('all scenarios have version === 1', () => {
+  it('all scenarios have version === 2', () => {
     const scenarios = generateScenarios({
       count: 5,
       baseSeed: 'gen-test-2',
@@ -21,7 +21,7 @@ describe('generateScenarios', () => {
     })
 
     for (const s of scenarios) {
-      expect(s.version).toBe(1)
+      expect(s.version).toBe(2)
     }
   })
 

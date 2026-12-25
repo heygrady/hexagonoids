@@ -5,17 +5,21 @@ import {
 
 import type { ScenarioSnapshot } from './types.js'
 
-const SCENARIO_FORMAT = 'compact-v5'
+const SCENARIO_VERSION = 6
+const SCENARIO_FORMAT = 'compact-v6'
 const SCENARIO_PRECISION = 4
 
-// ── compact-v4 types ─────────────────────────────────────────────────────────
-// Velocity encoded as (heading, speed) instead of (avX, avY, avZ).
-// Bullets included after rocks.
+// ── Record types ─────────────────────────────────────────────────────────────
+// Velocity is a (heading, speed) pair instead of (avX, avY, avZ).
 
-type CompactShipRecord_v4 = [
+type CompactShipRecord = [
   x: number,
   y: number,
   z: number,
+  orientationX: number,
+  orientationY: number,
+  orientationZ: number,
+  orientationW: number,
   yaw: number,
   heading: number,
   speed: number,
@@ -23,7 +27,7 @@ type CompactShipRecord_v4 = [
   firedAt: number | null,
 ]
 
-type CompactRockRecord_v4 = [
+type CompactRockRecord = [
   x: number,
   y: number,
   z: number,
@@ -42,14 +46,14 @@ type CompactBulletRecord = [
   ownerIndex: number,
 ]
 
-type CompactScenarioRecord_v4 = [
+type CompactScenarioRecord = [
   id: string,
   difficulty: number,
   gameTime: number,
   wave: number,
-  ship: CompactShipRecord_v4,
+  ship: CompactShipRecord,
   player: CompactPlayerRecord,
-  rocks: CompactRockRecord_v4[],
+  rocks: CompactRockRecord[],
   bullets: CompactBulletRecord[],
   failureSignature?: string,
   captureType?: string,
@@ -72,47 +76,11 @@ type CompactPlayerRecord = [
   thrustPressedAt: number | null,
 ]
 
-// ── Legacy compact-v2/v3 types (decode only) ─────────────────────────────────
-
-type CompactShipRecord_v3 = [
-  x: number,
-  y: number,
-  z: number,
-  yaw: number,
-  angularVelocityX: number,
-  angularVelocityY: number,
-  angularVelocityZ: number,
-  alive: 0 | 1,
-  firedAt: number | null,
-]
-
-type CompactRockRecord_v3 = [
-  x: number,
-  y: number,
-  z: number,
-  angularVelocityX: number,
-  angularVelocityY: number,
-  angularVelocityZ: number,
-  size: 0 | 1 | 2,
-]
-
-type CompactScenarioRecord_v3 = [
-  id: string,
-  difficulty: number,
-  gameTime: number,
-  wave: number,
-  ship: CompactShipRecord_v3,
-  player: CompactPlayerRecord,
-  rocks: CompactRockRecord_v3[],
-  failureSignature?: string,
-  captureType?: string,
-]
-
 export interface CompactScenarioBankDocument {
-  version: 3 | 4 | 5
+  version: typeof SCENARIO_VERSION
   format: string
   precision: number
-  scenarios: CompactScenarioRecord_v4[] | CompactScenarioRecord_v3[]
+  scenarios: CompactScenarioRecord[]
 }
 
 // ── Utility functions ────────────────────────────────────────────────────────
@@ -204,11 +172,11 @@ export function headingSpeedToAngularVelocity(
   return [av.x, av.y, av.z]
 }
 
-// ── Encode (v4) ──────────────────────────────────────────────────────────────
+// ── Encode ───────────────────────────────────────────────────────────────────
 
 function encodeCompactScenario(
   snapshot: ScenarioSnapshot
-): CompactScenarioRecord_v4 {
+): CompactScenarioRecord {
   const [shipHeading, shipSpeed] = angularVelocityToHeadingSpeed(
     snapshot.ship.x,
     snapshot.ship.y,
@@ -218,7 +186,7 @@ function encodeCompactScenario(
     snapshot.ship.angularVelocityZ
   )
 
-  const record: CompactScenarioRecord_v4 = [
+  const record: CompactScenarioRecord = [
     snapshot.id,
     roundNumber(snapshot.difficulty),
     roundNumber(snapshot.gameTime),
@@ -227,6 +195,10 @@ function encodeCompactScenario(
       roundNumber(snapshot.ship.x),
       roundNumber(snapshot.ship.y),
       roundNumber(snapshot.ship.z),
+      roundNumber(snapshot.ship.orientation.x),
+      roundNumber(snapshot.ship.orientation.y),
+      roundNumber(snapshot.ship.orientation.z),
+      roundNumber(snapshot.ship.orientation.w),
       roundNumber(snapshot.ship.yaw),
       roundNumber(shipHeading),
       roundNumber(shipSpeed),
@@ -263,7 +235,7 @@ function encodeCompactScenario(
         roundNumber(heading),
         roundNumber(speed),
         rock.size,
-      ] as CompactRockRecord_v4
+      ] as CompactRockRecord
     }),
     snapshot.bullets.map((bullet) => {
       const [heading, speed] = angularVelocityToHeadingSpeed(
@@ -302,8 +274,10 @@ function encodeCompactScenario(
   return record
 }
 
-function decodeCompactScenario_v4(
-  record: CompactScenarioRecord_v4
+// ── Decode ───────────────────────────────────────────────────────────────────
+
+function decodeCompactScenario(
+  record: CompactScenarioRecord
 ): ScenarioSnapshot {
   const [id, difficulty, gameTime, wave, ship, player, rocks, bullets] = record
   const rawFailureSignature =
@@ -325,12 +299,12 @@ function decodeCompactScenario_v4(
     ship[0],
     ship[1],
     ship[2],
-    ship[4],
-    ship[5]
+    ship[8],
+    ship[9]
   )
 
   const snapshot: ScenarioSnapshot = {
-    version: 1,
+    version: 2,
     id,
     difficulty,
     gameTime,
@@ -339,12 +313,13 @@ function decodeCompactScenario_v4(
       x: ship[0],
       y: ship[1],
       z: ship[2],
-      yaw: ship[3],
+      orientation: { x: ship[3], y: ship[4], z: ship[5], w: ship[6] },
+      yaw: ship[7],
       angularVelocityX: shipAvX,
       angularVelocityY: shipAvY,
       angularVelocityZ: shipAvZ,
-      alive: ship[6] === 1,
-      firedAt: ship[7] ?? null,
+      alive: ship[10] === 1,
+      firedAt: ship[11] ?? null,
     },
     player: {
       score: player[0],
@@ -414,71 +389,6 @@ function decodeCompactScenario_v4(
   return snapshot
 }
 
-// ── Decode legacy v2/v3 ──────────────────────────────────────────────────────
-
-function decodeCompactScenario_v3(
-  record: CompactScenarioRecord_v3
-): ScenarioSnapshot {
-  const [id, difficulty, gameTime, wave, ship, player, rocks] = record
-  const rawFailureSignature =
-    record.length > 7 && typeof record[7] === 'string' ? record[7] : undefined
-  const failureSignature =
-    rawFailureSignature !== '' ? rawFailureSignature : undefined
-  const captureType: 'death' | 'kill' =
-    record.length > 8 && record[8] === 'k' ? 'kill' : 'death'
-
-  const snapshot: ScenarioSnapshot = {
-    version: 1,
-    id,
-    difficulty,
-    gameTime,
-    wave,
-    ship: {
-      x: ship[0],
-      y: ship[1],
-      z: ship[2],
-      yaw: ship[3],
-      angularVelocityX: ship[4],
-      angularVelocityY: ship[5],
-      angularVelocityZ: ship[6],
-      alive: ship[7] === 1,
-      firedAt: ship[8] ?? null,
-    },
-    player: {
-      score: player[0],
-      lives: player[1],
-      alive: player[2] === 1,
-      startedAt: player[3],
-      diedAt: player[4],
-      regeneratedAt: player[5],
-      waveSpawnedAt: player[6],
-      nextWaveCheckAt: player[7],
-      lastRockEncounterAt: player[8],
-      leftPressedAt: player[9],
-      rightPressedAt: player[10],
-      thrustPressedAt: player[11],
-    },
-    rocks: rocks.map((rock) => ({
-      x: rock[0],
-      y: rock[1],
-      z: rock[2],
-      angularVelocityX: rock[3],
-      angularVelocityY: rock[4],
-      angularVelocityZ: rock[5],
-      size: rock[6],
-      value: deriveRockValue(rock[6]),
-    })),
-    bullets: [],
-  }
-  if (failureSignature != null) {
-    snapshot.failureSignature = failureSignature
-  }
-  if (captureType === 'kill') {
-    snapshot.captureType = 'kill'
-  }
-  return snapshot
-}
-
 // ── Format detection ─────────────────────────────────────────────────────────
 
 function isCompactScenarioBankDocument(
@@ -487,15 +397,11 @@ function isCompactScenarioBankDocument(
   if (value == null || typeof value !== 'object') return false
 
   const doc = value as Record<string, unknown>
-  if (!Array.isArray(doc.scenarios)) return false
-
-  // Accept v2, v3, v4, and v5 compact formats
-  if (doc.version === 5 && doc.format === 'compact-v5') return true
-  if (doc.version === 4 && doc.format === 'compact-v4') return true
-  if (doc.version === 3 && doc.format === 'compact-v3') return true
-  if (doc.version === 2 && doc.format === 'compact-v2') return true
-
-  return false
+  return (
+    Array.isArray(doc.scenarios) &&
+    doc.version === SCENARIO_VERSION &&
+    doc.format === SCENARIO_FORMAT
+  )
 }
 
 function isScenarioSnapshot(value: unknown): value is ScenarioSnapshot {
@@ -503,7 +409,7 @@ function isScenarioSnapshot(value: unknown): value is ScenarioSnapshot {
 
   const snapshot = value as Partial<ScenarioSnapshot>
   return (
-    snapshot.version === 1 &&
+    snapshot.version === 2 &&
     typeof snapshot.id === 'string' &&
     snapshot.ship != null &&
     snapshot.player != null &&
@@ -518,13 +424,17 @@ export function encodeScenarioBankDocument(
   snapshots: ScenarioSnapshot[]
 ): CompactScenarioBankDocument {
   return {
-    version: 5,
+    version: SCENARIO_VERSION,
     format: SCENARIO_FORMAT,
     precision: SCENARIO_PRECISION,
     scenarios: snapshots.map((snapshot) => encodeCompactScenario(snapshot)),
   }
 }
 
+/**
+ * Read a scenario bank. Banks from before `compact-v6` are refused: they do not say
+ * which way the ship pointed, so there is no right way to read them.
+ */
 export function decodeScenarioBankDocument(value: unknown): ScenarioSnapshot[] {
   if (Array.isArray(value)) {
     if (value.every((entry) => isScenarioSnapshot(entry))) {
@@ -534,16 +444,10 @@ export function decodeScenarioBankDocument(value: unknown): ScenarioSnapshot[] {
   }
 
   if (isCompactScenarioBankDocument(value)) {
-    if (value.version === 5 || value.version === 4) {
-      return (value.scenarios as CompactScenarioRecord_v4[]).map((record) =>
-        decodeCompactScenario_v4(record)
-      )
-    }
-    // v2 and v3 use the same tuple structure (v3 added ship.firedAt)
-    return (value.scenarios as CompactScenarioRecord_v3[]).map((record) =>
-      decodeCompactScenario_v3(record)
-    )
+    return value.scenarios.map((record) => decodeCompactScenario(record))
   }
 
-  throw new Error('Unsupported scenario bank format')
+  throw new Error(
+    `Unsupported scenario bank format. Expected ${SCENARIO_FORMAT}: build the bank again.`
+  )
 }

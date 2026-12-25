@@ -107,4 +107,3 @@ export {
   SOI_ANGULAR_RADIUS,
   SOI_ARC_DISTANCE,
 } from './utils/constants.js'
-export { yawToBearing } from './utils/sphericalBearing.js'

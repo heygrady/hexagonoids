@@ -11,13 +11,13 @@ The code is in `src/scenarios/`:
 | --------------------- | ---------------------------------------------------------- |
 | `captureSnapshot.ts`  | saves a moment                                             |
 | `restoreSnapshot.ts`  | makes a game from a saved moment                           |
-| `codec.ts`            | packs the set into a small file, and reads the older forms |
+| `codec.ts`            | packs the set into a small file, and unpacks it            |
 | `stratifiedSample.ts` | picks a fair mix for one agent                             |
 | `simulateScenario.ts` | plays one, and returns the numbers for the score           |
 
-**Known fault:** a restored ship can point somewhere else than it did when the moment was saved. The
-ticket is
-[261225-agents-bearing-drifts](../../../.devnotes/tickets/open/261225-agents-bearing-drifts.md).
+A saved ship keeps its own frame (`orientation`) next to its `yaw`, because neither one alone says where
+it points. See [which way is forward](encoding.md#which-way-is-forward). Sets saved before the form
+`compact-v6` have only the yaw. The code refuses to read them: build the set again.
 
 ## Picking a fair mix
 

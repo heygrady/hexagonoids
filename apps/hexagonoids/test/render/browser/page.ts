@@ -1,0 +1,140 @@
+/** The page that `renderer.browser.ts` opens. It draws a still scene with nothing but the renderer. */
+
+import { latLngToCell } from 'h3-js'
+
+import {
+  RADIUS,
+  ROCK_LARGE_SCALE,
+  SHIP_SCALE,
+} from '../../../src/components/hexagonoids/constants'
+import {
+  addCell,
+  addInstance,
+  addTriangles,
+  emptyLists,
+  type Rotation,
+} from '../../../src/components/hexagonoids/render/instances'
+import {
+  createRenderer,
+  NoWebGpuError,
+  type Renderer,
+  type SpotColor,
+} from '../../../src/components/hexagonoids/render/renderer'
+import { cellMatrices } from '../../../src/components/hexagonoids/render/shapes'
+
+export type Thing = 'ship' | 'rock' | 'digit' | 'cell' | 'marker'
+
+/** What the test can do on this page. */
+export interface Tools {
+  /** Make the renderer and draw the first picture. Says what went wrong, if anything did. */
+  start(): Promise<string>
+  /** Draw only these from now on, over the globe. */
+  show(things: Thing[]): Promise<void>
+  /** Reasons for which the graphics device went away, and what the renderer said about it. */
+  losses: string[]
+  reports: string[]
+  /** How often a graphics device was handed out. */
+  devices: number
+  /** Stop, wait, draw one more picture, wait again. Says how many pictures there were each time. */
+  stopAndDrawOne(): Promise<[whileStopped: number, afterOne: number]>
+  dispose(): void
+}
+
+const north: Rotation = { x: 0, y: 0, z: 0, w: 1 }
+/** Turn about the z axis, which moves a thing to the right on the screen. */
+const right = (angle: number): Rotation => ({
+  x: 0,
+  y: 0,
+  z: Math.sin(angle / 2),
+  w: Math.cos(angle / 2),
+})
+
+let renderer: Renderer | undefined
+let shown: Thing[] = []
+let pictures = 0
+const spot: SpotColor = { color: [0.5, 0.5, 1], intensity: 3.7 }
+/** The cell under the camera. */
+const middle = cellMatrices(latLngToCell(90, 0, 1), RADIUS)
+
+function draw(made: Renderer) {
+  const { lists } = made
+  emptyLists(lists)
+  const has = (thing: Thing) => shown.includes(thing)
+  if (has('ship')) {
+    addInstance(lists.shapes.ship, right(-0.25), 0, RADIUS, 0, 0, SHIP_SCALE)
+  }
+  if (has('rock')) {
+    const { rock0 } = lists.shapes
+    addInstance(rock0, right(0.25), 0, RADIUS, 0, 0, ROCK_LARGE_SCALE)
+  }
+  const [zero] = lists.digits
+  if (has('digit') && zero !== undefined) {
+    addInstance(zero, north, 0, RADIUS, 0, 0, 0.3)
+  }
+  if (has('cell')) addCell(lists.cells, middle, 1)
+  if (has('marker')) addTriangles(lists.markers, middle)
+  made.commit(north, spot)
+  pictures++
+}
+
+const tools: Tools = {
+  losses: [],
+  reports: [],
+  devices: 0,
+  async start() {
+    const canvas = document.querySelector('canvas')
+    if (canvas === null) throw new Error('No canvas')
+    try {
+      const made = await createRenderer(canvas, (error) => {
+        tools.reports.push(String(error))
+      })
+      renderer = made
+      await made.start(() => draw(made))
+      return 'ok'
+    } catch (error) {
+      return error instanceof NoWebGpuError
+        ? `no WebGPU: ${error.message}`
+        : `fault: ${String(error)}`
+    }
+  },
+  async show(things) {
+    shown = things
+    const before = pictures
+    while (pictures < before + 3) await new Promise(requestAnimationFrame)
+  },
+  async stopAndDrawOne() {
+    if (renderer === undefined) throw new Error('Not started')
+    const made = renderer
+    const during = async (action: () => unknown) => {
+      const before = pictures
+      await action()
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      return pictures - before
+    }
+    return [
+      await during(() => made.stop()),
+      await during(() =>
+        made.start(() => {
+          draw(made)
+          made.stop()
+        })
+      ),
+    ]
+  },
+  dispose: () => renderer?.dispose(),
+}
+Object.assign(window, { tools })
+
+// Count the graphics devices, to know that one was really lost and another took its place.
+if ('gpu' in navigator && navigator.gpu !== undefined) {
+  const requestDevice = Reflect.get(GPUAdapter.prototype, 'requestDevice')
+  GPUAdapter.prototype.requestDevice = async function (...args) {
+    const device = await requestDevice.apply(this, args)
+    tools.devices++
+    device.lost.then(
+      ({ reason }) => tools.losses.push(reason),
+      () => {}
+    )
+    return device
+  }
+}

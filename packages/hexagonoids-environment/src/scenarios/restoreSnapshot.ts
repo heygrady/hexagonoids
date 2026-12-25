@@ -1,4 +1,4 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import {
   createGame,
   defaultBulletState,
@@ -38,17 +38,19 @@ export function restoreSnapshot(
   // Reconstruct ship
   const shipId = generateId('ship')
   const playerId = 'player-1'
-  const shipOrientation = unitPointToQuaternion(
-    snapshot.ship.x,
-    snapshot.ship.y,
-    snapshot.ship.z
-  )
+  const { orientation } = snapshot.ship
 
   state.ships.set(shipId, {
     ...defaultShipState,
     id: shipId,
     playerId,
-    orientation: shipOrientation,
+    // The bank rounds its numbers, so bring the length back to 1.
+    orientation: new Quaternion(
+      orientation.x,
+      orientation.y,
+      orientation.z,
+      orientation.w
+    ).normalize(),
     x: snapshot.ship.x,
     y: snapshot.ship.y,
     z: snapshot.ship.z,
