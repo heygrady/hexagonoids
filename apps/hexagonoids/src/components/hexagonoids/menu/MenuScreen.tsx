@@ -1,5 +1,6 @@
 import { type Component, createEffect, createSignal, type JSX } from 'solid-js'
 
+import { useSceneStore } from '../../solid-babylon/hooks/useScene'
 import { focusFirstRow } from './menuFocus'
 import { VectorText } from './VectorText'
 
@@ -10,12 +11,13 @@ export interface MenuScreenProps {
   children: JSX.Element
 }
 
-/** One screen of the menu. It takes the focus when it opens. */
+/** One screen of the menu. It takes the focus when it opens in view. */
 export const MenuScreen: Component<MenuScreenProps> = (props) => {
   const [section, setSection] = createSignal<HTMLElement>()
+  const [$scene] = useSceneStore()
   createEffect(() => {
     const opened = section()
-    if (opened !== undefined) focusFirstRow(opened)
+    if (opened !== undefined && $scene.get().running) focusFirstRow(opened)
   })
 
   return (

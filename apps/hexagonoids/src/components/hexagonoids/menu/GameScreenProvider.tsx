@@ -1,4 +1,4 @@
-import { restartGame } from '@heygrady/hexagonoids-engine'
+import { killPlayer, restartGame } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import {
   type Accessor,
@@ -29,6 +29,8 @@ export interface GameScreenContextValue {
   paused: Accessor<boolean>
   /** Move to another screen, and start or clear the game to match. */
   send: (event: ScreenEvent) => void
+  /** End a paused game the way the last crash does. */
+  endGame: () => void
   openTool: (mode: Exclude<AppMode, 'play'>) => void
   highScores: HighScores
 }
@@ -94,16 +96,27 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     send({ type: appMode() === 'play' ? 'close-tool' : 'open-tool' })
   })
 
-  useEngineEvent('onGameOver', (playerId) => {
+  const showResult = (playerId: string) => {
     const score = engine.state.players.get(playerId)?.score ?? 0
     const madeTheList = highScores.madeTheList(score)
     send({ type: 'end', score, madeTheList, at: performance.now() })
-  })
+  }
+  useEngineEvent('onGameOver', showResult)
+
+  const endGame = () => {
+    engine.mutate((state) => {
+      const player = state.players.get(DEFAULT_PLAYER_ID)
+      if (player !== undefined) player.lives = 0
+      killPlayer(state, DEFAULT_PLAYER_ID)
+    })
+    showResult(DEFAULT_PLAYER_ID)
+  }
 
   const value: GameScreenContextValue = {
     screen,
     paused: () => screen().phase === 'paused',
     send,
+    endGame,
     openTool: (mode) => {
       clearGame()
       setAppMode(mode)

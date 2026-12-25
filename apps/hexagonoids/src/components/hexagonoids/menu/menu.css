@@ -127,6 +127,15 @@
   margin-left: auto;
 }
 
+/* Ten scores and two rows must fit. */
+.game-menu-screen:has(.game-menu-scores-new) {
+  gap: calc(var(--u) * 3);
+}
+
+.game-menu-scores-new + .game-menu-rows .game-menu-row {
+  padding-block: calc(var(--u) * 0.6);
+}
+
 /* After a game, the player's own row stands out. */
 .game-menu-scores-new tr:not([aria-current]) {
   opacity: 0.6;

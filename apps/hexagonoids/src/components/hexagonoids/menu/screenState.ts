@@ -12,7 +12,10 @@ export interface ScreenState {
   from: SubScreen | null
   /** The final score, once the game is over. */
   score: number
-  /** The row of the high-score list to mark, counted from zero. */
+  /**
+   * After a game that made the high-score list: its row, counted from zero. The
+   * list then stands in for the game-over screen.
+   */
   newRow: number | null
   /** Menus ignore keys until this time. */
   quietUntil: number
@@ -52,23 +55,25 @@ export function nextScreen(
 
   switch (event.type) {
     case 'start':
-      return atMenu ? screenAt('playing') : state
+      // A paused game must end first, so that its score counts.
+      return atMenu && phase !== 'paused' ? screenAt('playing') : state
     case 'pause':
       return phase === 'playing' ? screenAt('paused') : state
     case 'resume':
       return atMenu && phase === 'paused' ? screenAt('playing') : state
     case 'end':
-      return phase === 'playing'
+      return phase === 'playing' || (atMenu && phase === 'paused')
         ? {
             ...screenAt('game-over'),
             sub: event.madeTheList ? 'initials' : null,
             score: event.score,
-            quietUntil: event.at + GAME_OVER_QUIET_MS,
+            // In a pause nobody is flying, so no key can come from the game.
+            quietUntil: phase === 'playing' ? event.at + GAME_OVER_QUIET_MS : 0,
           }
         : state
     case 'initials-saved':
       return sub === 'initials'
-        ? { ...state, sub: 'high-scores', newRow: event.row }
+        ? { ...state, sub: null, newRow: event.row }
         : state
     case 'open':
       return atMenu && phase !== 'game-over'
@@ -76,7 +81,7 @@ export function nextScreen(
         : state
     case 'back':
       return sub === 'high-scores' || sub === 'settings'
-        ? { ...state, sub: null, from: sub, newRow: null }
+        ? { ...state, sub: null, from: sub }
         : state
     case 'quit':
       return atMenu && phase === 'game-over' ? screenAt('title') : state

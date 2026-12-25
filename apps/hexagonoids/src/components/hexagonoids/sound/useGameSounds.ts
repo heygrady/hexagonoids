@@ -5,7 +5,7 @@ import {
 } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import { hold, play, release } from '@heygrady/solid-tone-core'
-import { onCleanup } from 'solid-js'
+import { createEffect, onCleanup } from 'solid-js'
 import { onBeforeRender } from '../../solid-babylon/hooks/onBeforeRender'
 import { useSceneStore } from '../../solid-babylon/hooks/useScene'
 import { DEFAULT_PLAYER_ID } from '../constants'
@@ -43,6 +43,11 @@ export function useGameSounds(paused: () => boolean): void {
     const thrusting = ship != null && player?.thrustPressedAt != null
     if (thrusting && !paused()) hold('thruster')
     else release('thruster')
+  })
+
+  // A hidden tab draws no frames, so a pause cannot wait for the next one.
+  createEffect(() => {
+    if (paused()) release('thruster')
   })
 
   // The game also stops when it is scrolled out of view, and then draws no frames.

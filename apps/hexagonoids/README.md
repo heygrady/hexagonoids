@@ -12,7 +12,8 @@ A 3D Asteroids clone rendered on a spherical surface using H3 hexagonal grids:
 
 - Navigate a ship across a hexagonal sphere
 - Destroy asteroids while avoiding collisions
-- Keyboard controls for movement and shooting; Esc pauses the game
+- Keyboard controls for movement and shooting
+- Pause with Esc, or by going to another window or tab
 - Main menu, settings and game-over screens
 - The best 10 scores, kept in your own browser
 - Sound effects, which start with the first key press and can be turned off in the settings

@@ -240,28 +240,129 @@ describe('pause', () => {
     expect(mocks.hold).not.toHaveBeenCalled()
   })
 
-  it('lets go of every key when the window loses the focus', async () => {
-    const { player, frames } = await start()
+  it('has these rows', async () => {
+    await start()
+    press(' ', 'Escape')
+    const rows = screen.getAllByRole('button').map((r) => r.textContent)
+    expect(rows.slice(0, 4)).toEqual([
+      'Resume',
+      'End game',
+      'High scores',
+      'Settings',
+    ])
+  })
+})
+
+describe('leaving the window', () => {
+  const hideTab = () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    fireEvent(document, new Event('visibilitychange'))
+  }
+  const showTab = () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    fireEvent(document, new Event('visibilitychange'))
+  }
+
+  it.each([
+    [
+      'another window',
+      () => fireEvent.blur(window),
+      () => fireEvent.focus(window),
+    ],
+    ['another tab', hideTab, showTab],
+  ])('for %s pauses, and stays paused', async (_, leave, comeBack) => {
+    const { state, player, frames } = await start()
     press(' ')
+    down('ArrowUp')
+    frames(2)
+    mocks.release.mockClear()
+
+    // A hidden tab draws no frames, so the sound must stop before the next one.
+    leave()
+    expect(mocks.release).toHaveBeenCalledWith('thruster')
+    expect(row('Resume')).toHaveFocus()
+
+    const { now } = state
+    comeBack()
+    frames(10)
+    expect(row('Resume')).toHaveFocus()
+    expect(state.now).toBe(now)
+
+    press('Escape')
+    frames(2)
+    expect(menuIsOpen()).toBe(false)
+    expect(player().thrustPressedAt).toBeNull()
+  })
+
+  it('changes nothing on the title screen or after a game', async () => {
+    const { endGame } = await start()
+    fireEvent.blur(window)
+    expect(title()).toBe('Hexagonoids')
+    press(' ')
+    endGame(0)
+    fireEvent.blur(window)
+    expect(title()).toBe('Game over')
+  })
+
+  it('does not pause a developer tool, but lets go of the keys', async () => {
+    const { state, player, frames } = await start('spawn-debug')
     down('ArrowUp')
     frames(2)
     expect(player().thrustPressedAt).not.toBeNull()
 
+    const { now } = state
     fireEvent.blur(window)
+    hideTab()
     frames(2)
+    expect(menuIsOpen()).toBe(false)
     expect(player().thrustPressedAt).toBeNull()
+    expect(state.now).toBeGreaterThan(now)
   })
 
-  it('starts over with New game, and forgets the old score', async () => {
+  it('leaves the keys to the page if the game is out of view', async () => {
+    const { scrollOutOfView, scrollIntoView } = await start()
+    press(' ')
+    scrollOutOfView()
+    fireEvent.blur(window)
+    expect(title()).toBe('Hexagonoids')
+    expect(document.body).toHaveFocus()
+
+    scrollIntoView()
+    expect(row('Resume')).toHaveFocus()
+  })
+})
+
+describe('End game', () => {
+  it('takes a good score to the initials, and then to the list', async () => {
     const game = await start()
     press(' ')
     breakRock(game)
+    const { score } = game.player()
     press('Escape')
-    fireEvent.click(row('New game'))
+    fireEvent.click(row('End game'))
 
-    expect(game.player().score).toBe(0)
-    expect(menuIsOpen()).toBe(false)
+    // The engine is in the same state as after a last crash.
+    expect(game.state.endedAt).toBe(game.state.now)
+    expect(game.state.ships.size).toBe(0)
+    expect(title()).toBe('New high score')
+
+    // Keys work at once, because nobody was flying.
+    press('m', 'a', 'x', 'Enter')
+    expect(title()).toBe('High scores')
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent(`MAX${score}`)
+  })
+
+  it('goes to game over when the score is not good enough', async () => {
+    const { state } = await start()
+    press(' ', 'Escape', 'ArrowDown', 'Enter')
+    expect(title()).toBe('Game over')
+    expect(row('Play again')).toHaveFocus()
     expect(localStorage.getItem(HIGH_SCORES_KEY)).toBeNull()
+
+    press('Enter')
+    expect(menuIsOpen()).toBe(false)
+    expect(state.endedAt).toBeNull()
+    expect(state.ships.size).toBe(1)
   })
 })
 
@@ -288,8 +389,6 @@ describe('game over', () => {
     expect(marked).toHaveLength(1)
     expect(marked[0]?.textContent).toContain('ZAC4200')
 
-    press('Enter')
-    expect(title()).toBe('Game over')
     expect(row('Play again')).toHaveFocus()
     press('ArrowDown', 'Enter')
     expect(title()).toBe('Hexagonoids')
@@ -306,7 +405,7 @@ describe('game over', () => {
     press(' ')
     endGame(100)
     waitAMoment()
-    press('m', 'a', 'x', 'Enter', 'Enter', ' ')
+    press('m', 'a', 'x', 'Enter', ' ')
     expect(menuIsOpen()).toBe(false)
     endGame(200)
     waitAMoment()

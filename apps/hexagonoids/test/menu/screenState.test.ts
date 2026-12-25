@@ -31,7 +31,6 @@ describe('a game', () => {
     const paused = after(playing, { type: 'pause' })
     expect(paused.phase).toBe('paused')
     expect(after(paused, { type: 'resume' }).phase).toBe('playing')
-    expect(after(paused, { type: 'start' }).phase).toBe('playing')
   })
 
   it('ends on the game-over screen', () => {
@@ -42,6 +41,15 @@ describe('a game', () => {
     expect(after(over, { type: 'quit' })).toEqual(screenAt('title'))
   })
 
+  it('can be ended from the pause menu, but not thrown away', () => {
+    const paused = screenAt('paused')
+    expect(nextScreen(paused, { type: 'start' })).toBe(paused)
+    const over = after(paused, end(true))
+    // The player is not flying, so the menu listens at once.
+    expect(over).toMatchObject({ sub: 'initials', quietUntil: 0 })
+    expect(after(paused, end(false))).toMatchObject({ phase: 'game-over' })
+  })
+
   it('asks for initials first when the score made the list', () => {
     const over = after(screenAt('playing'), end(true))
     expect(over.sub).toBe('initials')
@@ -49,19 +57,21 @@ describe('a game', () => {
     expect(after(over, { type: 'start' }, { type: 'quit' })).toBe(over)
 
     const list = after(over, { type: 'initials-saved', row: 3 })
-    expect(list).toMatchObject({ sub: 'high-scores', newRow: 3 })
-    const done = after(list, { type: 'back' })
-    expect(done).toMatchObject({ phase: 'game-over', sub: null, newRow: null })
-    expect(done.score).toBe(1200)
+    expect(list).toMatchObject({ phase: 'game-over', sub: null, newRow: 3 })
+    expect(after(list, { type: 'start' })).toEqual(screenAt('playing'))
+    expect(after(list, { type: 'quit' })).toEqual(screenAt('title'))
   })
 
-  it.each(['title', 'paused', 'tool'] as const)(
-    'does not end from %s',
-    (phase) => {
-      const state = screenAt(phase)
-      expect(nextScreen(state, end(true))).toBe(state)
-    }
-  )
+  it('shows game over when another tab filled the list meanwhile', () => {
+    const over = after(screenAt('playing'), end(true))
+    const done = after(over, { type: 'initials-saved', row: null })
+    expect(done).toMatchObject({ phase: 'game-over', sub: null, newRow: null })
+  })
+
+  it.each(['title', 'tool'] as const)('does not end from %s', (phase) => {
+    const state = screenAt(phase)
+    expect(nextScreen(state, end(true))).toBe(state)
+  })
 })
 
 describe('screens over the main menu', () => {

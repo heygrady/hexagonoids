@@ -3,10 +3,9 @@ import type { ScreenEvent } from './screenState'
 
 export interface MainMenuEntry {
   label: string
-  event: ScreenEvent
+  /** `end-game` ends a paused game, and its score counts. */
+  event: ScreenEvent | { type: 'end-game' }
 }
-
-const NEW_GAME: ScreenEvent = { type: 'start' }
 
 /** The main menu, from top to bottom. A new game mode is one more entry. */
 export function mainMenuEntries(paused: boolean): readonly MainMenuEntry[] {
@@ -14,9 +13,9 @@ export function mainMenuEntries(paused: boolean): readonly MainMenuEntry[] {
     ...(paused
       ? [
           { label: 'Resume', event: { type: 'resume' } as const },
-          { label: 'New game', event: NEW_GAME },
+          { label: 'End game', event: { type: 'end-game' } as const },
         ]
-      : [{ label: 'Play', event: NEW_GAME }]),
+      : [{ label: 'Play', event: { type: 'start' } as const }]),
     { label: 'High scores', event: { type: 'open', sub: 'high-scores' } },
     { label: 'Settings', event: { type: 'open', sub: 'settings' } },
   ]

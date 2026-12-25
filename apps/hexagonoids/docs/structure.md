@@ -97,8 +97,17 @@ entry.
 stands still. Sparks, explosions and the camera run on that clock (`engine/gameTimer.ts`), so they stop
 and go on with it. Use the game's clock, not `Date.now()`, for a new effect.
 
-**After a game.** Menus ignore keys for the first second, so a key that the player was holding does
-nothing. A game counts for the high scores only in play mode, and only when it ends by itself.
+The game also pauses by itself when the window loses the focus or the tab is hidden
+(`menu/usePauseWhenAway.ts`). It stays paused when the player comes back. Observe and spawn debug do not
+pause.
+
+**The end of a game.** A game ends with the last crash, or with End game in the pause menu. Both go the
+same way. A score that makes the list goes to the initials, and then to the list with the new row marked
+and with Play again and Main menu under it. Any other score goes to the game-over screen. Developer tools
+never count.
+
+After a crash, menus ignore keys for the first second, so a key that the player was holding does
+nothing.
 
 ## Input
 

@@ -20,6 +20,8 @@ How it works: [Screens and menus](../../../apps/hexagonoids/docs/structure.md#sc
 - [x] Sound is on or off for the whole game, in the settings, and the browser remembers it.
 - [x] The best 10 scores are kept in the browser, with three initials and a date.
 - [x] The developer keys are gone. During play only the score and the lives are on screen.
+- [x] The game pauses by itself when the player goes to another window or tab.
+- [x] A game that is ended from the pause menu still counts.
 - [x] Tests cover the screens, the keys, pause and the list, and it was played in a real browser.
 
 ## Log
@@ -28,4 +30,7 @@ How it works: [Screens and menus](../../../apps/hexagonoids/docs/structure.md#sc
 - 2026-12-25: the menus are HTML over the canvas, not Babylon meshes, so buttons, touch and screen readers
   work.
 - 2026-12-25: one state machine owns the screen, and one function decides who gets each key.
+- 2026-12-25: three changes after a first look. The high-score list is now also the game-over screen when a
+  score makes it. The pause menu has End game in place of New game, so nobody loses a good score by
+  leaving. The game pauses by itself when the player goes away.
 - 2026-12-25: done.

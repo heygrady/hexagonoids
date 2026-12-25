@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
   setSoundOn: undefined as ((on: boolean) => void) | undefined,
-  paused: false,
+  setPaused: undefined as ((paused: boolean) => void) | undefined,
   frames: new Set<() => void>(),
   engine: undefined as EngineInstance | undefined,
   hooks: {} as EngineHooks,
@@ -34,9 +34,11 @@ vi.mock('@heygrady/solid-tone-core', () => ({
     return null
   },
 }))
-vi.mock('../../src/components/hexagonoids/menu/GameScreenProvider', () => ({
-  useGameScreen: () => ({ paused: () => mocks.paused }),
-}))
+vi.mock('../../src/components/hexagonoids/menu/GameScreenProvider', () => {
+  const [paused, setPaused] = createSignal(false)
+  mocks.setPaused = setPaused
+  return { useGameScreen: () => ({ paused }) }
+})
 vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
   const [soundOn, setSoundOn] = createSignal(true)
   mocks.setSoundOn = setSoundOn
@@ -101,7 +103,7 @@ function startThrusting() {
 }
 
 beforeEach(() => {
-  mocks.paused = false
+  mocks.setPaused?.(false)
   mocks.hooks = {}
   mocks.frames.clear()
   scene = map({ running: true })
@@ -184,10 +186,11 @@ describe('thruster', () => {
 
   it('stops when the game pauses, and stays off', () => {
     startThrusting()
-    mocks.paused = true
-    for (const frame of mocks.frames) frame()
-
+    // At once: a hidden tab draws no more frames.
+    mocks.setPaused?.(true)
     expect(release).toHaveBeenLastCalledWith('thruster')
+
+    for (const frame of mocks.frames) frame()
     expect(hold).not.toHaveBeenCalled()
   })
 

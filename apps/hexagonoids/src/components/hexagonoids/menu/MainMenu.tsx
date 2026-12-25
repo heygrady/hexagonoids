@@ -1,15 +1,18 @@
 import { type Component, For, Show } from 'solid-js'
 
 import { useGameScreen } from './GameScreenProvider'
-import { DEVELOPER_TOOLS, mainMenuEntries } from './menuEntries'
+import {
+  DEVELOPER_TOOLS,
+  type MainMenuEntry,
+  mainMenuEntries,
+} from './menuEntries'
 import { MenuRow } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
-import type { ScreenEvent } from './screenState'
 import { VectorText } from './VectorText'
 
 export const MainMenu: Component = () => {
-  const { screen, paused, send, openTool } = useGameScreen()
-  const cameFrom = (event: ScreenEvent) =>
+  const { screen, paused, send, endGame, openTool } = useGameScreen()
+  const cameFrom = (event: MainMenuEntry['event']) =>
     event.type === 'open' && event.sub === screen().from
 
   return (
@@ -20,7 +23,9 @@ export const MainMenu: Component = () => {
             <MenuRow
               label={label}
               focusFirst={cameFrom(event)}
-              onChoose={() => send(event)}
+              onChoose={() =>
+                event.type === 'end-game' ? endGame() : send(event)
+              }
             />
           )}
         </For>
