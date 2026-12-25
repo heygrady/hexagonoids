@@ -50,9 +50,9 @@ export const BULLET_TRAVEL_DISTANCE = BULLET_SPEED * (BULLET_LIFETIME / 1000)
 
 // ── Rock sizes ───────────────────────────────────────────────────────────────
 
-export const ROCK_LARGE_SIZE: 2 = 2
-export const ROCK_MEDIUM_SIZE: 1 = 1
-export const ROCK_SMALL_SIZE: 0 = 0
+export const ROCK_LARGE_SIZE = 2 as const
+export const ROCK_MEDIUM_SIZE = 1 as const
+export const ROCK_SMALL_SIZE = 0 as const
 
 // ── Rock speeds ──────────────────────────────────────────────────────────────
 
@@ -99,6 +99,17 @@ export const PLAYER_STARTING_LIVES = 3
 /** Time in milliseconds to make a ship invulnerable after regenerating */
 export const SHIP_REGENERATION_GRACE_PERIOD = 1000 * 2
 export const SHIP_REGENERATION_WAIT_PERIOD = 1000 * 1
+
+// ── Arena ────────────────────────────────────────────────────────────────────
+
+/** Points for shooting down another ship: as many as for a large rock and all of its pieces, nearly. */
+export const ARENA_KILL_VALUE = 1000
+
+/** Time in milliseconds until an opponent comes back after a crash. */
+export const ARENA_RETURN_PERIOD = 1000 * 4
+
+/** Opponents come in one after another in the first milliseconds of a game. */
+export const ARENA_ENTRY_PERIOD = 1000 * 5
 
 // ── Rocks that come in ───────────────────────────────────────────────────────
 

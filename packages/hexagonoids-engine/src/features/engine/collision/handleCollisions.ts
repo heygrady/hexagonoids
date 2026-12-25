@@ -1,12 +1,39 @@
 import type { RNG } from '@neat-evolution/utils'
 
 import { destroyBullet } from '../bullet/bulletActions.js'
+import { ARENA_KILL_VALUE } from '../constants.js'
 import type { EngineHooks } from '../hooks.js'
 import { killPlayer, scorePlayer } from '../player/playerActions.js'
 import { splitRock } from '../rock/rockActions.js'
-import type { GameState } from '../types.js'
+import type { BulletState, GameState, ShipState } from '../types.js'
 
 import type { CollisionPair } from './detectCollisions.js'
+
+/** Give points to the player whose ship fired a bullet, if that ship is still there. */
+function scoreForBullet(
+  state: GameState,
+  bullet: BulletState,
+  points: number,
+  hooks?: EngineHooks
+): void {
+  const playerId = state.ships.get(bullet.ownerId)?.playerId
+  if (playerId == null) return
+  const player = state.players.get(playerId)
+  const scoreBefore = player?.score ?? 0
+  scorePlayer(state, playerId, points)
+  const scoreAfter = player?.score ?? 0
+  if (hooks?.onScoreChanged != null && scoreAfter !== scoreBefore) {
+    hooks.onScoreChanged(playerId, scoreAfter, points)
+  }
+}
+
+/** Destroy a ship. If its player has no lives left, that ends the game. */
+function crash(state: GameState, ship: ShipState, hooks?: EngineHooks): void {
+  const wasOver = state.endedAt != null
+  killPlayer(state, ship.playerId)
+  hooks?.onPlayerDied?.(ship.playerId)
+  if (state.endedAt != null && !wasOver) hooks?.onGameOver?.(ship.playerId)
+}
 
 /**
  * Dispatch collision pairs to the appropriate handlers.
@@ -23,73 +50,79 @@ export function handleCollisions(
   const processedRocks = new Set<string>()
   const processedShips = new Set<string>()
 
+  /** The outlines on screen have the last word, if somebody draws them. */
+  const isRejected = ({ a, b, type }: CollisionPair): boolean =>
+    hooks?.verifyCollision?.(a, b, type) === false
+
   for (const pair of collisions) {
-    if (pair.type === 'bullet-rock') {
-      const bulletId = pair.a.id
-      const rockId = pair.b.id
+    switch (pair.type) {
+      case 'bullet-rock': {
+        const bulletId = pair.a.id
+        const rockId = pair.b.id
 
-      // Skip already-processed entities
-      if (processedBullets.has(bulletId) || processedRocks.has(rockId)) continue
-      processedBullets.add(bulletId)
-      processedRocks.add(rockId)
+        // Skip already-processed entities
+        if (processedBullets.has(bulletId) || processedRocks.has(rockId)) break
+        processedBullets.add(bulletId)
+        processedRocks.add(rockId)
 
-      const bullet = state.bullets.get(bulletId)
-      const rock = state.rocks.get(rockId)
-      if (bullet == null || rock == null) continue
+        const bullet = state.bullets.get(bulletId)
+        const rock = state.rocks.get(rockId)
+        if (bullet == null || rock == null) break
 
-      // Find the player who owns the bullet via the ship
-      const ship = state.ships.get(bullet.ownerId)
-      const playerId = ship?.playerId
+        scoreForBullet(state, bullet, rock.value, hooks)
+        hooks?.onCollision?.(pair.a, pair.b, pair.type)
 
-      // Score the player
-      if (playerId != null) {
-        const player = state.players.get(playerId)
-        const scoreBefore = player?.score ?? 0
-        scorePlayer(state, playerId, rock.value)
-        const scoreAfter = player?.score ?? 0
-        if (hooks?.onScoreChanged != null && scoreAfter !== scoreBefore) {
-          hooks.onScoreChanged(playerId, scoreAfter, rock.value)
+        // Destroy bullet and split rock
+        destroyBullet(state, bulletId)
+        splitRock(state, rock, rng)
+        break
+      }
+      case 'ship-rock': {
+        const shipId = pair.a.id
+
+        // Skip already-processed entities
+        if (processedShips.has(shipId) || processedRocks.has(pair.b.id)) break
+        if (isRejected(pair)) break
+        processedShips.add(shipId)
+
+        const ship = state.ships.get(shipId)
+        if (ship == null) break
+
+        hooks?.onCollision?.(pair.a, pair.b, pair.type)
+        crash(state, ship, hooks)
+        break
+      }
+      case 'bullet-ship': {
+        const bulletId = pair.a.id
+        const shipId = pair.b.id
+        if (processedBullets.has(bulletId) || processedShips.has(shipId)) break
+        const bullet = state.bullets.get(bulletId)
+        const ship = state.ships.get(shipId)
+        if (bullet == null || ship == null || isRejected(pair)) break
+        processedBullets.add(bulletId)
+        processedShips.add(shipId)
+
+        scoreForBullet(state, bullet, ARENA_KILL_VALUE, hooks)
+        hooks?.onCollision?.(pair.a, pair.b, pair.type)
+        destroyBullet(state, bulletId)
+        crash(state, ship, hooks)
+        break
+      }
+      case 'ship-ship': {
+        if (processedShips.has(pair.a.id) || processedShips.has(pair.b.id)) {
+          break
         }
-      }
+        const ship = state.ships.get(pair.a.id)
+        const other = state.ships.get(pair.b.id)
+        if (ship == null || other == null || isRejected(pair)) break
+        processedShips.add(ship.id)
+        processedShips.add(other.id)
 
-      // Fire collision hook
-      hooks?.onCollision?.(pair.a, pair.b, pair.type)
-
-      // Destroy bullet and split rock
-      destroyBullet(state, bulletId)
-      splitRock(state, rock, rng)
-    } else if (pair.type === 'ship-rock') {
-      const shipId = pair.a.id
-      const rockId = pair.b.id
-
-      // Skip already-processed entities
-      if (processedShips.has(shipId) || processedRocks.has(rockId)) continue
-
-      // Narrow-phase verification for ship-rock collisions
-      if (
-        hooks?.verifyCollision != null &&
-        !hooks.verifyCollision(pair.a, pair.b, pair.type)
-      ) {
-        continue
-      }
-
-      processedShips.add(shipId)
-
-      const ship = state.ships.get(shipId)
-      if (ship == null) continue
-
-      const playerId = ship.playerId
-
-      // Fire collision hook
-      hooks?.onCollision?.(pair.a, pair.b, pair.type)
-
-      // Kill the player (which also destroys the ship)
-      killPlayer(state, playerId)
-      hooks?.onPlayerDied?.(playerId)
-
-      // Check for game over (endedAt set by killPlayer when lives reach 0)
-      if (state.endedAt != null) {
-        hooks?.onGameOver?.(playerId)
+        // Both are lost, and nobody scores.
+        hooks?.onCollision?.(pair.a, pair.b, pair.type)
+        crash(state, ship, hooks)
+        crash(state, other, hooks)
+        break
       }
     }
   }

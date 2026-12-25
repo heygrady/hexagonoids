@@ -1,0 +1,66 @@
+# The arena
+
+A game against other ships. `startArena(state, playerId, opponents, rng)` starts it, in place of
+`restartGame`. Everything else goes through `step()`, as in any game.
+
+## The rules
+
+1. **Opponents are players.** They have the same ship, speed, gun and rocks. Their ids are `opponent-1`,
+   `opponent-2` and so on. The only difference is that they have endless lives; `isOpponent(player)` looks
+   at that. So only a player who runs out of lives ends the game.
+2. **Ships can shoot each other and crash into each other.** A ship that is shot down is worth
+   `ARENA_KILL_VALUE` to the player who fired. When two ships crash, both are lost and nobody scores. A
+   player's own bullets do no harm to them. These hits count only while `state.mode` is `arena`, so nothing
+   changes in other games or in training.
+3. **Opponents come to the fight.** The globe is large and the screen shows 3% of it, so ships that start
+   anywhere would never meet. An opponent comes in the way a rock does: just out of range of a player who is
+   not an opponent, off screen, clear of rocks and other ships, and already on its way there.
+4. **They come one after another,** the last after `ARENA_ENTRY_PERIOD`. After a crash an opponent is back
+   in `ARENA_RETURN_PERIOD`. It waits while no such player has a ship.
+
+## Pilots
+
+A pilot presses the keys of one ship. It sees the whole game and gives the keys that are down:
+
+```ts
+interface Pilot {
+  fly: (state: GameState, playerId: string) => PlayerInputState
+}
+```
+
+`createOpponentPilots(createPilot)` keeps one for each opponent, and gives the inputs of all of them for a
+tick. To let trained agents fly, give it a `createPilot` that wraps a network. Nothing else changes.
+
+`createRulePilot(rng)` is the pilot of today. It has a few fixed rules, in this order:
+
+1. If the ship is about to hit something, fly to where there is most room.
+2. Shoot the rock that would hit first.
+3. Shoot the ship it hunts, if that is near. Otherwise shoot a near rock, and then fly on to that ship. It
+   picks a ship by distance and chance, and stays after it for 5 to 12 seconds. So not everybody comes for
+   the same one.
+
+It plays like a person. It looks around six to ten times a second and acts one look late. Its aim is off by
+a different amount each time, and it does not shoot whenever it could. It never shoots at something further
+away than a player can see.
+
+## The numbers that tune it
+
+The first three are in the "Arena" part of `src/features/engine/constants.ts`. The rest are in
+`rollHabits` in `src/features/pilot/createRulePilot.ts`. Each pilot rolls its own habits from a range, so
+that no two fly alike.
+
+| Number                | Value      | A higher value means                                          |
+| --------------------- | ---------- | ------------------------------------------------------------- |
+| `ARENA_KILL_VALUE`    | 1000       | hunting ships pays better than shooting rocks                 |
+| `ARENA_RETURN_PERIOD` | 4 s        | more of a breath after a kill                                 |
+| `ARENA_ENTRY_PERIOD`  | 5 s        | a slower start                                                |
+| `aimError`            | 25° to 45° | opponents miss more. The first one to turn if they are too good |
+| `trigger`             | 12% to 30% | opponents shoot more                                          |
+| `nerve`               | 1.6 to 2.2 s | they dodge earlier, and live longer among rocks             |
+| `cruise`              | 9 to 14°/s | they fly faster, meet more often, and crash more              |
+| `keepAway`            | 10° to 16° | they fight from further away                                  |
+| `reaction`            | 100 to 170 ms | they are slower to see and to act                          |
+
+A kill is worth 1000 because a large rock with all of its pieces is worth 1050, and because the small saucer
+of the arcade game was worth 1000. In simulated games the arena then pays about as much per second as Play
+does.

@@ -1,5 +1,7 @@
 // Collision detection & handling
 
+// Arena — a game against other ships
+export { startArena } from './features/engine/arena/arenaGame.js'
 // Bullet — actions & setters
 export {
   destroyBullet,
@@ -19,6 +21,9 @@ export {
 // Constants
 export {
   ACCELERATION_RATE,
+  ARENA_ENTRY_PERIOD,
+  ARENA_KILL_VALUE,
+  ARENA_RETURN_PERIOD,
   BULLET_LIFETIME,
   BULLET_RADIUS,
   BULLET_SPEED,
@@ -95,6 +100,7 @@ export type { ShipAxes } from './features/engine/physics/shipAxes.js'
 export { getShipAxes } from './features/engine/physics/shipAxes.js'
 export { easeCircleOut, turnShip } from './features/engine/physics/turnShip.js'
 // Player — actions & setters
+export { isOpponent } from './features/engine/player/isOpponent.js'
 export {
   canRegenerate,
   killPlayer,
@@ -178,3 +184,11 @@ export {
   getSpatialBucketCoveringAngle,
   SpatialIndex,
 } from './features/spatial-index/index.js'
+// Pilots — who presses the keys of a ship
+export { createOpponentPilots } from './features/pilot/createOpponentPilots.js'
+export type { PilotHabits } from './features/pilot/createRulePilot.js'
+export {
+  createRulePilot,
+  rollHabits,
+} from './features/pilot/createRulePilot.js'
+export type { Pilot } from './features/pilot/pilot.js'

@@ -1,5 +1,6 @@
 import type { RNG } from '@neat-evolution/utils'
 
+import { bringInOpponent } from './arena/arenaGame.js'
 import { expireBullets } from './bullet/bulletActions.js'
 import { detectCollisions, handleCollisions } from './collision/index.js'
 import { RADIUS } from './constants.js'
@@ -12,6 +13,7 @@ import { moveBullet } from './physics/moveBullet.js'
 import { moveRock } from './physics/moveRock.js'
 import { moveShip } from './physics/moveShip.js'
 import { turnShip } from './physics/turnShip.js'
+import { isOpponent } from './player/isOpponent.js'
 import { canRegenerate, regeneratePlayer } from './player/playerActions.js'
 import { supplyRocks } from './rock/rockSupply.js'
 import { fireBullet } from './ship/shipActions.js'
@@ -155,9 +157,13 @@ export function step(
   if (!gameOver) {
     for (const player of state.players.values()) {
       if (!player.alive && canRegenerate(state, player.id)) {
-        const pos = hooks?.getRegenerationPosition?.(player.id)
-        regeneratePlayer(state, player.id, rng, pos)
-        hooks?.onPlayerRegenerated?.(player.id)
+        if (isOpponent(player)) {
+          bringInOpponent(state, player, rng, hooks?.isRockOnScreen)
+        } else {
+          const pos = hooks?.getRegenerationPosition?.(player.id)
+          regeneratePlayer(state, player.id, rng, pos)
+        }
+        if (player.alive) hooks?.onPlayerRegenerated?.(player.id)
       }
     }
   }
