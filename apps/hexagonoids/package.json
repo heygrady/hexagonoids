@@ -21,6 +21,7 @@
     "@astrojs/solid-js": "8.0.1",
     "@astrojs/vercel": "^12.0.2",
     "@babylonjs/core": "^9.40.0",
+    "@babylonjs/lite": "1.48.0",
     "@heygrady/h3-babylon": "workspace:^",
     "@heygrady/hexagonoids-demo": "workspace:^",
     "@heygrady/hexagonoids-engine": "workspace:^",
@@ -63,6 +64,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@types/d3-ease": "^3.0.2",
     "jsdom": "^29.1.1",
+    "playwright-core": "^1.66.0",
     "vite": "^8.4.4",
     "vite-plus": "catalog:"
   },
