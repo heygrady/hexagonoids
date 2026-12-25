@@ -176,6 +176,22 @@ export const createHexagonoidsNEATConfigOptions = (): NEATConfigOptions => {
   return { ...defaultHexagonoidsNEATConfigOptions }
 }
 
+/**
+ * Plain NEAT evolves the ship's network directly, so its link weights must be
+ * large enough to push a sigmoid output past the 0.75 button threshold. With
+ * the smaller shared sizes above, genomes almost never fire and fitness stays
+ * near zero. The other methods evolve a CPPN and keep the shared sizes.
+ */
+export const createHexagonoidsPlainNEATConfigOptions =
+  (): NEATConfigOptions => {
+    return {
+      ...defaultHexagonoidsNEATConfigOptions,
+      addLinkProbability: 0.5,
+      initialLinkWeightSize: 4,
+      mutateLinkWeightSize: 1.5,
+    }
+  }
+
 export const createHexagonoidsNEATGenomeOptions = (): NEATGenomeOptions => {
   return {
     ...cloneDefaultOptions(defaultNEATGenomeOptions),
@@ -357,7 +373,7 @@ const algorithmRegistry: Record<SupportedAlgorithm, AlgorithmDefinition> = {
       return createNEATPopulation(
         createNEATReproducerStub,
         createEvaluatorStub(io),
-        createHexagonoidsNEATConfigOptions(),
+        createHexagonoidsPlainNEATConfigOptions(),
         createPopulationOptions(size),
         createHexagonoidsNEATGenomeOptions()
       )
@@ -367,7 +383,7 @@ const algorithmRegistry: Record<SupportedAlgorithm, AlgorithmDefinition> = {
       (
         options
       ): PopulationArgs<NEATPopulation, typeof createNEATPopulation> => [
-        createHexagonoidsNEATConfigOptions(),
+        createHexagonoidsPlainNEATConfigOptions(),
         createPopulationOptions(options.populationSize),
         createHexagonoidsNEATGenomeOptions(),
       ]

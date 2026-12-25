@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createHexagonoidsPlainNEATConfigOptions,
   DEFAULT_TRAINING_METHOD,
   getAlgorithmDefinition,
   getAlgorithmDefinitions,
@@ -24,6 +25,12 @@ describe('algorithmRegistry', () => {
   it('trains DES-HyperNEAT by default', () => {
     expect(DEFAULT_TRAINING_METHOD).toBe('DES-HyperNEAT')
     expect(defaultProfile.config?.method).toBe(DEFAULT_TRAINING_METHOD)
+  })
+
+  it('lets one new plain NEAT link press a button', () => {
+    const { initialLinkWeightSize } = createHexagonoidsPlainNEATConfigOptions()
+    const strongestOutput = 1 / (1 + Math.exp(-initialLinkWeightSize))
+    expect(strongestOutput).toBeGreaterThan(0.75)
   })
 
   it('can create populations for fixed hexagonoids I/O', () => {
