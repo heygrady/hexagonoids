@@ -134,6 +134,17 @@ const OPPONENT_SHAPES = {
     ],
     10
   ),
+  /** The ray with a nose. */
+  manta: shipFrom(
+    [
+      [46, 0],
+      [28, 17],
+      [6, 34],
+      [-30, 33],
+      [-14, 13],
+    ],
+    10
+  ),
 }
 
 /** What a ship looks like. */

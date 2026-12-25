@@ -20,8 +20,8 @@ Choices made here, for the owner to confirm by playing:
 - A kill is worth 1000 points.
 - After a game the arena's own screen opens, not the main menu, so that one key plays again.
 - High scores shows two tables next to each other, one for each game.
-- Opponents fly several kinds of ship, which the owner picked from several rounds of designs: a diamond, a fork, a
-  wing and a glider. A swallow and a ray are on trial. Dropped: the saucer of 1979, a kite with a line across it, whose back
+- Opponents fly seven kinds of ship, which the owner picked from several rounds of designs: a diamond, a fork, a
+  wing, a glider, a swallow, a ray and a manta. Dropped: the saucer of 1979, a kite with a line across it, whose back
   looked like a flame, and a triangle, which was too much like the player's ship. The lights colour all ships like rocks: the
   player's is white because it is under the spotlight.
 - The goal is opponents that learn while the owner plays. The simple pilots stay until then.
