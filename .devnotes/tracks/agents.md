@@ -26,6 +26,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
   ([261225-agents-neat-js-release](../tickets/closed/261225-agents-neat-js-release.md)). The older
   `feat/lamarkian` branch will not merge. What to take from it is next
   ([261225-agents-lamarkian-ideas](../tickets/open/261225-agents-lamarkian-ideas.md)).
+- Both games use neat-js's new defaults on a branch. It goes to `main` with agents that are trained again
+  ([261225-agents-neat-js-defaults](../tickets/open/261225-agents-neat-js-defaults.md)).
 
 ## Proven, not yet integrated
 
