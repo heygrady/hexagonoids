@@ -14,7 +14,9 @@ game with Babylon.js is deleted in the same change. There is no switch between t
 **One component for the canvas,** in place of `SceneCanvas`. It keeps today's rules: draw only when 60% of
 the canvas is in view, follow the size of the box, and tidy up when it goes. It shows a message when there
 is no WebGPU. The words are the owner's to change. Start with: "Hexagonoids needs WebGPU, which this browser
-does not have. Try the latest Chrome, Edge, Safari or Firefox."
+does not have. Try the latest Chrome, Edge, Safari or Firefox." `createRenderer` fails with a
+`NoWebGpuError` in that case. It calls `onLost` when the picture stopped and cannot come back: ask to load
+the page again.
 
 **One callback for each frame.** The mode gives it a function that moves the game on:
 
@@ -23,7 +25,8 @@ does not have. Try the latest Chrome, Edge, Safari or Firefox."
 - observe mode ticks it with the agent's keys;
 - spawn debug adds its markers as extra cells.
 
-While paused, draw one frame after a change of size and otherwise stop.
+While paused, draw one frame after a change of size and otherwise stop. The renderer has `stop` for this:
+when the frame's callback calls it, that picture is the last one.
 
 **Delete:** `solid-babylon/`, `sphereArenaCamera/`, the node pools, `NodeRegistry`, `EntityVisualSync`,
 `Culling`, `Lights`, `NewLights`, `Globe`, `Cells`, `Ships`, `Rocks`, `Bullets`, `ShipCamera`, `Score`, `UI`,

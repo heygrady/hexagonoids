@@ -11,34 +11,43 @@ Phase 3 of [the move to Babylon Lite](../../projects/01-babylon-lite/README.md).
 The one file that knows about Babylon Lite. It makes the scene once: globe, cells, the shapes, the score's
 digits, three lights and the camera. After that it takes lists of matrices and colours, and draws them.
 
-Start from `renderer.ts`, `shapes.ts`, `globe.ts`, `outlines.ts` and `instances.ts` in the experiment. Put
-them in `apps/hexagonoids/src/components/hexagonoids/render/`. `instances.ts` is what phase 5 builds on, so
-settle it first. The site does not import any of this until phase 6.
+It is in `apps/hexagonoids/src/components/hexagonoids/render/`, and the experiment now uses it too. The site
+does not import any of it until phase 6. Phase 5 fills the lists in `instances.ts`.
 
-What to add to the experiment:
+What it does more than the experiment did:
 
-- Do not draw a list that is empty.
-- Turn on `enableDeviceLostSceneRecovery`, and report when it fails.
-- Tell apart "this browser has no WebGPU" and any other fault.
-- Take `martinez-polygon-clipping`, `earcut` and `quickhull3d` as they are. Node cannot load
-  `quickhull3d`, so `globe.ts` stays a file of its own.
-- One browser test with Chromium's software graphics (`--use-webgpu-adapter=swiftshader`), in CI. It
-  draws one frame and checks that ships, cells and the globe are there.
+- It does not draw a list that is empty.
+- When the graphics device is lost, it makes the whole scene again on a new one, also in a pause. It reports
+  when it cannot. Lite's own `enableDeviceLostSceneRecovery` is not used: in 1.48.0 it crashes the page (see
+  the log).
+- It tells apart "there is no WebGPU" and any other fault.
+- The lists have room for all that can be there, such as every cell of the globe. In 41 long games the
+  experiment came to 976 of its 1,024 triangles for cells. What does not fit is left out.
+- It has a list for spawn debug's red markers.
 
-Traps: `onBeforeRender` calls back in the reverse of the order of registration, so register once. A change
-to a material needs `markMaterialUboDirty`. The engine makes the canvas sharper than today unless
-`maxDevicePixelRatio` is 1.
+`globe.ts` is a file of its own, because Node cannot load `quickhull3d`.
+
+`yarn test:browser` draws with Chromium's software graphics, in CI in a job of its own. Here is
+[what to try when it fails there](../../projects/01-babylon-lite/browser-test.md).
+
+Traps: `onBeforeRender` calls back in the reverse of the order of registration, so register once. The
+engine makes the canvas sharper than today unless `maxDevicePixelRatio` is 1.
 
 **After:** nothing. **Files:** new files in `render/` and `test/render/`, `package.json` (`"@babylonjs/lite":
 "1.48.0"`, exact). **Solid:** none of it is Solid code. It has no signals and no components.
 
 ## Done when
 
-- [ ] Only `render/renderer.ts` imports `@babylonjs/lite`.
+- [x] Only `render/renderer.ts` imports `@babylonjs/lite`.
 - [ ] The browser test passes in CI, with no graphics card.
-- [ ] A test loses the graphics device on purpose, and the picture comes back.
-- [ ] The files that the site downloads do not change.
+- [x] A test loses the graphics device on purpose, and the picture comes back.
+- [x] The files that the site downloads do not change.
 
 ## Log
 
 - 2026-12-25: filed.
+- 2026-12-25: built. The pictures are byte for byte those of the experiment. The site's 128 files are the
+  same with and without it. The browser test passes on a Mac. It has not run in CI, so that box is open.
+- 2026-12-25: Lite 1.48.0 has a fault. After a lost device, its recovery makes the meshes again, but not the
+  matrices of thin instances. The next frame writes to a buffer of the old device, and Chromium ends the
+  page. It happens in software and on a real graphics card. No issue in Lite's repo mentions it.

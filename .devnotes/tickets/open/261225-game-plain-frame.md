@@ -12,6 +12,7 @@ Everything the game works out from Babylon nodes today, as plain functions on en
 is, what is on screen, which cells are lit, the sparks and the wreckage, the colour of the light, the score
 and the crash check. One function moves it on and fills the renderer's lists.
 
+The lists are in `render/instances.ts`: `emptyLists`, `addInstance`, `addCell` and `addTriangles`.
 Start from `game.ts`, `view.ts`, `cells.ts`, `effects.ts` and `collision.ts` in the experiment. Put them in
 `apps/hexagonoids/src/components/hexagonoids/frame/`. The site does not import any of this until phase 6.
 
@@ -26,7 +27,7 @@ What to change from the experiment:
   only.
 - Keep the camera one frame behind, and a new ship at the top of the globe for its first frame. Say why in
   a comment.
-- Take a list of extra cells with their colours, for spawn debug's markers.
+- Fill the list `markers` for spawn debug. The renderer draws it in red.
 
 **After:** phase 2 (maths), phase 3 (the lists) and `feat/menus` (time). **Files:** new files in `frame/` and
 `test/frame/`.

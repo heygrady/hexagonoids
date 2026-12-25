@@ -23,16 +23,20 @@ the lowest and highest in brackets. The pages took turns.
 
 | What                                              | Babylon.js 9        | Babylon Lite        |
 | ------------------------------------------------- | ------------------- | ------------------- |
-| JavaScript, raw                                   | 2161 kB             | 409 kB              |
-| JavaScript, gzip                                  | 562 kB              | 136 kB              |
+| JavaScript, raw                                   | 2162 kB             | 411 kB              |
+| JavaScript, gzip                                  | 562 kB              | 137 kB              |
 | First picture after opening the page              | 146 ms (141 to 198) | 55 ms (53 to 59)    |
 | Processor time until the first picture            | 113 ms (108 to 113) | 36 ms (35 to 38)    |
 | Processor time for each frame, whole page         | 0.86 ms (0.85–0.87) | 0.40 ms (0.38–0.41) |
 | One frame of the game, middle                     | 0.6 ms (0.6–0.6)    | 0.2 ms (0.2–0.3)    |
 | One frame of the game, slowest 1 in 100           | 2.0 ms (1.8–2.4)    | 0.5 ms (0.4–1.3)    |
 | Memory in use after a clean-up                    | 14.7 MB             | 3.7 MB              |
-| Draw calls for each frame                         | 27.5                | 22 (some are empty) |
+| Draw calls for each frame                         | 27.5                | 9.9                 |
 | New graphics buffers each second                  | 54                  | 0                   |
+
+The times are from the experiment. The sizes, draw calls and buffers are from the renderer of phase 3. Seven
+more runs with that renderer, on a busier computer, were slower for both pages: 1.91 ms (0.79–2.36) and
+1.09 ms (0.36–1.19) for each frame of the whole page.
 
 Two things flatter Lite a little. Today's page also holds observe mode and the start and end screens, and
 it keeps the game in a Solid store. The Lite page has neither. Time on the graphics card was not measured.
@@ -120,8 +124,8 @@ nothing to do with Babylon. They keep the training workers apart from the page, 
 - **Tests run without a graphics card.** The frame, the view, the cells and the crash check are plain
   functions, so they run in Node as in `test/experiments/babylonLite.test.ts`. Lite's own null engine
   only calls the frame callback; it cannot make a mesh. One test in a real browser covers the renderer.
-  Chromium draws the game in software with `--use-webgpu-adapter=swiftshader`, so CI needs no graphics
-  card. That was tried on a Mac, not yet on the Linux machines that CI uses.
+  Chromium draws the game in software, so CI needs no graphics card. That works on a Mac. It has not run
+  yet on the Linux machines that CI uses ([what to try](browser-test.md)).
 
 ### Browsers without WebGPU
 
@@ -163,7 +167,7 @@ These are for the owner. Each phase below assumes the recommendation.
 | One draw for all cells, no mesh or material for each    | no new graphics buffers (54 a second today)   | table above                   | done in the experiment                      | phase 3  |
 | No node tree: write matrices from engine state          | most of 0.4 ms a frame                        | table above                   | done in the experiment                      | phase 5  |
 | Leave out the two invisible layers                      | two blends of the whole screen                | read in the code, not timed   | none                                        | phase 3  |
-| Skip lists with nothing in them                         | about half of the 22 draw calls               | counted                       | small                                       | phase 3  |
+| Skip lists with nothing in them                         | 22 draw calls became 9.9                      | counted                       | done                                        | phase 3  |
 | Take the game out of the Solid store                    | 5 µs a tick (7.8 against 2.4)                 | seven runs in Node            | small; the reason is less code, not speed   | phase 7  |
 | Stop drawing while the game is paused                   | all work while paused                         | reasoning only                | small; must draw again after a resize       | phase 6  |
 | Make the shapes when the site is built                  | up to 60 kB raw (`earcut`, `quickhull3d` …)   | size by package               | a script to run by hand; do it later if ever | no ticket |
@@ -208,8 +212,9 @@ cannot share a canvas, so half a port does not run.
   a change. The docs say that it does not replace Babylon.js, and that its API may still change.
 - **The switch is one large change.** The parts are merged and tested before it. The scripts here compare
   the old and the new game on the same keys.
-- **A graphics card can drop its connection.** Lite does nothing about that unless asked. Phase 3 turns on
-  `enableDeviceLostSceneRecovery` and tests it.
+- **A graphics card can drop its connection.** Lite's own recovery crashes the page in 1.48.0, because it
+  forgets the matrices of thin instances. The renderer makes the whole scene again instead, and a browser
+  test crashes the graphics process to prove it.
 - **Work in flight moves the ground.** `fix/physics-bugs` changes the crash check that phase 5 copies. Take
   the check from `main` at that time, not from the experiment.
 
@@ -220,6 +225,7 @@ cannot share a canvas, so half a port does not run.
 | `check-maths.mjs`                             | plays whole games with both maths modules and compares every bit        |
 | `compare.mjs`                                 | plays one game on two pages and compares the pictures                   |
 | `measure.mjs`                                 | downloads, first picture, time for each frame, memory, draw calls       |
+| `browser-test.md`                             | what to try when the browser test finds no WebGPU in CI                 |
 | `browser.mjs`, `page-clock.js`                | shared: the browser, and a clock and random numbers that always repeat  |
 
 The experiment is in `apps/hexagonoids/src/experiments/babylon-lite`. Its README lists the files. The two
@@ -227,6 +233,8 @@ pages are built into `apps/hexagonoids/dist/babylon-lite`.
 
 ## Not checked
 
+- The browser test on Linux, where CI runs it.
+- Spawn debug's red markers against today's. They have the same colours, but no picture compares them.
 - Real iPhones, Android phones, Windows and Linux. Everything ran on one Apple computer.
 - The menus, sound and observe mode on Lite. The experiment leaves them out.
 - What a player feels. Nobody has played the experiment by hand.
