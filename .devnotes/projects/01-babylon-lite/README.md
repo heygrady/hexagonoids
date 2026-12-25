@@ -57,9 +57,9 @@ pictures were compared pixel by pixel at five moments of one game, on a normal a
    engines store a different alpha when a see-through shape is drawn, so a little more of the page's
    background shows through. Lite has no setting for it. It cannot be seen without a tool.
 2. **The score has one colour.** In today's game the score is sometimes white and sometimes takes the
-   colour of the ship's latitude. It was tinted for 46% and 60% of two games. This is a fault: many calls
-   to `dispose(false, true)` throw away the material that everything shares. Ships and rocks are tinted
-   until the first game starts, and white from then on. The port has to choose. See the open decisions.
+   colour of the ship's latitude. It was tinted for 46% and 60% of two games. This was a fault: many calls
+   to `dispose(false, true)` threw away the material that everything shares. Ships and rocks were tinted
+   until the first game started, and white from then on. Fixed on 2026-12-25, with a white material for all.
 3. **The camera can be about 0.1 degrees off** after a ship has died. It does not show.
 
 Facts about today's picture that a port has to keep:
@@ -150,9 +150,9 @@ of Safari and Firefox on Linux.
 
 These are for the owner. Each phase below assumes the recommendation.
 
-1. **What colour are ships, rocks and the score?** Recommended: white, always. Ships and rocks are white in
-   every game today, and the score is white about half of the time. The other choice is a tint by latitude,
-   which the code meant to do. It is one line in the renderer (`tinted` in the experiment).
+1. **What colour are ships, rocks and the score?** Decided on 2026-12-25: a white material, and only the lights
+   colour it. The game does so now, with Babylon.js. The other choice was a tint by latitude (`tinted` in the
+   experiment). Opponents in the arena fly another ship now, from `ship/shipShapes.ts`, so the port needs it too.
 2. **Is a message enough for browsers without WebGPU?** Recommended: yes. Those players lose the game,
    which today falls back to WebGL. Keeping WebGL means keeping Babylon.js.
 3. **Draw sharply on high-density screens?** Recommended: not in this project, because it changes the

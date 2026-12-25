@@ -103,7 +103,7 @@ if (best != null) {
 | Option                                           | What it does                                                     |
 | ------------------------------------------------ | ---------------------------------------------------------------- |
 | `algorithm`                                      | `NEAT`, `CPPN`, `HyperNEAT`, `ES-HyperNEAT` or `DES-HyperNEAT`   |
-| `hiddenActivation`                               | the activation of hidden neurons, `GELU` when left out           |
+| `hiddenActivation`                               | the activation of hidden neurons. Left out, it is the library's  |
 | `environment`                                    | who the networks play and how a game is scored                   |
 | `strategy`                                       | the tournament, and how much each part counts for the fitness    |
 | `onGeneration`                                   | called after each generation, with the rating of its champion    |

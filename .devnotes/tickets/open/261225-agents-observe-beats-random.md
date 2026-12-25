@@ -48,7 +48,7 @@ good score is there to be learned, and training does not find it.
 
 1. **HyperNEAT does not use directions.** With left and right swapped in the inputs, its agents scored no
    worse (3,145 against 2,661). NEAT's fell from 3,569 to 2,095, and the pilot's from 9,014 to 94. A likely
-   cause, not tested: all 90 inputs lie on one line (`inputConfig: 'line'` in `algorithmSettings.ts`),
+   cause, not tested: all 90 inputs lie on one line (`inputConfig` is `'line'` by default),
    with closeness, direction and speeds taking turns. HyperNEAT sets a weight from a place on that line,
    so it can hardly treat directions as one kind of thing. Try a layout that follows the eight directions.
 2. **The training score rejects the best pilot.** It gives the 9,014-point pilot 0.09, because it never

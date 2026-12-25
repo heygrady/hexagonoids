@@ -7,13 +7,13 @@ import { useGameSounds } from './useGameSounds'
 /** Sound for the whole game. Mount it once. */
 export const GameSound: Component = () => {
   const { paused } = useGameScreen()
-  const { soundOn } = useSettings()
+  const { settings } = useSettings()
   useGameSounds(paused)
 
   return (
     <LazyAudio
       load={() => import('./Sounds')}
-      muted={!soundOn()}
+      muted={!settings().sound}
       onError={(error) => console.warn('Playing without sound:', error)}
     />
   )

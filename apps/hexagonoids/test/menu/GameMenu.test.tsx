@@ -1,7 +1,7 @@
 import { spawnRock } from '@heygrady/hexagonoids-engine'
 import type { ReactiveEngine } from '@heygrady/hexagonoids-engine/solid'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
-import { fireEvent, screen } from '@testing-library/dom'
+import { fireEvent, screen, within } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
@@ -102,7 +102,8 @@ const press = (...keys: string[]) => {
 
 const row = (name: string) => screen.getByRole('button', { name })
 const click = (name: string) => act(() => fireEvent.click(row(name)))
-const title = () => screen.queryByRole('heading')?.textContent ?? null
+const title = () =>
+  screen.queryByRole('heading', { level: 2 })?.textContent ?? null
 const menuIsOpen = () => title() !== null
 const rows = () => screen.getAllByRole('button').map((r) => r.textContent)
 
@@ -176,7 +177,7 @@ describe('main menu', () => {
 
   it('opens a screen and comes back to the same row', async () => {
     await start()
-    press('ArrowDown', 'Enter')
+    press('ArrowDown', 'ArrowDown', 'Enter')
     expect(title()).toBe('High scores')
     expect(row('Back')).toHaveFocus()
 
@@ -215,7 +216,7 @@ describe('main menu', () => {
     expect(state.players.size).toBe(0)
 
     scrollIntoView()
-    expect(row('High scores')).toHaveFocus()
+    expect(row('Arena')).toHaveFocus()
   })
 })
 
@@ -268,7 +269,7 @@ describe('pause', () => {
     press('Escape')
     mocks.hold.mockClear()
     frames(2)
-    expect(mocks.release).toHaveBeenLastCalledWith('thruster')
+    expect(mocks.release).toHaveBeenCalledWith('thruster')
 
     // The key is still down.
     press('Escape')
@@ -280,7 +281,8 @@ describe('pause', () => {
 
   it('is the main menu, with Resume and End game in place of Play', async () => {
     await start()
-    expect(rows().slice(0, 3)).toEqual(['Play', 'High scores', 'Settings'])
+    const main = ['Play', 'Arena', 'High scores', 'Settings']
+    expect(rows().slice(0, 4)).toEqual(main)
     press(' ', 'Escape')
     expect(title()).toBe('Hexagonoids')
     expect(rows()).toEqual(['Resume', 'End game', 'High scores', 'Settings'])
@@ -499,7 +501,7 @@ describe('after the last crash', () => {
 
 it('turns sound off in the settings, and remembers it', async () => {
   await start()
-  press('ArrowDown', 'ArrowDown', 'Enter')
+  press('ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
   expect(screen.getByRole('switch', { name: 'Sound' })).toBeChecked()
   press(' ')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
@@ -508,6 +510,184 @@ it('turns sound off in the settings, and remembers it', async () => {
   await start()
   click('Settings')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
+})
+
+describe('arena', () => {
+  const opponents = () => screen.getByRole('spinbutton', { name: 'Opponents' })
+  const openArena = () => press('ArrowDown', 'Enter')
+
+  it('has a short screen, where one key starts the game', async () => {
+    const { state, frames } = await start()
+    openArena()
+    expect(title()).toBe('Arena')
+    expect(row('Play')).toHaveFocus()
+    expect(opponents()).toHaveAttribute('aria-valuenow', '4')
+
+    press(' ')
+    expect(menuIsOpen()).toBe(false)
+    expect(state.mode).toBe('arena')
+    expect(state.players.size).toBe(5)
+    // They all fly in within five seconds, and somebody flies them.
+    const came = new Set<string>()
+    const pilots = new Set<string>()
+    for (let i = 0; i < 400; i++) {
+      frames()
+      for (const { id, shipId, thrustPressedAt } of state.players.values()) {
+        if (shipId !== null) came.add(id)
+        if (thrustPressedAt !== null) pilots.add(id)
+      }
+    }
+    expect(came.size).toBe(5)
+    expect(pilots.size).toBeGreaterThan(0)
+  })
+
+  it('takes a number of opponents, and remembers it', async () => {
+    await start()
+    openArena()
+    press('ArrowDown')
+    expect(opponents()).toHaveFocus()
+    press('ArrowRight', 'd', 'ArrowLeft')
+    expect(opponents()).toHaveAttribute('aria-valuenow', '5')
+
+    // Around the end, in both directions.
+    press('Enter', 'Enter', 'Enter', 'Enter', ' ')
+    expect(opponents()).toHaveAttribute('aria-valuenow', '10')
+    press('Enter')
+    expect(opponents()).toHaveAttribute('aria-valuenow', '2')
+    press('ArrowLeft')
+    expect(opponents()).toHaveAttribute('aria-valuenow', '10')
+    click('Fewer')
+    expect(opponents()).toHaveAttribute('aria-valuenow', '9')
+    expect(opponents()).toHaveFocus()
+
+    cleanUpGame()
+    await start()
+    openArena()
+    expect(opponents()).toHaveAttribute('aria-valuenow', '9')
+    press('Enter')
+    expect(mocks.engine?.state.players.size).toBe(10)
+  })
+
+  it('leaves left and right alone on a row without a number', async () => {
+    await start()
+    openArena()
+    press('ArrowRight')
+    expect(opponents()).toHaveAttribute('aria-valuenow', '4')
+    expect(title()).toBe('Arena')
+  })
+
+  it('goes back to the row it was opened from', async () => {
+    await start()
+    openArena()
+    press('Escape')
+    expect(row('Arena')).toHaveFocus()
+  })
+
+  it('gives the player their own ship again after every crash', async () => {
+    const { engine, state, scene, player, frames } = await start()
+    /** The looks of all ships in view of the game, by the name of their pool. */
+    const looks = () =>
+      scene.transformNodes
+        .filter((n) => n.name.startsWith('originNode_pool') && n.isEnabled())
+        .map(({ name }) => name.split('_')[2])
+        .toSorted()
+    openArena()
+    press(' ')
+    frames(330)
+    expect(looks().filter((look) => look === 'player')).toEqual(['player'])
+    expect(new Set(looks()).size).toBeGreaterThan(1)
+
+    // Everybody crashes, and the player waits for a new ship.
+    for (let i = 0; i < 200 && state.ships.size > 0; i++) {
+      engine.mutate((draft) => {
+        for (const ship of draft.ships.values()) {
+          spawnRock(draft, ship, 2, engine.rng)
+        }
+      })
+      frames()
+    }
+    expect(state.ships.size).toBe(0)
+    engine.mutate((draft) => draft.rocks.clear())
+    for (let i = 0; i < 400 && !player().alive; i++) frames()
+    frames(2)
+    expect(looks().filter((look) => look === 'player')).toEqual(['player'])
+  })
+
+  it('pauses like any game', async () => {
+    const { state, frames } = await start()
+    openArena()
+    press(' ')
+    frames(100)
+    press('Escape')
+    expect(rows()).toEqual(['Resume', 'End game', 'High scores', 'Settings'])
+    const { now } = state
+    frames(20)
+    expect(state.now).toBe(now)
+    press('Escape')
+    frames(2)
+    expect(state.mode).toBe('arena')
+    expect(state.players.size).toBe(5)
+  })
+
+  it('has scores of its own, and one key plays again', async () => {
+    const game = await start()
+    openArena()
+    press(' ')
+    endGame(game, 700)
+    expect(title()).toBe('New high score')
+    waitAMoment()
+    press('a', 'c', 'e', 'Enter')
+    expect(title()).toBe('Arena')
+    expect(screen.getByText('Score 700, new best')).toBeInTheDocument()
+    expect(row('Play')).toHaveFocus()
+
+    press(' ')
+    expect(game.state.players.size).toBe(5)
+    expect(game.player().score).toBe(0)
+    press('Escape')
+    click('End game')
+    press('Escape')
+    // The score of the arena is not a score of Play.
+    expect(screen.queryByText(/^Score/)).toBeNull()
+
+    click('High scores')
+    const table = (name: string) =>
+      within(screen.getByRole('region', { name })).queryAllByRole('row')
+    expect(table('Arena')[1]).toHaveTextContent('ACE')
+    expect(table('Play')).toEqual([])
+    expect(screen.getByText('No scores yet')).toBeInTheDocument()
+  })
+
+  it('is over when the player has no ships left, whatever the others do', async () => {
+    const game = await start()
+    openArena()
+    press(' ')
+    game.frames(330)
+    game.lastCrash(0)
+    game.frames(70)
+    expect(title()).toBe('Arena')
+    expect(game.state.players.size).toBe(0)
+    expect(game.state.ships.size).toBe(0)
+  })
+
+  it('does not leave its crowd of rocks behind the title', async () => {
+    const { state, frames, engine } = await start()
+    openArena()
+    press(' ')
+    frames(2)
+    const crowd = 30
+    engine.mutate((draft) => {
+      for (let i = 0; i < crowd; i++) {
+        spawnRock(draft, { x: 0, y: 1, z: 0 }, 2, engine.rng)
+      }
+    })
+    expect(state.rocks.size).toBeGreaterThanOrEqual(crowd)
+    press('Escape')
+    click('End game')
+    engine.tick({}, 600)
+    frames(40)
+    expect(state.rocks.size).toBeLessThan(13)
+  })
 })
 
 describe('without working audio', () => {

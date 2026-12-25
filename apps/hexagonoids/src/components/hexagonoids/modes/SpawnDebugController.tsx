@@ -185,7 +185,7 @@ export function SpawnDebugController() {
   onCleanup(() => {
     scene.onBeforeRenderObservable.remove(startObserver)
     disposables.forEach((node) => {
-      node.dispose(false, true)
+      node.dispose()
     })
   })
 

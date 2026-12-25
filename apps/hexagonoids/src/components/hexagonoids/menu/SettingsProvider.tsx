@@ -6,11 +6,11 @@ import {
   useContext,
 } from 'solid-js'
 
-import { loadSettings, saveSettings } from './settings'
+import { type GameSettings, loadSettings, saveSettings } from './settings'
 
 export interface SettingsContextValue {
-  soundOn: Accessor<boolean>
-  setSoundOn: (on: boolean) => void
+  settings: Accessor<GameSettings>
+  change: (changes: Partial<GameSettings>) => void
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null)
@@ -24,12 +24,13 @@ export const useSettings = (): SettingsContextValue => {
 }
 
 export function SettingsProvider(props: { children: JSX.Element }) {
-  const [soundOn, setSoundOn] = createSignal(loadSettings().sound)
+  const [settings, setSettings] = createSignal(loadSettings())
   const value: SettingsContextValue = {
-    soundOn,
-    setSoundOn: (on) => {
-      setSoundOn(on)
-      saveSettings({ sound: on })
+    settings,
+    change: (changes) => {
+      const next = { ...settings(), ...changes }
+      setSettings(next)
+      saveSettings(next)
     },
   }
 

@@ -49,6 +49,13 @@ export const getMaterialKey = (
   return `${COMMON_MATERIAL_KEY_PREFIX}${suffix}`
 }
 
+/**
+ * A material that everything with the same options shares. Without options it is the one of the ships, rocks,
+ * bullets and digits: white, so that the lights alone give them colour.
+ *
+ * Never dispose of a mesh together with its material (`dispose(false, true)`). That takes the material from
+ * every other mesh that has it.
+ */
 export const getCommonMaterial = (
   scene: Scene,
   options?: Partial<CommonMaterialOptions>
@@ -86,7 +93,9 @@ export const getCommonMaterial = (
   }
 
   material.diffuseColor = options?.diffuseColor ?? Color3.White()
-  material.specularColor = options?.specularColor ?? Color3.Black()
+  material.specularColor =
+    options?.specularColor ??
+    (options === undefined ? Color3.White() : Color3.Black())
   material.emissiveColor = options?.emissiveColor ?? Color3.Black()
 
   materialCache.set(key, material)

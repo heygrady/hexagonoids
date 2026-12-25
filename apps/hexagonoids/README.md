@@ -15,7 +15,8 @@ A 3D Asteroids clone rendered on a spherical surface using H3 hexagonal grids:
 - Keyboard controls for movement and shooting
 - Pause with Esc, or by going to another window or tab
 - One main menu, with settings
-- The best 10 scores, kept in your own browser
+- An arena, with 2 to 10 other ships that shoot back
+- The best 10 scores of each game, kept in your own browser
 - Sound effects, which start with the first key press and can be turned off in the settings
 
 ### Tic-Tac-Toe NEAT Demo

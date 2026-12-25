@@ -56,6 +56,7 @@ import { NodeRegistryProvider, useNodeRegistry } from './NodeRegistry'
 import { createIsRockOnScreen } from './rock/createIsRockOnScreen'
 import { Rocks } from './Rocks'
 import { Score } from './Score'
+import { lookOf } from './ship/lookOf'
 import { spawnExplosion } from './ship/spawnExplosion'
 import { ShipCamera } from './ShipCamera'
 import { Ships } from './Ships'
@@ -96,8 +97,9 @@ function EngineGameLoop() {
     const point = pos.normalizeToNew()
     return { x: point.x, y: point.y, z: point.z }
   }
-  // A new ship starts where the player looks.
-  hooks.getRegenerationPosition = getPointUnderCamera
+  // A new ship starts where the player looks. Opponents come in from further away.
+  hooks.getRegenerationPosition = (playerId) =>
+    playerId === PLAYER_ID ? getPointUnderCamera() : undefined
 
   hooks.verifyCollision = createVerifyCollision(() => engine.state, registry)
 
@@ -107,9 +109,16 @@ function EngineGameLoop() {
   // --- Collision effects hook ---
   // Spawns visual-only explosion/spark effects; does not affect game state.
   const gameTime = () => engine.state.now
-  function onCollision(a: EntityRef, b: EntityRef, type: CollisionType): void {
+  function explodeShip(id: string) {
+    const ship = engine.state.ships.get(id)
+    if (ship == null) return
+    const o = ship.orientation
+    const orientation = new Quaternion(o.x, o.y, o.z, o.w)
     const globe = scene.getMeshByName('globe')
-
+    const look = lookOf(engine.state.players.get(ship.playerId))
+    spawnExplosion(scene, orientation, ship.yaw, globe, gameTime, look)
+  }
+  function onCollision(a: EntityRef, b: EntityRef, type: CollisionType): void {
     if (type === 'bullet-rock') {
       // Sparks at the rock position
       const rock = engine.state.rocks.get(b.id)
@@ -131,16 +140,12 @@ function EngineGameLoop() {
             ? EXPLOSION_MEDIUM_LIFETIME
             : EXPLOSION_SMALL_LIFETIME
 
+      const globe = scene.getMeshByName('globe')
       spawnSparks(scene, orientation, speed, lifetime, globe, gameTime)
-    } else if (type === 'ship-rock') {
-      // Ship segments + sparks at the ship position
-      const ship = engine.state.ships.get(a.id)
-      if (ship == null) return
-
-      const o = ship.orientation
-      const orientation = new Quaternion(o.x, o.y, o.z, o.w)
-
-      spawnExplosion(scene, orientation, ship.yaw, globe, gameTime)
+    } else {
+      // Ship segments + sparks at the position of each ship that is lost
+      if (a.type === 'ship') explodeShip(a.id)
+      if (b.type === 'ship') explodeShip(b.id)
     }
   }
   useEngineEvent('onCollision', onCollision)
@@ -168,6 +173,11 @@ function EngineGameLoop() {
           const start = pointAround(centre, bearing, distance)
           spawnRock(s, start, ROCK_LARGE_SIZE, engine.rng)
         }
+      }
+      // A game can leave more behind, above all in the arena.
+      for (const rock of s.rocks.values()) {
+        if (s.rocks.size <= TITLE_ROCKS) break
+        if (!isRockOnScreen(rock)) s.rocks.delete(rock.id)
       }
       const missing = TITLE_ROCKS - s.rocks.size
       if (missing > 0) {

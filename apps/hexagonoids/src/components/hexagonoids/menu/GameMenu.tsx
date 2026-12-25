@@ -4,6 +4,7 @@ import { Portal } from '@solidjs/web'
 import { type Component, onCleanup, Show } from 'solid-js'
 
 import { useScene, useSceneStore } from '../../solid-babylon/hooks/useScene'
+import { ArenaScreen } from './ArenaScreen'
 import { useGameScreen } from './GameScreenProvider'
 import { HighScoresScreen } from './HighScoresScreen'
 import { InitialsScreen } from './InitialsScreen'
@@ -70,6 +71,9 @@ export const GameMenu: Component = () => {
               paused game ends. */}
           <Show when={shows(null) && screen().phase} keyed>
             <MainMenu />
+          </Show>
+          <Show when={shows('arena')}>
+            <ArenaScreen />
           </Show>
           <Show when={shows('high-scores')}>
             <HighScoresScreen />

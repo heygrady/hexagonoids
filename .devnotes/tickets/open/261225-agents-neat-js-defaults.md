@@ -1,0 +1,50 @@
+---
+title: Use neat-js's new defaults
+status: open
+track: agents
+created: 2026-12-25
+updated: 2026-12-25
+---
+
+Neat-js changed its defaults, because tests showed that the old ones were wrong. Networks now read their
+inputs as they are, every node has a bias, and the first networks have all links. Both games had copies of
+the old defaults in their settings, so those had to go too.
+
+The work is on `chore/neat-js-defaults`. It does not go to `main` alone: the two training studies take it
+over, and the agents are trained again with it.
+
+## What is still set here
+
+- The output activation of both games: `Sigmoid` for four buttons, `Softmax` for the choice of a square.
+- For plain NEAT in hexagonoids, larger link weights. A button needs an output above 0.75.
+
+## Before and after
+
+Each number is the average of eight short runs (12 generations, the same seeds before and after), measured
+in games that training did not see. For hexagonoids that is 48 games of up to 99 seconds. Random buttons
+score 2,861 there, over 240 games.
+
+| Game, method           | Measure                          | Before | After |
+| ---------------------- | -------------------------------- | -----: | ----: |
+| tic-tac-toe, NEAT      | lost against random play         |  18.4% | 12.4% |
+| tic-tac-toe, NEAT      | lost against perfect play        |  22.5% | 11.3% |
+| tic-tac-toe, NEAT      | blunders                         |  39.3% | 25.1% |
+| hexagonoids, HyperNEAT | points                           |  3,106 | 3,205 |
+| hexagonoids, NEAT      | points                           |  2,100 | 4,670 |
+| hexagonoids, NEAT      | points, without the larger links |      - | 2,800 |
+
+The change for HyperNEAT, which observe mode uses, is within chance. It still plays about as well as random
+buttons.
+
+DES-HyperNEAT got much slower. Four generations of tic-tac-toe took 197 seconds instead of 9 with one seed.
+
+## Done when
+
+- [x] Both games use the new versions, and set only what the game needs.
+- [x] A network or opponent from before is refused or dropped, without a crash.
+- [ ] The training studies have taken it over, and it is on `main` with agents that are trained again.
+
+## Log
+
+- 2026-12-25: filed and built. No input needed a change: in 200 whole games every number was between -1
+  and 1, and tic-tac-toe has only 0 and 1.

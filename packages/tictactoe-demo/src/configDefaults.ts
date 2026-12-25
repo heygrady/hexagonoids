@@ -3,31 +3,7 @@ import {
   type TicTacToeEnvironmentConfig,
 } from '@heygrady/tictactoe-environment'
 import type { GlickoStrategyOptions } from '@heygrady/tournament-strategy'
-import { Activation, type AnyGenome } from '@neat-evolution/core'
-
-/** What a CPPN may use for its hidden neurons. */
-export const allActivations: Activation[] = [
-  Activation.Linear,
-  Activation.Step,
-  Activation.ReLU,
-  Activation.LeakyReLU,
-  Activation.ELU,
-  Activation.Sigmoid,
-  Activation.Swish,
-  Activation.HardSigmoid,
-  Activation.Tanh,
-  Activation.HardTanh,
-  Activation.Gaussian,
-  Activation.OffsetGaussian,
-  Activation.GELU,
-  Activation.Square,
-  Activation.Abs,
-  Activation.Softsign,
-  Activation.Exp,
-  Activation.ClippedExp,
-  Activation.Softplus,
-  Activation.Mish,
-]
+import type { AnyGenome } from '@neat-evolution/core'
 
 export const gameOutcomeScores = {
   win: 1,

@@ -1,5 +1,9 @@
 import type { PlayerInputState } from '@heygrady/hexagonoids-engine'
-import { MAX_DELTA } from '@heygrady/hexagonoids-engine'
+import {
+  createOpponentPilots,
+  createRulePilot,
+  MAX_DELTA,
+} from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import { onCleanup } from 'solid-js'
 
@@ -16,6 +20,8 @@ import { useScene } from '../../solid-babylon/hooks/useScene'
  *
  * While `paused` is true the engine's clock stands still, and so does everything
  * that reads it.
+ *
+ * Pilots press the keys of the opponents in the arena. Other games have none.
  */
 export function useGameLoop(
   inputs: PlayerInputState,
@@ -24,11 +30,12 @@ export function useGameLoop(
 ): void {
   const engine = useGameState()
   const scene = useScene()
+  const flyOpponents = createOpponentPilots(() => createRulePilot(engine.rng))
 
   const observer = scene.onBeforeRenderObservable.add(() => {
     if (paused()) return
     const dtMs = Math.min(scene.getEngine().getDeltaTime(), MAX_DELTA)
-    engine.tick({ [playerId]: inputs }, dtMs)
+    engine.tick({ ...flyOpponents(engine.state), [playerId]: inputs }, dtMs)
   })
 
   onCleanup(() => {
