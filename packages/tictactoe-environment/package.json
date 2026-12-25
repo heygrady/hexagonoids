@@ -43,7 +43,7 @@
   "devDependencies": {
     "@neat-evolution/core": "^0.5.0",
     "@neat-evolution/neat": "^0.6.8",
-    "typescript": "~7.0.2",
+    "typescript": "~7.1.2",
     "vite-plus": "catalog:"
   },
   "engines": {

@@ -38,10 +38,10 @@
     "@neat-evolution/evaluation-strategy": "^0.3.12",
     "@neat-evolution/evaluator": "^0.5.8",
     "@neat-evolution/utils": "^0.6.0",
-    "glicko2": "^1.2.1"
+    "glicko2": "^1.2.4"
   },
   "devDependencies": {
-    "typescript": "~7.0.2",
+    "typescript": "~7.1.2",
     "vite-plus": "catalog:"
   },
   "engines": {
