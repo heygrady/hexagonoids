@@ -21,6 +21,7 @@
     "@astrojs/solid-js": "8.0.1",
     "@astrojs/vercel": "^12.0.2",
     "@babylonjs/core": "^9.40.0",
+    "@babylonjs/lite": "1.48.0",
     "@heygrady/h3-babylon": "workspace:^",
     "@heygrady/hexagonoids-demo": "workspace:^",
     "@heygrady/hexagonoids-engine": "workspace:^",
