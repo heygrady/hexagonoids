@@ -11,7 +11,8 @@ It has functions and plain data in place of classes, and a page downloads only t
 
 - The site draws the game with Babylon Lite, and it looks and feels as it does today.
 - Nothing in the repo depends on `@babylonjs/core`. Training does not load a 3D engine.
-- The home page downloads less than 250 kB of JavaScript (gzip), not counting sound. Today it is 1073 kB.
+- The home page downloads less than 250 kB of JavaScript (gzip), not counting sound. It was 1073 kB, and phase 1
+  made it 590 kB.
 - A browser without WebGPU gets a plain message.
 - `packages/h3-babylon` and the experiment are gone.
 
@@ -37,7 +38,8 @@ Two things flatter Lite a little. Today's page also holds observe mode and the s
 it keeps the game in a Solid store. The Lite page has neither. Time on the graphics card was not measured.
 
 The home page of the built site downloads 2862 kB (1073 kB gzip) in 50 files. About 1640 kB of it is
-Babylon.js. Another 486 kB of the gzip size is training data that a player never uses (phase 1).
+Babylon.js. Another 486 kB of the gzip size was training data that a player never uses. Phase 1 took
+that out.
 
 `measure.mjs` and `compare.mjs` in this folder make these numbers. They play the same keys and the same
 random numbers on both pages.
@@ -156,7 +158,7 @@ These are for the owner. Each phase below assumes the recommendation.
 
 | Opportunity                                             | Gain                                          | Evidence                      | Cost, risk                                  | Where    |
 | ------------------------------------------------------- | --------------------------------------------- | ----------------------------- | ------------------------------------------- | -------- |
-| Do not load training data on the home page              | 484 kB of 1073 kB (gzip)                      | built the site with the rule  | one line; observe mode must still load it   | phase 1  |
+| Do not load training data on the home page              | 483 kB of 1073 kB (gzip)                      | measured on the built site    | one rule for the build                      | done     |
 | Lite in place of Babylon.js                             | 426 kB (gzip), 91 ms to the first picture     | table above                   | this project                                | 3, 5, 6  |
 | One draw for all cells, no mesh or material for each    | no new graphics buffers (54 a second today)   | table above                   | done in the experiment                      | phase 3  |
 | No node tree: write matrices from engine state          | most of 0.4 ms a frame                        | table above                   | done in the experiment                      | phase 5  |
@@ -179,7 +181,7 @@ engine needs it to know the cells.
 
 | #   | Ticket                                                                              | After                                                | Main files                                      |
 | --- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
-| 1   | [smaller home page](../../tickets/open/261225-repo-smaller-home-page.md)            | nothing                                              | `astro.config.js`                               |
+| 1   | [smaller home page](../../tickets/closed/261225-repo-smaller-home-page.md)          | done                                                 | `astro.config.js`                               |
 | 2   | [engine maths](../../tickets/open/261225-game-engine-maths.md)                      | `fix/physics-bugs`, `fix/agent-directions`           | `packages/hexagonoids-engine`, `-environment`   |
 | 3   | [Lite renderer](../../tickets/open/261225-game-lite-renderer.md)                    | nothing                                              | new files in `render/`                          |
 | 4a  | [unused files](../../tickets/open/261225-repo-unused-files.md)                      | `feat/menus`                                         | files that nothing imports                      |
@@ -189,7 +191,7 @@ engine needs it to know the cells.
 | 7   | [no store around the engine](../../tickets/open/261225-game-no-engine-store.md)     | 6                                                    | `engine/`, `hexagonoids-engine/features/solid`  |
 | 8   | [last of Babylon.js](../../tickets/open/261225-repo-babylon-cleanup.md)             | 6                                                    | `packages/h3-babylon`, docs, the experiment     |
 
-- **At the same time:** 1 and 3 now, and 2 as soon as the two fixes are on `main`. 4a and 4b when the
+- **At the same time:** 3 now (1 is done), and 2 as soon as the two fixes are on `main`. 4a and 4b when the
   menus are in. 7 and 8 at the end.
 - Phases 3 and 5 add code that the site does not use yet. The game stays on Babylon.js until phase 6,
   which is the only large step. It can be undone as one commit.
