@@ -28,6 +28,16 @@ the page again.
 While paused, draw one frame after a change of size and otherwise stop. The renderer has `stop` for this:
 when the frame's callback calls it, that picture is the last one.
 
+**What else reads the scene.** On `feat/complete-game`, some menus and the sounds take things from it that
+the new component has to offer:
+
+- `sound/useGameSounds.ts` looks at the ship before each picture, for shots and thrust. It also stops the
+  thruster when the game is out of view.
+- `menu/GameMenu.tsx`, `menu/MenuScreen.tsx`, `menu/GameScreenProvider.tsx` and `menu/useGameKeys.ts` read
+  whether the game is in view, or find the canvas and the box around it.
+- The debug setting of `ShipCamera` draws the box that decides what is on screen, as a red wireframe. The new
+  renderer cannot. Leave it out, unless somebody uses it.
+
 **Delete:** `solid-babylon/`, `sphereArenaCamera/`, the node pools, `NodeRegistry`, `EntityVisualSync`,
 `Culling`, `Lights`, `NewLights`, `Globe`, `Cells`, `Ships`, `Rocks`, `Bullets`, `ShipCamera`, `Score`, `UI`,
 `common/`, `pool/`, the builders in `ship/`, `rock/` and `bullet/`, the scene store, and their tests.

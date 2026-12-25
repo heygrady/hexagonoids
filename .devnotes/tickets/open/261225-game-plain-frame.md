@@ -21,8 +21,11 @@ What to change from the experiment:
 - Do not make the engine or tick it here. Take the engine and the milliseconds that passed. Normal play,
   observe mode and spawn debug each decide when the game moves.
 - Follow the menus' code for time: effects and the camera run on game time, so they stop in a pause.
-- Copy the crash check from `main` as it is then. `fix/physics-bugs` rewrites it. A test compares the two
-  on thousands of places, as `test/experiments/babylonLite.test.ts` does.
+- Copy the crash check from `main` as it is then. `fix/physics-bugs` rewrites it, and the experiment has the
+  old one. A test compares the two on thousands of places. Commit `f2e26dd` has such a test for the old
+  check, in `test/experiments/babylonLite.test.ts`.
+- A game starts with the camera right above the ship, as `ship/moveCameraToShip.ts` does it on
+  `feat/complete-game`.
 - Pick a shape for each rock when it is first seen. The experiment copies today's pool, for the comparison
   only.
 - Keep the camera one frame behind, and a new ship at the top of the globe for its first frame. Say why in
