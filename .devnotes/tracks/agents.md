@@ -34,6 +34,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 
 ## Backlog
 
+- Train the agents again, under the new rules for rocks
+  ([261225-agents-retrain](../tickets/open/261225-agents-retrain.md)).
 - [261225-agents-training-tools-drift](../tickets/open/261225-agents-training-tools-drift.md)
 - [261225-agents-tournament-ids](../tickets/open/261225-agents-tournament-ids.md)
 - Parked: a companion pilot

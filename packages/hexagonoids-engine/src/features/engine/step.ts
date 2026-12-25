@@ -12,13 +12,24 @@ import { moveBullet } from './physics/moveBullet.js'
 import { moveRock } from './physics/moveRock.js'
 import { moveShip } from './physics/moveShip.js'
 import { turnShip } from './physics/turnShip.js'
-import {
-  canRegenerate,
-  checkWaveSpawn,
-  regeneratePlayer,
-} from './player/playerActions.js'
+import { canRegenerate, regeneratePlayer } from './player/playerActions.js'
+import { supplyRocks } from './rock/rockSupply.js'
 import { fireBullet } from './ship/shipActions.js'
 import type { GameState, PlayerInputs } from './types.js'
+
+/** The step that turning was tuned at, by hand, at 60 frames a second. */
+const TUNED_STEP_MS = 1000 / 60
+
+/**
+ * Where in the easing of a turn to read its strength for this step.
+ *
+ * A turn starts slowly, so a short press turns the ship by an amount that depends on where in the step the
+ * strength is read. Read in the middle of the step, that amount is the same at every frame rate. The game
+ * was tuned with the strength read at the start of a 60th of a second. So this reads it half of such a
+ * step late, and every frame rate feels as 60 does.
+ */
+const turnEasingAt = (heldMs: number, dtMs: number): number =>
+  heldMs + (dtMs - TUNED_STEP_MS) / 2
 
 /**
  * Apply player inputs to their ships.
@@ -64,11 +75,11 @@ function applyInputs(
 
     if (input.left) {
       const leftDuration = now - player.leftPressedAt!
-      turnShip(ship, -1, dtMs, leftDuration)
+      turnShip(ship, -1, dtMs, turnEasingAt(leftDuration, dtMs))
     }
     if (input.right) {
       const rightDuration = now - player.rightPressedAt!
-      turnShip(ship, 1, dtMs, rightDuration)
+      turnShip(ship, 1, dtMs, turnEasingAt(rightDuration, dtMs))
     }
     const thrustDuration = input.thrust ? now - player.thrustPressedAt! : 0
     accelerateShip(ship, input.thrust, dtMs, thrustDuration, useFastThrust)
@@ -102,7 +113,7 @@ function moveEntities(state: GameState, dtMs: number): void {
  * 5. Detect collisions
  * 6. Handle collisions (split rocks, kill players, score points)
  * 7. Regenerate dead players (if respawn delay elapsed and lives > 0)
- * 8. Spawn rock waves
+ * 8. Bring in rocks
  * 9. Game over — endedAt set by killPlayer; onGameOver hook fired by handleCollisions
  */
 /**
@@ -118,7 +129,6 @@ export function step(
 ): void {
   const gameOver = state.endedAt != null
   const queries = spatialQueries ?? createManagedSpatialQueries(() => state)
-  let spatialIndexDirty = true
 
   // 1. Advance game time
   advanceGameTime(state, dtMs)
@@ -136,15 +146,9 @@ export function step(
 
   // 5–6. Detect and handle collisions
   if (!gameOver) {
-    if (spatialIndexDirty) {
-      queries.invalidateSpatialIndex()
-      spatialIndexDirty = false
-    }
+    queries.invalidateSpatialIndex()
     const collisions = detectCollisions(state, RADIUS, queries)
     handleCollisions(state, collisions, rng, hooks)
-    if (collisions.length > 0) {
-      spatialIndexDirty = true
-    }
   }
 
   // 7. Regenerate players
@@ -154,19 +158,12 @@ export function step(
         const pos = hooks?.getRegenerationPosition?.(player.id)
         regeneratePlayer(state, player.id, rng, pos)
         hooks?.onPlayerRegenerated?.(player.id)
-        spatialIndexDirty = true
       }
     }
   }
 
-  // 8. Spawn waves
+  // 8. Bring in rocks
   if (!gameOver) {
-    if (spatialIndexDirty) {
-      queries.invalidateSpatialIndex()
-      spatialIndexDirty = false
-    }
-    for (const player of state.players.values()) {
-      checkWaveSpawn(state, player.id, rng, queries)
-    }
+    supplyRocks(state, rng, hooks?.isRockOnScreen)
   }
 }

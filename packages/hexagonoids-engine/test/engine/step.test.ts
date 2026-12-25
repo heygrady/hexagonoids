@@ -6,9 +6,7 @@ import {
   BULLET_LIFETIME,
   createGame,
   ROCK_LARGE_SIZE,
-  ROCK_WAVE_GRACE_PERIOD,
   resetIdCounter,
-  SCORE_WAVE_DELAY_LOW,
   SHIP_REGENERATION_GRACE_PERIOD,
   SHIP_REGENERATION_WAIT_PERIOD,
   spawnRock,
@@ -219,38 +217,6 @@ describe('step function', () => {
       expect(player.alive).toBe(true)
       expect(player.shipId).not.toBeNull()
       expect(player.lives).toBe(1) // Decremented by regeneration
-    })
-  })
-
-  describe('wave spawning', () => {
-    it('spawns first wave immediately on first step', () => {
-      startPlayer(game, 'p1', rng)
-      step(game, IDLE_INPUT('p1'), 16, rng)
-
-      expect(game.rocks.size).toBeGreaterThan(0)
-      expect(game.wave).toBe(1)
-    })
-
-    it('spawns subsequent waves after period elapses', () => {
-      startPlayer(game, 'p1', rng)
-
-      // Step past grace period to trigger first wave
-      const graceSteps = Math.ceil(ROCK_WAVE_GRACE_PERIOD / 16) + 2
-      for (let i = 0; i < graceSteps; i++) {
-        step(game, IDLE_INPUT('p1'), 16, rng)
-      }
-      expect(game.wave).toBe(1)
-
-      // Clear rocks so encounter check doesn't block second wave
-      game.rocks.clear()
-
-      // Step past another full wave period
-      const waveSteps = Math.ceil(SCORE_WAVE_DELAY_LOW / 16) + 2
-      for (let i = 0; i < waveSteps; i++) {
-        step(game, IDLE_INPUT('p1'), 16, rng)
-      }
-
-      expect(game.wave).toBe(2)
     })
   })
 

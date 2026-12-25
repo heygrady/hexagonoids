@@ -14,7 +14,7 @@ export const easeCircleOut = (t: number): number => Math.sqrt(1 - (t - 1) ** 2)
  * @param ship - The ship state to mutate
  * @param direction - Turn direction: -1 (left) or 1 (right)
  * @param dtMs - Time delta in milliseconds
- * @param duration - Milliseconds of continuous turning before this step (for easing), so 0 on the first.
+ * @param duration - Milliseconds of continuous turning (for easing). `step` says which moment to pass.
  */
 export const turnShip = (
   ship: ShipState,

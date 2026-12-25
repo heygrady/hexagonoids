@@ -72,7 +72,14 @@ export default defineConfig({
           'packages/hexagonoids-engine/{src/features,test}/solid/**/*.ts',
         ],
         jsPlugins: ['eslint-plugin-solid'],
-        rules: { ...solid.rules, 'solid/reactivity': 'error' },
+        rules: {
+          ...solid.rules,
+          // A frame callback reads the newest values, like an event handler.
+          'solid/reactivity': [
+            'error',
+            { customReactiveFunctions: ['onBeforeRender'] },
+          ],
+        },
       },
       {
         files: ['**/*.test.{ts,tsx}'],

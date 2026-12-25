@@ -4,6 +4,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 
 import { BULLET_SCALE, RADIUS } from '../constants'
+import { createGameTimer } from '../engine/gameTimer'
 
 // Monotonic counter for unique mesh names; avoids non-reproducible Date.now() suffixes.
 let _spawnCount = 0
@@ -30,13 +31,15 @@ interface SparkData {
  * @param speed - Base speed for sparks (e.g. EXPLOSION_SMALL_SPEED)
  * @param lifetime - Base lifetime in ms (e.g. EXPLOSION_SMALL_LIFETIME)
  * @param globe - Globe mesh to parent sparks to
+ * @param now - The game's clock, so that sparks stop while the game is paused
  */
 export function spawnSparks(
   scene: Scene,
   orientation: Quaternion,
   speed: number,
   lifetime: number,
-  globe: TransformNode | null
+  globe: TransformNode | null,
+  now: () => number
 ): void {
   // Ensure bullet master exists
   initializeBulletMaster(scene)
@@ -44,7 +47,8 @@ export function spawnSparks(
   if (master == null) return
 
   const spawnId = _spawnCount++
-  const spawnedAt = Date.now()
+  const timePassed = createGameTimer(now)
+  let age = 0
   const sparks: SparkData[] = []
 
   for (let i = 0; i < SPARK_COUNT; i++) {
@@ -101,15 +105,15 @@ export function spawnSparks(
 
   // Animate sparks each frame
   const observer = scene.onBeforeRenderObservable.add(() => {
-    const elapsed = Date.now() - spawnedAt
+    const dtMs = timePassed()
+    const dtSeconds = dtMs / 1000
+    age += dtMs
     let allDisposed = true
-
-    const dtSeconds = scene.getEngine().getDeltaTime() / 1000
 
     for (const spark of sparks) {
       if (spark.disposed) continue
 
-      if (elapsed > spark.lifetime) {
+      if (age > spark.lifetime) {
         const bulletNode = spark.originNode.getChildMeshes()[0]
         bulletNode?.dispose(false, true)
         spark.originNode.dispose()

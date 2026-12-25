@@ -3,18 +3,12 @@ import type { RNG } from '@neat-evolution/utils'
 import type { SpatialPoint } from '../../spatial-index/index.js'
 
 import {
-  MAX_ROCKS,
   ROCK_LARGE_SIZE,
   ROCK_LARGE_SPEED,
   ROCK_MEDIUM_SIZE,
   ROCK_MEDIUM_SPEED,
   ROCK_SMALL_SIZE,
   ROCK_SMALL_SPEED,
-  ROCK_SPAWN_BORDER_HALF_HEIGHT,
-  ROCK_SPAWN_BORDER_HALF_WIDTH,
-  ROCK_SPAWN_INWARD_SPREAD_DEGREES,
-  ROCK_SPAWN_RELEASE_PADDING,
-  ROCK_WAVE_SIZES,
   SPLIT_BASE_SPEED_WEIGHT,
   SPLIT_HEADING_OFFSET,
   SPLIT_PARENT_INHERITANCE,
@@ -87,7 +81,8 @@ export function destroyRock(game: GameState, rockId: string): void {
 }
 
 /**
- * Split a rock into two smaller rocks (or destroy if size 0).
+ * Split a rock into two smaller rocks (or destroy if size 0). The pieces part: each one starts on one side
+ * of the rock's path, and turns off to that same side.
  */
 export function splitRock(game: GameState, rock: RockState, rng: RNG): void {
   if (rock.size === ROCK_SMALL_SIZE) {
@@ -98,23 +93,30 @@ export function splitRock(game: GameState, rock: RockState, rng: RNG): void {
   const newSize = (rock.size - 1) as 0 | 1
   const parentWorldUp = Vector3.Up().applyRotationQuaternion(rock.orientation)
   const parentSpeed = rock.angularVelocity.length()
+  // The way the rock was flying. If it stood still, its own forward side.
+  const travel =
+    parentSpeed > 0.001
+      ? Vector3.Cross(rock.angularVelocity, parentWorldUp).normalize()
+      : Vector3.Forward().applyRotationQuaternion(rock.orientation)
   const childBaseSpeed = rockSpeedForSize(newSize)
 
   for (const side of [-1, 1] as const) {
-    // Always push siblings apart with a minimum roll offset.
+    // Always push siblings apart with a minimum roll offset. A roll around the path moves a piece to the
+    // side. It is negative because a turn of the heading by a positive angle goes the other way.
     const roll = side * SPLIT_ROLL_DISTANCE * (1 + rng.gen() * 0.5)
-    const childOrientation = rock.orientation.multiply(
-      Quaternion.RotationYawPitchRoll(0, 0, roll)
-    )
+    const push = Quaternion.RotationAxis(travel, -roll)
+    const childOrientation = push.multiply(rock.orientation)
     childOrientation.normalize()
 
-    // Perturb heading around parent-relative velocity.
+    // Perturb heading around parent-relative velocity. The push turns the velocity too, so that the piece
+    // flies straight on from its new place.
     const headingOffset =
       side * SPLIT_HEADING_OFFSET * (0.45 + rng.gen() * 0.55)
     const offsetRotation = Quaternion.RotationAxis(parentWorldUp, headingOffset)
     const childVelocity = rock.angularVelocity
       .clone()
       .applyRotationQuaternion(offsetRotation)
+      .applyRotationQuaternion(push)
 
     const normalizedVelocity =
       childVelocity.lengthSquared() > 0.000001
@@ -153,121 +155,6 @@ export function splitRock(game: GameState, rock: RockState, rng: RNG): void {
   destroyRock(game, rock.id)
 }
 
-export interface SpawnWaveOptions {
-  /** Override spawn border half-width in degrees. */
-  borderHalfWidth?: number
-  /** Override spawn border half-height in degrees. */
-  borderHalfHeight?: number
-  /** Extra release padding beyond border half extents (degrees). */
-  releasePaddingDegrees?: number
-  /** Override `ROCK_SPAWN_INWARD_SPREAD_DEGREES`: how far a rock may head away from the centre. */
-  inwardSpreadDegrees?: number
-}
-
-export interface SpawnBorderPoint {
-  x: number
-  y: number
-  z: number
-  borderT: number
-}
-
-export interface SpawnBorderExtents {
-  halfWidth: number
-  halfHeight: number
-}
-
-const DEG_TO_RAD = Math.PI / 180
-
-function wrap01(t: number): number {
-  const wrapped = t % 1
-  return wrapped < 0 ? wrapped + 1 : wrapped
-}
-
-function sampleRectBorder(
-  borderT: number,
-  halfWidth: number,
-  halfHeight: number
-): [x: number, y: number] {
-  const width = halfWidth * 2
-  const height = halfHeight * 2
-  const perimeter = width * 2 + height * 2
-  const distance = wrap01(borderT) * perimeter
-
-  // Start at top-left, move clockwise around the rectangle.
-  if (distance < width) {
-    return [-halfWidth + distance, halfHeight]
-  }
-  if (distance < width + height) {
-    return [halfWidth, halfHeight - (distance - width)]
-  }
-  if (distance < width * 2 + height) {
-    return [halfWidth - (distance - (width + height)), -halfHeight]
-  }
-  return [-halfWidth, -halfHeight + (distance - (width * 2 + height))]
-}
-
-export function getSpawnBorderExtents(
-  options?: SpawnWaveOptions
-): SpawnBorderExtents {
-  const releasePadding =
-    options?.releasePaddingDegrees ?? ROCK_SPAWN_RELEASE_PADDING
-  return {
-    halfWidth:
-      (options?.borderHalfWidth ?? ROCK_SPAWN_BORDER_HALF_WIDTH) +
-      releasePadding,
-    halfHeight:
-      (options?.borderHalfHeight ?? ROCK_SPAWN_BORDER_HALF_HEIGHT) +
-      releasePadding,
-  }
-}
-
-/**
- * Sample a point on the rectangular spawn border around a unit-sphere center.
- * `borderT` wraps at 1 and maps to perimeter length uniformly.
- */
-export function sampleSpawnBorderPoint(
-  centerPoint: SpatialPoint,
-  borderT: number,
-  options?: SpawnWaveOptions
-): SpawnBorderPoint {
-  const extents = getSpawnBorderExtents(options)
-  const halfWidthDeg = extents.halfWidth
-  const halfHeightDeg = extents.halfHeight
-
-  const [xDeg, yDeg] = sampleRectBorder(borderT, halfWidthDeg, halfHeightDeg)
-  const xRad = xDeg * DEG_TO_RAD
-  const yRad = yDeg * DEG_TO_RAD
-  const distance = Math.hypot(xRad, yRad)
-
-  if (distance < 0.00001) {
-    return {
-      x: centerPoint.x,
-      y: centerPoint.y,
-      z: centerPoint.z,
-      borderT: wrap01(borderT),
-    }
-  }
-
-  const center = new Vector3(centerPoint.x, centerPoint.y, centerPoint.z)
-  if (center.lengthSquared() < 0.0000001) {
-    return { x: 0, y: 1, z: 0, borderT: wrap01(borderT) }
-  }
-  center.normalize()
-
-  const reference = Math.abs(center.y) > 0.95 ? Vector3.Right() : Vector3.Up()
-  const east = Vector3.Cross(reference, center).normalize()
-  const north = Vector3.Cross(center, east).normalize()
-
-  const tangent = east.scale(xRad).addInPlace(north.scale(yRad))
-  const heading = tangent.normalize()
-  const rotationAxis = Vector3.Cross(center, heading).normalize()
-  const spawn = center.applyRotationQuaternion(
-    Quaternion.RotationAxis(rotationAxis, distance)
-  )
-  spawn.normalize()
-  return { x: spawn.x, y: spawn.y, z: spawn.z, borderT: wrap01(borderT) }
-}
-
 /** The heading, for `spawnRock`, that sends a rock from one point to another. */
 export function headingTowardPoint(
   spawnPoint: SpatialPoint,
@@ -303,36 +190,4 @@ export function headingTowardPoint(
     Vector3.Dot(targetOnPlane, right),
     Vector3.Dot(targetOnPlane, forward)
   )
-}
-
-/**
- * Spawn a wave of rocks around a position.
- * By default, rocks spawn within a nearby gameplay radius around the center
- * position. Pass options to override distances when needed.
- */
-export function spawnWave(
-  game: GameState,
-  centerPoint: SpatialPoint,
-  rng: RNG,
-  options?: SpawnWaveOptions
-): void {
-  const waveIndex = Math.min(game.wave, ROCK_WAVE_SIZES.length - 1)
-  const count = ROCK_WAVE_SIZES[waveIndex] ?? 0
-  const inwardSpreadRad =
-    ((options?.inwardSpreadDegrees ?? ROCK_SPAWN_INWARD_SPREAD_DEGREES) *
-      Math.PI) /
-    180
-
-  for (let i = 0; i < count && game.rocks.size < MAX_ROCKS; i++) {
-    // Stratified sampling avoids clumping all rocks at one side of the border.
-    const borderT = (i + rng.gen()) / Math.max(1, count)
-    const point = sampleSpawnBorderPoint(centerPoint, borderT, options)
-    const inwardHeading =
-      headingTowardPoint(point, centerPoint) +
-      (rng.gen() * 2 - 1) * inwardSpreadRad
-
-    spawnRock(game, point, ROCK_LARGE_SIZE, rng, inwardHeading)
-  }
-
-  game.wave++
 }

@@ -14,7 +14,13 @@ const VALID_APP_MODES = new Set<AppMode>(['play', 'observe', 'spawn-debug'])
 
 interface AppModeContextValue {
   appMode: Accessor<AppMode>
-  setAppMode: Setter<AppMode>
+  /** Change the mode, and the page's address with it. */
+  setAppMode: (mode: AppMode) => void
+  /**
+   * Called in the event that changes the mode, also for the browser's Back
+   * button. Solid does not let an effect change the game, but an event may.
+   */
+  onAppModeChange: (listener: () => void) => void
   observeTrainingGeneration: Accessor<number>
   setObserveTrainingGeneration: Setter<number>
   observeTrainingElapsedSeconds: Accessor<number>
@@ -91,27 +97,33 @@ export function AppModeProvider(props: {
     bestFitness: number
   } | null>(null)
 
-  const setAppModeWithUrl: Setter<AppMode> = (value) => {
-    let nextMode = appMode()
-    setAppMode((prev) => {
-      nextMode = typeof value === 'function' ? value(prev) : value
-      return nextMode
+  const listeners = new Set<() => void>()
+  const onAppModeChange = (listener: () => void) => {
+    listeners.add(listener)
+    onCleanup(() => {
+      listeners.delete(listener)
     })
+  }
 
+  const changeMode = (mode: AppMode) => {
+    if (mode === appMode()) return
+    setAppMode(mode)
+    for (const listener of listeners) listener()
+  }
+
+  const setAppModeWithUrl = (mode: AppMode) => {
+    changeMode(mode)
     if (typeof window !== 'undefined') {
-      const nextPathname = getPathnameForAppMode(nextMode)
-      if (window.location.pathname !== nextPathname) {
-        window.history.pushState({}, '', nextPathname)
+      const pathname = getPathnameForAppMode(mode)
+      if (window.location.pathname !== pathname) {
+        window.history.pushState({}, '', pathname)
       }
     }
-
-    return nextMode
   }
 
   if (typeof window !== 'undefined') {
     const handlePopState = () => {
-      const mode = getAppModeFromPathname(window.location.pathname) ?? 'play'
-      setAppMode(mode)
+      changeMode(getAppModeFromPathname(window.location.pathname) ?? 'play')
     }
 
     window.addEventListener('popstate', handlePopState)
@@ -125,6 +137,7 @@ export function AppModeProvider(props: {
       value={{
         appMode,
         setAppMode: setAppModeWithUrl,
+        onAppModeChange,
         observeTrainingGeneration,
         setObserveTrainingGeneration,
         observeTrainingElapsedSeconds,

@@ -42,11 +42,10 @@ describe('createCurriculumGameState', () => {
     expect(ship!.alive).toBe(true)
   })
 
-  it('wave spawning is suppressed', () => {
+  it('no other rocks come in', () => {
     const { engine } = createCurriculumGameState(makeParams(), 'test-seed', 33)
-    const player = engine.state.players.get(PLAYER_ID)
-    expect(player!.nextWaveCheckAt).toBe(engine.state.now + 999999)
-    expect(player!.lastRockEncounterAt).toBe(engine.state.now)
+    for (let i = 0; i < 300; i++) engine.tick({}, 33)
+    expect(engine.state.rocks.size).toBe(1)
   })
 
   it('maxTicks is positive and finite', () => {

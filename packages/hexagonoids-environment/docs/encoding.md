@@ -60,8 +60,8 @@ just right of it. The mirror pairs are 0 and 7, 1 and 6, 2 and 5, 3 and 4.
 
 ### How far an agent sees
 
-A ship sees rocks up to `SOI_ANGULAR_RADIUS` away, about 29° around the globe. That is half the width
-of the border where new rocks appear.
+A ship sees rocks up to `SOI_ANGULAR_RADIUS` away, about 29° around the globe. Rocks
+[come in](../../hexagonoids-engine/docs/rocks.md) from a little further out, at 32°.
 
 An agent also remembers. A rock it has seen can fill an empty slot after it leaves that range, until
 the rock is destroyed or is a quarter of the globe away.

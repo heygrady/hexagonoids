@@ -2,8 +2,8 @@ import {
   createGame,
   type PlayerInputs,
   RADIUS,
-  ROCK_WAVE_SIZES,
   startPlayer,
+  waveSize,
 } from '@heygrady/hexagonoids-engine'
 
 import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
@@ -145,16 +145,15 @@ export function simulateGame(
     }
 
     // Record wave before step for transition detection
-    const waveBefore = state.wave
+    const waveBefore = player?.wave ?? 0
 
     // Step the simulation
     stepInputs[PLAYER_ID] = inputs
     engine.tick(stepInputs, dtMs, collector.hooks)
 
     // Detect wave transition and track large rocks spawned
-    if (state.wave > waveBefore) {
-      const waveIndex = Math.min(state.wave, ROCK_WAVE_SIZES.length - 1)
-      collector.addLargeRocksSpawned(ROCK_WAVE_SIZES[waveIndex] ?? 4)
+    if (player != null && player.wave > waveBefore) {
+      collector.addLargeRocksSpawned(waveSize(player.wave))
     }
 
     // Track new bullets fired
@@ -183,7 +182,7 @@ export function simulateGame(
     livesRemaining: player?.lives ?? 0,
     timeAlive: state.now,
     distanceTraveled,
-    wavesSpawned: state.wave,
+    wavesSpawned: player?.wave ?? 0,
     elapsedTicks: tick,
   })
 }

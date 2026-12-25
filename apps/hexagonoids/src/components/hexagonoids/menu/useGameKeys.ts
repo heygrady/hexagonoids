@@ -1,0 +1,66 @@
+import { onCleanup } from 'solid-js'
+
+import { useSceneStore } from '../../solid-babylon/hooks/useScene'
+import { useInputs } from '../engine/InputBridgeProvider'
+import { useGameScreen } from './GameScreenProvider'
+import { type MenuKey, routeKey } from './routeKey'
+import { stepBack } from './screenState'
+
+/**
+ * Listens for the keyboard, for the ship and the menus alike. Use it once.
+ *
+ * @param container The element that holds the canvas and the menu.
+ * @param onMenuKey Called with the keys that belong to the open menu.
+ */
+export function useGameKeys(
+  container: HTMLElement,
+  onMenuKey: (key: MenuKey) => void
+): void {
+  const { screen, send } = useGameScreen()
+  const inputs = useInputs()
+  const [$scene] = useSceneStore()
+
+  const isElsewhere = ({ target }: KeyboardEvent) =>
+    target instanceof Element &&
+    !container.contains(target) &&
+    target.closest('a, button, input, select, textarea, [tabindex]') !== null
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    // The game stops when it is scrolled out of view. Let the page have its keys.
+    if (!$scene.get().running) return
+
+    const press = {
+      key: event.key,
+      repeat: event.repeat,
+      shortcut: event.ctrlKey || event.metaKey || event.altKey,
+      elsewhere: isElsewhere(event),
+    }
+    const route = routeKey(screen(), press, performance.now())
+    if (route.to === 'page') return
+    event.preventDefault()
+
+    if (route.to === 'ship') inputs.press(event.key)
+    if (route.to === 'menu') onMenuKey(route.key)
+    if (route.to === 'back') {
+      const step = stepBack(screen())
+      if (step !== null) send(step)
+    }
+  }
+
+  const onKeyUp = (event: KeyboardEvent) => {
+    inputs.release(event.key)
+    // Space clicks a focused button when it comes up. The menu has already
+    // acted when it went down.
+    if (event.key === ' ' && !isElsewhere(event)) event.preventDefault()
+  }
+
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
+  // The page gets no keyup for a key that is released in another window.
+  window.addEventListener('blur', inputs.reset)
+  onCleanup(() => {
+    window.removeEventListener('keydown', onKeyDown)
+    window.removeEventListener('keyup', onKeyUp)
+    window.removeEventListener('blur', inputs.reset)
+  })
+}

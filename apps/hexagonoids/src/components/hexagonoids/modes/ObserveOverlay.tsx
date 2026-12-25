@@ -1,7 +1,6 @@
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import { type Component, createEffect, onCleanup } from 'solid-js'
 
 import { useScene } from '../../solid-babylon/hooks/useScene'
@@ -12,7 +11,6 @@ import { useAppMode } from './AppModeProvider'
 
 export const ObserveOverlay: Component = () => {
   const scene = useScene()
-  const engine = useGameState()
   const hudNode = useUI()
   const {
     appMode,
@@ -48,12 +46,12 @@ export const ObserveOverlay: Component = () => {
 
   const summaryLine1Origin = new TransformNode('observeSummaryLine1', scene)
   summaryLine1Origin.parent = hudNode
-  summaryLine1Origin.position.set(0, 0.02, 0.22)
+  summaryLine1Origin.position.set(0, 0, 0.22)
   summaryLine1Origin.setEnabled(false)
 
   const summaryLine2Origin = new TransformNode('observeSummaryLine2', scene)
   summaryLine2Origin.parent = hudNode
-  summaryLine2Origin.position.set(0, -0.08, 0.22)
+  summaryLine2Origin.position.set(0, 0, 0.3)
   summaryLine2Origin.setEnabled(false)
 
   const hideNode = (origin: TransformNode) => {
@@ -81,7 +79,7 @@ export const ObserveOverlay: Component = () => {
       if (appMode() !== 'observe') return {}
 
       const summary = observeSummary()
-      if (summary != null && engine.state.endedAt == null) {
+      if (summary != null) {
         return {
           summary: `Trained ${summary.generations} generations. Best fitness ${summary.bestFitness.toFixed(2)} at generation ${summary.bestGeneration}.`,
         }
@@ -105,10 +103,7 @@ export const ObserveOverlay: Component = () => {
       } else {
         updateText(summaryLine1Origin, summary)
         showNode(summaryLine1Origin, 0.042, summaryMaterial)
-        updateText(
-          summaryLine2Origin,
-          'Space: Play | Shift+O: Observe | Shift+S: Spawn Debug'
-        )
+        updateText(summaryLine2Origin, 'Press Esc for the main menu')
         showNode(summaryLine2Origin, 0.036, summaryHintMaterial)
       }
 

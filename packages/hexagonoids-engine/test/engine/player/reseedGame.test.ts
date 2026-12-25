@@ -28,7 +28,7 @@ describe('reseedGame', () => {
     // reseedGame calls startPlayer, so ships/players will have 1 each
     expect(state.rocks.size).toBe(0)
     expect(state.bullets.size).toBe(0)
-    expect(state.wave).toBe(0)
+    expect(state.players.get('p1')?.wave).toBe(0)
     expect(state.now).toBe(0)
     expect(state.startedAt).toBeNull()
     expect(state.endedAt).toBeNull()

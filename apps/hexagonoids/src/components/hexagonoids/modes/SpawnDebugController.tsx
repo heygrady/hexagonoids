@@ -5,9 +5,10 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import { latLngToVector3, vector3ToLatLng } from '@heygrady/h3-babylon'
 import {
+  pointAround,
   restartGame,
-  sampleSpawnBorderPoint,
-  spawnWave,
+  ROCK_RANGE,
+  supplyRocks,
 } from '@heygrady/hexagonoids-engine'
 import {
   type ReactiveEngine,
@@ -19,9 +20,11 @@ import { onCleanup } from 'solid-js'
 import { useScene } from '../../solid-babylon/hooks/useScene'
 import { createCellPolygon } from '../cell/createCellPolygon'
 import { DEFAULT_PLAYER_ID, RADIUS } from '../constants'
+import type { InputBridge } from '../engine/inputBridge'
+import { useInputs } from '../engine/InputBridgeProvider'
 import { useGameLoop } from '../engine/useGameLoop'
-import { type InputBridge, useInputs } from '../engine/useInputBridge'
 import { getYawPitch } from '../ship/getYawPitch'
+import { moveCameraToShip } from '../ship/moveCameraToShip'
 import { moveNodeTo } from '../ship/orientation'
 
 const MARKER_RESOLUTION = 3
@@ -83,16 +86,11 @@ function startSpawnDebug(
   }
 
   // Snap camera to player at mode start.
-  const cameraOriginNode = scene.getTransformNodeByName('shipCameraOrigin')
-  if (cameraOriginNode instanceof TransformNode) {
-    const pos = new Vector3(ship.x * RADIUS, ship.y * RADIUS, ship.z * RADIUS)
-    const [yaw, pitch] = getYawPitch(pos)
-    moveNodeTo(cameraOriginNode, yaw, pitch)
-  }
+  moveCameraToShip(scene, engine.state, PLAYER_ID)
 
   // Spawn the first wave immediately to inspect the initial spawn result.
   engine.mutate((state) => {
-    spawnWave(state, { x: ship.x, y: ship.y, z: ship.z }, engine.rng)
+    supplyRocks(state, engine.rng)
   })
 
   const spawnedRocks = Array.from(engine.state.rocks.values())
@@ -155,11 +153,11 @@ function startSpawnDebug(
     disposables.add(createMarker(globe, rockCell, `spawnDebugRock_${index}`))
   })
 
-  // Draw spawn border as many visible marker cells (easier to see than thin lines).
+  // Draw the circle where rocks come in as many visible marker cells (easier to see than thin lines).
   const borderCells = new Set<string>()
   for (let i = 0; i < BORDER_SAMPLE_POINTS; i++) {
-    const t = i / BORDER_SAMPLE_POINTS
-    const p = sampleSpawnBorderPoint({ x: ship.x, y: ship.y, z: ship.z }, t)
+    const bearing = (i / BORDER_SAMPLE_POINTS) * Math.PI * 2
+    const p = pointAround(ship, bearing, ROCK_RANGE)
     const [lat, lng] = vector3ToLatLng(new Vector3(p.x, p.y, p.z))
     borderCells.add(latLngToCell(lat, lng, MARKER_RESOLUTION))
   }
