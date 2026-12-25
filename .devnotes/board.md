@@ -2,7 +2,7 @@
 
 Open work, one row for each ticket. The details are in the ticket. The tracks are in [`tracks/`](tracks/).
 
-**Now:** nothing.
+**Now:** what limits the training of hexagonoids agents ([project](projects/03-hexagonoids-training/README.md)).
 
 **Running:** nothing.
 
@@ -26,6 +26,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 | Ticket                                                                                   | Summary                                                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [261225-agents-hex-exam](tickets/open/261225-agents-hex-exam.md) | An exam for hexagonoids agents: the rule-based pilot has to join |
+| [261225-agents-hex-limits](tickets/open/261225-agents-hex-limits.md) | What limits hexagonoids training |
 | [261225-agents-observe-beats-random](tickets/open/261225-agents-observe-beats-random.md) | Agents in observe mode play no better than random             |
 | [261225-agents-far-rocks-hidden](tickets/open/261225-agents-far-rocks-hidden.md)         | Agents do not see rocks beyond the range of a bullet          |
 | [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |

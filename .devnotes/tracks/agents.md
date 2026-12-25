@@ -17,6 +17,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 
 ## Now
 
+- Finding out why hexagonoids agents do not learn to play well, and what would make them
+  ([project](../projects/03-hexagonoids-training/README.md)). `demo exam` measures how well an agent really plays.
 - Agents in observe mode play no better than random button presses, also now that they are told the right
   directions. The ticket has the numbers and what to look at next
   ([261225-agents-observe-beats-random](../tickets/open/261225-agents-observe-beats-random.md)).

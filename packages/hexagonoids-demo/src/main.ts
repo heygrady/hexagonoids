@@ -6,6 +6,11 @@ import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms
 
 import { SUPPORTED_ALGORITHMS } from './algorithmSettings.js'
 import { runCli as runReplayCli } from './cli.js'
+import {
+  type ExamOptions,
+  formatExamResult,
+  runExam,
+} from './features/exam/runExam.js'
 import { runLab } from './features/lab/runLab.js'
 import type { LabOptions } from './features/lab/types.js'
 import { defaultProfile, getProfile } from './features/profiles/index.js'
@@ -27,6 +32,7 @@ const usage = () => {
     'Usage:',
     '  hexagonoids-demo baseline [options]',
     '  hexagonoids-demo train [options]',
+    '  hexagonoids-demo exam [<best-genome.json> ...] [exam-options]',
     '  hexagonoids-demo replay [replay-options]',
     '  hexagonoids-demo lab [--method <name> | <method>] [lab-options]',
     '  hexagonoids-demo scenarios [scenario-options]',
@@ -34,6 +40,7 @@ const usage = () => {
     'Commands:',
     '  baseline  Run baseline-only scoring (doNothing/random)',
     '  train     Run evolution training',
+    '  exam      Measure saved networks in whole games',
     '  replay    Replay a saved genome (delegates to replay CLI)',
     '  lab       Run a short training session + behavioral analysis',
     '  scenarios Refresh the scenario bank from many trained agents',
@@ -63,6 +70,10 @@ const usage = () => {
     '  --outputDir <path>',
     '  --logInterval <int>',
     '  --threadCount <int>',
+    '',
+    'Exam options:',
+    '  --games <int>                            Whole games for each pilot (default: 100)',
+    '  --seed <seed>                            Another name gives other games',
     '',
     'Replay options:',
     '  replay --path <best-genome.json> [--seed <seed>]',
@@ -489,6 +500,36 @@ const runLabCommand = async (args: string[]): Promise<number> => {
   return 0
 }
 
+const runExamCommand = (args: string[]): number => {
+  const paths: string[] = []
+  const options: ExamOptions = { paths }
+  for (let index = 0; index < args.length; index += 1) {
+    const token = args[index]
+    const next = args[index + 1]
+    if (token === '--games') {
+      options.games = readInt(token, next)
+      index += 1
+    } else if (token === '--seed') {
+      if (next == null || next.startsWith('-')) {
+        throw new Error(`Missing value for --seed.\n\n${usage()}`)
+      }
+      options.seed = next
+      index += 1
+    } else if (token == null || token.startsWith('-')) {
+      throw new Error(`Unknown option "${token}" for exam.\n\n${usage()}`)
+    } else {
+      paths.push(token)
+    }
+  }
+  runExam({
+    ...options,
+    onResult: (result) => {
+      console.log(formatExamResult(result))
+    },
+  })
+  return 0
+}
+
 const runScenariosCommand = async (args: string[]): Promise<number> => {
   return await runGenerateScenariosCommand(args)
 }
@@ -577,6 +618,9 @@ export async function runMainCli(args = argv.slice(2)): Promise<number> {
     }
     if (command === 'train') {
       return await runTraining(rest)
+    }
+    if (command === 'exam') {
+      return runExamCommand(rest)
     }
     if (command === 'replay') {
       return await runReplayCli(rest)

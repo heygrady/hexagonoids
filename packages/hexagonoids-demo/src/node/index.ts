@@ -1,4 +1,6 @@
 export * from '../cli.js'
+export * from '../features/exam/examine.js'
+export * from '../features/exam/runExam.js'
 export * from '../features/lab/index.js'
 export * from '../main.js'
 export * from '../persistence/appendGenerationLog.js'

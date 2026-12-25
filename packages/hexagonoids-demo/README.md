@@ -59,6 +59,20 @@ yarn workspace @heygrady/hexagonoids-demo demo train \
   --outputDir .artifacts/manual
 ```
 
+### Exam mode
+
+Says how well a trained network really plays. It flies whole games, with all of its ships, on games that no
+training run has seen. A pilot that does nothing and one that presses random buttons fly the same games, to
+compare with. Use this to judge a change to training. The training score cannot: it changes when you change it.
+
+```bash
+yarn workspace @heygrady/hexagonoids-demo demo exam .artifacts/manual/best-NEAT.json
+```
+
+`--games <int>` sets the number of games (default 100, a few seconds for each network), and `--seed <name>`
+gives other games. A game stops after ten minutes, because a good pilot can fly for longer. The number after ±
+is the margin of error: with 100 games it is 4 to 10% of the points.
+
 ### Replay mode
 
 Loads a saved network and runs one simulation. The file says which method made it. A file that an older
