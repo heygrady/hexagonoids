@@ -15,9 +15,9 @@ Old bullets go first, so a bullet whose time is up cannot score.
 
 ## Detecting
 
-Every object counts as a circle. A bullet or a ship asks the spatial index, a lookup of rocks by
-place, for the first rock that touches it. So each bullet and each ship gives **at most one pair** in
-a tick.
+Every object counts as a circle, and the spatial index knows where each rock is. A bullet asks it for the
+first rock that touches it, so each bullet gives **at most one pair** in a tick. A ship asks for every
+rock that touches it, so it can give several.
 
 A ship that has just come back is safe for `SHIP_REGENERATION_GRACE_PERIOD` (two seconds). There is no
 flag for this. `detectCollisions` compares the clock with `player.regeneratedAt`, which is why it needs
@@ -33,13 +33,11 @@ same rock together score once, and a rock that was just shot cannot crash into a
 
 1. If the caller gave a `verifyCollision` hook, it can say no. A circle is only roughly the shape on
    screen, so the app uses this to compare the drawn outlines. Training draws nothing and goes by the
-   circles.
+   circles. After a no, the next rock that touches the ship is looked at.
 2. `onCollision` is called, the ship is destroyed and `onPlayerDied` is called.
 3. With no lives left, the game ends and `onGameOver` is called.
 
-The rock is not harmed by a crash. It does not split, and it stays where it was.
-
-**A known limit:** if `verifyCollision` says no to the first rock, a second rock that touches the ship
-is not looked at until the next tick.
+A ship crashes once in a tick, however many rocks touch it. The rock is not harmed by a crash. It does
+not split, and it stays where it was.
 
 Ships do not collide with each other. `detectCollisions` has a comment where that would go.
