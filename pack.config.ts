@@ -20,7 +20,7 @@ const shared: PackConfig = {
   logLevel: 'warn',
   failOnWarn: true,
   // Printed on every build with TypeScript 7.
-  suppressWarnings: 'TypeScript 7.0 does not yet have a stable API',
+  suppressWarnings: 'TypeScript Go is experimental',
   outExtensions: () => ({ js: '.js', dts: '.d.ts' }),
 }
 
@@ -70,7 +70,7 @@ export function libraryBuild(esmOnly: string[] = []): PackConfig[] {
       ...shared,
       format: 'esm',
       outDir: 'dist/types',
-      dts: { emitDtsOnly: true },
+      dts: { dtsOnly: true },
     },
   ]
 }

@@ -8,11 +8,11 @@ objects. Run them with `yarn workspace @heygrady/hexagonoids-app test`.
 `vite.config.ts` is only for the tests and the task runner. Astro does not read it. It gives the
 tests:
 
-- `vite-plugin-solid` with `dev` and `hot` off, so JSX compiles the way the app compiles it. If a
+- `@solidjs/vite-plugin` with `dev` and `refresh` off, so JSX compiles the way the app compiles it. If a
   test fails with `React is not defined` or `jsxDEV is not a function`, this plugin is not running.
   Fix the config; do not stub `React`.
 - The `jsdom` environment, so `window` and the DOM exist.
-- `test/helpers/setupTests.ts`, which loads the Solid testing library and the DOM matchers.
+- `test/helpers/setupTests.ts`, which loads the DOM matchers.
 - `test/helpers/equalsWithEpsilon.ts`, which compares numbers and vectors with a small tolerance.
 
 ## What to test

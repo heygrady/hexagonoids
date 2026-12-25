@@ -1,5 +1,6 @@
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
-import type { Component, JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import type { Component } from 'solid-js'
 import { For } from 'solid-js'
 
 import { useScene } from '../solid-babylon/hooks/useScene'

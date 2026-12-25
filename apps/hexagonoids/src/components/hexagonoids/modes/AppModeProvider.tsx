@@ -1,10 +1,11 @@
+import type { JSX } from '@solidjs/web'
 import {
   type Accessor,
   createContext,
   createSignal,
-  type JSX,
   onCleanup,
   type Setter,
+  untrack,
   useContext,
 } from 'solid-js'
 
@@ -35,7 +36,7 @@ interface AppModeContextValue {
   } | null>
 }
 
-const AppModeContext = createContext<AppModeContextValue>()
+const AppModeContext = createContext<AppModeContextValue | null>(null)
 
 function getAppModeFromPathname(pathname: string): AppMode | undefined {
   const [, first, second] = pathname.split('/')
@@ -62,27 +63,30 @@ export function AppModeProvider(props: {
   initialAppMode?: AppMode
 }) {
   const initialAppMode =
-    props.initialAppMode ??
+    untrack(() => props.initialAppMode) ??
     (typeof window !== 'undefined'
       ? getAppModeFromPathname(window.location.pathname)
       : undefined) ??
     'play'
   const [appMode, setAppMode] = createSignal<AppMode>(initialAppMode)
+  // ObserveController resets these when it starts and when it is removed. Solid
+  // allows a write from a component only with this option.
+  const ownedWrite = { ownedWrite: true }
   const [observeTrainingGeneration, setObserveTrainingGeneration] =
-    createSignal(1)
+    createSignal(1, ownedWrite)
   const [observeTrainingElapsedSeconds, setObserveTrainingElapsedSeconds] =
-    createSignal(0)
+    createSignal(0, ownedWrite)
   const [observeRunningGeneration, setObserveRunningGeneration] = createSignal<
     number | null
-  >(null)
+  >(null, ownedWrite)
   const [observeRunningFitness, setObserveRunningFitness] = createSignal<
     number | null
-  >(null)
+  >(null, ownedWrite)
   const [observeSummary, setObserveSummary] = createSignal<{
     generations: number
     bestGeneration: number
     bestFitness: number
-  } | null>(null)
+  } | null>(null, ownedWrite)
 
   const setAppModeWithUrl: Setter<AppMode> = (value) => {
     let nextMode = appMode()
@@ -114,7 +118,7 @@ export function AppModeProvider(props: {
   }
 
   return (
-    <AppModeContext.Provider
+    <AppModeContext
       value={{
         appMode,
         setAppMode: setAppModeWithUrl,
@@ -131,6 +135,6 @@ export function AppModeProvider(props: {
       }}
     >
       {props.children}
-    </AppModeContext.Provider>
+    </AppModeContext>
   )
 }

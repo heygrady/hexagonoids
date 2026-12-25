@@ -4,13 +4,8 @@ import type { AbstractEngineOptions } from '@babylonjs/core/Engines/abstractEngi
 import type { SceneOptions } from '@babylonjs/core/scene'
 import { Scene } from '@babylonjs/core/scene'
 import { createVisibilityObserver } from '@solid-primitives/intersection-observer'
-import {
-  type Component,
-  createSignal,
-  type JSX,
-  onCleanup,
-  onMount,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { type Component, createSignal, onCleanup, onSettled } from 'solid-js'
 
 import { bindSceneSetters } from '../hexagonoids/store/scene/SceneSetters'
 import { createSceneStore } from '../hexagonoids/store/scene/SceneStore'
@@ -84,8 +79,9 @@ export const SceneCanvas: Component<SceneCanvasProps> = (props) => {
     }
   }
 
-  const useVisibilityObserver = createVisibilityObserver(
-    { threshold: 0.6 },
+  createVisibilityObserver(
+    sceneCanvas,
+    { threshold: 0.6, initialValue: false },
     (entry) => {
       const scene = $scene.get().scene
       if (scene == null) {
@@ -104,11 +100,12 @@ export const SceneCanvas: Component<SceneCanvasProps> = (props) => {
       return entry.isIntersecting
     }
   )
-  useVisibilityObserver(sceneCanvas)
 
   // set up basic engine and scene with proper WebGPU async initialization
   let isInitializing = false
-  onMount(() => {
+  // Track if component was disposed during async operations
+  let disposed = false
+  onSettled(() => {
     void (async () => {
       // Initialization guard to prevent concurrent engine creation
       if (isInitializing) {
@@ -124,12 +121,6 @@ export const SceneCanvas: Component<SceneCanvasProps> = (props) => {
         isInitializing = false
         return
       }
-
-      // Track if component was disposed during async operations
-      let disposed = false
-      onCleanup(() => {
-        disposed = true
-      })
 
       try {
         let engine = null
@@ -220,6 +211,7 @@ export const SceneCanvas: Component<SceneCanvasProps> = (props) => {
   })
 
   onCleanup(() => {
+    disposed = true
     const scene = $scene.get().scene
     if (scene !== null) {
       scene.getEngine().dispose()
@@ -230,10 +222,10 @@ export const SceneCanvas: Component<SceneCanvasProps> = (props) => {
   })
 
   return (
-    <SceneContext.Provider value={sceneContext}>
+    <SceneContext value={sceneContext}>
       <canvas ref={setSceneCanvas} {...props}>
         {engineReady() ? props.children : null}
       </canvas>
-    </SceneContext.Provider>
+    </SceneContext>
   )
 }

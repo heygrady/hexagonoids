@@ -84,7 +84,7 @@ const { state, rng } = createGame()
 
 ### SolidJS reactive layer (`@heygrady/hexagonoids-engine/solid`)
 
-Requires `solid-js` peer dependency. Import from the `/solid` subpath.
+Requires `solid-js` 2 as a peer dependency. Import from the `/solid` subpath.
 
 | Category | Exports |
 | --- | --- |

@@ -1,5 +1,4 @@
 import type { Activation } from '@neat-evolution/core'
-import { action } from 'nanostores'
 import type { OmitFirstArg } from '../../../../types/nanostores.js'
 
 import type { AlgorithmType, SettingsStore } from './SettingsStore.js'
@@ -22,35 +21,15 @@ export interface SettingsSetters {
 export const bindSettingsSetters = (
   $settings: SettingsStore
 ): SettingsSetters => ({
-  setDraftAlgorithm: action($settings, 'setDraftAlgorithm', setDraftAlgorithm),
-  setDraftActivation: action(
-    $settings,
-    'setDraftActivation',
-    setDraftActivation
-  ),
-  setPlayer1Emoji: action($settings, 'setPlayer1Emoji', setPlayer1Emoji),
-  setPlayer2Emoji: action($settings, 'setPlayer2Emoji', setPlayer2Emoji),
-  setGenerationsPerMatch: action(
-    $settings,
-    'setGenerationsPerMatch',
-    setGenerationsPerMatch
-  ),
-  setUseBestOpponent: action(
-    $settings,
-    'setUseBestOpponent',
-    setUseBestOpponent
-  ),
-  setIsOpen: action($settings, 'setIsOpen', setIsOpen),
-  applyDraftSettings: action(
-    $settings,
-    'applyDraftSettings',
-    applyDraftSettings
-  ),
-  cancelDraftSettings: action(
-    $settings,
-    'cancelDraftSettings',
-    cancelDraftSettings
-  ),
+  setDraftAlgorithm: setDraftAlgorithm.bind(null, $settings),
+  setDraftActivation: setDraftActivation.bind(null, $settings),
+  setPlayer1Emoji: setPlayer1Emoji.bind(null, $settings),
+  setPlayer2Emoji: setPlayer2Emoji.bind(null, $settings),
+  setGenerationsPerMatch: setGenerationsPerMatch.bind(null, $settings),
+  setUseBestOpponent: setUseBestOpponent.bind(null, $settings),
+  setIsOpen: setIsOpen.bind(null, $settings),
+  applyDraftSettings: applyDraftSettings.bind(null, $settings),
+  cancelDraftSettings: cancelDraftSettings.bind(null, $settings),
 })
 
 // Draft setters (for manual-apply settings)

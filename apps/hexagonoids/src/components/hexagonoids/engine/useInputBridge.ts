@@ -5,7 +5,7 @@ export interface InputBridge extends PlayerInputState {
   reset(): void
 }
 
-const InputBridgeContext = createContext<InputBridge>()
+const InputBridgeContext = createContext<InputBridge | null>(null)
 
 /** Access the shared input bridge to reset inputs (e.g. after starting a game). */
 export const useInputs = (): InputBridge => {

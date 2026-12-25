@@ -7,7 +7,7 @@ const extractModulePath = (
   importFn: () => Promise<unknown>
 ): string => {
   const fnString = importFn.toString()
-  const importMatch = fnString.match(/import\(["']([^"']+)["']\)/)
+  const importMatch = fnString.match(/import\(["'`]([^"'`]+)["'`]\)/)
   if (importMatch != null) {
     return new URL(importMatch[1], import.meta.url).href
   }

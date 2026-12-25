@@ -1,4 +1,4 @@
-import { createSignal, onMount, Show } from 'solid-js'
+import { createSignal, onSettled, Show } from 'solid-js'
 
 import { createGame } from './createGame.js'
 import { GameHud } from './GameHud.js'
@@ -12,7 +12,7 @@ export const TicTacToeGame = () => {
   > | null>(null)
 
   // Wait for game to initialize (includes settings loading)
-  onMount(() => {
+  onSettled(() => {
     void (async () => {
       const gameInstance = await createGame(3)
       setGame(() => gameInstance)
@@ -25,15 +25,15 @@ export const TicTacToeGame = () => {
   })
 
   return (
-    <Show when={game()} fallback={<div>Loading...</div>}>
+    <Show when={game()} keyed fallback={<div>Loading...</div>}>
       {(gameInstance) => (
-        <TicTacToeContext.Provider value={gameInstance()}>
+        <TicTacToeContext value={gameInstance}>
           <div class="mb-2 sm:mb-4 w-full">
             <TrainingStats />
           </div>
           <TicTacToeBoard />
           <GameHud />
-        </TicTacToeContext.Provider>
+        </TicTacToeContext>
       )}
     </Show>
   )

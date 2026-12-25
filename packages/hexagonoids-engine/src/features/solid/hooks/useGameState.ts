@@ -2,7 +2,7 @@ import { createContext, useContext } from 'solid-js'
 
 import type { ReactiveEngine } from '../createReactiveEngine.js'
 
-export const GameStateContext = createContext<ReactiveEngine>()
+export const GameStateContext = createContext<ReactiveEngine | null>(null)
 
 export function useGameState(): ReactiveEngine {
   const ctx = useContext(GameStateContext)

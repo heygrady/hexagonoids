@@ -1,7 +1,7 @@
-import { useStore } from '@nanostores/solid'
 import { Show } from 'solid-js'
 
 import { useGame } from './hooks/useGame.js'
+import { useStore } from './hooks/useStore.js'
 
 export function AutoPlayControl() {
   const [$game, gameActions] = useGame()

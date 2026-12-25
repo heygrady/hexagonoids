@@ -114,12 +114,9 @@ export function verifyShipRockCollision(
 
   try {
     // Martinez expects [polygon] where polygon is array of rings (closed)
-    const result = intersection(
-      [shipPoly] as number[][][],
-      [rockPoly] as number[][][]
-    )
+    const result = intersection([shipPoly], [rockPoly])
 
-    if (result != null && result.length > 0) {
+    if (result.length > 0) {
       return true
     }
 

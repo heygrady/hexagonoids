@@ -13,7 +13,8 @@ import {
   spawnWave,
 } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
-import type { Component, JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import type { Component } from 'solid-js'
 import { createSignal, Match, Show, Switch } from 'solid-js'
 import { onBeforeRender } from '../solid-babylon/hooks/onBeforeRender'
 import { useScene } from '../solid-babylon/hooks/useScene'
@@ -252,9 +253,7 @@ function ModeGameLoop() {
 function InputBridgeProvider(props: { children: JSX.Element }) {
   const inputs = useInputBridge()
   return (
-    <InputBridgeContext.Provider value={inputs}>
-      {props.children}
-    </InputBridgeContext.Provider>
+    <InputBridgeContext value={inputs}>{props.children}</InputBridgeContext>
   )
 }
 

@@ -1,4 +1,3 @@
-import { action } from 'nanostores'
 import type { OmitFirstArg } from '../../../../types/nanostores.js'
 
 import { resetBoard } from '../board/BoardSetters.js'
@@ -53,65 +52,41 @@ export interface GameSetters {
 }
 
 export const bindGameSetters = ($game: GameStore): GameSetters => ({
-  resetGame: action($game, 'resetGame', resetGame),
-  addPlayer: action($game, 'addPlayer', addPlayer),
-  removePlayer: action($game, 'removePlayer', removePlayer),
-  setPlayerIndex: action($game, 'setPlayerIndex', setPlayerIndex),
+  resetGame: resetGame.bind(null, $game),
+  addPlayer: addPlayer.bind(null, $game),
+  removePlayer: removePlayer.bind(null, $game),
+  setPlayerIndex: setPlayerIndex.bind(null, $game),
 
   // Generation entity setters
-  setCommitted: action($game, 'setCommitted', setCommitted),
-  setTraining: action($game, 'setTraining', setTraining),
-  setPending: action($game, 'setPending', setPending),
-  setOpponent: action($game, 'setOpponent', setOpponent),
-  setBest: action($game, 'setBest', setBest),
+  setCommitted: setCommitted.bind(null, $game),
+  setTraining: setTraining.bind(null, $game),
+  setPending: setPending.bind(null, $game),
+  setOpponent: setOpponent.bind(null, $game),
+  setBest: setBest.bind(null, $game),
 
   // Glicko rating setters
-  setLatestGlickoData: action(
-    $game,
-    'setLatestGlickoData',
-    setLatestGlickoData
-  ),
-  setPlayerGlickoData: action(
-    $game,
-    'setPlayerGlickoData',
-    setPlayerGlickoData
-  ),
+  setLatestGlickoData: setLatestGlickoData.bind(null, $game),
+  setPlayerGlickoData: setPlayerGlickoData.bind(null, $game),
 
   // Match statistics
-  setWinCount: action($game, 'setWinCount', setWinCount),
-  setDrawCount: action($game, 'setDrawCount', setDrawCount),
-  setLossCount: action($game, 'setLossCount', setLossCount),
+  setWinCount: setWinCount.bind(null, $game),
+  setDrawCount: setDrawCount.bind(null, $game),
+  setLossCount: setLossCount.bind(null, $game),
 
   // Game state
-  setStatus: action($game, 'setStatus', setStatus),
-  setEvolutionStatus: action($game, 'setEvolutionStatus', setEvolutionStatus),
-  setGameOutcome: action($game, 'setGameOutcome', setGameOutcome),
-  setLoop: action($game, 'setLoop', setLoop),
-  setAbortController: action($game, 'setAbortController', setAbortController),
-  setMatchAbortController: action(
-    $game,
-    'setMatchAbortController',
-    setMatchAbortController
-  ),
-  setEvolutionPromise: action(
-    $game,
-    'setEvolutionPromise',
-    setEvolutionPromise
-  ),
-  setMatchPromise: action($game, 'setMatchPromise', setMatchPromise),
-  setSkipWaiting: action($game, 'setSkipWaiting', setSkipWaiting),
-  setIsWaitingForEvolution: action(
-    $game,
-    'setIsWaitingForEvolution',
-    setIsWaitingForEvolution
-  ),
-  setAutoPlay: action($game, 'setAutoPlay', setAutoPlay),
-  setHumanPlayerToken: action(
-    $game,
-    'setHumanPlayerToken',
-    setHumanPlayerToken
-  ),
-  setOperationStatus: action($game, 'setOperationStatus', setOperationStatus),
+  setStatus: setStatus.bind(null, $game),
+  setEvolutionStatus: setEvolutionStatus.bind(null, $game),
+  setGameOutcome: setGameOutcome.bind(null, $game),
+  setLoop: setLoop.bind(null, $game),
+  setAbortController: setAbortController.bind(null, $game),
+  setMatchAbortController: setMatchAbortController.bind(null, $game),
+  setEvolutionPromise: setEvolutionPromise.bind(null, $game),
+  setMatchPromise: setMatchPromise.bind(null, $game),
+  setSkipWaiting: setSkipWaiting.bind(null, $game),
+  setIsWaitingForEvolution: setIsWaitingForEvolution.bind(null, $game),
+  setAutoPlay: setAutoPlay.bind(null, $game),
+  setHumanPlayerToken: setHumanPlayerToken.bind(null, $game),
+  setOperationStatus: setOperationStatus.bind(null, $game),
 })
 
 export const resetGame = ($game: GameStore) => {

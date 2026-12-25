@@ -41,20 +41,20 @@
     "bench": "yarn build && vp test bench"
   },
   "dependencies": {
-    "@babylonjs/core": "^8.52.0",
+    "@babylonjs/core": "^9.40.0",
     "@neat-evolution/utils": "^0.6.0",
-    "quick-lru": "^7.3.0"
+    "quick-lru": "^8.0.0"
   },
   "devDependencies": {
-    "solid-js": "^1.9.11",
-    "typescript": "~7.0.2",
+    "solid-js": "^2.0.5",
+    "typescript": "~7.1.2",
     "vite-plus": "catalog:"
   },
   "engines": {
-    "node": ">=16"
+    "node": ">=24"
   },
   "peerDependencies": {
-    "solid-js": "^1.9.0"
+    "solid-js": "^2.0.0"
   },
   "peerDependenciesMeta": {
     "solid-js": {

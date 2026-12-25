@@ -31,7 +31,7 @@ hosting.
   `@neat-evolution/*`.
 - Vite+ is the one tool: oxfmt, oxlint, TypeScript 7, Vitest, tsdown (`vp pack`), the task runner
   and the Git hooks. The root `vite.config.ts` holds the format, lint and staged-file rules.
-- Astro 5 builds the app with its own Vite 6. `astro-check` covers the types in `.astro` files.
+- Astro 7 builds the app with its own Vite 8. `astro-check` covers the types in `.astro` files.
 - Changesets does releases, commitlint checks commit messages and manypkg checks the workspaces.
 
 ## Commands

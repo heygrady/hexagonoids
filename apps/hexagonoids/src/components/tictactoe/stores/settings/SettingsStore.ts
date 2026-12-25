@@ -74,7 +74,10 @@ export const createSettingsStore = (): [SettingsStore, Promise<void>] => {
   const loadedPromise = loadSettingsFromStorage()
     .then((stored) => {
       if (stored !== null && stored !== undefined) {
-        const loaded = { ...defaultSettingsState.committed, ...stored }
+        const loaded = {
+          ...defaultSettingsState.committed,
+          ...stored.committed,
+        }
         store.set({
           committed: loaded,
           draft: {
@@ -89,8 +92,9 @@ export const createSettingsStore = (): [SettingsStore, Promise<void>] => {
       console.warn('Failed to load settings:', error)
     })
 
-  // Auto-save committed settings when they change (excluding isOpen and draft)
-  store.subscribe((settings) => {
+  // Auto-save the settings when they change. `subscribe` would also save the defaults right away,
+  // over the stored settings.
+  store.listen((settings) => {
     saveSettingsToStorage(settings).catch((error) => {
       console.warn('Failed to save settings:', error)
     })

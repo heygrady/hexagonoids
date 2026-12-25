@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js'
-import { createEffect, createSignal, on } from 'solid-js'
+import { createEffect, createSignal } from 'solid-js'
 
 import type { PlayerToken } from './stores/player/PlayerState.js'
 
@@ -40,21 +40,19 @@ export const Cell: Component<CellProps> = (props) => {
 
   // Detect when cell content changes from null to a token
   createEffect(
-    on(
-      () => props.cell,
-      (newCell, prevCell) => {
-        // Trigger fade when cell changes from empty to filled
-        if (prevCell == null && newCell != null) {
-          // Apply background color immediately
-          setFadeClass('bg-blue-200/100')
+    () => props.cell,
+    (newCell, prevCell) => {
+      // Trigger fade when cell changes from empty to filled
+      if (prevCell == null && newCell != null) {
+        // Apply background color immediately
+        setFadeClass('bg-blue-200/100')
 
-          // Remove class after small delay to trigger transition
-          requestAnimationFrame(() => {
-            setFadeClass('bg-blue-100/0')
-          })
-        }
+        // Remove class after small delay to trigger transition
+        requestAnimationFrame(() => {
+          setFadeClass('bg-blue-100/0')
+        })
       }
-    )
+    }
   )
 
   const showGhost = () => props.cell == null && isHovered()

@@ -1,6 +1,11 @@
 import { createRNG, type RNG } from '@neat-evolution/utils'
-import { type Accessor, createSignal } from 'solid-js'
-import { createStore, produce } from 'solid-js/store'
+import {
+  type Accessor,
+  createSignal,
+  createStore,
+  flush,
+  runWithOwner,
+} from 'solid-js'
 import { createGame } from '../engine/createGame.js'
 import {
   createManagedSpatialQueries,
@@ -23,13 +28,10 @@ function idsEqual(a: string[], b: string[]): boolean {
 /** Only update signal if the ID list actually changed */
 function syncIds(
   map: Map<string, unknown>,
-  getCurrent: Accessor<string[]>,
-  setter: (ids: string[]) => void
+  setter: (update: (current: string[]) => string[]) => void
 ): void {
   const next = Array.from(map.keys())
-  if (!idsEqual(getCurrent(), next)) {
-    setter(next)
-  }
+  setter((current) => (idsEqual(current, next) ? current : next))
 }
 
 export interface ReactiveEngine extends ManagedSpatialQueries {
@@ -55,33 +57,44 @@ export function createReactiveEngine(
 
   // SolidJS stores don't track Map mutations, so we maintain
   // separate signals for entity id lists
-  const [shipIds, setShipIds] = createSignal<string[]>([])
-  const [rockIds, setRockIds] = createSignal<string[]>([])
-  const [bulletIds, setBulletIds] = createSignal<string[]>([])
-  const [playerIds, setPlayerIds] = createSignal<string[]>([])
+  const [shipIds, setShipIds] = createSignal([...initialState.ships.keys()])
+  const [rockIds, setRockIds] = createSignal([...initialState.rocks.keys()])
+  const [bulletIds, setBulletIds] = createSignal([
+    ...initialState.bullets.keys(),
+  ])
+  const [playerIds, setPlayerIds] = createSignal([
+    ...initialState.players.keys(),
+  ])
 
-  // Safe to read Map keys from the store proxy after produce() completes:
-  // Maps are passed by reference inside the SolidJS store, so the proxy
-  // always points to the same Map object that produce() mutated. The keys
-  // are read after produce() returns, so they reflect the final state.
-  //
   // Only triggers SolidJS subscribers when the ID list actually changed,
   // avoiding unnecessary re-renders on ticks where entity pools are stable.
-  function syncPoolSignals() {
-    syncIds(state.ships, shipIds, setShipIds)
-    syncIds(state.rocks, rockIds, setRockIds)
-    syncIds(state.bullets, bulletIds, setBulletIds)
-    syncIds(state.players, playerIds, setPlayerIds)
+  function syncPoolSignals(draft: GameState) {
+    syncIds(draft.ships, setShipIds)
+    syncIds(draft.rocks, setRockIds)
+    syncIds(draft.bullets, setBulletIds)
+    syncIds(draft.players, setPlayerIds)
+  }
+
+  /**
+   * Change the state and make the change visible at once: callers read the
+   * state and the id lists right after. Solid would otherwise wait for the
+   * next microtask, and it does not allow a write from a component.
+   */
+  function update(change: (draft: GameState) => void) {
+    runWithOwner(null, () => {
+      setState((draft) => {
+        change(draft)
+        syncPoolSignals(draft)
+      })
+      spatialQueries.invalidateSpatialIndex()
+    })
+    flush()
   }
 
   function tick(inputs: PlayerInputs, dtMs: number) {
-    setState(
-      produce((draft) => {
-        step(draft, inputs, dtMs, rng, hooks, spatialQueries)
-      })
-    )
-    spatialQueries.invalidateSpatialIndex()
-    syncPoolSignals()
+    update((draft) => {
+      step(draft, inputs, dtMs, rng, hooks, spatialQueries)
+    })
   }
 
   /**
@@ -91,13 +104,7 @@ export function createReactiveEngine(
    * and entity invariants.
    */
   function mutate(fn: (draft: GameState) => void) {
-    setState(
-      produce((draft) => {
-        fn(draft)
-      })
-    )
-    spatialQueries.invalidateSpatialIndex()
-    syncPoolSignals()
+    update(fn)
   }
 
   /**
@@ -107,17 +114,10 @@ export function createReactiveEngine(
    */
   function reseed(seed: string, playerId: string) {
     rng = createRNG(seed)
-    setState(
-      produce((draft) => {
-        reseedGame(draft, playerId, rng)
-      })
-    )
-    spatialQueries.invalidateSpatialIndex()
-    syncPoolSignals()
+    update((draft) => {
+      reseedGame(draft, playerId, rng)
+    })
   }
-
-  // Initialize signals with any pre-existing entities in the initial state
-  syncPoolSignals()
 
   const engine: ReactiveEngine = {
     state,

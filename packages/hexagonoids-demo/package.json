@@ -70,13 +70,13 @@
     "@neat-evolution/worker-pool": "^0.4.6",
     "@neat-evolution/worker-reproducer": "^0.9.0",
     "@neat-evolution/worker-threads": "^0.4.6",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "~7.0.2",
+    "typescript": "~7.1.2",
     "vite-plus": "catalog:"
   },
   "engines": {
-    "node": ">=16"
+    "node": ">=24"
   }
 }

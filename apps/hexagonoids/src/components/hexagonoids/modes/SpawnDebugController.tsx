@@ -10,7 +10,7 @@ import {
 } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import { cellToLatLng, latLngToCell } from 'h3-js'
-import { onCleanup } from 'solid-js'
+import { onCleanup, untrack } from 'solid-js'
 
 import { useScene } from '../../solid-babylon/hooks/useScene'
 import { createCellPolygon } from '../cell/createCellPolygon'
@@ -71,9 +71,12 @@ export function SpawnDebugController() {
     restartGame(state, PLAYER_ID, engine.rng)
   })
 
-  const player = engine.state.players.get(PLAYER_ID)
-  const ship =
-    player?.shipId != null ? engine.state.ships.get(player.shipId) : undefined
+  const ship = untrack(() => {
+    const player = engine.state.players.get(PLAYER_ID)
+    return player?.shipId != null
+      ? engine.state.ships.get(player.shipId)
+      : undefined
+  })
   if (ship == null) {
     console.warn('[SPAWN-DEBUG] Unable to find player ship')
     return null
@@ -92,7 +95,7 @@ export function SpawnDebugController() {
     spawnWave(state, { x: ship.x, y: ship.y, z: ship.z }, engine.rng)
   })
 
-  const spawnedRocks = Array.from(engine.state.rocks.values())
+  const spawnedRocks = untrack(() => Array.from(engine.state.rocks.values()))
   if (spawnedRocks.length === 0) {
     console.warn('[SPAWN-DEBUG] No rock spawned in first wave')
     return null
