@@ -160,7 +160,7 @@ export interface SpawnWaveOptions {
   borderHalfHeight?: number
   /** Extra release padding beyond border half extents (degrees). */
   releasePaddingDegrees?: number
-  /** Override inward heading spread in degrees (default: ±90). */
+  /** Override `ROCK_SPAWN_INWARD_SPREAD_DEGREES`: how far a rock may head away from the centre. */
   inwardSpreadDegrees?: number
 }
 
