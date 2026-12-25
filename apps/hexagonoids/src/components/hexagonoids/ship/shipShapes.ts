@@ -53,9 +53,9 @@ const inset = (ring: Corner[]): Corner[] => {
 /**
  * A ship from the corners of its left half, from the nose to the stern.
  *
- * What makes a ship look right in flight: it is no wider than long, its nose reaches further from its middle than
- * any other corner, and it has no line in front of a pointed stern, which looks like a flame. A ship with three
- * equal points looks like a propeller, and a wide one seems to fly sideways.
+ * What makes a ship look right in flight: a compact hull, a front that differs from its back, and no line in front of
+ * a pointed stern, which looks like a flame. A ship with three equal points looks like a propeller, and one much
+ * wider than long seems to fly sideways.
  */
 const shipFrom = (half: Corner[], flameShift: number): ShipShape => {
   const outline = mirrored(half)
@@ -124,13 +124,12 @@ const OPPONENT_SHAPES = {
     ],
     4
   ),
-  /** A blunt nose and two spikes that point back, with the flame between them. */
+  /** A flat front and two spikes that point back, with the flame between them. */
   ray: shipFrom(
     [
-      [46, 0],
-      [28, 17],
-      [6, 34],
-      [-30, 33],
+      [32, 17],
+      [10, 36],
+      [-26, 35],
       [-14, 13],
     ],
     10
