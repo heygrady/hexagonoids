@@ -1,0 +1,649 @@
+import { spawnRock } from '@heygrady/hexagonoids-engine'
+import type { ReactiveEngine } from '@heygrady/hexagonoids-engine/solid'
+import type { LazyAudioProps } from '@heygrady/solid-tone'
+import { fireEvent, screen } from '@testing-library/dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+
+const mocks = vi.hoisted(() => ({
+  engine: undefined as ReactiveEngine | undefined,
+  reportBest: (_event: unknown) => {},
+  reportStatus: (_event: unknown) => {},
+  hold: vi.fn(),
+  release: vi.fn(),
+  /** Mount the real audio. Without Web Audio in jsdom, it fails. */
+  mountAudio: false,
+}))
+
+vi.mock('@babylonjs/core/Engines/engine', async () => {
+  const { NullEngine } = await import('@babylonjs/core/Engines/nullEngine')
+  class Engine extends NullEngine {
+    constructor(private readonly canvas: HTMLCanvasElement) {
+      super()
+    }
+    override getRenderingCanvas() {
+      return this.canvas
+    }
+  }
+  return { Engine }
+})
+vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('@heygrady/hexagonoids-engine/solid')>()
+  const createReactiveEngine: typeof original.createReactiveEngine = (
+    ...args
+  ) => {
+    mocks.engine = original.createReactiveEngine(...args)
+    return mocks.engine
+  }
+  return { ...original, createReactiveEngine }
+})
+vi.mock('@heygrady/solid-tone', async (importOriginal) => {
+  const { LazyAudio } =
+    await importOriginal<typeof import('@heygrady/solid-tone')>()
+  return {
+    play: vi.fn(),
+    hold: mocks.hold,
+    release: mocks.release,
+    LazyAudio: (props: LazyAudioProps) =>
+      mocks.mountAudio ? LazyAudio(props) : null,
+  }
+})
+// Training needs web workers. The tests report its progress by hand, and the agent
+// never presses a key.
+vi.mock(
+  '../../src/components/hexagonoids/modes/training/createObserveTrainingAdapter',
+  () => ({
+    createObserveTrainingAdapter: () => ({
+      start: async () => {},
+      stop: async () => {},
+      onStatus: (listener: () => void) => {
+        mocks.reportStatus = listener
+        return () => {}
+      },
+      onGenerationBest: (listener: () => void) => {
+        mocks.reportBest = listener
+        return () => {}
+      },
+    }),
+    organismToExecutor: () => ({ execute: () => [0, 0, 0, 0] }),
+  })
+)
+
+import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
+import type { AppMode } from '../../src/components/hexagonoids/types'
+import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
+import { blockStorage, stubStorage } from '../helpers/storage'
+
+// The first test loads all of Babylon.
+vi.setConfig({ testTimeout: 30_000 })
+
+const start = (mode?: AppMode) => renderGame(() => mocks.engine, mode)
+type Game = Awaited<ReturnType<typeof start>>
+
+/** Lose the last ship, and wait until the explosion is over. */
+const endGame = ({ lastCrash, frames }: Game, score: number) => {
+  lastCrash(score)
+  frames(70)
+}
+
+/** Press and hold a key, in the element that has the focus. */
+const down = (key: string, init: KeyboardEventInit = {}) =>
+  act(() =>
+    fireEvent.keyDown(document.activeElement ?? document.body, { key, ...init })
+  )
+const up = (key: string) =>
+  act(() => fireEvent.keyUp(document.activeElement ?? document.body, { key }))
+const press = (...keys: string[]) => {
+  for (const key of keys) {
+    down(key)
+    up(key)
+  }
+}
+
+const row = (name: string) => screen.getByRole('button', { name })
+const click = (name: string) => act(() => fireEvent.click(row(name)))
+const title = () => screen.queryByRole('heading')?.textContent ?? null
+const menuIsOpen = () => title() !== null
+const rows = () => screen.getAllByRole('button').map((r) => r.textContent)
+
+const leaveWindow = () => act(() => fireEvent.blur(window))
+
+/** Wait until menus listen to keys again after a game. */
+const waitAMoment = () => {
+  const later = performance.now() + 501
+  vi.spyOn(performance, 'now').mockReturnValue(later)
+}
+
+/** Shoot a rock at a safe distance, which leaves sparks and no more rocks. */
+const breakRock = ({ engine, player, frames }: Game) => {
+  down(' ')
+  frames()
+  up(' ')
+  frames(40)
+  engine.mutate((draft) => {
+    for (const bullet of draft.bullets.values()) {
+      spawnRock(draft, bullet, 2, engine.rng)
+    }
+  })
+  frames()
+  engine.mutate((draft) => draft.rocks.clear())
+  expect(player().score).toBeGreaterThan(0)
+}
+
+const sparks = ({ scene }: Game) =>
+  scene.transformNodes
+    .filter(({ name }) => name.startsWith('sparkOrigin'))
+    .map(({ rotationQuaternion }) => String(rotationQuaternion))
+
+beforeEach(() => {
+  stubStorage()
+  window.history.replaceState({}, '', '/')
+})
+
+afterEach(() => {
+  cleanUpGame()
+  vi.clearAllMocks()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
+
+describe('main menu', () => {
+  it('starts a game with Space, without a shot', async () => {
+    const { state, frames } = await start()
+    expect(row('Play')).toHaveFocus()
+
+    down(' ')
+    expect(menuIsOpen()).toBe(false)
+    frames(3)
+    down(' ', { repeat: true })
+    frames(3)
+    expect(state.players.size).toBe(1)
+    expect(state.bullets.size).toBe(0)
+
+    up(' ')
+    down(' ')
+    frames()
+    expect(state.bullets.size).toBe(1)
+  })
+
+  it('starts a game with a click', async () => {
+    const { state } = await start()
+    click('Play')
+    expect(menuIsOpen()).toBe(false)
+    expect(state.players.size).toBe(1)
+  })
+
+  it('opens a screen and comes back to the same row', async () => {
+    await start()
+    press('ArrowDown', 'Enter')
+    expect(title()).toBe('High scores')
+    expect(row('Back')).toHaveFocus()
+
+    press('Escape')
+    expect(row('High scores')).toHaveFocus()
+    press('ArrowDown')
+    expect(row('Settings')).toHaveFocus()
+    // Escape has nowhere to go from here.
+    press('Escape')
+    expect(title()).toBe('Hexagonoids')
+  })
+
+  it('leaves the keys of a link on the page alone', async () => {
+    const { state } = await start()
+    const link = document.createElement('a')
+    link.href = '#more'
+    document.body.append(link)
+    link.focus()
+
+    // False would mean that the menu took the key.
+    expect(fireEvent.keyDown(link, { key: 'Enter' })).toBe(true)
+    expect(state.players.size).toBe(0)
+    link.remove()
+
+    // With nothing focused, the last row still answers.
+    press(' ')
+    expect(state.players.size).toBe(1)
+  })
+
+  it('leaves every key to the page while it is out of view', async () => {
+    const { state, scrollOutOfView, scrollIntoView } = await start()
+    press('ArrowDown')
+    scrollOutOfView()
+    expect(document.body).toHaveFocus()
+    expect(down(' ')).toBe(true)
+    expect(state.players.size).toBe(0)
+
+    scrollIntoView()
+    expect(row('High scores')).toHaveFocus()
+  })
+})
+
+describe('pause', () => {
+  it('stops the clock until the game goes on', async () => {
+    const { state, frames } = await start()
+    press(' ')
+    frames(10)
+    press('Escape')
+    expect(row('Resume')).toHaveFocus()
+
+    const { now } = state
+    frames(100)
+    expect(state.now).toBe(now)
+
+    press('Escape')
+    expect(menuIsOpen()).toBe(false)
+    frames(10)
+    expect(state.now).toBe(now + 160)
+  })
+
+  it('holds effects and the camera in place', async () => {
+    const game = await start()
+    press(' ')
+    breakRock(game)
+    game.frames(3)
+    const camera = game.scene.getTransformNodeByName('shipCameraOrigin')
+    press('Escape')
+
+    const before = [sparks(game), String(camera?.rotationQuaternion)]
+    expect(before[0]).toHaveLength(6)
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+    game.frames(100)
+    expect([sparks(game), String(camera?.rotationQuaternion)]).toEqual(before)
+
+    press('Escape')
+    game.frames(3)
+    expect(sparks(game)).not.toEqual(before[0])
+    game.frames(100)
+    expect(sparks(game)).toEqual([])
+  })
+
+  it('lets go of the thruster, its sound and every key', async () => {
+    const { player, frames } = await start()
+    press(' ')
+    down('ArrowUp')
+    frames(2)
+    expect(mocks.hold).toHaveBeenLastCalledWith('thruster')
+
+    press('Escape')
+    mocks.hold.mockClear()
+    frames(2)
+    expect(mocks.release).toHaveBeenLastCalledWith('thruster')
+
+    // The key is still down.
+    press('Escape')
+    down('ArrowUp', { repeat: true })
+    frames(2)
+    expect(player().thrustPressedAt).toBeNull()
+    expect(mocks.hold).not.toHaveBeenCalled()
+  })
+
+  it('is the main menu, with Resume and End game in place of Play', async () => {
+    await start()
+    expect(rows().slice(0, 3)).toEqual(['Play', 'High scores', 'Settings'])
+    press(' ', 'Escape')
+    expect(title()).toBe('Hexagonoids')
+    expect(rows()).toEqual(['Resume', 'End game', 'High scores', 'Settings'])
+  })
+})
+
+describe('leaving the window', () => {
+  const hideTab = () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    act(() => fireEvent(document, new Event('visibilitychange')))
+  }
+  const showTab = () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    act(() => fireEvent(document, new Event('visibilitychange')))
+  }
+
+  it.each([
+    ['another window', leaveWindow, () => fireEvent.focus(window)],
+    ['another tab', hideTab, showTab],
+  ])('for %s pauses, and stays paused', async (_, leave, comeBack) => {
+    const { state, player, frames } = await start()
+    press(' ')
+    down('ArrowUp')
+    frames(2)
+    mocks.release.mockClear()
+
+    // A hidden tab draws no frames, so the sound must stop before the next one.
+    leave()
+    expect(mocks.release).toHaveBeenCalledWith('thruster')
+    expect(row('Resume')).toHaveFocus()
+
+    const { now } = state
+    comeBack()
+    frames(10)
+    expect(row('Resume')).toHaveFocus()
+    expect(state.now).toBe(now)
+
+    press('Escape')
+    frames(2)
+    expect(menuIsOpen()).toBe(false)
+    expect(player().thrustPressedAt).toBeNull()
+  })
+
+  it('changes nothing on the title screen', async () => {
+    await start()
+    leaveWindow()
+    expect(rows()[0]).toBe('Play')
+  })
+
+  it('does not pause a developer tool, but lets go of the keys', async () => {
+    const { state, player, frames } = await start('spawn-debug')
+    frames()
+    down('ArrowUp')
+    frames(2)
+    expect(player().thrustPressedAt).not.toBeNull()
+
+    const { now } = state
+    leaveWindow()
+    hideTab()
+    frames(2)
+    expect(menuIsOpen()).toBe(false)
+    expect(player().thrustPressedAt).toBeNull()
+    expect(state.now).toBeGreaterThan(now)
+  })
+
+  it('leaves the keys to the page if the game is out of view', async () => {
+    const { scrollOutOfView, scrollIntoView } = await start()
+    press(' ')
+    scrollOutOfView()
+    leaveWindow()
+    expect(title()).toBe('Hexagonoids')
+    expect(document.body).toHaveFocus()
+
+    scrollIntoView()
+    expect(row('Resume')).toHaveFocus()
+  })
+})
+
+describe('End game', () => {
+  it('asks for the initials, and goes back to the main menu', async () => {
+    const game = await start()
+    press(' ')
+    breakRock(game)
+    const { score } = game.player()
+    press('Escape')
+    click('End game')
+    expect(title()).toBe('New high score')
+
+    // Keys work at once, because nobody was flying.
+    press('m', 'a', 'x', 'Enter')
+    expect(title()).toBe('Hexagonoids')
+    expect(screen.getByText(`Score ${score}, new best`)).toBeInTheDocument()
+    expect(row('Play')).toHaveFocus()
+  })
+
+  it('goes to the plain main menu when nothing was scored', async () => {
+    const { state } = await start()
+    press(' ', 'Escape', 'ArrowDown', 'Enter')
+    expect(title()).toBe('Hexagonoids')
+    expect(screen.queryByText(/^Score/)).toBeNull()
+    expect(row('Play')).toHaveFocus()
+    expect(state.players.size).toBe(0)
+    expect(localStorage.getItem(HIGH_SCORES_KEY)).toBeNull()
+  })
+})
+
+describe('after the last crash', () => {
+  it('opens the menu when the explosion is over', async () => {
+    const { state, frames, lastCrash } = await start()
+    press(' ')
+    lastCrash(0)
+    // The explosion lasts 900 ms at most.
+    frames(56)
+    expect(state.endedAt).not.toBeNull()
+    expect(menuIsOpen()).toBe(false)
+    frames(10)
+    expect(row('Play')).toHaveFocus()
+
+    // The rocks drift on behind the title.
+    expect(state.players.size).toBe(0)
+    const { now } = state
+    frames(5)
+    expect(state.now).toBeGreaterThan(now)
+  })
+
+  it.each([
+    ['Escape', () => press('Escape')],
+    ['leaving the window', () => leaveWindow()],
+  ])('opens the menu at once with %s, not a pause', async (_, act) => {
+    const { lastCrash } = await start()
+    press(' ')
+    lastCrash(0)
+    act()
+    expect(rows()[0]).toBe('Play')
+  })
+
+  it('takes the initials, and shows the score and its place', async () => {
+    const game = await start()
+    press(' ')
+    endGame(game, 4200)
+    expect(title()).toBe('New high score')
+    expect(screen.getByText('Score 4200')).toBeInTheDocument()
+
+    // A player who is still flying with W does not type a W.
+    press('w', ' ', 'Enter')
+    waitAMoment()
+    expect(screen.getByRole('spinbutton', { name: 'Initial 1' })).toHaveFocus()
+    press('z', 'a', 'ArrowUp', 'ArrowUp', 'ArrowRight')
+    expect(row('Save')).toHaveFocus()
+    press('Enter')
+
+    expect(title()).toBe('Hexagonoids')
+    expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
+    click('High scores')
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('ZAC')
+
+    // The line is still there after a look at the list, but not in a new game.
+    press('Escape')
+    expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
+    click('Play')
+    press('Escape')
+    expect(screen.queryByText(/^Score/)).toBeNull()
+  })
+
+  it('offers the last initials, which one press saves', async () => {
+    const game = await start()
+    press(' ')
+    endGame(game, 200)
+    waitAMoment()
+    // One more press plays again.
+    press('m', 'a', 'x', 'Enter', ' ')
+    expect(menuIsOpen()).toBe(false)
+    endGame(game, 100)
+    waitAMoment()
+    press(' ')
+    expect(screen.getByText('Score 100, 2nd best')).toBeInTheDocument()
+  })
+
+  it('keeps the score when the player presses Escape', async () => {
+    const game = await start()
+    press(' ')
+    endGame(game, 300)
+    waitAMoment()
+    press('Escape')
+    click('High scores')
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('AAA')
+  })
+
+  it('does not start a game from a key that was held', async () => {
+    const game = await start()
+    press(' ')
+    endGame(game, 0)
+    press(' ')
+    down('Enter', { repeat: true })
+    expect(menuIsOpen()).toBe(true)
+
+    waitAMoment()
+    down(' ', { repeat: true })
+    expect(menuIsOpen()).toBe(true)
+    up(' ')
+    press(' ')
+    expect(menuIsOpen()).toBe(false)
+  })
+
+  it('works when storage is blocked', async () => {
+    blockStorage()
+    const game = await start()
+    press(' ')
+    endGame(game, 100)
+    waitAMoment()
+    press('Escape')
+    click('High scores')
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('AAA')
+  })
+})
+
+it('turns sound off in the settings, and remembers it', async () => {
+  await start()
+  press('ArrowDown', 'ArrowDown', 'Enter')
+  expect(screen.getByRole('switch', { name: 'Sound' })).toBeChecked()
+  press(' ')
+  expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
+
+  cleanUpGame()
+  await start()
+  click('Settings')
+  expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
+})
+
+describe('without working audio', () => {
+  const SOUNDS = '../../src/components/hexagonoids/sound/Sounds'
+
+  beforeEach(() => {
+    mocks.mountAudio = true
+  })
+  afterEach(() => {
+    mocks.mountAudio = false
+    vi.doUnmock(SOUNDS)
+  })
+
+  it.each([
+    ['the browser has no Web Audio', () => {}],
+    [
+      'the sounds do not download',
+      () =>
+        vi.doMock(SOUNDS, () => {
+          throw new Error('Failed to fetch')
+        }),
+    ],
+  ])('the game goes on when %s', async (_, breakAudio) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    breakAudio()
+    const game = await start()
+    // The first key loads the audio.
+    press(' ')
+    await vi.waitFor(() => {
+      expect(warn).toHaveBeenCalledWith(
+        'Playing without sound:',
+        expect.anything()
+      )
+    }, 10_000)
+
+    breakRock(game)
+    press('Escape')
+    expect(row('Resume')).toHaveFocus()
+    press('Escape')
+    endGame(game, 4200)
+    waitAMoment()
+    press('Escape')
+    expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
+    press(' ')
+    expect(menuIsOpen()).toBe(false)
+  })
+})
+
+describe('developer tools', () => {
+  it('open from the menu, and Escape leads back to it', async () => {
+    const { state } = await start()
+    click('Observe')
+    expect(window.location.pathname).toBe('/mode/observe')
+    expect(menuIsOpen()).toBe(false)
+
+    press('Escape')
+    expect(window.location.pathname).toBe('/')
+    expect(row('Play')).toHaveFocus()
+    expect(state.players.size).toBe(0)
+  })
+
+  it('observe: shows the training, then a game, then a summary', async () => {
+    const { state, player, scene, frames, lastCrash } = await start('observe')
+    const texts = () =>
+      scene.transformNodes
+        .filter((node) => node.name.startsWith('observe') && node.isEnabled())
+        .map(({ name }) => name)
+    frames()
+    expect(texts()).toEqual(['observeTrainingText'])
+    expect(state.players.size).toBe(0)
+
+    act(() => mocks.reportBest({ generation: 1, fitness: 2, organism: {} }))
+    frames(10)
+    expect(texts()).toEqual(['observeRunningText'])
+    expect(player().alive).toBe(true)
+
+    act(() => mocks.reportStatus({ phase: 'completed', generationTarget: 1 }))
+    lastCrash(0)
+    frames(2)
+    expect(texts()).toEqual(['observeSummaryLine1', 'observeSummaryLine2'])
+    expect(menuIsOpen()).toBe(false)
+  })
+
+  it('spawn debug: starts a game and marks where things appear', async () => {
+    const { state, scene, frames } = await start('spawn-debug')
+    const markers = () =>
+      scene.transformNodes.filter(({ name }) => name.startsWith('spawnDebug'))
+    frames(2)
+    expect(state.players.size).toBe(1)
+    expect(state.rocks.size).toBeGreaterThan(0)
+    expect(markers().length).toBeGreaterThan(state.rocks.size)
+
+    press('Escape')
+    expect(markers()).toEqual([])
+  })
+
+  it("follow the browser's Back button", async () => {
+    const { state, frames } = await start()
+    const goTo = (path: string) => {
+      window.history.replaceState({}, '', path)
+      act(() => fireEvent.popState(window))
+    }
+    press(' ')
+    frames(2)
+    goTo('/mode/spawn-debug')
+    expect(menuIsOpen()).toBe(false)
+    expect(state.players.size).toBe(0)
+    frames()
+    expect(state.players.size).toBe(1)
+
+    goTo('/')
+    expect(row('Play')).toHaveFocus()
+    expect(state.players.size).toBe(0)
+  })
+
+  it('do not count towards the high scores', async () => {
+    const game = await start('spawn-debug')
+    const { state } = game
+    expect(menuIsOpen()).toBe(false)
+    game.frames()
+    endGame(game, 9000)
+    expect(state.endedAt).not.toBeNull()
+    expect(menuIsOpen()).toBe(false)
+
+    press('Escape')
+    expect(row('Play')).toHaveFocus()
+    expect(state.players.size).toBe(0)
+    expect(localStorage.getItem(HIGH_SCORES_KEY)).toBeNull()
+  })
+
+  it('are not listed in a production build, and have no keys', async () => {
+    vi.stubEnv('DEV', false)
+    await start()
+    expect(screen.queryByText('Observe')).toBeNull()
+    down('O', { shiftKey: true })
+    down('S', { shiftKey: true })
+    expect(window.location.pathname).toBe('/')
+  })
+})

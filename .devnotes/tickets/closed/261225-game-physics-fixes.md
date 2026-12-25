@@ -22,7 +22,7 @@ also found these faults.
 - Some comments and docs no longer match the code, and some constants do nothing.
 
 Things that change the look or the feel of the game are apart, in
-[261225-game-physics-feel](../open/261225-game-physics-feel.md).
+[261225-game-physics-feel](261225-game-physics-feel.md).
 
 ## Done when
 

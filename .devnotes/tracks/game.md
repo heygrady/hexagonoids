@@ -15,12 +15,14 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 ## Now
 
-- Sound effects are being made on another branch
-  ([261225-game-sound-effects](../tickets/open/261225-game-sound-effects.md)).
-- The owner decides what a complete game needs
+- The sound effects are done
+  ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
+- The menus, pause, settings and high scores are done
+  ([261225-game-menus](../tickets/closed/261225-game-menus.md)).
+- The owner decides what else a complete game needs
   ([261225-game-complete-game](../tickets/open/261225-game-complete-game.md)).
-- The owner plays and judges three changes to the look and feel
-  ([261225-game-physics-feel](../tickets/open/261225-game-physics-feel.md)).
+- Turning, split rocks and new rocks behave as the code always said they should
+  ([261225-game-physics-feel](../tickets/closed/261225-game-physics-feel.md)).
 - The game moves from Babylon.js to Babylon Lite, in eight phases. Phase 1 is done. Phase 3 is built, and its
   browser test passes in CI. Phase 2 is next ([project](../projects/01-babylon-lite/README.md)).
 
@@ -38,5 +40,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   [plain frame](../tickets/open/261225-game-plain-frame.md),
   [the switch](../tickets/open/261225-game-lite-switch.md) and
   [no store around the engine](../tickets/open/261225-game-no-engine-store.md).
+- Improve the sound effects ([261225-game-better-sounds](../tickets/open/261225-game-better-sounds.md)).
+- More game modes, such as a battle against an AI. No ticket yet.
 - Parked: music, through the same audio code as the sound effects
   ([261225-game-music](../tickets/parked/261225-game-music.md)).

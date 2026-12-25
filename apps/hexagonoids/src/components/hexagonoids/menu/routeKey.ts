@@ -1,0 +1,84 @@
+import { flightControl } from '../engine/inputBridge'
+import { isFlying, type ScreenState } from './screenState'
+
+export interface KeyPress {
+  key: string
+  /** The key is held down and the system is repeating it. */
+  repeat: boolean
+  /** Ctrl, Alt or Command is down, so this is a shortcut. */
+  shortcut: boolean
+  /** The focus is on a link or a field elsewhere on the page. */
+  elsewhere: boolean
+}
+
+/** What a key means in a menu. */
+export type MenuKey =
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'choose'
+  | 'erase'
+  | 'save'
+  | { letter: string }
+
+export type KeyRoute =
+  /** Not a key of ours. The browser does what it always does. */
+  | { to: 'page' }
+  /** Our key, but it does nothing right now. */
+  | { to: 'nobody' }
+  | { to: 'ship' }
+  | { to: 'back' }
+  | { to: 'menu'; key: MenuKey }
+
+const MENU_KEYS: Record<string, MenuKey> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  Enter: 'choose',
+  ' ': 'choose',
+}
+
+/** The other flight keys move through a list, where nothing needs typing. */
+const LIST_KEYS: Record<string, MenuKey> = { w: 'up', s: 'down' }
+
+function menuKeyFor(key: string, typing: boolean): MenuKey | undefined {
+  const menuKey = MENU_KEYS[key]
+  if (menuKey !== undefined) return menuKey
+  if (!typing) return LIST_KEYS[key.toLowerCase()]
+  if (key === 'Backspace') return 'erase'
+  return /^[a-z]$/i.test(key) ? { letter: key.toUpperCase() } : undefined
+}
+
+/** Holding one of these moves on and on. Every other key counts once. */
+const REPEATING: ReadonlySet<MenuKey> = new Set(['up', 'down', 'left', 'right'])
+
+/** Decides who gets a key. This is the only place that does. */
+export function routeKey(
+  screen: ScreenState,
+  press: KeyPress,
+  now: number
+): KeyRoute {
+  if (press.shortcut) return { to: 'page' }
+
+  const quiet = now < screen.quietUntil
+  if (press.key === 'Escape') {
+    if (press.repeat || quiet) return { to: 'nobody' }
+    // Escape keeps the score too, with the initials that are showing.
+    return screen.sub === 'initials'
+      ? { to: 'menu', key: 'save' }
+      : { to: 'back' }
+  }
+
+  if (isFlying(screen)) {
+    if (flightControl(press.key) === undefined) return { to: 'page' }
+    // A key that was already down when a menu closed must be pressed again.
+    return { to: press.repeat ? 'nobody' : 'ship' }
+  }
+
+  const key = menuKeyFor(press.key, screen.sub === 'initials')
+  if (key === undefined || press.elsewhere) return { to: 'page' }
+  if (quiet || (press.repeat && !REPEATING.has(key))) return { to: 'nobody' }
+  return { to: 'menu', key }
+}

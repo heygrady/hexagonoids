@@ -1,6 +1,6 @@
 ---
 title: Three physics changes that a player can see or feel
-status: open
+status: closed
 track: game
 created: 2026-12-25
 updated: 2026-12-25
@@ -19,13 +19,16 @@ look or the feel of the game. The owner tuned the feel by hand, so the owner dec
   not match. In the running game, with the ship under thrust, 34 of 100 new rocks were at least partly on
   screen.
 
-Each has its own commit on the `try/physics-feel` branch, so that any of them can be left out.
+Each has its own commit, so that any of them can be left out.
 
 ## Done when
 
-- [ ] The owner has played the branch and decided on each of the three.
-- [ ] The ones to keep are on `main`, with their tests.
+- [x] The owner has decided on each of the three.
+- [x] The ones to keep are in the complete game, with their tests.
 
 ## Log
 
 - 2026-12-25: filed after the physics review.
+- 2026-12-25: The owner keeps all three. They are in the complete game. A pilot that presses buttons at
+  random scores 6 to 7% less, because split pieces are harder to hit or avoid. Agents have to be trained
+  again, because they learned a ship that turns slower.

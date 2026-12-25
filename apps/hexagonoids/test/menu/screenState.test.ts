@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  nextScreen,
+  QUIET_MS,
+  type ScreenEvent,
+  type ScreenState,
+  screenAt,
+  stepBack,
+} from '../../src/components/hexagonoids/menu/screenState'
+
+const after = (state: ScreenState, ...events: ScreenEvent[]) =>
+  events.reduce(nextScreen, state)
+
+const end = (madeTheList: boolean): ScreenEvent => ({
+  type: 'end',
+  score: 1200,
+  madeTheList,
+  at: 5000,
+})
+
+/** Press Escape once. */
+const escape = (state: ScreenState) => {
+  const step = stepBack(state)
+  return step === null ? state : nextScreen(state, step)
+}
+
+describe('a game', () => {
+  it('starts from the title, pauses and carries on', () => {
+    const playing = after(screenAt('title'), { type: 'start' })
+    expect(playing.phase).toBe('playing')
+    const paused = after(playing, { type: 'pause' })
+    expect(paused.phase).toBe('paused')
+    expect(after(paused, { type: 'resume' }).phase).toBe('playing')
+  })
+
+  it('ends at the main menu, with its score, until the next one', () => {
+    const over = after(screenAt('playing'), end(false))
+    expect(over).toEqual({
+      ...screenAt('title'),
+      lastGame: { score: 1200, row: null },
+      quietUntil: 5000 + QUIET_MS,
+    })
+    const settings = after(over, { type: 'open', sub: 'settings' })
+    expect(escape(settings).lastGame).toEqual(over.lastGame)
+    expect(after(over, { type: 'start' })).toEqual(screenAt('playing'))
+  })
+
+  it('asks for initials first when the score made the list', () => {
+    const over = after(screenAt('playing'), end(true))
+    expect(over.sub).toBe('initials')
+    // Nothing skips the initials.
+    expect(after(over, { type: 'start' }, { type: 'back' })).toBe(over)
+    expect(escape(over)).toBe(over)
+
+    const saved = after(over, { type: 'initials-saved', row: 3 })
+    expect(saved).toMatchObject({
+      phase: 'title',
+      sub: null,
+      lastGame: { score: 1200, row: 3 },
+    })
+  })
+
+  it('can be ended from the pause, but not thrown away', () => {
+    const paused = screenAt('paused')
+    expect(nextScreen(paused, { type: 'start' })).toBe(paused)
+    // The player is not flying, so the menu listens at once.
+    expect(after(paused, end(true))).toMatchObject({
+      phase: 'title',
+      sub: 'initials',
+      quietUntil: 0,
+    })
+  })
+
+  it('leaves no line on the menu when nothing was scored', () => {
+    const event: ScreenEvent = {
+      type: 'end',
+      score: 0,
+      madeTheList: false,
+      at: 0,
+    }
+    expect(nextScreen(screenAt('paused'), event)).toEqual(screenAt('title'))
+  })
+
+  it.each(['title', 'tool'] as const)('does not end from %s', (phase) => {
+    const state = screenAt(phase)
+    expect(nextScreen(state, end(true))).toBe(state)
+  })
+})
+
+describe('screens over the main menu', () => {
+  it.each(['title', 'paused'] as const)(
+    'open and close from %s, and remember which one it was',
+    (phase) => {
+      const open = after(screenAt(phase), { type: 'open', sub: 'settings' })
+      expect(open.sub).toBe('settings')
+      const closed = after(open, { type: 'back' })
+      expect(closed).toMatchObject({ phase, sub: null, from: 'settings' })
+    }
+  )
+
+  it('must be closed before the game can start or carry on', () => {
+    const open = after(screenAt('paused'), { type: 'open', sub: 'settings' })
+    expect(after(open, { type: 'start' }, { type: 'resume' })).toBe(open)
+  })
+
+  it('do not open during a game', () => {
+    const playing = screenAt('playing')
+    const event: ScreenEvent = { type: 'open', sub: 'high-scores' }
+    expect(nextScreen(playing, event)).toBe(playing)
+  })
+})
+
+it('is never more than one step from the main menu', () => {
+  const events: ScreenEvent[] = [
+    { type: 'start' },
+    { type: 'pause' },
+    { type: 'open', sub: 'high-scores' },
+    { type: 'open', sub: 'settings' },
+    end(true),
+    end(false),
+  ]
+  // Every screen that a player can reach in five steps.
+  let reached = [screenAt('title')]
+  for (let step = 0; step < 5; step++) {
+    reached = reached.flatMap((s) => [
+      s,
+      ...events.map((e) => nextScreen(s, e)),
+    ])
+  }
+  const open = new Map(reached.map((s) => [`${s.phase} ${s.sub}`, s]))
+  expect([...open.keys()].toSorted()).toEqual([
+    'paused high-scores',
+    'paused null',
+    'paused settings',
+    'playing null',
+    'title high-scores',
+    'title initials',
+    'title null',
+    'title settings',
+  ])
+  for (const state of open.values()) {
+    if (state.sub === null) continue
+    const saved: ScreenEvent = { type: 'initials-saved', row: 0 }
+    const back = nextScreen(state, stepBack(state) ?? saved)
+    expect(back).toMatchObject({ phase: state.phase, sub: null })
+  }
+})
+
+describe('Escape', () => {
+  it('pauses, and then carries on', () => {
+    const paused = escape(screenAt('playing'))
+    expect(paused.phase).toBe('paused')
+    expect(escape(paused).phase).toBe('playing')
+  })
+
+  it('goes back one step at a time', () => {
+    const list = after(screenAt('paused'), { type: 'open', sub: 'high-scores' })
+    const menu = escape(list)
+    expect(menu).toMatchObject({ phase: 'paused', sub: null })
+  })
+
+  it('has nowhere to go from the main menu', () => {
+    expect(stepBack(screenAt('title'))).toBeNull()
+  })
+
+  it('leaves a developer tool for the title', () => {
+    expect(escape(screenAt('tool')).phase).toBe('title')
+  })
+})

@@ -10,7 +10,7 @@ Reopen: when loop editing works in the owner's music app.
 
 A stretch goal. The owner has a separate app for writing music and wants to use it to make music for this
 game. It would play through the same audio code as the sound effects
-([261225-game-sound-effects](../open/261225-game-sound-effects.md)), so that code should not assume that
+([261225-game-sound-effects](../closed/261225-game-sound-effects.md)), so that code should not assume that
 sounds are always short.
 
 ## Done when

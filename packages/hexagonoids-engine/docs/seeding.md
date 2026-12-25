@@ -25,7 +25,7 @@ still makes ids.
 | Function          | What it does                            | Clock    | Id counter | Used by                       |
 | ----------------- | --------------------------------------- | -------- | ---------- | ----------------------------- |
 | `reseedGame`      | clears everything and starts a player   | to zero  | to zero    | `engine.reseed`, observe mode |
-| `restartGame`     | clears the board and starts a player    | runs on  | runs on    | the start and end screens     |
+| `restartGame`     | clears the board and starts a player    | runs on  | runs on    | the menus                     |
 | `restoreSnapshot` | makes a new game from a saved situation | as saved | to zero    | training and observe mode     |
 
 `restoreSnapshot` is in `@heygrady/hexagonoids-environment`. The other two are here.

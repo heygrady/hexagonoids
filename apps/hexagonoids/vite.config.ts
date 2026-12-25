@@ -20,5 +20,7 @@ export default defineConfig({
       './test/helpers/equalsWithEpsilon.ts',
       './test/helpers/noDiagnostics.ts',
     ],
+    // Its files import each other without `.js`, which Node does not accept.
+    server: { deps: { inline: ['quickhull3d'] } },
   },
 })
