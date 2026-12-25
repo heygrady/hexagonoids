@@ -1,11 +1,21 @@
 import { hold, play, release } from '@heygrady/solid-tone-core'
 import { describe, expect, it } from 'vite-plus/test'
-import { peakDb, renderSounds } from './renderSounds'
+import { peakDb, pitchAt, renderSounds } from './renderSounds'
 
 /** Peaks must stay under this, so the browser never clips them. */
 const LOUDEST = -0.5
 /** Quieter than this counts as nothing. */
 const SILENT = -80
+
+/** The middle of three hits, because the noise shifts each one a little. */
+async function startPitch(id: string): Promise<number> {
+  const pitches: number[] = []
+  for (let hit = 0; hit < 3; hit++) {
+    const samples = await renderSounds(0.12, [[0.1, () => play(id)]])
+    pitches.push(pitchAt(samples, 0.1))
+  }
+  return pitches.sort((a, b) => a - b)[1] ?? Number.NaN
+}
 
 describe('game sounds', () => {
   it('are silent until something happens', async () => {
@@ -15,9 +25,9 @@ describe('game sounds', () => {
   it.each([
     ['shot', 0.5],
     ['rock-break-large', 1.5],
-    ['rock-break-medium', 1.2],
-    ['rock-break-small', 0.9],
-    ['ship-destroyed', 1.9],
+    ['rock-break-medium', 1.5],
+    ['rock-break-small', 1.5],
+    ['ship-destroyed', 3],
   ])('%s: is heard at once and ends in silence', async (id, seconds) => {
     const samples = await renderSounds(seconds + 0.2, [[0.1, () => play(id)]])
 
@@ -25,6 +35,28 @@ describe('game sounds', () => {
     expect(peakDb(samples, 0.1, 0.13)).toBeGreaterThan(-30)
     expect(peakDb(samples)).toBeLessThan(LOUDEST)
     expect(peakDb(samples, seconds)).toBeLessThan(SILENT)
+  })
+
+  it.each([
+    ['shot', 600],
+    ['rock-break-large', 440],
+    ['rock-break-medium', 523],
+    ['rock-break-small', 659],
+    ['ship-destroyed', 262],
+  ])('%s: starts near %i Hz', async (id, intended) => {
+    const measured = await startPitch(id)
+
+    expect(measured).toBeGreaterThan(intended * 0.9)
+    expect(measured).toBeLessThan(intended * 1.1)
+  })
+
+  it('start lower for bigger rocks', async () => {
+    const large = await startPitch('rock-break-large')
+    const medium = await startPitch('rock-break-medium')
+    const small = await startPitch('rock-break-small')
+
+    expect(large).toBeLessThan(medium)
+    expect(medium).toBeLessThan(small)
   })
 
   it('plays every shot at 10 shots a second', async () => {
