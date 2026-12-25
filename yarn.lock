@@ -696,10 +696,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babylonjs/core@npm:^8.52.0":
-  version: 8.52.0
-  resolution: "@babylonjs/core@npm:8.52.0"
-  checksum: 10/3e3fc01cfce1846531fc76c6ebb0704bdb1946f8187e13b6be8c6f639fe4387c6ef914d332e17c3586782d6295c18c396c1052efd8ff6ab710309baa5191feb8
+"@babylonjs/core@npm:^9.40.0":
+  version: 9.40.0
+  resolution: "@babylonjs/core@npm:9.40.0"
+  checksum: 10/af78ff97e0398976029ee5b9e9ace647001ddbc618bcb9c76299cabb83702ece5963c6838eeb731704e2e41aaa160c4d1867313f785c75570b84dc8c17c43083
   languageName: node
   linkType: hard
 
@@ -1469,7 +1469,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/h3-babylon@workspace:packages/h3-babylon"
   dependencies:
-    "@babylonjs/core": "npm:^8.52.0"
+    "@babylonjs/core": "npm:^9.40.0"
     h3-js: "npm:^4.5.0"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
@@ -1483,7 +1483,7 @@ __metadata:
     "@astrojs/check": "npm:^0.9.12"
     "@astrojs/solid-js": "npm:7.1.6"
     "@astrojs/vercel": "npm:^12.0.2"
-    "@babylonjs/core": "npm:^8.52.0"
+    "@babylonjs/core": "npm:^9.40.0"
     "@heygrady/h3-babylon": "workspace:^"
     "@heygrady/hexagonoids-demo": "workspace:^"
     "@heygrady/hexagonoids-engine": "workspace:^"
@@ -1562,7 +1562,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/hexagonoids-engine@workspace:packages/hexagonoids-engine"
   dependencies:
-    "@babylonjs/core": "npm:^8.52.0"
+    "@babylonjs/core": "npm:^9.40.0"
     "@neat-evolution/utils": "npm:^0.6.0"
     quick-lru: "npm:^7.3.0"
     solid-js: "npm:^1.9.21"
@@ -1580,7 +1580,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/hexagonoids-environment@workspace:packages/hexagonoids-environment"
   dependencies:
-    "@babylonjs/core": "npm:^8.52.0"
+    "@babylonjs/core": "npm:^9.40.0"
     "@heygrady/hexagonoids-engine": "workspace:^"
     "@neat-evolution/core": "npm:^0.5.0"
     "@neat-evolution/environment": "npm:^0.5.8"

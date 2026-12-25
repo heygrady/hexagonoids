@@ -41,7 +41,7 @@
     "bench": "yarn build && vp test bench"
   },
   "dependencies": {
-    "@babylonjs/core": "^8.52.0",
+    "@babylonjs/core": "^9.40.0",
     "@neat-evolution/utils": "^0.6.0",
     "quick-lru": "^7.3.0"
   },

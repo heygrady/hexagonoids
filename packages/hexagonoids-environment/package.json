@@ -40,7 +40,7 @@
     "test": "yarn build && vp test"
   },
   "dependencies": {
-    "@babylonjs/core": "^8.52.0",
+    "@babylonjs/core": "^9.40.0",
     "@heygrady/hexagonoids-engine": "workspace:^",
     "@neat-evolution/environment": "^0.5.8",
     "@neat-evolution/executor": "^0.3.13",

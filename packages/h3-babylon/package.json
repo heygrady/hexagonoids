@@ -35,7 +35,7 @@
     "test": "yarn build && vp test"
   },
   "dependencies": {
-    "@babylonjs/core": "^8.52.0",
+    "@babylonjs/core": "^9.40.0",
     "h3-js": "^4.5.0"
   },
   "devDependencies": {
