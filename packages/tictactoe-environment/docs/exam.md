@@ -25,6 +25,7 @@ console.log(result.lossToRandom, result.lossToPerfect)
 | `lossToRandom`         | the chance to lose to an opponent that takes any free square                  | 43.7%        | 0%             |
 | `lossToRandomAsFirst`  | the same, when the player starts                                              | 28.8%        | 0%             |
 | `lossToRandomAsSecond` | the same, when the opponent starts                                            | 58.5%        | 0%             |
+| `scoreAgainstRandom`   | what it gets from such an opponent: a win counts 1 and a draw 0.5             | 0.5          | 0.94           |
 | `lossToPerfect`        | the chance to lose to an opponent that never makes a mistake                  | 87.3%        | 0%             |
 | `positions`            | the positions, on the player's turn, that some opponent can bring about       |              |                |
 | `blunders`             | those of them where the player may turn a win into a draw, or a draw into a loss |              | 0              |

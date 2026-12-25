@@ -18,8 +18,8 @@ agents.
   hexagonal grids (H3) and Babylon.js
 - **NEAT Training**: Demonstrate neural network evolution using a simple game
   environment (Tic-Tac-Toe)
-- **Tournament Systems**: Implement rating systems (Glicko-2) and tournament
-  formats (Swiss) for agent evaluation
+- **Tournaments**: Train agents by matches alone, for games where nobody can say
+  what the right move is
 
 ## Workspaces
 
@@ -31,9 +31,9 @@ agents.
 | [@heygrady/hexagonoids-demo](./packages/hexagonoids-demo)               | Training and replay for agents that play Hexagonoids        |
 | [@heygrady/h3-babylon](./packages/h3-babylon)                           | H3 hexagonal coordinates to Babylon.js Vector3 conversion   |
 | [@heygrady/tictactoe-game](./packages/tictactoe-game)                   | Pure Tic-Tac-Toe game logic with multiple AI player types   |
-| [@heygrady/tictactoe-environment](./packages/tictactoe-environment)     | NEAT environment adapter for training agents on Tic-Tac-Toe |
+| [@heygrady/tictactoe-environment](./packages/tictactoe-environment)     | Tic-Tac-Toe matches, and an exact exam of how good you are  |
 | [@heygrady/tictactoe-demo](./packages/tictactoe-demo)                   | Training pipeline and CLI for NEAT agents                   |
-| [@heygrady/tournament-strategy](./packages/tournament-strategy)         | Swiss tournament and Glicko-2 rating implementations        |
+| [@heygrady/tournament-strategy](./packages/tournament-strategy)         | A tournament that scores agents by their matches            |
 
 ## Quick Start
 
@@ -107,9 +107,9 @@ hexagonoids/
 │   ├── hexagonoids-environment/ # What an agent sees, does and scores
 │   ├── hexagonoids-demo/     # Hexagonoids training and replay
 │   ├── tictactoe-game/       # Core game logic + AI players
-│   ├── tictactoe-environment/# NEAT environment adapter
+│   ├── tictactoe-environment/# Matches and the exam
 │   ├── tictactoe-demo/       # Training pipeline + CLI
-│   ├── tournament-strategy/  # Tournament + rating systems
+│   ├── tournament-strategy/  # Scores agents by their matches
 │   └── template-ts/          # Starting point for a new package
 └── scripts/                  # The Vercel install script
 ```

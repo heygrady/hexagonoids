@@ -19,7 +19,6 @@ export interface AutoApplySettings {
   player1Emoji: string
   player2Emoji: string
   generationsPerMatch: number
-  useBestOpponent: boolean
 }
 
 // Settings that require manual apply (destructive - reset evolution)
@@ -45,7 +44,6 @@ const defaultAutoApplySettings: AutoApplySettings = {
   player1Emoji: '🦄',
   player2Emoji: '🌈',
   generationsPerMatch: 10,
-  useBestOpponent: true,
 }
 
 export const defaultSettingsState: SettingsState = {

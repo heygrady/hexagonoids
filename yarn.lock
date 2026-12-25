@@ -1373,6 +1373,8 @@ __metadata:
     "@neat-evolution/des-hyperneat": "npm:^0.7.0"
     "@neat-evolution/evolution-session": "npm:^0.2.0"
     "@neat-evolution/executor": "npm:^0.4.0"
+    "@neat-evolution/utils": "npm:^0.7.0"
+    "@neat-evolution/worker-runtime": "npm:^0.2.0"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
   languageName: unknown
@@ -1385,7 +1387,6 @@ __metadata:
     "@heygrady/tictactoe-game": "workspace:^"
     "@neat-evolution/core": "npm:^0.6.0"
     "@neat-evolution/environment": "npm:^0.6.0"
-    "@neat-evolution/evaluation-runtime": "npm:^0.2.0"
     "@neat-evolution/executor": "npm:^0.4.0"
     "@neat-evolution/neat": "npm:^0.7.0"
     "@neat-evolution/utils": "npm:^0.7.0"
@@ -1422,8 +1423,6 @@ __metadata:
     "@neat-evolution/core": "npm:^0.6.0"
     "@neat-evolution/evaluation-schedule": "npm:^0.2.0"
     "@neat-evolution/utils": "npm:^0.7.0"
-    "@neat-evolution/worker-runtime": "npm:^0.2.0"
-    glicko2: "npm:^1.2.4"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
   languageName: unknown

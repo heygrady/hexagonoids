@@ -37,9 +37,7 @@
   "dependencies": {
     "@neat-evolution/core": "^0.6.0",
     "@neat-evolution/evaluation-schedule": "^0.2.0",
-    "@neat-evolution/utils": "^0.7.0",
-    "@neat-evolution/worker-runtime": "^0.2.0",
-    "glicko2": "^1.2.4"
+    "@neat-evolution/utils": "^0.7.0"
   },
   "devDependencies": {
     "typescript": "~7.1.2",

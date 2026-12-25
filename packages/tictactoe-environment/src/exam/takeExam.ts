@@ -20,6 +20,8 @@ export interface ExamResult {
    * no opponent at all can beat the player.
    */
   lossToRandom: number
+  /** What it gets on average from such an opponent: a win counts 1 and a draw 0.5. */
+  scoreAgainstRandom: number
   /** The chance to lose to an opponent that never makes a mistake, over both sides. */
   lossToPerfect: number
   /** `lossToRandom` when the player starts. */
@@ -83,8 +85,10 @@ function countBlunders(
  */
 export function takeExam(playerFn: PlayerFn): ExamResult {
   const policy = toPolicy(playerFn)
-  const lossToRandomAsFirst = playEveryGame(policy, randomMover).secondWins
-  const lossToRandomAsSecond = playEveryGame(randomMover, policy).firstWins
+  const asFirst = playEveryGame(policy, randomMover)
+  const asSecond = playEveryGame(randomMover, policy)
+  const lossToRandomAsFirst = asFirst.secondWins
+  const lossToRandomAsSecond = asSecond.firstWins
   const lossToPerfect =
     (playEveryGame(policy, perfectMover).secondWins +
       playEveryGame(perfectMover, policy).firstWins) /
@@ -94,6 +98,12 @@ export function takeExam(playerFn: PlayerFn): ExamResult {
 
   return {
     lossToRandom: (lossToRandomAsFirst + lossToRandomAsSecond) / 2,
+    scoreAgainstRandom:
+      (asFirst.firstWins +
+        asFirst.draw / 2 +
+        asSecond.secondWins +
+        asSecond.draw / 2) /
+      2,
     lossToPerfect,
     lossToRandomAsFirst,
     lossToRandomAsSecond,

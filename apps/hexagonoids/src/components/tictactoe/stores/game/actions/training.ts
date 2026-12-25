@@ -1,10 +1,8 @@
-import { createTraining, type Rating } from '@heygrady/tictactoe-demo'
-import {
-  type Champion,
-  championExecutor,
-} from '@neat-evolution/evolution-session'
+import { Training } from '@heygrady/tictactoe-demo'
+import { championExecutor } from '@neat-evolution/evolution-session'
 import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 
+import { rateOpponent } from '../../../rateOpponent.js'
 import { bindGameSetters } from '../GameSetters.js'
 import type { GenerationSnapshot } from '../GameState.js'
 import type { GameStore } from '../GameStore.js'
@@ -22,65 +20,49 @@ import {
 export const openTraining = async ($game: GameStore) => {
   const gameSetters = bindGameSetters($game)
   const { algorithm, activation } = $game.get().$settings.get().committed
-  const { checkpoint, ratings } = await loadPopulationFromStorage(
-    algorithm,
-    activation
-  )
 
-  const toSnapshot = (
-    champion: Champion,
-    glickoData?: Rating
-  ): GenerationSnapshot => ({
-    generation: champion.generation,
-    fitness: champion.fitness,
-    glickoData,
-    executor: championExecutor(algorithms[algorithm], champion),
-  })
-
-  const session = createTraining({
+  const training = new Training({
     algorithm,
     hiddenActivation: activation,
-    checkpoint,
+    saved: await loadPopulationFromStorage(algorithm, activation),
     createWorker: () =>
       new Worker(new URL('../../../train.worker.ts', import.meta.url), {
         type: 'module',
       }),
-    onGeneration: ({ number, champion, best }, rating) => {
-      const snapshot = toSnapshot(champion, rating)
-      gameSetters.setTraining(snapshot)
-      if (best.generation === number) gameSetters.setBest(snapshot)
-    },
+    onGeneration: gameSetters.setTrainingGeneration,
   })
-  if (session.ignoredCheckpoint != null) {
-    console.warn(
-      `The saved opponent is not used. ${session.ignoredCheckpoint.message}`
-    )
+  if (training.ignored !== undefined) {
+    console.warn(`The saved opponent is not used. ${training.ignored}`)
   }
 
-  const restored = session.checkpoint
-  gameSetters.setTraining(undefined)
+  const takeSnapshot = (): GenerationSnapshot | undefined => {
+    const { champion, generation } = training
+    if (champion === undefined) return undefined
+    const executor = championExecutor(algorithms[algorithm], champion)
+    const { rating, lossToRandom } = rateOpponent(executor)
+    return {
+      generation: champion.generation,
+      trainedTo: generation,
+      glickoData: rating,
+      lossToRandom,
+      executor,
+    }
+  }
+
+  gameSetters.setTrainingGeneration(undefined)
   gameSetters.setPending(undefined)
   gameSetters.setOpponent(undefined)
-  gameSetters.setCommitted(
-    restored && toSnapshot(restored.champion, ratings?.champion)
-  )
-  gameSetters.setBest(restored && toSnapshot(restored.best, ratings?.best))
+  gameSetters.setCommitted(takeSnapshot())
 
   gameSetters.setTrainingRun({
     evolve: async (generations) => {
-      await session.evolve({ generations })
-      const { training, best } = $game.get()
-      if (training == null || session.checkpoint == null) return
-
-      gameSetters.setPending(training)
-      gameSetters.setTraining(undefined)
-      await savePopulationToStorage(algorithm, activation, {
-        checkpoint: session.checkpoint,
-        ratings: { champion: training.glickoData, best: best?.glickoData },
-      })
+      await training.evolve(generations)
+      gameSetters.setPending(takeSnapshot())
+      gameSetters.setTrainingGeneration(undefined)
+      await savePopulationToStorage(algorithm, activation, training.saved)
       await pruneOldPopulations(5)
     },
-    stop: () => session.stop(),
+    stop: () => training.stop(),
   })
 }
 

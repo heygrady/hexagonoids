@@ -1,60 +1,23 @@
 import { useGame } from './hooks/useGame.js'
-import { subscribeSettings } from './hooks/useSettings.js'
 import { useStore } from './hooks/useStore.js'
 import { SettingsPanel } from './SettingsPanel.js'
 import type { GenerationSnapshot } from './stores/game/GameState.js'
 
+/** How well an opponent plays, in words. */
+const describe = (snapshot: GenerationSnapshot | undefined): string => {
+  if (snapshot == null) return 'Knows nothing yet'
+  const { lossToRandom } = snapshot
+  if (lossToRandom === 0) return 'Cannot be beaten'
+  const percent = 100 * lossToRandom
+  return `Loses ${percent < 0.1 ? 'under 0.1' : percent.toFixed(1)}% to random moves`
+}
+
 export function TrainingStats() {
   const [$game] = useGame()
   const game = useStore($game)
-  const settings = subscribeSettings()
 
   const isTraining = () => game().evolutionPromise != null
-
-  // Determine which entity to display based on state
-  const displayedGeneration = (): GenerationSnapshot | undefined => {
-    // Priority: training > pending > committed/best > opponent
-    const training = game().training
-    if (training != null) {
-      return training
-    }
-
-    const useBestOpponent = settings().committed.useBestOpponent
-
-    // Use best opponent if setting is enabled, otherwise use committed
-    if (useBestOpponent) {
-      const best = game().best
-      if (best != null) {
-        return best
-      }
-    }
-
-    const pending = game().pending
-    if (pending != null) {
-      return pending
-    }
-
-    const committed = game().committed
-    if (committed != null) return committed
-
-    // Fallback to opponent (may be undefined initially)
-    return game().opponent
-  }
-
-  const maxGeneration = () => {
-    return (
-      game().training?.generation ??
-      game().pending?.generation ??
-      game().committed?.generation ??
-      game().opponent?.generation ??
-      0
-    )
-  }
-
-  const ratingDisplay = () => {
-    const rating = game().opponent?.glickoData?.rating
-    return `Rating: ${rating != null ? rating.toFixed(0) : '0'} | `
-  }
+  const next = () => game().pending ?? game().committed
 
   return (
     <div class="relative">
@@ -69,9 +32,9 @@ export function TrainingStats() {
             Gen {game().opponent?.generation ?? 0}
           </div>
           <div class="stat-desc">
-            {ratingDisplay()}Fitness:{' '}
-            {(game().opponent?.fitness ?? 0).toFixed(2)}
+            Rating: {(game().opponent?.glickoData.rating ?? 0).toFixed(0)}
           </div>
+          <div class="stat-desc">{describe(game().opponent)}</div>
         </div>
 
         {/* Training Status */}
@@ -80,13 +43,14 @@ export function TrainingStats() {
             {isTraining() ? 'Training' : 'Next Opponent'}
           </div>
           <div class="stat-value text-accent">
-            {displayedGeneration()?.generation ?? 0}
-            {isTraining() ? '' : ` / ${maxGeneration()}`}
+            {isTraining()
+              ? (game().trainingGeneration ?? next()?.trainedTo ?? 0)
+              : `${next()?.generation ?? 0} / ${next()?.trainedTo ?? 0}`}
           </div>
           <div class="stat-desc">
-            Fitness: {(displayedGeneration()?.fitness ?? 0).toFixed(2)} | Best:{' '}
-            {(game().best?.fitness ?? 0).toFixed(2)}
+            Rating: {(next()?.glickoData.rating ?? 0).toFixed(0)}
           </div>
+          <div class="stat-desc">{describe(next())}</div>
         </div>
       </div>
     </div>

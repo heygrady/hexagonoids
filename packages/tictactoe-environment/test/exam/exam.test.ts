@@ -1,5 +1,6 @@
 import {
   type Board,
+  checkState,
   getInitialBoard,
   getValidMoves,
   heuristicAI,
@@ -7,6 +8,7 @@ import {
   neatAI,
   type Player,
   type PlayerFn,
+  type PlayerOptions,
   randomAI,
   simpleAI,
 } from '@heygrady/tictactoe-game'
@@ -14,7 +16,6 @@ import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, test } from 'vite-plus/test'
 
-import { playGame } from '../../src/evaluation/playAndScore.js'
 import {
   moveValue,
   perfectMover,
@@ -47,6 +48,22 @@ const network = (outputs: number[]): StaticExecutor => ({
   forwardBatch: (batch) => batch.map(() => outputs),
 })
 
+/** Plays one real game, and gives the winner. */
+const playGame = (
+  first: PlayerFn,
+  second: PlayerFn,
+  options: PlayerOptions
+): Player | null => {
+  let board = getInitialBoard()
+  let player: Player = 1
+  while (true) {
+    ;[board] = (player === 1 ? first : second)(board, player, options)
+    const [isWin, isDraw, winner] = checkState(board)
+    if (isWin || isDraw) return winner
+    player = player === 1 ? -1 : 1
+  }
+}
+
 /** The share of real, played games that a player loses against an opponent, over both sides. */
 const playedLosses = (
   player: PlayerFn,
@@ -56,8 +73,8 @@ const playedLosses = (
   const rng = createRNG('played games')
   let losses = 0
   for (let i = 0; i < games; i++) {
-    if (playGame(player, opponent, 1, { rng }).playerBWon) losses++
-    if (playGame(opponent, player, 1, { rng }).playerAWon) losses++
+    if (playGame(player, opponent, { rng }) === -1) losses++
+    if (playGame(opponent, player, { rng }) === 1) losses++
   }
   return losses / (2 * games)
 }
@@ -152,11 +169,16 @@ describe('playEveryGame', () => {
 
 describe('takeExam', () => {
   test('a random mover loses as often as the known chances say', () => {
-    const { lossToRandom, lossToRandomAsFirst, lossToRandomAsSecond } =
-      takeExam(anySquare)
+    const {
+      lossToRandom,
+      lossToRandomAsFirst,
+      lossToRandomAsSecond,
+      scoreAgainstRandom,
+    } = takeExam(anySquare)
     expect(lossToRandomAsFirst).toBeCloseTo(121 / 420, 10)
     expect(lossToRandomAsSecond).toBeCloseTo(737 / 1260, 10)
     expect(lossToRandom).toBeCloseTo((121 / 420 + 737 / 1260) / 2, 10)
+    expect(scoreAgainstRandom).toBeCloseTo(0.5, 10)
   })
 
   test('minimaxAI never loses and never makes a mistake', () => {

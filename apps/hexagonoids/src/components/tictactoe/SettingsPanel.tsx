@@ -50,7 +50,6 @@ export function SettingsPanel() {
       setPlayer1Emoji,
       setPlayer2Emoji,
       setGenerationsPerMatch,
-      setUseBestOpponent,
       setIsOpen,
       applyDraftSettings,
       cancelDraftSettings,
@@ -302,25 +301,6 @@ export function SettingsPanel() {
                 <span class="label-text-alt">
                   Training cycles between games
                 </span>
-              </label>
-            </div>
-
-            <div class="form-control">
-              <label class="label cursor-pointer">
-                <span class="label-text">Use Best Opponent</span>
-                <input
-                  type="checkbox"
-                  class="toggle toggle-primary"
-                  checked={settings().committed.useBestOpponent}
-                  onChange={(e) => {
-                    setUseBestOpponent(e.currentTarget.checked)
-                    showSavedIndicator()
-                  }}
-                />
-              </label>
-              <br />
-              <label class="label pt-0">
-                <span class="label-text-alt">Play against all-time best</span>
               </label>
             </div>
 

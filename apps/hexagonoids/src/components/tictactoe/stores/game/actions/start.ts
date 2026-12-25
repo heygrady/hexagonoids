@@ -4,7 +4,6 @@ import type { GameStore } from '../GameStore.js'
 
 import {
   bindGameSetters,
-  getOpponent,
   playMatch,
   waitForEvolutionOrSkip,
   waitForRunningStatus,
@@ -24,7 +23,7 @@ export const start = async ($game: GameStore) => {
   gameSetters.setEvolutionStatus(EvolutionStatus.Running)
 
   if ($game.get().committed == null) {
-    // The best of the first generation is the first opponent
+    // The champion of the first generation is the first opponent
     startBackgroundEvolution($game, 1)
     await $game.get().evolutionPromise
     commitPending($game)
@@ -40,7 +39,7 @@ export const start = async ($game: GameStore) => {
       if ($game.get().evolutionStatus === EvolutionStatus.Ended) break
 
       // 2. Update AI from opponent snapshot
-      const opponent = getOpponent($game)
+      const opponent = $game.get().committed
       if (opponent == null) {
         throw new Error('No opponent available for the match')
       }
@@ -75,7 +74,6 @@ export const start = async ($game: GameStore) => {
 
       // Apply pending generation update if ready
       // This updates the "Training Center" stats after the match/wait is done
-      // The opponent for the next match will be determined by getOpponent() at the start of the next iteration
       commitPending($game)
 
       // Loop immediately. Evolution continues in background if not finished.

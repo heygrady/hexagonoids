@@ -1,6 +1,5 @@
-import type { Rating } from '@heygrady/tictactoe-demo'
+import type { SavedTraining } from '@heygrady/tictactoe-demo'
 import type { Activation } from '@neat-evolution/core'
-import type { EvolutionCheckpoint } from '@neat-evolution/evolution-session'
 import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 import { del, get, set } from 'idb-keyval'
 
@@ -14,15 +13,6 @@ interface PopulationMetadata {
   algorithm: AlgorithmName
   activation: Activation
   timestamp: number
-}
-
-/**
- * A stored population.
- */
-export interface StoredPopulation {
-  checkpoint: EvolutionCheckpoint
-  /** The ratings of the checkpoint's networks */
-  ratings: { champion?: Rating; best?: Rating }
 }
 
 /**
@@ -70,15 +60,15 @@ const savePopulationMetadata = async (
  * Save a population to IndexedDB.
  * @param {AlgorithmName} algorithm - The algorithm
  * @param {Activation} activation - The activation function
- * @param {StoredPopulation} population - The training to go on from
+ * @param {SavedTraining} training - The training to go on from
  */
 export const savePopulationToStorage = async (
   algorithm: AlgorithmName,
   activation: Activation,
-  population: StoredPopulation
+  training: SavedTraining | undefined
 ): Promise<void> => {
   try {
-    await set(getPopulationStorageKey(algorithm, activation), population)
+    await set(getPopulationStorageKey(algorithm, activation), training)
 
     const metadata = await loadPopulationMetadata()
     const others = metadata.filter(
@@ -97,19 +87,18 @@ export const savePopulationToStorage = async (
  * Load a population from IndexedDB for a specific algorithm/activation combo.
  * @param {AlgorithmName} algorithm - The algorithm
  * @param {Activation} activation - The activation function
- * @returns {Promise<Partial<StoredPopulation>>} What was stored. An earlier version may have stored
- * something else, so each part can be missing. The training checks the checkpoint itself.
+ * @returns {Promise<unknown>} What was stored. An earlier version may have stored something else, so
+ * the training checks it.
  */
 export const loadPopulationFromStorage = async (
   algorithm: AlgorithmName,
   activation: Activation
-): Promise<Partial<StoredPopulation>> => {
+): Promise<unknown> => {
   try {
-    const stored = await get(getPopulationStorageKey(algorithm, activation))
-    return stored ?? {}
+    return await get(getPopulationStorageKey(algorithm, activation))
   } catch (error) {
     console.warn('Failed to load population from IndexedDB:', error)
-    return {}
+    return undefined
   }
 }
 
