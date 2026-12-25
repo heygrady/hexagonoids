@@ -46,10 +46,6 @@ import { Lights } from './Lights'
 import { AppModeProvider, useAppMode } from './modes/AppModeProvider'
 import { ObserveController } from './modes/ObserveController'
 import { ObserveOverlay } from './modes/ObserveOverlay'
-import { PlaybackController } from './modes/PlaybackController'
-import { PlayerIdentity } from './modes/PlayerIdentity'
-import { RecordController } from './modes/RecordController'
-import { RecordCountdownScreen } from './modes/RecordCountdownScreen'
 import { SpawnDebugController } from './modes/SpawnDebugController'
 import { CameraLighting } from './NewLights'
 import {
@@ -234,7 +230,7 @@ function PlayModeGameLoop() {
 
 /**
  * Switches between game loop implementations based on the current app mode.
- * Play mode uses the normal game loop; record mode uses RecordController.
+ * Play mode uses the normal game loop; other modes use their own controller.
  */
 function ModeGameLoop() {
   const { appMode } = useAppMode()
@@ -244,14 +240,8 @@ function ModeGameLoop() {
       <Match when={appMode() === 'play'}>
         <PlayModeGameLoop />
       </Match>
-      <Match when={appMode() === 'record'}>
-        <RecordController />
-      </Match>
       <Match when={appMode() === 'observe'}>
         <ObserveController />
-      </Match>
-      <Match when={appMode() === 'playback'}>
-        <PlaybackController />
       </Match>
       <Match when={appMode() === 'spawn-debug'}>
         <SpawnDebugController />
@@ -297,7 +287,6 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
     >
       <EngineProvider>
         <AppModeProvider initialAppMode={props.initialAppMode}>
-          <PlayerIdentity />
           <Show when={ready()}>
             <Globe>
               <InputBridgeProvider>
@@ -314,7 +303,6 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
                     <CameraLighting>
                       <Culling />
                       <UI>
-                        <RecordCountdownScreen />
                         <ObserveOverlay />
                         <Score />
                         <StartScreen />

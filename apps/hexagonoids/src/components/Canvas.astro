@@ -2,7 +2,7 @@
 export interface Props {
   enableWebGPU?: boolean
   debug?: boolean
-  initialAppMode?: 'play' | 'observe' | 'record' | 'playback' | 'spawn-debug'
+  initialAppMode?: 'play' | 'observe' | 'spawn-debug'
 }
 
 const { enableWebGPU = false, debug = false, initialAppMode } = Astro.props

@@ -9,6 +9,11 @@ import { nodePolyfills } from 'vite-plugin-node-polyfills'
 // https://astro.build/config
 export default defineConfig({
   integrations: [solid()],
+  // Old links to the removed Record and Playback modes open normal play.
+  redirects: {
+    '/mode/record': '/',
+    '/mode/playback': '/',
+  },
   adapter: vercel({
     analytics: true,
   }),

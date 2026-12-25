@@ -464,16 +464,6 @@ export function ObserveController() {
       exitToMode('spawn-debug')
       return
     }
-    if (event.shiftKey && event.key === 'R') {
-      event.preventDefault()
-      exitToMode('record')
-      return
-    }
-    if (event.shiftKey && event.key === 'P') {
-      event.preventDefault()
-      exitToMode('playback')
-      return
-    }
     if (event.shiftKey && event.key === 'O') {
       event.preventDefault()
       setAppMode('play')

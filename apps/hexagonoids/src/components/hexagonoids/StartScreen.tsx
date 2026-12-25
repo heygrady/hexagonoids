@@ -67,7 +67,7 @@ export const StartScreen: Component = () => {
     emissiveColor: new Color3(0.5, 0.5, 0.5),
   })
 
-  // Only show the record/playback hint in dev mode — not in production builds
+  // Only show the mode hint in dev mode — not in production builds
   const line3 = import.meta.env.DEV
     ? createTextMesh(scene, 'Shift+O: Observe | Shift+S: Spawn Debug')
     : null
@@ -107,26 +107,6 @@ export const StartScreen: Component = () => {
   const handleKeyDown = (event: KeyboardEvent) => {
     if (!showing) return
     if (performance.now() < allowInputAt) return
-
-    // Shift+R enters record mode
-    if (event.shiftKey && event.key === 'R') {
-      event.preventDefault()
-      hideScreen()
-      inputs.reset()
-      setAppMode('record')
-      window.removeEventListener('keydown', handleKeyDown)
-      return
-    }
-
-    // Shift+P enters playback mode
-    if (event.shiftKey && event.key === 'P') {
-      event.preventDefault()
-      hideScreen()
-      inputs.reset()
-      setAppMode('playback')
-      window.removeEventListener('keydown', handleKeyDown)
-      return
-    }
 
     // Shift+S enters spawn-debug mode
     if (event.shiftKey && event.key === 'S') {

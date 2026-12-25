@@ -10,24 +10,11 @@ import {
 
 import type { AppMode } from '../types'
 
-const PLAYER_ID_KEY = 'hexagonoids-playerId'
-const VALID_APP_MODES = new Set<AppMode>([
-  'play',
-  'observe',
-  'record',
-  'playback',
-  'spawn-debug',
-])
+const VALID_APP_MODES = new Set<AppMode>(['play', 'observe', 'spawn-debug'])
 
 interface AppModeContextValue {
   appMode: Accessor<AppMode>
   setAppMode: Setter<AppMode>
-  playerId: Accessor<string>
-  setPlayerId: (id: string) => void
-  recordCountdownMs: Accessor<number>
-  setRecordCountdownMs: Setter<number>
-  recordRoundIndex: Accessor<number>
-  setRecordRoundIndex: Setter<number>
   observeTrainingGeneration: Accessor<number>
   setObserveTrainingGeneration: Setter<number>
   observeTrainingElapsedSeconds: Accessor<number>
@@ -70,15 +57,6 @@ export function useAppMode(): AppModeContextValue {
   return ctx
 }
 
-/** Slugify a name: lowercase, trim, replace non-alphanumeric runs with hyphens. */
-function slugify(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-}
-
 export function AppModeProvider(props: {
   children: JSX.Element
   initialAppMode?: AppMode
@@ -90,8 +68,6 @@ export function AppModeProvider(props: {
       : undefined) ??
     'play'
   const [appMode, setAppMode] = createSignal<AppMode>(initialAppMode)
-  const [recordCountdownMs, setRecordCountdownMs] = createSignal(0)
-  const [recordRoundIndex, setRecordRoundIndex] = createSignal(0)
   const [observeTrainingGeneration, setObserveTrainingGeneration] =
     createSignal(1)
   const [observeTrainingElapsedSeconds, setObserveTrainingElapsedSeconds] =
@@ -107,19 +83,6 @@ export function AppModeProvider(props: {
     bestGeneration: number
     bestFitness: number
   } | null>(null)
-
-  const stored =
-    typeof window !== 'undefined'
-      ? (localStorage.getItem(PLAYER_ID_KEY) ?? '')
-      : ''
-  const [playerId, _setPlayerId] = createSignal(stored)
-
-  function setPlayerId(id: string) {
-    const slug = slugify(id)
-    if (slug.length === 0) return
-    localStorage.setItem(PLAYER_ID_KEY, slug)
-    _setPlayerId(slug)
-  }
 
   const setAppModeWithUrl: Setter<AppMode> = (value) => {
     let nextMode = appMode()
@@ -155,12 +118,6 @@ export function AppModeProvider(props: {
       value={{
         appMode,
         setAppMode: setAppModeWithUrl,
-        playerId,
-        setPlayerId,
-        recordCountdownMs,
-        setRecordCountdownMs,
-        recordRoundIndex,
-        setRecordRoundIndex,
         observeTrainingGeneration,
         setObserveTrainingGeneration,
         observeTrainingElapsedSeconds,

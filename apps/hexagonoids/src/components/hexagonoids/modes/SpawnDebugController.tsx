@@ -19,7 +19,6 @@ import { useGameLoop } from '../engine/useGameLoop'
 import { useInputs } from '../engine/useInputBridge'
 import { getYawPitch } from '../ship/getYawPitch'
 import { moveNodeTo } from '../ship/orientation'
-import { useAppMode } from './AppModeProvider'
 
 const MARKER_RESOLUTION = 3
 const MARKER_RADIUS = RADIUS + 0.06
@@ -60,8 +59,7 @@ export function SpawnDebugController() {
   const engine = useGameState()
   const inputs = useInputs()
   const scene = useScene()
-  const { playerId } = useAppMode()
-  const PLAYER_ID = playerId() || DEFAULT_PLAYER_ID
+  const PLAYER_ID = DEFAULT_PLAYER_ID
 
   useGameLoop(inputs, PLAYER_ID)
 
