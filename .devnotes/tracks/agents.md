@@ -17,7 +17,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 
 ## Now
 
-- Agents in observe mode play no better than random button presses
+- Agents in observe mode play no better than random button presses, also now that they are told the right
+  directions. The ticket has the numbers and what to look at next
   ([261225-agents-observe-beats-random](../tickets/open/261225-agents-observe-beats-random.md)).
 - Agents do not see rocks beyond the range of a bullet
   ([261225-agents-far-rocks-hidden](../tickets/open/261225-agents-far-rocks-hidden.md)).
