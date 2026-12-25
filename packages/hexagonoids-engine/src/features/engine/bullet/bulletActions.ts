@@ -47,7 +47,7 @@ export function spawnBullet(
   const bullet: BulletState = {
     ...defaultBulletState,
     id,
-    ownerId: ship.id,
+    playerId: ship.playerId,
     orientation: bulletOrientation,
     x: 0,
     y: 0,

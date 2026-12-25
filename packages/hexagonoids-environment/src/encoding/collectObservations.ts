@@ -467,7 +467,7 @@ function scanBullets(
   // Oldest first
   const ownBullets: BulletState[] = []
   for (const bullet of state.bullets.values()) {
-    if (bullet.ownerId === ship.id) ownBullets.push(bullet)
+    if (bullet.playerId === ship.playerId) ownBullets.push(bullet)
   }
   ownBullets.sort((a, b) => (a.firedAt ?? 0) - (b.firedAt ?? 0))
 

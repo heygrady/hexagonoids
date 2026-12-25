@@ -116,7 +116,7 @@ export function restoreSnapshot(
     state.bullets.set(bulletId, {
       ...defaultBulletState,
       id: bulletId,
-      ownerId: shipId,
+      playerId,
       orientation: bulletOrientation,
       x: bulletData.x,
       y: bulletData.y,

@@ -27,12 +27,12 @@ describe('playerSetters', () => {
       expect(player.score).toBe(100)
     })
 
-    it('returns false when player is dead', () => {
+    it('also works while the player waits for a new ship', () => {
       const player = createPlayer({ alive: false })
       const changed = setScore(player, 100)
 
-      expect(changed).toBe(false)
-      expect(player.score).toBe(0)
+      expect(changed).toBe(true)
+      expect(player.score).toBe(100)
     })
 
     it('returns false for negative score', () => {

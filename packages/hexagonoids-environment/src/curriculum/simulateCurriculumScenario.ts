@@ -170,10 +170,14 @@ export function simulateCurriculumScenario(
   }
   collector.setUniqueCellsVisited(visitedBuckets.size)
 
+  // The game ends here. A shot that is still in the air counts, although the pilot crashed.
+  const endedAt = state.now
+  if (trackedPlayer?.alive === false) engine.landShots(dtMs, collector.hooks)
+
   return collector.getMetrics({
     score: (trackedPlayer?.score ?? 0) - baselineScore,
     livesRemaining: trackedPlayer?.lives ?? 0,
-    timeAlive: state.now - baselineGameTime,
+    timeAlive: endedAt - baselineGameTime,
     distanceTraveled,
     wavesSpawned: 0, // Curriculum scenarios suppress waves
     elapsedTicks: tick,
