@@ -1,0 +1,440 @@
+{
+  "tune": {
+    "from": 51,
+    "runs": 6,
+    "common": {
+      "score": "points",
+      "games": 8,
+      "limit": 18000,
+      "lives": 0,
+      "budget": 30000000.0
+    },
+    "conditions": {
+      "weights 1, steps 0.05": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.05
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true
+      },
+      "weights 1, steps 0.2": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true
+      },
+      "weights 3, steps 0.2": {
+        "start": "full",
+        "startWeight": 3,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true
+      },
+      "weights 3, steps 0.6": {
+        "start": "full",
+        "startWeight": 3,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.6
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true
+      },
+      "weights 1, steps 0.2, one species": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        }
+      },
+      "CMA-ES": {
+        "algorithm": "CMA-ES"
+      },
+      "CMA-ES, nearest rocks first": {
+        "algorithm": "CMA-ES",
+        "layout": "nearest"
+      }
+    }
+  },
+  "score": {
+    "from": 101,
+    "runs": 12,
+    "common": {
+      "score": "points",
+      "games": 4,
+      "limit": 2048,
+      "budget": 30000000.0
+    },
+    "conditions": {
+      "today": {
+        "score": "today"
+      },
+      "today, no gates": {
+        "score": "today, no gates"
+      },
+      "points, 4 x 68 s": {},
+      "points, 3 whole games": {
+        "games": 3,
+        "limit": 18000
+      },
+      "points of the first ship, 8 games": {
+        "games": 8,
+        "limit": 18000,
+        "lives": 0
+      }
+    }
+  },
+  "limits": {
+    "from": 201,
+    "runs": 12,
+    "common": {
+      "score": "points",
+      "games": 8,
+      "limit": 18000,
+      "lives": 0,
+      "budget": 20000000.0
+    },
+    "conditions": {
+      "base": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        }
+      },
+      "few links": {
+        "startBias": 2,
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        }
+      },
+      "one weight changes for each child": {
+        "start": "full",
+        "startWeight": 4,
+        "startBias": 2,
+        "neat": {
+          "mutateLinkWeightSize": 1.5
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        }
+      },
+      "inputs bent by the library": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": false,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        }
+      },
+      "no bias": {
+        "start": "full",
+        "startWeight": 1,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        }
+      },
+      "eight species": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {}
+      },
+      "far rocks shown, below 0": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        },
+        "env": "visible"
+      },
+      "far rocks shown, 0 to 1": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        },
+        "env": "sight"
+      },
+      "with scenarios and curriculum": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        },
+        "score": "points+scenarios+curriculum"
+      },
+      "hard games come back": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        },
+        "score": "hard seeds come back"
+      },
+      "moments before crashes come back": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        },
+        "score": "moments before crashes come back",
+        "games": 4,
+        "moments": 12
+      },
+      "HyperNEAT": {
+        "algorithm": "HyperNEAT",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        }
+      },
+      "HyperNEAT, inputs on a map": {
+        "algorithm": "HyperNEAT",
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        },
+        "map": "flat"
+      },
+      "CMA-ES": {
+        "algorithm": "CMA-ES"
+      }
+    }
+  },
+  "style": {
+    "from": 201,
+    "runs": 6,
+    "common": {
+      "algorithm": "CMA-ES",
+      "score": "points",
+      "games": 8,
+      "limit": 18000,
+      "lives": 0,
+      "budget": 20000000.0,
+      "fleet": true
+    },
+    "conditions": {
+      "hands": {
+        "env": "hands"
+      },
+      "hands, shots cost 20": {
+        "env": "hands",
+        "score": "style",
+        "shot": 20
+      },
+      "hands, only while moving": {
+        "env": "hands",
+        "score": "style",
+        "moving": true
+      },
+      "hands, shots cost 20, only while moving": {
+        "env": "hands",
+        "score": "style",
+        "shot": 20,
+        "moving": true
+      }
+    }
+  },
+  "heroes": {
+    "from": 401,
+    "runs": 12,
+    "common": {
+      "score": "points",
+      "games": 8,
+      "limit": 18000,
+      "lives": 0,
+      "budget": 30000000.0,
+      "heroes": true,
+      "fleet": true
+    },
+    "conditions": {
+      "NEAT": {
+        "start": "full",
+        "startWeight": 1,
+        "startBias": 2,
+        "neat": {
+          "mutateOnlyOneLink": false,
+          "mutateLinkWeightSize": 0.2
+        },
+        "genome": {
+          "mutateOutputBiasProbability": 0.8,
+          "mutateOutputBiasSize": 1
+        },
+        "rawInputs": true,
+        "pop": {
+          "speciesTarget": 1,
+          "speciationThreshold": 1000
+        }
+      },
+      "CMA-ES": {
+        "algorithm": "CMA-ES"
+      }
+    }
+  },
+  "weights": {
+    "from": 201,
+    "runs": 12,
+    "common": {
+      "algorithm": "CMA-ES",
+      "score": "points",
+      "games": 8,
+      "limit": 18000,
+      "lives": 0,
+      "budget": 20000000.0
+    },
+    "conditions": {
+      "far rocks shown, 0 to 1": {
+        "env": "sight"
+      },
+      "far rocks shown, below 0": {
+        "env": "visible"
+      },
+      "moments before crashes come back": {
+        "score": "moments before crashes come back",
+        "games": 4,
+        "moments": 12
+      }
+    }
+  }
+}

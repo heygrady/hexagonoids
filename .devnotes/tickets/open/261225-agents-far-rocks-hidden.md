@@ -34,3 +34,6 @@ A fix changes what agents see. So it needs new agents and a new scenario bank, a
 ## Log
 
 - 2026-12-25: found and filed.
+- 2026-12-25: training was compared before and after, 12 runs a side, in
+  [the training project](../../projects/03-hexagonoids-training/README.md). Seeing far rocks gave no more points:
+  15,540 without, 12,527 with a closeness below 0 (p = 0.06), and 13,814 with a closeness from 1 to 0 (p = 0.32).

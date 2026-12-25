@@ -74,3 +74,5 @@ good score is there to be learned, and training does not find it.
   more were added, and the lead went away.
 - 2026-12-25: observe mode trains with the released neat-js. The method and its settings are the same. The
   numbers above were not measured again.
+- 2026-12-25: [the training project](../../projects/03-hexagonoids-training/README.md) found the causes: the
+  training score, and HyperNEAT itself, which stays far below NEAT, also with the inputs on a map of directions.
