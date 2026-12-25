@@ -3,10 +3,7 @@ export { doNothingAgent } from './agents/doNothingAgent.js'
 export { createNeatAgent, neatAgent } from './agents/neatAgent.js'
 export { randomAgent } from './agents/randomAgent.js'
 export type { AgentContext, AgentFn } from './agents/types.js'
-export {
-  MEMORY_ROCK_PERCEPTION,
-  MEMORY_SEEN_ROCKS,
-} from './agents/types.js'
+export { MEMORY_ROCK_PERCEPTION, MEMORY_SEEN_ROCKS } from './agents/types.js'
 export {
   buildCurriculumParams,
   CURRICULUM_SCENARIO_COUNT,

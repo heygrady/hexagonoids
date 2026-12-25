@@ -11,9 +11,9 @@ import { getCommonMaterial } from './common/commonMaterial'
 import { DEFAULT_PLAYER_ID, RADIUS } from './constants'
 import { useInputs } from './engine/useInputBridge'
 import { createTextMesh } from './hud/createTextMesh'
-import { useCamera } from './ShipCamera'
 import { getYawPitch } from './ship/getYawPitch'
 import { moveNodeTo } from './ship/orientation'
+import { useCamera } from './ShipCamera'
 import { useUI } from './UI'
 
 const allowedKeys = new Set<string>([' ', 'Spacebar'])

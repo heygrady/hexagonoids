@@ -12,10 +12,6 @@ import { Glicko2, type Player as GlickoPlayer } from 'glicko2'
 
 import { addFillers } from './entities/addFillers.js'
 import { toId } from './entities/toId.js'
-import {
-  defaultGlickoStrategyOptions,
-  type GlickoStrategyOptions,
-} from './GlickoStrategyOptions.js'
 import { createGlickoMatches } from './glicko/createMatches.js'
 import { scoreSeedTournaments } from './glicko/scoreSeedTournaments.js'
 import type {
@@ -23,6 +19,10 @@ import type {
   GlickoObservedRanges,
   GlickoSettings,
 } from './glicko/types.js'
+import {
+  defaultGlickoStrategyOptions,
+  type GlickoStrategyOptions,
+} from './GlickoStrategyOptions.js'
 import {
   createMangledHeroEntry,
   sampleHeroesUniformly,
@@ -35,9 +35,9 @@ import type {
   GlickoScoreComponents,
 } from './score/types.js'
 
-export class GlickoStrategy<G extends AnyGenome>
-  implements EvaluationStrategy<G>
-{
+export class GlickoStrategy<
+  G extends AnyGenome,
+> implements EvaluationStrategy<G> {
   public readonly options: GlickoStrategyOptions<G>
 
   private readonly glicko: Glicko2

@@ -65,9 +65,8 @@ async function main() {
   console.log()
 
   // Load genome + create executor
-  const { createNodeEvolutionManager, loadGenome } = await import(
-    '@heygrady/hexagonoids-demo/node'
-  )
+  const { createNodeEvolutionManager, loadGenome } =
+    await import('@heygrady/hexagonoids-demo/node')
   const {
     decodeScenarioBankDocument,
     neatAgent,

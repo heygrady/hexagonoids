@@ -161,9 +161,8 @@ async function main() {
   const { DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG } = env
 
   // Load default profile for base config
-  const { defaultProfile } = await import(
-    '../dist/esm/features/profiles/index.js'
-  )
+  const { defaultProfile } =
+    await import('../dist/esm/features/profiles/index.js')
   const profileConfig = defaultProfile.config ?? {}
 
   const options = parseArgs(
@@ -297,9 +296,8 @@ async function main() {
   async function getGenomeDeps() {
     if (!_genomeDeps) {
       const { createNeatAgent } = env
-      const { loadGenome } = await import(
-        '../dist/esm/persistence/loadGenome.js'
-      )
+      const { loadGenome } =
+        await import('../dist/esm/persistence/loadGenome.js')
       const {
         createGenomeFromSerialized,
         HEXAGONOIDS_IO,
