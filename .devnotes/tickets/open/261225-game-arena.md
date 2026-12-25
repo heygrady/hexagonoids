@@ -21,9 +21,9 @@ Choices made here, for the owner to confirm by playing:
 - After a game the arena's own screen opens, not the main menu, so that one key plays again.
 - High scores shows two tables next to each other, one for each game.
 - Opponents fly seven kinds of ship, which the owner picked from several rounds of designs: a diamond, a fork, a
-  wing, a glider, a swallow, a ray and a manta. Dropped: the saucer of 1979, a kite with a line across it, whose back
-  looked like a flame, and a triangle, which was too much like the player's ship. The lights colour all ships like rocks: the
-  player's is white because it is under the spotlight.
+  wing, a glider, a swallow, a ray and a manta. Dropped: the saucer of 1979, a kite with a line across it, whose
+  back looked like a flame, and a triangle, which was too much like the player's ship. The lights colour all ships
+  like rocks. The player's is white because it is under the spotlight.
 - The goal is opponents that learn while the owner plays. The simple pilots stay until then.
 
 Simulated, with a stand-in for a decent player, 16 games each:
@@ -44,7 +44,8 @@ Opponents do not all hunt the player. With four of them, they shoot each other d
 
 - [x] The menu, the rules, the pilots, the sounds, the look and the high scores are in, with tests.
 - [x] It runs at 60 frames a second with 10 opponents.
-- [ ] The owner has played it, and the numbers are right.
+- [x] The owner has played it, and likes the ships.
+- [ ] The numbers are right: the skill of the opponents, and 1000 points for a kill.
 
 ## Log
 

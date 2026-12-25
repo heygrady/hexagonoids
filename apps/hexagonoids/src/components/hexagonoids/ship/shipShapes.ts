@@ -75,13 +75,14 @@ const shipFrom = (half: Corner[], flameShift: number): ShipShape => {
 
 /** What the opponents in the arena fly. All are about as large as the player's ship. */
 const OPPONENT_SHAPES = {
+  /** The stern is as wide as the flame, which completes the diamond. */
   diamond: shipFrom(
     [
       [54, 0],
-      [-6, 32],
-      [-36, 0],
+      [-4, 32],
+      [-33, 16],
     ],
-    -4
+    -9
   ),
   /** Two claws that point forwards, with a wide notch between them. */
   fork: shipFrom(
