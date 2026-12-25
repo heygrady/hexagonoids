@@ -1,10 +1,11 @@
 import { latLngToVector3 } from '@heygrady/h3-babylon'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
+import type { JSX } from '@solidjs/web'
 import {
   type Component,
   createContext,
-  type JSX,
   onCleanup,
+  untrack,
   useContext,
 } from 'solid-js'
 
@@ -20,7 +21,7 @@ import {
 } from './sphereArenaCamera/SphereArenaCamera'
 
 export type CameraContextValue = SphereArenaCamera
-export const CameraContext = createContext<CameraContextValue>()
+export const CameraContext = createContext<CameraContextValue | null>(null)
 export const useCamera = () => {
   const context = useContext(CameraContext)
   if (context == null) {
@@ -57,7 +58,7 @@ export const ShipCamera: Component<ShipCameraProps> = (props) => {
       radius: CAMERA_RADIUS,
       globeRadius: RADIUS,
       globeMesh: globe,
-      debug: props.debug,
+      debug: untrack(() => props.debug),
     })
 
     // Use default starting position (ship starts at origin)
@@ -93,9 +94,5 @@ export const ShipCamera: Component<ShipCameraProps> = (props) => {
     cameraContext.originNode.dispose(false, true)
   })
 
-  return (
-    <CameraContext.Provider value={cameraContext}>
-      {props.children}
-    </CameraContext.Provider>
-  )
+  return <CameraContext value={cameraContext}>{props.children}</CameraContext>
 }

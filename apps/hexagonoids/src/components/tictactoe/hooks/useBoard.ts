@@ -1,5 +1,3 @@
-import { useStore } from '@nanostores/solid'
-
 import {
   type BoardSetters,
   bindBoardSetters,
@@ -7,6 +5,7 @@ import {
 import type { BoardStore } from '../stores/board/BoardStore'
 
 import { useGame } from './useGame'
+import { useStore } from './useStore'
 
 export const useBoard = (): [$board: BoardStore, actions: BoardSetters] => {
   const [$game] = useGame()

@@ -6,6 +6,6 @@
   "exclude": ["dist", "vite.config.ts"],
   "compilerOptions": {
     "jsx": "preserve",
-    "jsxImportSource": "solid-js"
+    "jsxImportSource": "@solidjs/web"
   }
 }

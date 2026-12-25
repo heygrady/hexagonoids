@@ -1,12 +1,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
-import {
-  type Component,
-  createContext,
-  type JSX,
-  onCleanup,
-  useContext,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { type Component, createContext, onCleanup, useContext } from 'solid-js'
 
 import { useScene } from '../solid-babylon/hooks/useScene'
 
@@ -14,7 +9,7 @@ import { useCamera } from './ShipCamera'
 
 export type UIContextValue = TransformNode
 
-export const UIContext = createContext<UIContextValue>()
+export const UIContext = createContext<UIContextValue | null>(null)
 export const useUI = () => {
   const context = useContext(UIContext)
   if (context == null) {
@@ -40,7 +35,5 @@ export const UI: Component<UIProps> = (props) => {
     hudNode.dispose()
   })
 
-  return (
-    <UIContext.Provider value={hudNode}>{props.children}</UIContext.Provider>
-  )
+  return <UIContext value={hudNode}>{props.children}</UIContext>
 }

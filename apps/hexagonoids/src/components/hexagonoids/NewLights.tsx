@@ -3,14 +3,9 @@ import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { vector3ToLatLng } from '@heygrady/h3-babylon'
+import type { JSX } from '@solidjs/web'
 import { cellToLatLng, latLngToCell } from 'h3-js'
-import {
-  type Component,
-  createContext,
-  type JSX,
-  onCleanup,
-  useContext,
-} from 'solid-js'
+import { type Component, createContext, onCleanup, useContext } from 'solid-js'
 
 import { onBeforeRender } from '../solid-babylon/hooks/onBeforeRender'
 import { useScene } from '../solid-babylon/hooks/useScene'
@@ -25,7 +20,9 @@ export interface SpotlightContextValue {
   positionNode: TransformNode
 }
 
-export const SpotlightContext = createContext<SpotlightContextValue>()
+export const SpotlightContext = createContext<SpotlightContextValue | null>(
+  null
+)
 
 export const useSpotlight = () => {
   const context = useContext(SpotlightContext)
@@ -142,8 +139,8 @@ export const CameraLighting: Component<CameraLightingProps> = (props) => {
     })
   })
   return (
-    <SpotlightContext.Provider value={spotlightContextValue}>
+    <SpotlightContext value={spotlightContextValue}>
       {props.children}
-    </SpotlightContext.Provider>
+    </SpotlightContext>
   )
 }

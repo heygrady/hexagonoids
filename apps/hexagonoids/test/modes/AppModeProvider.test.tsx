@@ -1,4 +1,6 @@
-import { cleanup, render, screen } from '@solidjs/testing-library'
+import { render } from '@solidjs/web'
+import { screen } from '@testing-library/dom'
+import { flush } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import {
   AppModeProvider,
@@ -10,19 +12,24 @@ function CurrentMode() {
   return <output>{appMode()}</output>
 }
 
+let dispose = () => {}
+
 function renderAt(pathname: string) {
   window.history.replaceState({}, '', pathname)
-  render(() => (
-    <AppModeProvider>
-      <CurrentMode />
-    </AppModeProvider>
-  ))
+  dispose = render(
+    () => (
+      <AppModeProvider>
+        <CurrentMode />
+      </AppModeProvider>
+    ),
+    document.body
+  )
   return screen.getByRole('status').textContent
 }
 
 describe('AppModeProvider', () => {
   afterEach(() => {
-    cleanup()
+    dispose()
     window.history.replaceState({}, '', '/')
   })
 
@@ -45,6 +52,7 @@ describe('AppModeProvider', () => {
     renderAt('/mode/observe')
     window.history.replaceState({}, '', '/mode/record')
     window.dispatchEvent(new PopStateEvent('popstate'))
+    flush()
     expect(screen.getByRole('status').textContent).toBe('play')
   })
 })

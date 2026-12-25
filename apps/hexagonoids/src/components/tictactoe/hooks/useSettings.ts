@@ -1,5 +1,3 @@
-import { useStore } from '@nanostores/solid'
-
 import {
   bindSettingsSetters,
   type SettingsSetters,
@@ -7,6 +5,7 @@ import {
 import type { SettingsStore } from '../stores/settings/SettingsStore.js'
 
 import { useGame } from './useGame.js'
+import { useStore } from './useStore.js'
 
 export const useSettings = (): [
   $settings: SettingsStore,

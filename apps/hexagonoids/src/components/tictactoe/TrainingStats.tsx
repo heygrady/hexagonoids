@@ -1,7 +1,6 @@
-import { useStore } from '@nanostores/solid'
-
 import { useGame } from './hooks/useGame.js'
 import { subscribeSettings } from './hooks/useSettings.js'
+import { useStore } from './hooks/useStore.js'
 import { SettingsPanel } from './SettingsPanel.js'
 import type { GenerationSnapshot } from './stores/game/GameState.js'
 

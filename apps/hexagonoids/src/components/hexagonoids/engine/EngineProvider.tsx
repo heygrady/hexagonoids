@@ -3,9 +3,10 @@ import {
   createReactiveEngine,
   GameStateContext,
 } from '@heygrady/hexagonoids-engine/solid'
-import { createContext, type JSX, useContext } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createContext, useContext } from 'solid-js'
 
-const EngineHooksContext = createContext<EngineHooks>()
+const EngineHooksContext = createContext<EngineHooks | null>(null)
 
 /** Access the mutable engine hooks object to set late-bound callbacks. */
 export const useEngineHooks = (): EngineHooks => {
@@ -25,10 +26,8 @@ export function EngineProvider(props: EngineProviderProps) {
   const engine = createReactiveEngine({ mode: 'single' }, hooks)
 
   return (
-    <EngineHooksContext.Provider value={hooks}>
-      <GameStateContext.Provider value={engine}>
-        {props.children}
-      </GameStateContext.Provider>
-    </EngineHooksContext.Provider>
+    <EngineHooksContext value={hooks}>
+      <GameStateContext value={engine}>{props.children}</GameStateContext>
+    </EngineHooksContext>
   )
 }

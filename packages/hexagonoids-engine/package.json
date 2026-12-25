@@ -46,7 +46,7 @@
     "quick-lru": "^7.3.0"
   },
   "devDependencies": {
-    "solid-js": "^1.9.21",
+    "solid-js": "^2.0.5",
     "typescript": "~7.1.2",
     "vite-plus": "catalog:"
   },
@@ -54,7 +54,7 @@
     "node": ">=16"
   },
   "peerDependencies": {
-    "solid-js": "^1.9.0"
+    "solid-js": "^2.0.0"
   },
   "peerDependenciesMeta": {
     "solid-js": {

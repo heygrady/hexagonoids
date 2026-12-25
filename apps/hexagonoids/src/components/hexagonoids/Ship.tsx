@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js'
-import { onCleanup, onMount } from 'solid-js'
+import { onCleanup, onSettled } from 'solid-js'
 
 import type { ShipNodes } from './engine/nodeTypes'
 import { useNodeRegistry } from './NodeRegistry'
@@ -15,7 +15,7 @@ export const Ship: Component<ShipProps> = (props) => {
 
   let nodes: ShipNodes
 
-  onMount(() => {
+  onSettled(() => {
     nodes = props.pool.acquire()
 
     registry.register(`ship:${props.shipId}`, {

@@ -1,3 +1,4 @@
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
@@ -62,75 +63,70 @@ export const ObserveOverlay: Component = () => {
     })
   }
 
-  createEffect(() => {
-    const inObserveMode = appMode() === 'observe'
-    if (!inObserveMode) {
-      hideNode(trainingOrigin)
-      hideNode(runningOrigin)
-      hideNode(summaryLine1Origin)
-      hideNode(summaryLine2Origin)
-      return
-    }
-
-    const summary = observeSummary()
-    if (summary != null && engine.state.endedAt == null) {
-      hideNode(trainingOrigin)
-      hideNode(runningOrigin)
-
-      updateText(
-        summaryLine1Origin,
-        `Trained ${summary.generations} generations. Best fitness ${summary.bestFitness.toFixed(2)} at generation ${summary.bestGeneration}.`
-      )
-      summaryLine1Origin.setEnabled(true)
-      summaryLine1Origin.getChildMeshes().forEach((mesh) => {
-        mesh.scaling.setAll(0.042)
-        mesh.material = summaryMaterial
-        mesh.isVisible = true
-      })
-
-      updateText(
-        summaryLine2Origin,
-        'Space: Play | Shift+O: Observe | Shift+S: Spawn Debug'
-      )
-      summaryLine2Origin.setEnabled(true)
-      summaryLine2Origin.getChildMeshes().forEach((mesh) => {
-        mesh.scaling.setAll(0.036)
-        mesh.material = summaryHintMaterial
-        mesh.isVisible = true
-      })
-      return
-    }
-
-    hideNode(summaryLine1Origin)
-    hideNode(summaryLine2Origin)
-    const runningGeneration = observeRunningGeneration()
-    if (runningGeneration != null) {
-      hideNode(trainingOrigin)
-      updateText(
-        runningOrigin,
-        `Generation ${runningGeneration}, Fitness ${(observeRunningFitness() ?? 0).toFixed(2)}`
-      )
-      runningOrigin.setEnabled(true)
-      runningOrigin.getChildMeshes().forEach((mesh) => {
-        mesh.scaling.setAll(0.05)
-        mesh.material = runningMaterial
-        mesh.isVisible = true
-      })
-      return
-    }
-
-    hideNode(runningOrigin)
-    updateText(
-      trainingOrigin,
-      `Training Generation ${observeTrainingGeneration()} for ${observeTrainingElapsedSeconds()}s`
-    )
-    trainingOrigin.setEnabled(true)
-    trainingOrigin.getChildMeshes().forEach((mesh) => {
-      mesh.scaling.setAll(0.05)
-      mesh.material = trainingMaterial
+  const showNode = (
+    origin: TransformNode,
+    scale: number,
+    material: StandardMaterial
+  ) => {
+    origin.setEnabled(true)
+    origin.getChildMeshes().forEach((mesh) => {
+      mesh.scaling.setAll(scale)
+      mesh.material = material
       mesh.isVisible = true
     })
-  })
+  }
+
+  createEffect(
+    () => {
+      if (appMode() !== 'observe') return {}
+
+      const summary = observeSummary()
+      if (summary != null && engine.state.endedAt == null) {
+        return {
+          summary: `Trained ${summary.generations} generations. Best fitness ${summary.bestFitness.toFixed(2)} at generation ${summary.bestGeneration}.`,
+        }
+      }
+
+      const runningGeneration = observeRunningGeneration()
+      if (runningGeneration != null) {
+        return {
+          running: `Generation ${runningGeneration}, Fitness ${(observeRunningFitness() ?? 0).toFixed(2)}`,
+        }
+      }
+
+      return {
+        training: `Training Generation ${observeTrainingGeneration()} for ${observeTrainingElapsedSeconds()}s`,
+      }
+    },
+    ({ summary, running, training }) => {
+      if (summary == null) {
+        hideNode(summaryLine1Origin)
+        hideNode(summaryLine2Origin)
+      } else {
+        updateText(summaryLine1Origin, summary)
+        showNode(summaryLine1Origin, 0.042, summaryMaterial)
+        updateText(
+          summaryLine2Origin,
+          'Space: Play | Shift+O: Observe | Shift+S: Spawn Debug'
+        )
+        showNode(summaryLine2Origin, 0.036, summaryHintMaterial)
+      }
+
+      if (running == null) {
+        hideNode(runningOrigin)
+      } else {
+        updateText(runningOrigin, running)
+        showNode(runningOrigin, 0.05, runningMaterial)
+      }
+
+      if (training == null) {
+        hideNode(trainingOrigin)
+      } else {
+        updateText(trainingOrigin, training)
+        showNode(trainingOrigin, 0.05, trainingMaterial)
+      }
+    }
+  )
 
   onCleanup(() => {
     trainingOrigin.dispose(false, true)
