@@ -162,3 +162,6 @@ GEMINI.md
 
 *.cpuprofile
 .artifacts/
+
+# Vercel project link and local builds
+.vercel/
