@@ -37,19 +37,11 @@ export function handleCollisions(
       const rock = state.rocks.get(rockId)
       if (bullet == null || rock == null) continue
 
-      // Find the player who owns the bullet via the ship
-      const ship = state.ships.get(bullet.ownerId)
-      const playerId = ship?.playerId
-
-      // Score the player
-      if (playerId != null) {
-        const player = state.players.get(playerId)
-        const scoreBefore = player?.score ?? 0
-        scorePlayer(state, playerId, rock.value)
-        const scoreAfter = player?.score ?? 0
-        if (hooks?.onScoreChanged != null && scoreAfter !== scoreBefore) {
-          hooks.onScoreChanged(playerId, scoreAfter, rock.value)
-        }
+      // The shot scores for its player, also when the ship that fired it is gone
+      const player = state.players.get(bullet.playerId)
+      if (player != null) {
+        scorePlayer(state, player.id, rock.value)
+        hooks?.onScoreChanged?.(player.id, player.score, rock.value)
       }
 
       // Fire collision hook
