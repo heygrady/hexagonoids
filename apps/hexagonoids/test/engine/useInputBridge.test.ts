@@ -70,6 +70,16 @@ describe('useInputBridge', () => {
     expect(inputs.fire).toBe(false)
   })
 
+  it('lets go of every key when the window loses focus', () => {
+    const inputs = setupInputs()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
+    expect(inputs.thrust).toBe(true)
+
+    window.dispatchEvent(new Event('blur'))
+    expect(inputs.thrust).toBe(false)
+  })
+
   it('removes listeners on dispose', () => {
     const inputs = setupInputs()
 

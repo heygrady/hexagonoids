@@ -71,9 +71,12 @@ export function useInputBridge(): InputBridge {
 
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
+  // The page gets no keyup for a key that is released in another window.
+  window.addEventListener('blur', inputs.reset)
   onCleanup(() => {
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
+    window.removeEventListener('blur', inputs.reset)
   })
 
   return inputs
