@@ -26,14 +26,27 @@ breaks when code moves and catches nothing.
 
 A new branch in a `<Switch>`, a renamed import or plain markup needs no test.
 
-## Keyboard input
+## The whole game
 
-Send real events to `window`. See `test/engine/useInputBridge.test.ts`.
+`test/helpers/renderGame.tsx` puts the whole game on a page, without a graphics card. A test can press
+keys, play frames and end a game. See `test/menu/GameMenu.test.tsx`, which covers the menus, pause, the
+keyboard, observe mode, spawn debug and a browser without audio. The rules behind them are plain functions
+with tests of their own, next to it. Training needs web workers, so the test reports its progress by hand.
+
+Send keys to the element that has the focus, the way a browser does. Solid shows a change a moment later,
+so put each event in `act`, which waits for it. `frames` does that by itself.
 
 ```ts
-window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
-expect(inputs.left).toBe(true)
+const { state, frames } = await renderGame(() => mocks.engine)
+act(() => fireEvent.keyDown(document.activeElement ?? document.body, { key: ' ' }))
+frames(3)
+expect(state.bullets.size).toBe(0)
 ```
+
+## Sound
+
+`test/sound/sounds.test.tsx` plays the real sounds into memory and measures them: how loud, how long, and
+which pitch. `test/sound/GameSound.test.tsx` checks which sound the game asks for, and when.
 
 ## The game loop
 
@@ -60,6 +73,13 @@ Test modes through `AppModeProvider`, not by calling a mode's component. See
 - **Stub a global inside the test that needs it**, with `vi.stubGlobal`, and undo it with
   `afterEach(() => vi.unstubAllGlobals())`. See `test/utils/screenDimensions.test.ts`.
 - **Do not mock `solid-js`.** Render the component, or use `createRoot`.
+
+## In a real browser
+
+`yarn test:browser` builds everything and then runs the `*.browser.ts` files in Playwright's Chromium: the
+renderer in `test/render/browser/`, and the training on both pages in `test/training/browser/`. It takes
+about two minutes, so it is not part of `yarn test`. CI runs it in a job of its own. The first time, install
+the browser: `yarn workspace @heygrady/hexagonoids-app playwright-core install chromium`.
 
 ## Babylon.js objects
 

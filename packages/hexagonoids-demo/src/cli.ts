@@ -8,20 +8,10 @@ import {
   simulateGame,
 } from '@heygrady/hexagonoids-environment'
 
-import {
-  DEFAULT_TRAINING_METHOD,
-  SUPPORTED_ALGORITHMS,
-  type SupportedAlgorithm,
-} from './algorithmRegistry.js'
-import {
-  HexagonoidsEvolutionManager,
-  type HexagonoidsEvolutionManagerOptions,
-} from './EvolutionManager.js'
 import { loadGenome } from './persistence/loadGenome.js'
 
 interface ReplayCliOptions {
   pathname: string
-  method: SupportedAlgorithm
   seed: string
   maxTicks: number
   dtMs: number
@@ -30,19 +20,13 @@ interface ReplayCliOptions {
 
 const DEFAULT_SEED = 'hexagonoids-replay'
 
-const isSupportedAlgorithm = (value: string): value is SupportedAlgorithm => {
-  return SUPPORTED_ALGORITHMS.includes(value as SupportedAlgorithm)
-}
-
 const usage = () => {
   return [
     'Usage:',
-    '  hexagonoids-demo replay --path <best-genome.json> [--method <name>] [--seed <seed>]',
-    '  hexagonoids-demo replay <best-genome.json> [method]',
-    '  hexagonoids-replay --path <best-genome.json> [--method <name>] [--seed <seed>]',
+    '  hexagonoids-demo replay [--path] <best-genome.json> [options]',
     '',
-    `Methods: ${SUPPORTED_ALGORITHMS.join(', ')}`,
     'Options:',
+    '  --seed <seed>',
     '  --maxTicks <int>',
     '  --dtMs <int>',
     '  --thrustMath <fast|quaternion>  Math mode for thrust + movement',
@@ -51,13 +35,11 @@ const usage = () => {
 
 const parseReplayOptions = (args: string[]): ReplayCliOptions => {
   const options: {
-    method: SupportedAlgorithm
     seed: string
     maxTicks: number
     dtMs: number
     useFastThrust: boolean
   } = {
-    method: DEFAULT_TRAINING_METHOD,
     seed: DEFAULT_SEED,
     maxTicks: DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.maxTicks,
     dtMs: DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.dtMs,
@@ -82,15 +64,6 @@ const parseReplayOptions = (args: string[]): ReplayCliOptions => {
         throw new Error(`Missing value for --path.\n\n${usage()}`)
       }
       pathname = next
-      index += 1
-      continue
-    }
-
-    if (token === '--method') {
-      if (next == null || !isSupportedAlgorithm(next)) {
-        throw new Error(`Invalid or missing --method value.\n\n${usage()}`)
-      }
-      options.method = next
       index += 1
       continue
     }
@@ -144,11 +117,6 @@ const parseReplayOptions = (args: string[]): ReplayCliOptions => {
       continue
     }
 
-    if (isSupportedAlgorithm(token)) {
-      options.method = token
-      continue
-    }
-
     throw new Error(`Unexpected argument "${token}".\n\n${usage()}`)
   }
 
@@ -158,7 +126,6 @@ const parseReplayOptions = (args: string[]): ReplayCliOptions => {
 
   return {
     pathname,
-    method: options.method,
     seed: options.seed,
     maxTicks: options.maxTicks,
     dtMs: options.dtMs,
@@ -166,20 +133,8 @@ const parseReplayOptions = (args: string[]): ReplayCliOptions => {
   }
 }
 
-export async function replayGenome(
-  options: ReplayCliOptions,
-  managerOptions: HexagonoidsEvolutionManagerOptions = {}
-): Promise<void> {
-  const manager = new HexagonoidsEvolutionManager({
-    ...managerOptions,
-    method: options.method,
-    maxTicks: options.maxTicks,
-    dtMs: options.dtMs,
-  })
-
-  const serialized = loadGenome(options.pathname)
-  const organism = manager.createOrganism(options.method, serialized)
-  const executor = manager.organismToExecutor(organism)
+export function replayGenome(options: ReplayCliOptions): void {
+  const { champion, executor } = loadGenome(options.pathname)
   const simulation = {
     maxTicks: options.maxTicks,
     dtMs: options.dtMs,
@@ -188,7 +143,7 @@ export async function replayGenome(
   const metrics = simulateGame(neatAgent, simulation, options.seed, executor)
   const fitness = evaluateFullGameFitness(metrics)
 
-  console.log(`Replay completed for ${options.method}`)
+  console.log(`Replay completed for ${champion.algorithm}`)
   console.log(`Genome: ${options.pathname}`)
   console.log(`Seed: ${options.seed}`)
   console.log(`Fitness: ${fitness.toFixed(3)}`)
@@ -214,7 +169,7 @@ export async function runCli(args = argv.slice(2)): Promise<number> {
   }
 
   try {
-    await replayGenome(options)
+    replayGenome(options)
     return 0
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)

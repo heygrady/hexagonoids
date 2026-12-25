@@ -10,7 +10,7 @@ import {
   randomAI,
   simpleAI,
 } from '@heygrady/tictactoe-game'
-import type { SyncExecutor } from '@neat-evolution/executor'
+import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, test } from 'vite-plus/test'
 
@@ -28,7 +28,7 @@ import {
 /** Takes any free square. */
 const anySquare: PlayerFn = (board, player, options) => {
   const moves = getValidMoves(board)
-  const move = moves[options?.rng?.genRange(0, moves.length) ?? 0] ?? 0
+  const move = moves[options?.rng?.genIntRange(0, moves.length) ?? 0] ?? 0
   const next: Board = [...board]
   next[move] = player
   return [next, move, 1]
@@ -42,10 +42,9 @@ const firstSquare: PlayerFn = (board, player) => {
   return [next, move, 1]
 }
 
-const network = (outputs: number[]): SyncExecutor => ({
-  isAsync: false,
-  execute: () => outputs,
-  executeBatch: (batch) => batch.map(() => outputs),
+const network = (outputs: number[]): StaticExecutor => ({
+  forward: () => outputs,
+  forwardBatch: (batch) => batch.map(() => outputs),
 })
 
 /** The share of real, played games that a player loses against an opponent, over both sides. */
@@ -184,7 +183,7 @@ describe('takeExam', () => {
     // Not `minimaxAI`: that one opens only in a corner.
     const perfect: PlayerFn = (board: Board, side: Player, options) => {
       const moves = perfectMover(board, side)
-      const pick = options?.rng?.genRange(0, moves.length) ?? 0
+      const pick = options?.rng?.genIntRange(0, moves.length) ?? 0
       const move = moves[pick]?.[0] ?? 0
       const next: Board = [...board]
       next[move] = side

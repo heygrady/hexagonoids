@@ -143,9 +143,8 @@ export function createCurriculumGameState(
   // 4. Spawn the rock directly from the unit point
   spawnRock(state, rock, rockSize, rng, rockHeading)
 
-  // 5. Suppress wave spawning
-  player.nextWaveCheckAt = state.now + 999999
-  player.lastRockEncounterAt = state.now
+  // 5. No other rocks
+  state.rockSupply = false
 
   // 6. Compute tick budget: 3x travel time (generous for edge placements and agent reaction)
   const travelTime = SOI_ANGULAR_RADIUS / rockSpeedForSize(rockSize) // seconds

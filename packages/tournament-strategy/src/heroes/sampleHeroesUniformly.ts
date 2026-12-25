@@ -1,4 +1,4 @@
-import type { AnyGenome } from '@neat-evolution/evaluator'
+import type { AnyGenome } from '@neat-evolution/core'
 
 import type { HeroGenome } from './types.js'
 

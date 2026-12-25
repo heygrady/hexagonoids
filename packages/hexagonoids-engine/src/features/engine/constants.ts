@@ -100,69 +100,23 @@ export const PLAYER_STARTING_LIVES = 3
 export const SHIP_REGENERATION_GRACE_PERIOD = 1000 * 2
 export const SHIP_REGENERATION_WAIT_PERIOD = 1000 * 1
 
-// ── Waves ────────────────────────────────────────────────────────────────────
-
-/** Don't spawn a wave if any rock is within this distance (radians) of the player */
-export const ROCK_ENCOUNTER_DISTANCE = 20 * DEG_TO_RAD
-
-/** How long a title screen waits before its first rocks. The first wave of a real game does not wait. */
-export const ROCK_WAVE_GRACE_PERIOD = 1000 * 2
-
-/** When a wave is held back, wait this long before looking again */
-export const ROCK_WAVE_RETRY_DEFER_PERIOD = 1000 * 0.5
-export const ROCK_NO_ENCOUNTER_REPLENISH_DELAY = 1000 * 4
-
-/** Maximum number of rocks allowed at once */
-export const MAX_ROCKS = 50
-
-/** Maximum rock count cap scales with score and plateaus. */
-export const SCORE_WAVE_WORLD_CAP_BASE = 12
-export const SCORE_WAVE_WORLD_CAP_STEP = 5000
-export const SCORE_WAVE_WORLD_CAP_MAX = 16
-export const ROCK_WORLD_CAP_WAVE_MULTIPLIER = 5
-
-/** High-score "cleared enough" thresholds for remaining world rocks. */
-export const SCORE_CLEAR_THRESHOLD_MID = 2
-export const SCORE_CLEAR_THRESHOLD_HIGH = 3
-
-/** Score bands for wave pacing rules. */
-export const SCORE_BAND_MID_MIN = 5000
-export const SCORE_BAND_HIGH_MIN = 20000
-
-/** Delay floor/curve for wave scheduling. */
-export const SCORE_WAVE_DELAY_LOW = 5000
-export const SCORE_WAVE_DELAY_MID_START = 4500
-export const SCORE_WAVE_DELAY_MID_END = 2800
-export const SCORE_WAVE_DELAY_HIGH_FLOOR = 1800
-export const SCORE_WAVE_DELAY_HIGH_START = 2200
-
-/** Require leftover rocks to be far before advancing under relaxed clear rules. */
-export const ROCK_FAR_CLEAR_DISTANCE = 95 * DEG_TO_RAD
-
-/** Number of large rocks per wave (indexed by wave number) */
-export const ROCK_WAVE_SIZES = [4, 6, 8, 10, 11]
+// ── Rocks that come in ───────────────────────────────────────────────────────
 
 /**
- * Half-height of the rectangular spawn border in degrees.
- * Tuned to bullet-range scale so new rocks begin within a playable radius.
+ * How far around a ship its rocks live, in radians. New rocks come in at this distance, and a rock that
+ * drifts further away comes in again. A wide window shows about as much, from its middle to its corners, so
+ * a rock that leaves the screen is soon back. More makes the game emptier, less makes it fuller.
  */
-export const ROCK_SPAWN_BORDER_HALF_HEIGHT =
-  (BULLET_TRAVEL_DISTANCE * 180) / Math.PI
+export const ROCK_RANGE = 32 * DEG_TO_RAD
 
-/**
- * Half-width of the rectangular spawn border in degrees.
- * Wider than height to account for landscape viewport shape.
- */
-export const ROCK_SPAWN_BORDER_HALF_WIDTH =
-  ROCK_SPAWN_BORDER_HALF_HEIGHT * (16 / 9)
+/** A rock that comes in flies at the ship, give or take this angle, in radians. Less is more dangerous. */
+export const ROCK_AIM_SPREAD = 60 * DEG_TO_RAD
 
-/** Random heading spread around inward direction (degrees). */
-export const ROCK_SPAWN_INWARD_SPREAD_DEGREES = 60
+/** Large rocks in the first wave. Every wave brings one more than the last. */
+export const WAVE_FIRST_ROCKS = 3
 
-/**
- * Moves the spawn border out by the radius of a large rock (degrees), so that a new rock does not start
- * with its edge on screen. The border is centred on the ship and lines up with north. The camera turns
- * and trails behind a fast ship, so it can still see some new rocks.
- */
-export const ROCK_SPAWN_RELEASE_PADDING =
-  ((ROCK_LARGE_RADIUS / RADIUS) * 180) / Math.PI
+/** Waves stop growing at this many large rocks. */
+export const WAVE_MOST_ROCKS = 12
+
+/** The next wave comes in when this many rocks, or fewer, are left around the ship. */
+export const WAVE_LEFTOVER_ROCKS = 2

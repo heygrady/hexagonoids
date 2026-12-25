@@ -1,6 +1,6 @@
 import { createRNG } from '@neat-evolution/utils'
 
-import type { AgentFn, SyncExecutor } from '../agents/types.js'
+import type { AgentFn, StaticExecutor } from '../agents/types.js'
 import type { RawMetrics } from '../evaluation/RawMetrics.js'
 
 import type {
@@ -37,7 +37,7 @@ export function runCurriculum(
   seed: string,
   dtMs: number,
   count: number,
-  executor?: SyncExecutor
+  executor?: StaticExecutor
 ): RawMetrics[] {
   const rng = createRNG(`${seed}:curriculum`)
 

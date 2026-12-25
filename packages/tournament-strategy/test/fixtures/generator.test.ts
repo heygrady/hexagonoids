@@ -2,16 +2,12 @@ import { writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import type { EvaluationContext } from '@neat-evolution/evaluation-strategy'
-import type {
-  AnyGenome,
-  FitnessData,
-  GenomeEntry,
-} from '@neat-evolution/evaluator'
-import { expect, test, vi } from 'vite-plus/test'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/core'
+import { expect, test } from 'vite-plus/test'
 
 import { toId } from '../../src/entities/toId.js'
 import { GlickoStrategy } from '../../src/GlickoStrategy.js'
+import { createTestContext, higherIndexWins } from '../createTestContext.js'
 
 import type {
   GlickoEvaluationFixture,
@@ -52,39 +48,12 @@ test.skip('generate fixture: 1 generation evaluation', async () => {
   const populationSize = 20
   const strategy = new GlickoStrategy(config)
 
-  // Create deterministic mock context
-  const mockContext = {
-    evaluateGenomeEntry: vi.fn(
-      async (entry: GenomeEntry<AnyGenome<any>>): Promise<FitnessData> => {
-        const fitness =
-          (entry[1] / populationSize) * (config.maxScore - config.minScore) +
-          config.minScore
-        return [entry[0], entry[1], fitness]
-      }
-    ),
-    evaluateGenomeEntryBatch: vi.fn(
-      async (
-        entries: Array<GenomeEntry<AnyGenome<any>>>
-      ): Promise<FitnessData[]> => {
-        if (entries.length === 2) {
-          const [entryA, entryB] = entries
-          if (entryA == null || entryB == null) return []
-
-          const indexA = entryA[1]
-          const indexB = entryB[1]
-
-          const fitnessA = indexA > indexB ? 3 : indexA === indexB ? 1 : -0.25
-          const fitnessB = indexB > indexA ? 3 : indexB === indexA ? 1 : -0.25
-
-          return [
-            [entryA[0], entryA[1], fitnessA],
-            [entryB[0], entryB[1], fitnessB],
-          ]
-        }
-        return entries.map((e): FitnessData => [e[0], e[1], 0])
-      }
-    ),
-  } as unknown as EvaluationContext<AnyGenome<any>>
+  const testContext = createTestContext({
+    alone: ([, organismIndex]) =>
+      (organismIndex / populationSize) * (config.maxScore - config.minScore) +
+      config.minScore,
+    match: higherIndexWins,
+  })
 
   const genomes: Array<GenomeEntry<AnyGenome<any>>> = Array.from(
     { length: populationSize },
@@ -103,7 +72,7 @@ test.skip('generate fixture: 1 generation evaluation', async () => {
   // Run evaluation and capture results
   const results: GlickoResultData[] = []
 
-  for await (const fitnessData of strategy.evaluate(mockContext, genomes)) {
+  for await (const fitnessData of strategy.evaluate(testContext, genomes)) {
     const [speciesIndex, organismIndex, fitness] = fitnessData
     const entryId = toId([speciesIndex, organismIndex, {}])
 
@@ -175,38 +144,12 @@ test.skip('generate fixture: 3 generation progression', async () => {
   const populationSize = 20
   const strategy = new GlickoStrategy(config)
 
-  const mockContext = {
-    evaluateGenomeEntry: vi.fn(
-      async (entry: GenomeEntry<AnyGenome<any>>): Promise<FitnessData> => {
-        const fitness =
-          (entry[1] / populationSize) * (config.maxScore - config.minScore) +
-          config.minScore
-        return [entry[0], entry[1], fitness]
-      }
-    ),
-    evaluateGenomeEntryBatch: vi.fn(
-      async (
-        entries: Array<GenomeEntry<AnyGenome<any>>>
-      ): Promise<FitnessData[]> => {
-        if (entries.length === 2) {
-          const [entryA, entryB] = entries
-          if (entryA == null || entryB == null) return []
-
-          const indexA = entryA[1]
-          const indexB = entryB[1]
-
-          const fitnessA = indexA > indexB ? 3 : indexA === indexB ? 1 : -0.25
-          const fitnessB = indexB > indexA ? 3 : indexB === indexA ? 1 : -0.25
-
-          return [
-            [entryA[0], entryA[1], fitnessA],
-            [entryB[0], entryB[1], fitnessB],
-          ]
-        }
-        return entries.map((e): FitnessData => [e[0], e[1], 0])
-      }
-    ),
-  } as unknown as EvaluationContext<AnyGenome<any>>
+  const testContext = createTestContext({
+    alone: ([, organismIndex]) =>
+      (organismIndex / populationSize) * (config.maxScore - config.minScore) +
+      config.minScore,
+    match: higherIndexWins,
+  })
 
   let finalResults: GlickoResultData[] = []
   let finalHeroes: GlickoHeroData[] = []
@@ -233,7 +176,7 @@ test.skip('generate fixture: 3 generation progression', async () => {
 
     const results: GlickoResultData[] = []
 
-    for await (const fitnessData of strategy.evaluate(mockContext, genomes)) {
+    for await (const fitnessData of strategy.evaluate(testContext, genomes)) {
       const [speciesIndex, organismIndex, fitness] = fitnessData
       const entryId = toId([speciesIndex, organismIndex, {}])
 

@@ -186,7 +186,7 @@ while (true) {
 ### Using NEAT AI with an Executor
 
 ```typescript
-import type { SyncExecutor } from "@neat-evolution/executor";
+import type { StaticExecutor } from "@neat-evolution/executor";
 
 import {
   type Board,
@@ -197,7 +197,7 @@ import {
 } from "@heygrady/tictactoe-game";
 
 // 1. Assume you have a trained neural network executor
-const executor: SyncExecutor = foo; /* your trained network */
+const executor: StaticExecutor = foo; /* your trained network */
 
 // 2. Play using the NEAT AI
 let board = getInitialBoard();

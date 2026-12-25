@@ -1,4 +1,4 @@
-import { createMessage } from '@neat-evolution/worker-actions'
+import { createMessage } from '@neat-evolution/worker-runtime'
 
 import type {
   CandidateAnnotations,
@@ -7,17 +7,13 @@ import type {
 } from './types.js'
 
 export enum ActionType {
-  INIT = 'INIT',
   COLLECT_CANDIDATES = 'COLLECT_CANDIDATES',
   FILTER_INSTANT_DEATH = 'FILTER_INSTANT_DEATH',
   SCOUT_AGENT = 'SCOUT_AGENT',
   ANNOTATE_BATCH = 'ANNOTATE_BATCH',
-  TERMINATE = 'TERMINATE',
 }
 
 // --- Payloads ---
-
-export type InitPayload = {}
 
 export interface CollectCandidatesPayload {
   source: SourceGenome
@@ -96,8 +92,6 @@ export interface AnnotateBatchResult {
 
 // --- Message Creators ---
 
-export const init = createMessage<InitPayload>(ActionType.INIT, () => ({}))
-
 export const collectCandidates = createMessage<
   CollectCandidatesPayload,
   CollectCandidatesResult
@@ -116,5 +110,3 @@ export const annotateBatch = createMessage<
   AnnotateBatchPayload,
   AnnotateBatchResult
 >(ActionType.ANNOTATE_BATCH)
-
-export const terminate = createMessage<null>(ActionType.TERMINATE, () => null)

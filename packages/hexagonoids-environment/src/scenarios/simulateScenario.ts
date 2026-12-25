@@ -1,12 +1,12 @@
 import {
   type PlayerInputs,
   RADIUS,
-  ROCK_WAVE_SIZES,
+  waveSize,
 } from '@heygrady/hexagonoids-engine'
 
 import { createRNG } from '@neat-evolution/utils'
 
-import type { AgentContext, AgentFn, SyncExecutor } from '../agents/types.js'
+import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
 import { MEMORY_ROCK_PERCEPTION, MEMORY_SEEN_ROCKS } from '../agents/types.js'
 import { buildRockPerceptionPrecompute } from '../encoding/collectObservations.js'
 import { findBucketXYZ } from '../evaluation/icosahedralBuckets.js'
@@ -33,7 +33,7 @@ export function simulateScenario(
   scenario: ScenarioSnapshot,
   config: Partial<SimulationConfig>,
   seed: string,
-  executor?: SyncExecutor
+  executor?: StaticExecutor
 ): RawMetrics {
   const { maxTicks, dtMs } = {
     ...DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation,
@@ -65,7 +65,7 @@ export function simulateScenario(
   // Capture baselines for delta metrics
   const baselineGameTime = state.now
   const baselineScore = scenario.player.score
-  const baselineWave = state.wave
+  const baselineWave = scenario.wave
 
   // 2. Get player reference
   const trackedPlayer = state.players.get(PLAYER_ID)
@@ -187,16 +187,15 @@ export function simulateScenario(
     }
 
     // Record wave before step for transition detection
-    const waveBefore = state.wave
+    const waveBefore = player?.wave ?? 0
 
     // Step the simulation
     stepInputs[PLAYER_ID] = inputs
     engine.tick(stepInputs, dtMs, collector.hooks)
 
     // Detect wave transition and track large rocks spawned
-    if (state.wave > waveBefore) {
-      const waveIndex = Math.min(state.wave, ROCK_WAVE_SIZES.length - 1)
-      collector.addLargeRocksSpawned(ROCK_WAVE_SIZES[waveIndex] ?? 4)
+    if (player != null && player.wave > waveBefore) {
+      collector.addLargeRocksSpawned(waveSize(player.wave))
     }
 
     // Track new bullets fired
@@ -220,13 +219,17 @@ export function simulateScenario(
   // 7. Return collected metrics
   collector.setUniqueCellsVisited(visitedBuckets.size)
 
+  // The game ends here. A shot that is still in the air counts, although the pilot crashed.
+  const endedAt = state.now
+  if (player?.alive === false) engine.landShots(dtMs, collector.hooks)
+
   return collector.getMetrics({
     score:
       (player?.score ?? 0) - baselineScore - collector.getPreScenarioScore(),
     livesRemaining: player?.lives ?? 0,
-    timeAlive: state.now - baselineGameTime,
+    timeAlive: endedAt - baselineGameTime,
     distanceTraveled,
-    wavesSpawned: state.wave - baselineWave,
+    wavesSpawned: (player?.wave ?? baselineWave) - baselineWave,
     elapsedTicks: tick,
   })
 }

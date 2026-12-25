@@ -1,15 +1,16 @@
 import type { AbstractEngineOptions } from '@babylonjs/core/Engines/abstractEngine'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
-import { Quaternion } from '@babylonjs/core/Maths/math.vector'
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { SceneOptions } from '@babylonjs/core/scene'
 import {
   type CollisionType,
   type EntityRef,
-  evaluateWaveSpawnGate,
-  nextWaveDelayMs,
+  pointAround,
   ROCK_LARGE_SIZE,
   ROCK_MEDIUM_SIZE,
-  ROCK_WAVE_GRACE_PERIOD,
+  ROCK_RANGE,
+  returnLostRocks,
+  spawnRock,
   spawnWave,
 } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
@@ -33,33 +34,41 @@ import {
   EXPLOSION_SMALL_SPEED,
 } from './constants'
 import { Culling } from './Culling'
-import { EndScreen } from './EndScreen'
-import { EngineProvider, useEngineHooks } from './engine/EngineProvider'
-import { useGameLoop } from './engine/useGameLoop'
 import {
-  InputBridgeContext,
-  useInputBridge,
-  useInputs,
-} from './engine/useInputBridge'
+  EngineProvider,
+  useEngineEvent,
+  useEngineHooks,
+} from './engine/EngineProvider'
+import { InputBridgeProvider, useInputs } from './engine/InputBridgeProvider'
+import { useGameLoop } from './engine/useGameLoop'
 import { EntityVisualSync } from './EntityVisualSync'
 import { Globe } from './Globe'
 import { Lights } from './Lights'
+import { GameMenu } from './menu/GameMenu'
+import { GameScreenProvider, useGameScreen } from './menu/GameScreenProvider'
+import { SettingsProvider } from './menu/SettingsProvider'
 import { AppModeProvider, useAppMode } from './modes/AppModeProvider'
 import { ObserveController } from './modes/ObserveController'
 import { ObserveOverlay } from './modes/ObserveOverlay'
 import { SpawnDebugController } from './modes/SpawnDebugController'
 import { CameraLighting } from './NewLights'
 import { NodeRegistryProvider, useNodeRegistry } from './NodeRegistry'
+import { createIsRockOnScreen } from './rock/createIsRockOnScreen'
 import { Rocks } from './Rocks'
 import { Score } from './Score'
 import { spawnExplosion } from './ship/spawnExplosion'
 import { ShipCamera } from './ShipCamera'
 import { Ships } from './Ships'
-import { StartScreen } from './StartScreen'
+import { GameSound } from './sound'
 import type { AppMode } from './types'
 import { UI } from './UI'
 
 const PLAYER_ID = DEFAULT_PLAYER_ID
+
+/** How many rocks drift past behind the title. About half of them are on screen. */
+const TITLE_ROCKS = 8
+/** How often to look for title rocks that have drifted away, in milliseconds. */
+const TITLE_CHECK_PERIOD = 500
 
 export interface HexagonoidsCanvasProps extends JSX.CanvasHTMLAttributes<HTMLCanvasElement> {
   enableWebGPU?: boolean
@@ -78,9 +87,7 @@ function EngineGameLoop() {
   const hooks = useEngineHooks()
   const registry = useNodeRegistry()
 
-  // --- Regeneration position hook ---
-  // Spawn regenerated ship at the camera center so it's always visible.
-  function getRegenerationPosition() {
+  function getPointUnderCamera() {
     const cameraPosition = scene.getTransformNodeByName('shipCameraPosition')
     if (cameraPosition == null) return undefined
     cameraPosition.computeWorldMatrix(true)
@@ -89,12 +96,17 @@ function EngineGameLoop() {
     const point = pos.normalizeToNew()
     return { x: point.x, y: point.y, z: point.z }
   }
-  hooks.getRegenerationPosition = getRegenerationPosition
+  // A new ship starts where the player looks.
+  hooks.getRegenerationPosition = getPointUnderCamera
 
   hooks.verifyCollision = createVerifyCollision(() => engine.state, registry)
 
+  const isRockOnScreen = createIsRockOnScreen(scene)
+  hooks.isRockOnScreen = isRockOnScreen
+
   // --- Collision effects hook ---
   // Spawns visual-only explosion/spark effects; does not affect game state.
+  const gameTime = () => engine.state.now
   function onCollision(a: EntityRef, b: EntityRef, type: CollisionType): void {
     const globe = scene.getMeshByName('globe')
 
@@ -119,7 +131,7 @@ function EngineGameLoop() {
             ? EXPLOSION_MEDIUM_LIFETIME
             : EXPLOSION_SMALL_LIFETIME
 
-      spawnSparks(scene, orientation, speed, lifetime, globe)
+      spawnSparks(scene, orientation, speed, lifetime, globe, gameTime)
     } else if (type === 'ship-rock') {
       // Ship segments + sparks at the ship position
       const ship = engine.state.ships.get(a.id)
@@ -128,35 +140,41 @@ function EngineGameLoop() {
       const o = ship.orientation
       const orientation = new Quaternion(o.x, o.y, o.z, o.w)
 
-      spawnExplosion(scene, orientation, ship.yaw, globe)
+      spawnExplosion(scene, orientation, ship.yaw, globe, gameTime)
     }
   }
-  hooks.onCollision = onCollision
+  useEngineEvent('onCollision', onCollision)
 
-  // Attract-mode: use the same engine wave policy as player mode.
-  let attractNextWaveAt = ROCK_WAVE_GRACE_PERIOD
+  // Behind the title: rocks that nobody shoots. As in a game, the ones that drift away come back.
+  let titleCheckedAt = Number.NEGATIVE_INFINITY
   onBeforeRender(() => {
-    const state = engine.state
-    // Only run attract-mode spawning when no players are in the game
+    const { state } = engine
     if (state.players.size > 0) return
-    if (state.now < attractNextWaveAt) return
+    // The clock can also go back: observe mode sets it.
+    const waited = state.now - titleCheckedAt
+    if (waited >= 0 && waited < TITLE_CHECK_PERIOD) return
+    titleCheckedAt = state.now
 
-    const gate = evaluateWaveSpawnGate(
-      state,
-      { x: 1, y: 0, z: 0 },
-      0,
-      null,
-      engine
-    )
-    if (!gate.canSpawn) {
-      attractNextWaveAt = state.now + gate.deferMs
-      return
-    }
-
+    // There is no ship, so they gather around the place that the camera looks at.
+    const point = getPointUnderCamera()
+    if (point === undefined) return
+    const centre = { ...point, angularVelocity: Vector3.Zero() }
     engine.mutate((s) => {
-      spawnWave(s, { x: 1, y: 0, z: 0 }, engine.rng)
+      if (s.rocks.size === 0) {
+        // The page has just opened, so they may start in view.
+        for (let i = 0; i < TITLE_ROCKS; i++) {
+          const bearing = engine.rng.gen() * Math.PI * 2
+          const distance = engine.rng.gen() * ROCK_RANGE
+          const start = pointAround(centre, bearing, distance)
+          spawnRock(s, start, ROCK_LARGE_SIZE, engine.rng)
+        }
+      }
+      const missing = TITLE_ROCKS - s.rocks.size
+      if (missing > 0) {
+        spawnWave(s, centre, missing, engine.rng, isRockOnScreen)
+      }
+      returnLostRocks(s, [centre], engine.rng, isRockOnScreen)
     })
-    attractNextWaveAt = state.now + nextWaveDelayMs(0)
   })
 
   return null
@@ -168,7 +186,8 @@ function EngineGameLoop() {
  */
 function PlayModeGameLoop() {
   const inputs = useInputs()
-  useGameLoop(inputs, PLAYER_ID)
+  const { paused } = useGameScreen()
+  useGameLoop(inputs, PLAYER_ID, paused)
   return null
 }
 
@@ -191,13 +210,6 @@ function ModeGameLoop() {
         <SpawnDebugController />
       </Match>
     </Switch>
-  )
-}
-
-function InputBridgeProvider(props: { children: JSX.Element }) {
-  const inputs = useInputBridge()
-  return (
-    <InputBridgeContext value={inputs}>{props.children}</InputBridgeContext>
   )
 }
 
@@ -232,27 +244,31 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
           <Show when={ready()}>
             <Globe>
               <InputBridgeProvider>
-                <NodeRegistryProvider>
-                  <EngineGameLoop />
-                  <ModeGameLoop />
-                  <Ships />
-                  <Bullets />
-                  <Rocks />
-                  <EntityVisualSync />
-                  <Cells />
-                  <Lights />
-                  <ShipCamera debug={props.debug}>
-                    <CameraLighting>
-                      <Culling />
-                      <UI>
-                        <ObserveOverlay />
-                        <Score />
-                        <StartScreen />
-                        <EndScreen />
-                      </UI>
-                    </CameraLighting>
-                  </ShipCamera>
-                </NodeRegistryProvider>
+                <SettingsProvider>
+                  <GameScreenProvider>
+                    <NodeRegistryProvider>
+                      <EngineGameLoop />
+                      <ModeGameLoop />
+                      <Ships />
+                      <Bullets />
+                      <Rocks />
+                      <EntityVisualSync />
+                      <Cells />
+                      <Lights />
+                      <ShipCamera debug={props.debug}>
+                        <CameraLighting>
+                          <Culling />
+                          <UI>
+                            <ObserveOverlay />
+                            <Score />
+                          </UI>
+                        </CameraLighting>
+                      </ShipCamera>
+                      <GameSound />
+                      <GameMenu />
+                    </NodeRegistryProvider>
+                  </GameScreenProvider>
+                </SettingsProvider>
               </InputBridgeProvider>
             </Globe>
           </Show>

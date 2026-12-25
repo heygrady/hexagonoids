@@ -12,8 +12,11 @@ A 3D Asteroids clone rendered on a spherical surface using H3 hexagonal grids:
 
 - Navigate a ship across a hexagonal sphere
 - Destroy asteroids while avoiding collisions
-- Score tracking and game states
 - Keyboard controls for movement and shooting
+- Pause with Esc, or by going to another window or tab
+- One main menu, with settings
+- The best 10 scores, kept in your own browser
+- Sound effects, which start with the first key press and can be turned off in the settings
 
 ### Tic-Tac-Toe NEAT Demo
 
@@ -32,6 +35,7 @@ An interactive demonstration of NEAT neural network training:
 - **[H3](https://h3geo.org/)**: Hexagonal hierarchical geospatial indexing
 - **[Tailwind CSS](https://tailwindcss.com/)** + **[DaisyUI](https://daisyui.com/)**: Styling
 - **[Nanostores](https://github.com/nanostores/nanostores)**: State management
+- **[Tone.js](https://tonejs.github.io/)**: Sound, through `@heygrady/solid-tone`
 
 ## Pages
 
@@ -89,11 +93,13 @@ src/
 │   │   ├── bullet/        # Projectile system
 │   │   ├── cell/          # Hexagonal cell rendering
 │   │   ├── collision/     # Exact ship and rock outline check
+│   │   ├── menu/          # Menus, keyboard, settings and high scores
+│   │   ├── sound/         # Sound effects
 │   │   └── *.tsx          # SolidJS/Babylon components
 │   ├── tictactoe/         # NEAT demo components
 │   │   ├── stores/        # Game and training state
-│   │   ├── modules/       # Worker thread modules
 │   │   ├── hooks/         # SolidJS hooks
+│   │   ├── train.worker.ts # Runs in the training workers
 │   │   └── *.tsx          # UI components
 │   └── solid-babylon/     # Babylon.js SolidJS integration
 ├── layouts/
@@ -106,8 +112,8 @@ src/
 
 More detail:
 
-- [docs/structure.md](docs/structure.md): how the game is put together, the modes and the observe-mode
-  options
+- [docs/structure.md](docs/structure.md): how the game is put together, the menus, the modes and the
+  observe-mode options
 - [docs/testing.md](docs/testing.md): how to test Solid hooks and Babylon.js objects
 
 ## Key Dependencies
@@ -135,12 +141,6 @@ The app uses Astro with:
 - SolidJS integration for reactive components
 - Tailwind CSS for styling
 - Vercel adapter for deployment
-
-### Vite Config
-
-Custom Vite configuration for:
-
-- Worker thread support for NEAT training
 
 ## Deployment
 

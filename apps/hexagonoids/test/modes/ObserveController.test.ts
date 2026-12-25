@@ -30,10 +30,6 @@ vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => ({
   useGameState: () => game,
 }))
 
-vi.mock('../../src/components/hexagonoids/engine/useInputBridge', () => ({
-  useInputs: () => ({ reset: () => {} }),
-}))
-
 vi.mock('../../src/components/hexagonoids/modes/AppModeProvider', () => ({
   useAppMode: () => new Proxy({}, { get: () => () => {} }),
 }))
@@ -51,7 +47,7 @@ vi.mock(
         return () => {}
       },
     }),
-    organismToExecutor: () => ({ execute: () => [0, 0, 0, 0] }),
+    organismToExecutor: () => ({ forward: () => [0, 0, 0, 0] }),
   })
 )
 

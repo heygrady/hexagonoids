@@ -30,4 +30,4 @@ neat-js has no option to start with all links. The study adds them itself (`link
 ## Log
 
 - 2026-12-25: filed, with the study finished. The settings wait for the move to the released neat-js
-  ([261225-agents-neat-js-release](261225-agents-neat-js-release.md)), which changes the same files.
+  ([261225-agents-neat-js-release](../closed/261225-agents-neat-js-release.md)), which changes the same files.

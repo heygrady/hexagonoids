@@ -1,4 +1,4 @@
-import { DEFAULT_TRAINING_METHOD } from '../../algorithmRegistry.js'
+import { DEFAULT_TRAINING_METHOD } from '../../algorithmSettings.js'
 import type { TrainingProfile } from './types.js'
 
 const defaultProfile: TrainingProfile = {

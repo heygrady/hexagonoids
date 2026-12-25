@@ -37,13 +37,20 @@ An agent can only be used if it has the same number of inputs and outputs as tod
 Agents and moments from before the change are no use after it. Start again from nothing:
 
 1. Train agents without the old bank: `demo lab` with a profile that has `scenarioMode: false`. Use more
-   than one method, and more than one run of each, so that the judges differ.
+   than one method, and more than one run of each, so that the judges differ. Give each run its own
+   `--baseSeed`: the same seed trains the same agents.
 2. Build the bank from only those agents: `--no-merge-existing`, and a `--lab-root` with no older runs.
 
-The bank of 2026-12-25 was made this way, after
+The agents behind today's bank were trained this way, after
 [agents were told the wrong directions](../../../.devnotes/tickets/closed/261225-agents-bearing-drifts.md).
-It comes from three runs of HyperNEAT and three of NEAT, 50 generations each, with the command above and
-the seed `directions-v6`. Training took 13 minutes on six threads, and the build took one more.
+They are three runs of HyperNEAT and three of NEAT, 50 generations each. Training took 13 minutes on six
+threads.
+
+The bank itself was built again with them after
+[the rules for rocks changed](../../hexagonoids-engine/docs/rocks.md), with the seed `rocks-v7`. There are
+fewer rocks in the world now, so more moments are near-copies: 512 from each agent left only 966 different
+ones, and it took 768 (`--count-per-source 768 --max-games 768`). The agents learned under the old rules, so
+build the bank once more after the next training.
 
 ## What the command does
 

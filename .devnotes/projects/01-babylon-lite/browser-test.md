@@ -2,6 +2,7 @@
 
 `yarn test:browser` draws a still picture with the renderer, in Chromium, with WebGPU in software. In CI it
 is the job `browser` in `.github/workflows/ci.yml`. The test is in `apps/hexagonoids/test/render/browser`.
+The same command also trains on two pages of the site (`test/training/browser`).
 
 It works on a Mac. **It has not run on Linux yet.** The flags differ between systems, so
 `launchWithWebGpu.ts` tries four ways, and takes the first that puts a red canvas on a page:

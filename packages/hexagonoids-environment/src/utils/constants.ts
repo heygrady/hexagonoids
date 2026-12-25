@@ -1,19 +1,19 @@
 import {
+  BULLET_TRAVEL_DISTANCE,
   MAX_SPEED,
   RADIUS,
   ROCK_SMALL_SPEED,
-  ROCK_SPAWN_BORDER_HALF_WIDTH,
 } from '@heygrady/hexagonoids-engine'
 
-const DEG_TO_RAD = Math.PI / 180
-
-/** Angular radius of the sphere of influence in radians. */
-export const SOI_ANGULAR_RADIUS = ROCK_SPAWN_BORDER_HALF_WIDTH * DEG_TO_RAD
+/**
+ * Angular radius of the sphere of influence in radians: 28.8 degrees, a little less than the engine's
+ * `ROCK_RANGE`, where rocks come in. It is the reach of a bullet times the shape of a wide screen (16:9).
+ */
+export const SOI_ANGULAR_RADIUS = BULLET_TRAVEL_DISTANCE * (16 / 9)
 
 /**
  * Arc distance of the SOI on the sphere surface (world units).
- * Anchored to the spawn rectangle long side so rocks are visible
- * well before they reach the ship from any direction.
+ * Rocks are visible well before they reach the ship from any direction.
  */
 export const SOI_ARC_DISTANCE = SOI_ANGULAR_RADIUS * RADIUS
 

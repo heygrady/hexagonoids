@@ -26,8 +26,10 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
   hexagonoids.
 - Agents do not see rocks beyond the range of a bullet
   ([261225-agents-far-rocks-hidden](../tickets/open/261225-agents-far-rocks-hidden.md)).
-- A new neat-js release is coming, and this repo moves to it
-  ([261225-agents-neat-js-release](../tickets/open/261225-agents-neat-js-release.md)).
+- Training runs on the released neat-js, in the browser and in Node
+  ([261225-agents-neat-js-release](../tickets/closed/261225-agents-neat-js-release.md)). The older
+  `feat/lamarkian` branch will not merge. What to take from it is next
+  ([261225-agents-lamarkian-ideas](../tickets/open/261225-agents-lamarkian-ideas.md)).
 
 ## Proven, not yet integrated
 
@@ -36,7 +38,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 
 ## Backlog
 
-- [261225-agents-training-benchmarks](../tickets/open/261225-agents-training-benchmarks.md)
+- Train the agents again, under the new rules for rocks
+  ([261225-agents-retrain](../tickets/open/261225-agents-retrain.md)).
 - [261225-agents-training-tools-drift](../tickets/open/261225-agents-training-tools-drift.md)
 - [261225-agents-tournament-ids](../tickets/open/261225-agents-tournament-ids.md)
 - [261225-agents-ttt-hyperneat-signs](../tickets/open/261225-agents-ttt-hyperneat-signs.md)

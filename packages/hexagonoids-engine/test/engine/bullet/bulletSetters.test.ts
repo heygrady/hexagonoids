@@ -10,7 +10,7 @@ function createBullet(overrides: Partial<BulletState> = {}): BulletState {
   return {
     ...defaultBulletState,
     id: 'b1',
-    ownerId: 's1',
+    playerId: 'p1',
     orientation: Quaternion.Identity(),
     angularVelocity: Vector3.Zero(),
     ...overrides,

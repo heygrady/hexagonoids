@@ -72,9 +72,10 @@ const { state, rng } = createGame()
 | ID generation | `generateId`, `resetIdCounter` |
 | Bullet actions | `spawnBullet`, `destroyBullet`, `expireBullets` |
 | Bullet setters | `setBulletLocation`, `setBulletAngularVelocity` |
-| Player actions | `startPlayer`, `killPlayer`, `regeneratePlayer`, `scorePlayer`, `canRegenerate`, `checkWaveSpawn` |
+| Player actions | `startPlayer`, `killPlayer`, `regeneratePlayer`, `scorePlayer`, `canRegenerate` |
 | Player setters | `setLives`, `setScore`, `decrementLives`, `incrementScore` |
-| Rock actions | `spawnRock`, `spawnWave`, `destroyRock`, `splitRock`, `headingTowardPoint` |
+| Rock actions | `spawnRock`, `destroyRock`, `splitRock`, `headingTowardPoint` |
+| Rock supply | `supplyRocks`, `spawnWave`, `returnLostRocks`, `waveSize`, `pointAround` |
 | Rock setters | `setRockLocation`, `setRockSize`, `setRockAngularVelocity` |
 | Ship actions | `spawnShip`, `destroyShip`, `fireBullet` |
 | Ship setters | `setShipLocation`, `setShipYaw`, `setShipFiredAt`, `setShipAngularVelocity` |
@@ -92,7 +93,7 @@ Requires `solid-js` 2 as a peer dependency. Import from the `/solid` subpath.
 | Entity pool hook | `useEntityPool(engine, entityId, store)` |
 | Context | `GameStateContext`, `useGameState()` |
 | Pool hooks | `useBulletIds`, `usePlayerIds`, `useRockIds`, `useShipIds` |
-| Game hooks | `useGameOver`, `useGameTime`, `useWave` |
+| Game hooks | `useGameOver`, `useGameTime` |
 
 `ReactiveEngine` exposes `state` (SolidJS store), `tick(inputs, dt)`, `mutate(fn)`, and `Accessor<string[]>` signals `shipIds`, `rockIds`, `bulletIds`, `playerIds`. All hooks take `ReactiveEngine` as their first argument. No JSX Provider is exported — consuming apps use `<GameStateContext value={engine}>` directly.
 
@@ -101,6 +102,7 @@ There are no hooks for one ship, rock, bullet or player. The engine changes them
 ### More detail
 
 - [docs/collisions.md](docs/collisions.md): how hits are found and handled, and the order of a tick
+- [docs/rocks.md](docs/rocks.md): where rocks come from, and the five numbers that tune them
 - [docs/seeding.md](docs/seeding.md): seeds, ids and repeatable games
 - [docs/testing.md](docs/testing.md): how the tests are laid out, and which hooks are never called
 

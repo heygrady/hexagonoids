@@ -1,6 +1,6 @@
 import { type PlayerInputs, RADIUS } from '@heygrady/hexagonoids-engine'
 
-import type { AgentContext, AgentFn, SyncExecutor } from '../agents/types.js'
+import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
 import { MEMORY_ROCK_PERCEPTION, MEMORY_SEEN_ROCKS } from '../agents/types.js'
 import { buildRockPerceptionPrecompute } from '../encoding/collectObservations.js'
 import { findBucketXYZ } from '../evaluation/icosahedralBuckets.js'
@@ -22,7 +22,7 @@ export function simulateCurriculumScenario(
   params: CurriculumScenarioParams,
   seed: string,
   dtMs: number,
-  executor?: SyncExecutor
+  executor?: StaticExecutor
 ): RawMetrics {
   const { engine, maxTicks } = createCurriculumGameState(params, seed, dtMs)
   const { state, rng } = engine
@@ -170,10 +170,14 @@ export function simulateCurriculumScenario(
   }
   collector.setUniqueCellsVisited(visitedBuckets.size)
 
+  // The game ends here. A shot that is still in the air counts, although the pilot crashed.
+  const endedAt = state.now
+  if (trackedPlayer?.alive === false) engine.landShots(dtMs, collector.hooks)
+
   return collector.getMetrics({
     score: (trackedPlayer?.score ?? 0) - baselineScore,
     livesRemaining: trackedPlayer?.lives ?? 0,
-    timeAlive: state.now - baselineGameTime,
+    timeAlive: endedAt - baselineGameTime,
     distanceTraveled,
     wavesSpawned: 0, // Curriculum scenarios suppress waves
     elapsedTicks: tick,

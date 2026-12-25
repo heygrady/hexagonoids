@@ -48,7 +48,7 @@ Run from the repo root. Do not `cd` into a package: the working folder carries o
 | `yarn lint`                | the linter alone                                                   |
 | `yarn check`               | the gate: format, lint, types, `.astro` files, workspaces          |
 | `yarn test`                | every test; `yarn coverage` adds coverage                          |
-| `yarn test:browser`        | the renderer in Chromium, with WebGPU in software                  |
+| `yarn test:browser`        | build, then the renderer and the training pages in Chromium        |
 | `yarn demo`                | the hexagonoids training runner; add `train`, `baseline`, `replay` |
 
 `check`, `lint` and `test` build the packages first, because packages import each other's `dist/`.
@@ -107,8 +107,9 @@ Packages. Any package that trains or runs a network may use it.
 - **Imports:** relative imports end in `.js`. Tests import from `vite-plus/test`.
 - **Exports point at `dist/`**: ES modules in `dist/esm`, CommonJS in `dist/cjs`, types in
   `dist/types`.
-- **Worker scripts are loaded by URL.** Browser code imports them with Vite's `?worker&url`, so code
-  that runs in a worker must not need Node.
+- **One small worker file for each page that trains**, `train.worker.ts`, which calls `serveWorker`. No page
+  code in it, nothing that needs Node, and no Vite settings for it
+  ([how it works](apps/hexagonoids/docs/structure.md#training-in-the-browser)).
 - **Runs repeat from a seed.** Take the RNG as an argument; do not call `Math.random()` in the
   engine, the environments or `hexagonoids-demo`.
 - **Page paths are public.** `/mode/*` serves the game through the rewrite in `vercel.json`.
@@ -140,6 +141,7 @@ Three rules catch most mistakes:
 
 - The app: [structure](apps/hexagonoids/docs/structure.md), [testing](apps/hexagonoids/docs/testing.md)
 - The engine: [collisions](packages/hexagonoids-engine/docs/collisions.md),
+  [rocks and waves](packages/hexagonoids-engine/docs/rocks.md),
   [seeding](packages/hexagonoids-engine/docs/seeding.md),
   [testing](packages/hexagonoids-engine/docs/testing.md)
 - What agents see and score: [encoding](packages/hexagonoids-environment/docs/encoding.md),

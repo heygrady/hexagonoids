@@ -13,6 +13,9 @@ describe('Babylon Lite experiment', () => {
 
     frame.restart()
     for (let i = 0; i < 1200; i++) {
+      // The last ship blinks when it is new, and then there is no ship to count.
+      const [player] = frame.state.players.values()
+      if (player === undefined || player.lives === 0) frame.restart()
       const inputs = {
         left: i % 90 < 20,
         right: false,

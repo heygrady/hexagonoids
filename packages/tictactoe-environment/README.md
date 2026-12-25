@@ -61,7 +61,7 @@ npm install @heygrady/tictactoe-environment
 
 ### Factory Functions
 
-- **`createEnvironment(options?)`**: Factory function for creating environment instances (useful for worker threads)
+- **`createEnvironment(options?)`**: What a worker file gives to `serveWorker`
 
 ### Configuration Types
 
@@ -118,69 +118,49 @@ console.log(environment.description)
 // 9 outputs = one for each possible move
 ```
 
-### Evaluating Individual Genomes (Gauntlet)
+### Scoring a network
 
-```typescript
-import type { SyncExecutor } from '@neat-evolution/executor'
+`evaluate` plays one network against the built-in players. `evaluateGroup` plays two networks against
+each other. A tournament strategy calls both.
 
+```ts
+// score.ts
 import { TicTacToeEnvironment } from '@heygrady/tictactoe-environment'
+import { createRNG } from '@neat-evolution/utils'
 
 const environment = new TicTacToeEnvironment({
-  // Configure gauntlet opponents
   gauntletOpponents: [
-    { opponent: 'minimaxAI', numGames: 5, weight: 0.25 },
-    { opponent: 'heuristicAI', numGames: 5, weight: 0.25 },
-    { opponent: 'sleeperAI', numGames: 25, weight: 0.25 },
-    { opponent: 'randomAI', numGames: 25, weight: 0.25 },
+    { opponent: 'minimaxAI', numGames: 5, weight: 0.4 },
+    { opponent: 'heuristicAI', numGames: 5, weight: 0.3 },
+    { opponent: 'sleeperAI', numGames: 25, weight: 0.3 },
   ],
 })
 
-// 1. Evaluate a single genome against all gauntlet opponents
-function evaluateGenome(executor: SyncExecutor): number {
-  // Returns weighted average score across all opponents
-  const fitness = environment.evaluate(executor)
-  return fitness
+// Any network with 18 inputs and 9 outputs. This one likes the first free square.
+const forward = () => [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
+const network = {
+  forward,
+  forwardBatch: (batch: ArrayLike<number>[]) => batch.map(forward),
 }
+
+const rng = createRNG('any text') // the same text gives the same games
+console.log(environment.evaluate(network, { rng }))
+const [scoreA, scoreB] = environment.evaluateGroup([network, network], { rng })
+console.log(scoreA, scoreB)
 ```
 
-### Evaluating Head-to-Head Matches
+### In a worker
 
-```typescript
-import type { SyncExecutor } from '@neat-evolution/executor'
-
-import { TicTacToeEnvironment } from '@heygrady/tictactoe-environment'
-
-const environment = new TicTacToeEnvironment()
-
-// 1. Evaluate a match between two genomes
-function evaluateMatch(
-  executorA: SyncExecutor,
-  executorB: SyncExecutor
-): [number, number] {
-  // Returns [scoreA, scoreB] from the head-to-head match
-  const [scoreA, scoreB] = environment.evaluateBatch([executorA, executorB])
-  return [scoreA, scoreB]
-}
-```
-
-### Using the Factory Function
-
-```typescript
+```ts
+// train.worker.ts
 import { createEnvironment } from '@heygrady/tictactoe-environment'
+import { serveWorker } from '@neat-evolution/evolution-session'
+import { NEATAlgorithm } from '@neat-evolution/neat'
 
-// 1. Use the factory function (useful for worker thread initialization)
-const environment = createEnvironment({
-  gameOutcomeScores: {
-    win: 1.0,
-    loss: 0.0,
-    draw: 0.5,
-  },
-})
-
-// 2. Get config for serialization
-const config = environment.toFactoryOptions()
-// Can be passed to workers for environment recreation
+serveWorker({ algorithms: [NEATAlgorithm], createEnvironment })
 ```
+
+The worker makes the same environment again from what `environment.toFactoryOptions()` returned.
 
 ### Custom Gauntlet Configuration
 

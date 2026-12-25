@@ -34,9 +34,6 @@ export interface SettingsState {
   // Draft settings (staged changes for manual-apply settings)
   draft: ManualApplySettings
   isOpen: boolean
-  // Previous settings (captured before applying new settings, used for correct save key)
-  previousAlgorithm?: AlgorithmType
-  previousActivation?: Activation
 }
 
 const defaultManualApplySettings: ManualApplySettings = {

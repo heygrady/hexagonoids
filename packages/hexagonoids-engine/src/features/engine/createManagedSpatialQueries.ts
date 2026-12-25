@@ -10,8 +10,6 @@ export interface ManagedSpatialQueries {
   getSpatialIndex: () => SpatialIndex
   invalidateSpatialIndex: () => void
   queryRocksNear: (center: SpatialPoint, radius: number) => SpatialRockEntity[]
-  countRocksNear: (center: SpatialPoint, radius: number) => number
-  hasRocksNear: (center: SpatialPoint, radius: number) => boolean
   /** The first rock whose circle touches a circle. Faster than asking for all of them. */
   findFirstRockIntersect: (
     center: SpatialPoint,
@@ -43,12 +41,6 @@ export function createManagedSpatialQueries(
     },
     queryRocksNear(center: SpatialPoint, radius: number): SpatialRockEntity[] {
       return getSpatialIndex().queryRocksNear(center, radius)
-    },
-    countRocksNear(center: SpatialPoint, radius: number): number {
-      return getSpatialIndex().queryRocksNear(center, radius).length
-    },
-    hasRocksNear(center: SpatialPoint, radius: number): boolean {
-      return getSpatialIndex().queryRocksNear(center, radius).length > 0
     },
     findFirstRockIntersect(
       center: SpatialPoint,

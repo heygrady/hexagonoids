@@ -45,7 +45,7 @@ function makeRock(overrides: Partial<RockState> = {}): RockState {
 function makeBullet(overrides: Partial<BulletState> = {}): BulletState {
   return {
     id: 'bullet-1',
-    ownerId: 'ship-1',
+    playerId: 'p1',
     orientation: Quaternion.Identity(),
     ...pointFromLatLng(0, 0),
     angularVelocity: Vector3.Zero(),

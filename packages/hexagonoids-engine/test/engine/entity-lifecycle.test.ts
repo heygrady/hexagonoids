@@ -5,11 +5,9 @@ import {
   advanceGameTime,
   BULLET_LIFETIME,
   canRegenerate,
-  checkWaveSpawn,
   createGame,
   destroyRock,
   destroyShip,
-  evaluateWaveSpawnGate,
   expireBullets,
   FIRE_COOLDOWN,
   fireBullet,
@@ -20,14 +18,12 @@ import {
   ROCK_MEDIUM_SIZE,
   ROCK_MEDIUM_VALUE,
   ROCK_SMALL_SIZE,
-  ROCK_WAVE_RETRY_DEFER_PERIOD,
   regeneratePlayer,
   resetIdCounter,
   SHIP_REGENERATION_WAIT_PERIOD,
   scorePlayer,
   spawnRock,
   spawnShip,
-  spawnWave,
   splitRock,
   startPlayer,
 } from '../../src/index.js'
@@ -142,7 +138,7 @@ describe('entity lifecycle', () => {
       const bullet = fireBullet(game, ship, rng)
       expect(bullet).not.toBeNull()
       expect(game.bullets.size).toBe(1)
-      expect(bullet!.ownerId).toBe(ship.id)
+      expect(bullet!.playerId).toBe(ship.playerId)
       expect(bullet!.firedAt).toBe(game.now)
     })
 
@@ -233,97 +229,6 @@ describe('entity lifecycle', () => {
       )
       destroyRock(game, rock.id)
       expect(game.rocks.size).toBe(0)
-    })
-
-    it('spawnWave spawns rocks around a position', () => {
-      spawnWave(game, pointFromLatLng(0, 0), rng)
-      // ROCK_WAVE_SIZES[0] = 4
-      expect(game.rocks.size).toBe(4)
-      expect(game.wave).toBe(1)
-    })
-  })
-
-  describe('wave spawning via checkWaveSpawn', () => {
-    it('spawns first wave immediately then respects grace period', () => {
-      startPlayer(game, 'p1', rng)
-
-      // First wave spawns immediately (no grace period on first call)
-      checkWaveSpawn(game, 'p1', rng, engine)
-      expect(game.rocks.size).toBeGreaterThan(0)
-      expect(game.wave).toBe(1)
-
-      const firstWaveCount = game.rocks.size
-
-      // Not enough time for another wave
-      advanceGameTime(game, 1000)
-      checkWaveSpawn(game, 'p1', rng, engine)
-      expect(game.rocks.size).toBe(firstWaveCount)
-    })
-
-    it('defers next check when blocked by local clutter', () => {
-      startPlayer(game, 'p1', rng)
-      const player = game.players.get('p1')!
-      const ship = game.ships.get(player.shipId!)!
-
-      // Force gate evaluation now and create local clutter at the ship.
-      player.nextWaveCheckAt = game.now
-      spawnRock(game, entityPoint(ship), ROCK_LARGE_SIZE, rng)
-
-      checkWaveSpawn(game, 'p1', rng, engine)
-
-      expect(game.wave).toBe(0)
-      expect(player.nextWaveCheckAt).toBe(
-        game.now + ROCK_WAVE_RETRY_DEFER_PERIOD
-      )
-    })
-
-    it('blocks waves when world cap is already saturated', () => {
-      startPlayer(game, 'p1', rng)
-      const player = game.players.get('p1')!
-      const ship = game.ships.get(player.shipId!)!
-
-      player.nextWaveCheckAt = game.now
-      player.score = 0 // cap starts at wave size 4 * 5 = 20
-
-      for (let i = 0; i < 20; i++) {
-        spawnRock(game, entityPoint(ship), ROCK_LARGE_SIZE, rng)
-      }
-
-      const gate = evaluateWaveSpawnGate(
-        game,
-        entityPoint(ship),
-        player.score,
-        null,
-        engine
-      )
-      expect(gate.canSpawn).toBe(false)
-      expect(gate.reason).toBe('world-cap')
-    })
-
-    it('replenishes after no nearby encounters for a while', () => {
-      startPlayer(game, 'p1', rng)
-      const player = game.players.get('p1')!
-      const ship = game.ships.get(player.shipId!)!
-
-      // Simulate a single leftover far from the player.
-      spawnRock(
-        game,
-        { x: -ship.x, y: -ship.y, z: -ship.z },
-        ROCK_LARGE_SIZE,
-        rng
-      )
-      player.nextWaveCheckAt = game.now
-      player.lastRockEncounterAt = 0
-
-      // Before timeout, should remain blocked at low score.
-      checkWaveSpawn(game, 'p1', rng, engine)
-      expect(game.wave).toBe(0)
-
-      // After timeout, should spawn despite leftover far rock.
-      advanceGameTime(game, 4100)
-      checkWaveSpawn(game, 'p1', rng, engine)
-      expect(game.wave).toBe(1)
-      expect(game.rocks.size).toBeGreaterThan(1)
     })
   })
 })

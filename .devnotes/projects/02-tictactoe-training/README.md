@@ -220,7 +220,7 @@ Found on the way: [HyperNEAT cannot say no](../../tickets/open/261225-agents-ttt
 | `glicko.mjs`         | Glicko-2 against plain points                                              |
 
 The scripts need the released neat-js (`@neat-evolution/neat` 0.7), and this repo still installs 0.6. They run
-here once [the move to it](../../tickets/open/261225-agents-neat-js-release.md) is done. A run repeats
+here once [the move to it](../../tickets/closed/261225-agents-neat-js-release.md) is done. A run repeats
 exactly from its seed, except with the page's score, which uses `Math.random`.
 
 ## Not checked

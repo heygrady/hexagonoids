@@ -5,10 +5,11 @@ import {
   advanceGameTime,
   BULLET_LIFETIME,
   createGame,
+  fireBullet,
+  killPlayer,
+  landShots,
   ROCK_LARGE_SIZE,
-  ROCK_WAVE_GRACE_PERIOD,
   resetIdCounter,
-  SCORE_WAVE_DELAY_LOW,
   SHIP_REGENERATION_GRACE_PERIOD,
   SHIP_REGENERATION_WAIT_PERIOD,
   spawnRock,
@@ -156,7 +157,7 @@ describe('step function', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
-        ownerId: ship.id,
+        playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
 
@@ -222,38 +223,6 @@ describe('step function', () => {
     })
   })
 
-  describe('wave spawning', () => {
-    it('spawns first wave immediately on first step', () => {
-      startPlayer(game, 'p1', rng)
-      step(game, IDLE_INPUT('p1'), 16, rng)
-
-      expect(game.rocks.size).toBeGreaterThan(0)
-      expect(game.wave).toBe(1)
-    })
-
-    it('spawns subsequent waves after period elapses', () => {
-      startPlayer(game, 'p1', rng)
-
-      // Step past grace period to trigger first wave
-      const graceSteps = Math.ceil(ROCK_WAVE_GRACE_PERIOD / 16) + 2
-      for (let i = 0; i < graceSteps; i++) {
-        step(game, IDLE_INPUT('p1'), 16, rng)
-      }
-      expect(game.wave).toBe(1)
-
-      // Clear rocks so encounter check doesn't block second wave
-      game.rocks.clear()
-
-      // Step past another full wave period
-      const waveSteps = Math.ceil(SCORE_WAVE_DELAY_LOW / 16) + 2
-      for (let i = 0; i < waveSteps; i++) {
-        step(game, IDLE_INPUT('p1'), 16, rng)
-      }
-
-      expect(game.wave).toBe(2)
-    })
-  })
-
   describe('game over', () => {
     it('sets endedAt when player dies with 0 lives', () => {
       startPlayer(game, 'p1', rng)
@@ -270,6 +239,39 @@ describe('step function', () => {
       step(game, NO_INPUT, 16, rng)
 
       expect(game.endedAt).not.toBeNull()
+    })
+
+    /** The last ship is gone, and its shot is about to hit a rock. */
+    const lastShot = () => {
+      startPlayer(game, 'p1', rng)
+      const player = game.players.get('p1')!
+      const bullet = fireBullet(game, game.ships.get(player.shipId!)!, rng)!
+      game.rocks.clear()
+      const rock = spawnRock(game, entityPoint(bullet), ROCK_LARGE_SIZE, rng)
+      player.lives = 0
+      killPlayer(game, 'p1')
+      return { player, rock }
+    }
+
+    it('keeps the score as it is, also when a shot is still in the air', () => {
+      const { player } = lastShot()
+
+      for (let ms = 0; ms <= BULLET_LIFETIME; ms += 16) {
+        step(game, NO_INPUT, 16, rng)
+      }
+
+      expect(game.bullets.size).toBe(0)
+      expect(player.score).toBe(0)
+    })
+
+    it('landShots lets that shot hit, and stops when no shot is left', () => {
+      const { player, rock } = lastShot()
+
+      landShots(game, 16, rng)
+
+      expect(player.score).toBe(rock.value)
+      expect(game.bullets.size).toBe(0)
+      expect(game.now).toBeLessThan(BULLET_LIFETIME)
     })
   })
 
@@ -289,7 +291,7 @@ describe('step function', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
-        ownerId: ship.id,
+        playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
 

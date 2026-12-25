@@ -63,7 +63,7 @@ export async function runGenerateScenarios(args: string[] = []) {
   }
 
   // Create worker pool for parallel execution
-  const pool = await createScenarioWorkerPool()
+  const pool = createScenarioWorkerPool()
 
   try {
     // Phase 1: Collect candidates (parallel — one task per source)

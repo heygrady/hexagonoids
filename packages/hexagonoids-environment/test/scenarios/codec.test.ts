@@ -58,8 +58,8 @@ describe('scenario bank codec', () => {
     expect(snapshot.rocks.length).toBeGreaterThan(0)
 
     const encoded = encodeScenarioBankDocument([snapshot])
-    expect(encoded.version).toBe(6)
-    expect(encoded.format).toBe('compact-v6')
+    expect(encoded.version).toBe(7)
+    expect(encoded.format).toBe('compact-v7')
 
     const decoded = decodeScenarioBankDocument(encoded)
     expect(decoded).toHaveLength(1)
@@ -171,13 +171,13 @@ describe('scenario bank codec', () => {
     }
   })
 
-  it('refuses a bank that does not say which way the ship pointed', () => {
+  it('refuses a bank in an older form', () => {
     const bank = encodeScenarioBankDocument([createTestSnapshot('codec-old')])
     expect(() =>
       decodeScenarioBankDocument({
         ...bank,
-        version: 5,
-        format: 'compact-v5',
+        version: 6,
+        format: 'compact-v6',
       })
     ).toThrow(/build the bank again/)
   })

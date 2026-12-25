@@ -3,7 +3,6 @@ import {
   createReactiveEngine,
   useGameOver,
   useGameTime,
-  useWave,
 } from '../../src/features/solid/index.js'
 import { resetIdCounter, spawnWave, startPlayer } from '../../src/index.js'
 import { inRoot } from '../helpers/inRoot.js'
@@ -22,7 +21,6 @@ describe('createReactiveEngine', () => {
     const engine = inRoot(() => createReactiveEngine({ seed: 'test' }))
     expect(engine.state).toBeDefined()
     expect(engine.state.now).toBe(0)
-    expect(engine.state.wave).toBe(0)
     expect(engine.state.endedAt).toBeNull()
     expect(engine.tick).toBeInstanceOf(Function)
     expect(engine.getSpatialIndex).toBeInstanceOf(Function)
@@ -34,7 +32,7 @@ describe('createReactiveEngine', () => {
     const before = engine.getSpatialIndex()
 
     engine.mutate((state) =>
-      spawnWave(state, pointFromLatLng(0, 0), engine.rng)
+      spawnWave(state, pointFromLatLng(0, 0), 4, engine.rng)
     )
 
     const after = engine.getSpatialIndex()
@@ -111,13 +109,6 @@ describe('createReactiveEngine', () => {
     expect(gameOver()).toBe(false)
   })
 
-  it('useWave tracks wave number', () => {
-    const engine = inRoot(() => createReactiveEngine({ seed: 'test' }))
-    const wave = inRoot(() => useWave(engine))
-
-    expect(wave()).toBe(0)
-  })
-
   it('bullet pool updates when bullets spawn', () => {
     const engine = inRoot(() => createReactiveEngine({ seed: 'test' }))
 
@@ -156,7 +147,7 @@ describe('createReactiveEngine', () => {
     expect(engine.rockIds()).toHaveLength(0)
 
     engine.mutate((state) =>
-      spawnWave(state, pointFromLatLng(0, 0), engine.rng)
+      spawnWave(state, pointFromLatLng(0, 0), 4, engine.rng)
     )
 
     expect(engine.rockIds().length).toBeGreaterThan(0)
@@ -169,7 +160,7 @@ describe('createReactiveEngine', () => {
     engine.mutate((state) => startPlayer(state, 'p1', engine.rng))
     engine.tick(IDLE_INPUT('p1'), 16)
     engine.mutate((state) =>
-      spawnWave(state, pointFromLatLng(0, 0), engine.rng)
+      spawnWave(state, pointFromLatLng(0, 0), 4, engine.rng)
     )
 
     expect(engine.state.now).toBeGreaterThan(0)
@@ -179,7 +170,6 @@ describe('createReactiveEngine', () => {
     engine.reseed('new-seed', 'p1')
 
     expect(engine.state.now).toBe(0)
-    expect(engine.state.wave).toBe(0)
     expect(engine.rockIds()).toHaveLength(0)
     expect(engine.bulletIds()).toHaveLength(0)
     // startPlayer is called inside reseed, so ship/player exist

@@ -19,7 +19,7 @@ function flownShip(seed: string) {
   const player = engine.state.players.get(PILOT)
   const ship = engine.state.ships.values().next().value
   if (player == null || ship == null) throw new Error('Expected a ship')
-  player.nextWaveCheckAt = Number.POSITIVE_INFINITY
+  engine.state.rockSupply = false
   for (let i = 0; i < 300; i++) {
     engine.tick({ [PILOT]: { ...IDLE, thrust: true, left: i % 60 < 20 } }, 33)
   }

@@ -2,11 +2,11 @@ import {
   createGame,
   type PlayerInputs,
   RADIUS,
-  ROCK_WAVE_SIZES,
   startPlayer,
+  waveSize,
 } from '@heygrady/hexagonoids-engine'
 
-import type { AgentContext, AgentFn, SyncExecutor } from '../agents/types.js'
+import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
 import { MEMORY_ROCK_PERCEPTION } from '../agents/types.js'
 import { buildRockPerceptionPrecompute } from '../encoding/collectObservations.js'
 import {
@@ -28,7 +28,7 @@ export function simulateGame(
   agent: AgentFn,
   config: Partial<SimulationConfig>,
   seed: string,
-  executor?: SyncExecutor
+  executor?: StaticExecutor
 ): RawMetrics {
   const { maxTicks, dtMs, useFastThrust } = {
     ...DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation,
@@ -145,16 +145,15 @@ export function simulateGame(
     }
 
     // Record wave before step for transition detection
-    const waveBefore = state.wave
+    const waveBefore = player?.wave ?? 0
 
     // Step the simulation
     stepInputs[PLAYER_ID] = inputs
     engine.tick(stepInputs, dtMs, collector.hooks)
 
     // Detect wave transition and track large rocks spawned
-    if (state.wave > waveBefore) {
-      const waveIndex = Math.min(state.wave, ROCK_WAVE_SIZES.length - 1)
-      collector.addLargeRocksSpawned(ROCK_WAVE_SIZES[waveIndex] ?? 4)
+    if (player != null && player.wave > waveBefore) {
+      collector.addLargeRocksSpawned(waveSize(player.wave))
     }
 
     // Track new bullets fired
@@ -178,12 +177,16 @@ export function simulateGame(
   // 7. Return collected metrics
   collector.setUniqueCellsVisited(visitedBuckets.size)
 
+  // The game ends here. A shot that is still in the air counts, although the pilot crashed.
+  const endedAt = state.now
+  if (player?.alive === false) engine.landShots(dtMs, collector.hooks)
+
   return collector.getMetrics({
     score: player?.score ?? 0,
     livesRemaining: player?.lives ?? 0,
-    timeAlive: state.now,
+    timeAlive: endedAt,
     distanceTraveled,
-    wavesSpawned: state.wave,
+    wavesSpawned: player?.wave ?? 0,
     elapsedTicks: tick,
   })
 }

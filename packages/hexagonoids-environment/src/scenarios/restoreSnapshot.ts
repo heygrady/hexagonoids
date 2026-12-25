@@ -32,7 +32,6 @@ export function restoreSnapshot(
 
   // Set game-level fields
   state.now = snapshot.gameTime
-  state.wave = snapshot.wave
   state.startedAt = 0
 
   // Reconstruct ship
@@ -75,9 +74,7 @@ export function restoreSnapshot(
     startedAt: snapshot.player.startedAt,
     diedAt: snapshot.player.diedAt,
     regeneratedAt: snapshot.player.regeneratedAt,
-    waveSpawnedAt: snapshot.player.waveSpawnedAt,
-    nextWaveCheckAt: snapshot.player.nextWaveCheckAt,
-    lastRockEncounterAt: snapshot.player.lastRockEncounterAt,
+    wave: snapshot.wave,
     leftPressedAt: snapshot.player.leftPressedAt,
     rightPressedAt: snapshot.player.rightPressedAt,
     thrustPressedAt: snapshot.player.thrustPressedAt,
@@ -119,7 +116,7 @@ export function restoreSnapshot(
     state.bullets.set(bulletId, {
       ...defaultBulletState,
       id: bulletId,
-      ownerId: shipId,
+      playerId,
       orientation: bulletOrientation,
       x: bulletData.x,
       y: bulletData.y,

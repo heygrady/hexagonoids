@@ -10,18 +10,22 @@ engine's state, passes it the keys, and adds effects. Paths below start at
 `HexagonoidsCanvas.tsx` holds it all:
 
 ```text
-SceneCanvas                  the canvas, the Babylon engine and scene
-  EngineProvider             the game engine and its hooks
-    AppModeProvider          play, observe or spawn-debug, from the URL
+SceneCanvas                    the canvas, the Babylon engine and scene
+  EngineProvider               the game engine and its hooks
+    AppModeProvider            play, observe or spawn-debug, from the URL
       Globe
-        InputBridgeProvider  which keys are down
-          NodeRegistryProvider
-            EngineGameLoop   connects the engine's hooks to the scene
-            ModeGameLoop     advances the game, one way per mode
-            Ships, Bullets, Rocks
-            EntityVisualSync copies positions from the engine to the meshes
-            Cells, Lights
-            ShipCamera       with Culling and the UI: score, start, end and observe screens
+        InputBridgeProvider    which flight keys are down
+          SettingsProvider     sound on or off
+            GameScreenProvider which screen is open, and the high scores
+              NodeRegistryProvider
+                EngineGameLoop   connects the engine's hooks to the scene
+                ModeGameLoop     advances the game, one way per mode
+                Ships, Bullets, Rocks
+                EntityVisualSync copies positions from the engine to the meshes
+                Cells, Lights
+                ShipCamera       with Culling and the UI: the score and the observe text
+                GameSound        plays sounds as things happen
+                GameMenu         every menu, and the keyboard
 ```
 
 **The order matters.** Babylon calls per-frame functions in the order they were added. The game loops
@@ -29,15 +33,17 @@ come first, so the engine moves before anything reads its state in that frame.
 
 ## Engine hooks
 
-The engine calls back into the app through hooks. `EngineGameLoop` sets three:
+The engine calls back into the app through hooks. `EngineGameLoop` sets four:
 
 | Hook                      | What the app does                                                            |
 | ------------------------- | ---------------------------------------------------------------------------- |
 | `getRegenerationPosition` | puts a new ship at the centre of the camera, so the player can see it        |
 | `verifyCollision`         | compares the drawn outlines of a ship and a rock before the crash counts     |
+| `isRockOnScreen`          | says whether the camera would see a rock, so that none appears in view       |
 | `onCollision`             | shows sparks for a hit rock and an explosion for a crashed ship; visual only |
 
-`EngineGameLoop` also adds rocks to the title screen while the game has no players.
+`EngineGameLoop` also keeps rocks around the title screen while the game has no players. How rocks come
+in and come back is in [the engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md).
 
 The engine asks for the outline check in the middle of a tick, before the nodes have moved.
 `collision/createVerifyCollision.ts` moves the ship and the rock first, and turns the ship to its new
@@ -57,8 +63,13 @@ and the 180-degree line, and Babylon's own mesh test is not reliable for flat sh
 Any other `/mode/*` path plays the normal game. `ModeGameLoop` mounts one of the three at a time, so
 two loops never advance the same game.
 
-From the start screen, Shift+O opens observe mode and Shift+S opens spawn debug. The hint shows only
-in development builds, but the keys work everywhere. Escape leaves observe mode.
+`AppModeProvider` owns the mode, and keeps the page's address in step with it. The browser's Back button
+changes the mode too. Whatever changes it, `onAppModeChange` calls its listeners in that same event. There
+`GameScreenProvider` clears the old game. An effect could not, because Solid lets only an event or a frame
+callback change the game.
+
+Observe and spawn debug are tools for developers. In development builds the main menu lists them. A
+production build opens them by their address only. Escape in either goes to the main menu.
 
 ### Observe mode
 
@@ -77,16 +88,87 @@ the run:
 The fixed settings are in `modes/constants.ts`. An agent plays for ten seconds, or until its game ends,
 before a newer one can take over.
 
-## Start and restart
+## Screens and menus
 
-`StartScreen` and `EndScreen` call the engine's `restartGame` inside one `engine.mutate()`, then move
-the camera to the new ship. There is no player before the first key press. The end screen ignores
-keys for its first second.
+The menus are HTML, drawn over the canvas by `menu/GameMenu.tsx`. The rows are real buttons, so the
+mouse, touch and screen readers work. The letters come from the game's font, as SVG paths. During play
+the menu is not on the page at all.
+
+**One menu.** The main menu is the only one. Nothing is more than one step from it, and no other screen
+offers a choice that it already has. During a pause it is the same menu, with Resume and End game in place
+of Play. High scores, Settings and the initials screen hold only their own content and lead back to it. If
+a new screen needs a menu of its own, look for a simpler way first.
+
+**One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
+(`title`, `playing`, `paused`, or `tool` for a developer tool) and the open sub-screen (`high-scores`,
+`settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
+makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
+starts, pauses or ends a game, and it lets go of every key on the way. Another mode always starts from its
+own first screen: the title, or the tool.
+
+**Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
+entry.
+
+**Pause.** While a game is paused, the game loop does not call `engine.tick()`, so `engine.state.now`
+stands still. Sparks, explosions and the camera run on that clock (`engine/gameTimer.ts`), so they stop
+and go on with it. Use the game's clock, not `Date.now()`, for a new effect.
+
+The game also pauses by itself when the window loses the focus or the tab is hidden
+(`menu/usePauseWhenAway.ts`). It stays paused when the player comes back. Observe and spawn debug do not
+pause.
+
+**The end of a game.** A game ends with the last crash, or with End game during a pause. After a crash the
+explosion plays out first. Then the main menu opens, with the score on a line under the title until the next
+game. A score that makes the list asks for the initials on the way, and the line then says its place too.
+There is no game-over screen. Developer tools never count.
+
+After a crash the menu ignores keys for half a second (`QUIET_MS`), so a key that was meant for the game
+does not start a new one.
 
 ## Input
 
-`engine/useInputBridge.ts` keeps the pressed keys in a plain object, not in a Solid signal. The game
-loop reads it once per frame, outside Solid's tracking, so a signal would add work and nothing else.
+`menu/useGameKeys.ts` has the only keyboard listeners in the game. For each key it asks `routeKey` in
+`menu/routeKey.ts`, a plain function, who gets it:
+
+| Goes to | When                                                                            |
+| ------- | ------------------------------------------------------------------------------- |
+| ship    | a flight key, while playing                                                     |
+| menu    | arrows, W and S, Space and Enter, and letters on the initials screen            |
+| back    | Escape: one step back, pause or resume                                          |
+| nobody  | a held key that repeats, or any menu key just after a game                      |
+| page    | everything else, shortcuts, and keys for a link or field elsewhere on the page  |
+
+The page also gets every key while the game is scrolled out of view.
+
+`engine/inputBridge.ts` keeps the flight keys in a plain object, not in a Solid signal. The game loop
+reads it once per frame, outside Solid's tracking, so a signal would add work and nothing else. A key
+that was down when a menu closed does nothing until it is pressed again. So the Space that picks a row
+never fires a shot.
+
+## What the browser stores
+
+Two small keys in `localStorage`, and nothing else:
+
+| Key                      | Holds                                                                         | Size          |
+| ------------------------ | ----------------------------------------------------------------------------- | ------------- |
+| `hexagonoids:settings`   | sound on or off                                                               | about 15 bytes |
+| `hexagonoids:high-scores` | the last initials used, and the best 10 scores with their initials and date | under 1 KB    |
+
+The list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
+as empty. When the browser blocks storage, the game keeps both in memory until the page closes.
+
+## Sound
+
+`sound/useGameSounds.ts` listens to the game and calls `play`, `hold` and `release` in
+`sound/gameAudio.ts`. Nothing else in the game makes a sound. The sounds themselves are in
+`sound/Sounds.tsx`, made of parts from `@heygrady/solid-tone`.
+
+- **Loading.** Browsers block sound until the first key press or click. So `LazyAudio` in
+  `sound/GameSound.tsx` loads Tone.js and the sounds only then, and not at all while the sound is off.
+- **The thruster** is held as long as the ship's engine burns. A crash, a pause and scrolling the game out
+  of view all release it. A hidden tab draws no frames, so a pause does not wait for the next one.
+- **When audio fails,** the page says so in the console and the game goes on in silence. That covers a
+  browser without Web Audio, sounds that do not download and a sound that breaks while it plays.
 
 ## Meshes and pools
 
@@ -111,20 +193,29 @@ cell under each one, and `cell/CellManager.ts` lights it and fades it over two s
 The score and the screens use the font
 [Asteroids Display](https://fontstruct.com/fontstructions/show/1534627/asteroids-display), converted
 to `hud/AsteroidsFont.json` with [facetype.js](http://gero3.github.io/facetype.js/).
-`hud/createTextMesh.ts` turns it into meshes the way
+`hud/createTextMesh.ts` turns it into meshes for the score, the way
 [Babylon describes](https://doc.babylonjs.com/features/featuresDeepDive/mesh/creation/set/text).
+`hud/textPath.ts` turns it into SVG paths for the menus. The font has no parentheses, slash or
+ampersand.
 
-## Training modules for the browser
+## Training in the browser
 
-A training worker loads its algorithm by URL, so the build must keep each algorithm in a file of its
-own. That takes three parts, for the game and for tic-tac-toe alike:
+Observe mode and tic-tac-toe train in web workers. Each has one worker file, `train.worker.ts`, that says
+which methods and which game its workers know:
 
-1. `modules/*Pathname.ts`: one small file for each algorithm, one for the environment and one for the
-   executor (the code that runs a network).
-2. `import.meta.glob('./modules/*.ts')`, which finds them. The code then reads the built file's path
-   out of the text of the import function. That is in `modes/training/getModulePathnamesForAlgorithm.ts`
-   and in `src/components/tictactoe/createGame.ts`.
-3. `manualChunks` in `astro.config.js`, which gives each of them its own file in the build. The
-   comments there say why.
+- `src/components/hexagonoids/modes/training/`, started in `createObserveTrainingAdapter.ts`
+- `src/components/tictactoe/`, started in `stores/game/actions/training.ts`
 
-This depends on how Vite writes a dynamic import, so check a production build after a Vite update.
+Vite makes a bundle of its own for each worker file. It finds them by the text
+`new Worker(new URL('./train.worker.ts', import.meta.url), { type: 'module' })`, so write that in one piece.
+Nothing about workers or their packages belongs in `astro.config.js`. The `yarn test:browser` command
+checks that both pages train, in the dev server from a cold start and in the production build, and that no
+code of the page ends up in a worker.
+
+**What it costs.** A bundle shares nothing with the page, so what both use is downloaded twice
+([vitejs/vite#16719](https://github.com/vitejs/vite/issues/16719)): at most the
+28 kB (gzip) of tic-tac-toe's worker.
+
+**Saved opponents.** Tic-tac-toe keeps its training in IndexedDB, one record for each pair of algorithm and
+activation, five at most. The session checks a record when it loads it. A damaged one, or one from an
+earlier version, is ignored, and the training starts fresh.

@@ -102,8 +102,8 @@ export interface BulletState {
   /** Timestamp (game time ms) when the bullet was fired */
   firedAt: number | null
 
-  /** ID of the ship that fired this bullet */
-  ownerId: string
+  /** ID of the player who fired this bullet. The shot still scores when their ship is gone. */
+  playerId: string
 }
 
 // ── Player state ─────────────────────────────────────────────────────────────
@@ -126,14 +126,8 @@ export interface PlayerState {
   /** Timestamp (game time ms) when the player last regenerated */
   regeneratedAt: number | null
 
-  /** Timestamp (game time ms) when the last wave was spawned for this player */
-  waveSpawnedAt: number | null
-
-  /** Timestamp (game time ms) when we should next evaluate wave spawning */
-  nextWaveCheckAt: number | null
-
-  /** Timestamp (game time ms) of the most recent nearby-rock encounter */
-  lastRockEncounterAt: number | null
+  /** The number of the wave that the player is in. 0 until the first rocks come in. */
+  wave: number
 
   /** Timestamp (game time ms) when the left turn input started being held */
   leftPressedAt: number | null
@@ -169,14 +163,14 @@ export interface GameState {
   /** Game time in milliseconds since start */
   now: number
 
-  /** Current wave number */
-  wave: number
-
   /** Game mode */
   mode: GameMode
 
   /** Whether thrust and movement use the fast scalar maths. The slower, plain maths is there to check it. */
   useFastThrust: boolean
+
+  /** Whether rocks come in by themselves. An exercise that places its own rocks turns this off. */
+  rockSupply: boolean
 
   /** Timestamp (game time ms) when the game started */
   startedAt: number | null

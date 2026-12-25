@@ -13,12 +13,20 @@ import { useScene } from '../../solid-babylon/hooks/useScene'
  * Must be called inside a component that is within both SceneContext and
  * GameStateContext providers. Register before entity rendering components
  * so the tick runs first (Babylon fires callbacks in registration order).
+ *
+ * While `paused` is true the engine's clock stands still, and so does everything
+ * that reads it.
  */
-export function useGameLoop(inputs: PlayerInputState, playerId: string): void {
+export function useGameLoop(
+  inputs: PlayerInputState,
+  playerId: string,
+  paused: () => boolean = () => false
+): void {
   const engine = useGameState()
   const scene = useScene()
 
   const observer = scene.onBeforeRenderObservable.add(() => {
+    if (paused()) return
     const dtMs = Math.min(scene.getEngine().getDeltaTime(), MAX_DELTA)
     engine.tick({ [playerId]: inputs }, dtMs)
   })

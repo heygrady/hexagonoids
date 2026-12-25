@@ -1,0 +1,113 @@
+import { isRecord, readStored, writeStored } from '../utils/storage'
+import { isInitials } from './initials'
+import type { LastGame } from './screenState'
+
+export const HIGH_SCORES_KEY = 'hexagonoids:high-scores'
+export const HIGH_SCORES_LENGTH = 10
+
+export interface HighScore {
+  initials: string
+  score: number
+  /** The player's own day, as `YYYY-MM-DD`. */
+  date: string
+}
+
+/**
+ * The row a score gets, counted from zero, or null when it is not good enough.
+ * Of two equal scores, the older one stays on top. Zero never counts.
+ */
+export function rowFor(
+  scores: readonly HighScore[],
+  score: number
+): number | null {
+  if (score <= 0) return null
+  const better = scores.filter((other) => other.score >= score).length
+  return better < HIGH_SCORES_LENGTH ? better : null
+}
+
+/** A finished game in a few words, such as `Score 9350, 2nd best`. */
+export function describeGame({ score, row }: LastGame): string {
+  if (row === null) return `Score ${score}`
+  const place = ['new', '2nd', '3rd'][row] ?? `${row + 1}th`
+  return `Score ${score}, ${place} best`
+}
+
+function isHighScore(value: unknown): value is HighScore {
+  return (
+    isRecord(value) &&
+    isInitials(value.initials) &&
+    typeof value.score === 'number' &&
+    Number.isSafeInteger(value.score) &&
+    value.score > 0 &&
+    typeof value.date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value.date)
+  )
+}
+
+/** Keeps the good rows of a damaged list. */
+function toList(value: unknown): HighScore[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter(isHighScore)
+    .toSorted((a, b) => b.score - a.score)
+    .slice(0, HIGH_SCORES_LENGTH)
+}
+
+export function formatDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+export interface HighScores {
+  list: () => readonly HighScore[]
+  lastInitials: () => string | null
+  madeTheList: (score: number) => boolean
+  /** Returns the row of the new score, or null when it is not on the list. */
+  add: (initials: string, score: number) => number | null
+}
+
+/**
+ * The best scores, kept in the browser. When storage is blocked, the list lasts
+ * for this visit.
+ */
+export function createHighScores(today = () => new Date()): HighScores {
+  let scores: HighScore[] = []
+  let lastInitials: string | null = null
+  let canSave = true
+
+  // Read every time: another tab may have added a score.
+  const load = () => {
+    if (!canSave) return
+    const saved = readStored(HIGH_SCORES_KEY)
+    if (!isRecord(saved)) return
+    scores = toList(saved.scores)
+    lastInitials = isInitials(saved.lastInitials) ? saved.lastInitials : null
+  }
+
+  return {
+    list: () => {
+      load()
+      return scores
+    },
+    lastInitials: () => {
+      load()
+      return lastInitials
+    },
+    madeTheList: (score) => {
+      load()
+      return rowFor(scores, score) !== null
+    },
+    add: (initials, score) => {
+      load()
+      const row = rowFor(scores, score)
+      if (row === null) return null
+      scores = scores
+        .toSpliced(row, 0, { initials, score, date: formatDay(today()) })
+        .slice(0, HIGH_SCORES_LENGTH)
+      lastInitials = initials
+      canSave = writeStored(HIGH_SCORES_KEY, { lastInitials, scores })
+      return row
+    },
+  }
+}

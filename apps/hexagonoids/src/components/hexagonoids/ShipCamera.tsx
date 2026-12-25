@@ -11,6 +11,7 @@ import {
 
 import { useScene, useSceneStore } from '../solid-babylon/hooks/useScene'
 import { CAMERA_RADIUS, DEFAULT_PLAYER_ID, RADIUS } from './constants'
+import { createGameTimer } from './engine/gameTimer'
 import { useNodeRegistry } from './NodeRegistry'
 import { getYawPitch } from './ship/getYawPitch'
 import { moveCamera } from './ship/moveCamera'
@@ -85,13 +86,15 @@ export const ShipCamera: Component<ShipCameraProps> = (props) => {
     }
   )
 
-  // Per-frame camera tracking: follow the player's ship
+  // Per-frame camera tracking: follow the player's ship, on the game's clock
+  let timePassed: (() => number) | undefined
   const trackingObserver = scene.onBeforeRenderObservable.add(() => {
+    timePassed ??= createGameTimer(() => engine.state.now)
+    const delta = timePassed()
     const player = engine.state.players.get(PLAYER_ID)
     if (player?.shipId == null) return
     const entry = registry.get(`ship:${player.shipId}`)
     if (entry?.positionNode == null) return
-    const delta = scene.getEngine().getDeltaTime()
     moveCamera(entry.positionNode, delta)
   })
 

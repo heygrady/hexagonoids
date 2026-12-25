@@ -9,6 +9,13 @@ export type MoveChances = ReadonlyArray<readonly [move: number, chance: number]>
 /** How a player plays: the chance of each move, for every board. */
 export type Policy = (board: Board, player: Player) => MoveChances
 
+/** The random numbers that cannot be asked one answer at a time. */
+const notExact = (): never => {
+  throw new Error(
+    'An exact exam needs a player that draws whole numbers, not fractions'
+  )
+}
+
 /**
  * Works out the chance of each move by asking a player for its move once for every answer that
  * its random numbers could give.
@@ -39,13 +46,13 @@ function askForEveryMove(
       return answer
     }
     const rng: RNG = {
-      gen: () => {
-        throw new Error(
-          'An exact exam needs a player that draws whole numbers, not fractions'
-        )
-      },
-      genRange: (min, max) => min + choose(max - min),
+      genIntRange: (min, max) => min + choose(max - min),
       genBool: () => choose(2) === 1,
+      gen: notExact,
+      genGaussian: notExact,
+      derive: notExact,
+      deriveInt: notExact,
+      toSeed: notExact,
     }
 
     const [, move] = playerFn([...board], player, { rng })

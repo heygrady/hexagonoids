@@ -12,8 +12,6 @@ const shared: PackConfig = {
   root: 'src',
   entry,
   unbundle: true,
-  // hexagonoids-demo loads its own entry points by name in its workers.
-  deps: { neverBundle: /^@heygrady\// },
   platform: 'node',
   target: 'node20',
   report: false,
@@ -82,13 +80,13 @@ function workspaceDependencies(directory: string, found = new Set<string>()) {
   const manifest = JSON.parse(
     readFileSync(join(import.meta.dirname, directory, 'package.json'), 'utf8')
   ) as Record<string, Record<string, string> | undefined>
-  for (const dependency of Object.keys({
+  for (const [dependency, range] of Object.entries({
     ...manifest.dependencies,
     ...manifest.devDependencies,
     ...manifest.peerDependencies,
   })) {
     const name = dependency.slice(scope.length)
-    if (dependency.startsWith(scope) && !found.has(name)) {
+    if (range.startsWith('workspace:') && !found.has(name)) {
       found.add(name)
       workspaceDependencies(join('packages', name), found)
     }

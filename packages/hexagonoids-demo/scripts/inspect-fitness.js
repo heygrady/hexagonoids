@@ -6,7 +6,7 @@
  *
  * Usage:
  *   node packages/hexagonoids-demo/scripts/inspect-fitness.js [--scenariosPerOrganism <n>] [--scenarioMaxTicks <n>] [--seed <seed>] [--curriculum]
- *   node packages/hexagonoids-demo/scripts/inspect-fitness.js --genome <path> [--method <method>] [--maxTicks <n>] [--fullGameSeeds <n>]
+ *   node packages/hexagonoids-demo/scripts/inspect-fitness.js --genome <path> [--maxTicks <n>] [--fullGameSeeds <n>]
  *   node packages/hexagonoids-demo/scripts/inspect-fitness.js --lab <path>   (use specific lab directory)
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -20,7 +20,7 @@ const packageRoot = resolve(__dirname, '..')
 function readScenarioBank(pathname) {
   const text = readFileSync(pathname, 'utf-8')
   if (pathname.endsWith('.js')) {
-    const match = text.match(/export default "([^"]+)"/)
+    const match = text.match(/export default ["']([^"']+)["']/)
     if (match?.[1])
       return JSON.parse(gunzipSync(Buffer.from(match[1], 'base64')).toString())
   }
@@ -44,7 +44,6 @@ function parseArgs(argv, profileConfig, envDefaults) {
     fullGameSeeds: pc.fullGameSeedsPerOrganism ?? 4,
     genome: undefined,
     lab: undefined,
-    method: pc.method ?? 'HyperNEAT',
     actionGateFloor: undefined,
     turnGateFloor: undefined,
     turnBiasGateFloor: undefined,
@@ -72,7 +71,6 @@ function parseArgs(argv, profileConfig, envDefaults) {
       options.fullGameSeeds = Number(argv[++i])
     else if (arg === '--genome' && argv[i + 1]) options.genome = argv[++i]
     else if (arg === '--lab' && argv[i + 1]) options.lab = argv[++i]
-    else if (arg === '--method' && argv[i + 1]) options.method = argv[++i]
     else if (arg === '--actionGateFloor' && argv[i + 1])
       options.actionGateFloor = Number(argv[++i])
     else if (arg === '--turnGateFloor' && argv[i + 1])
@@ -102,7 +100,7 @@ function findMostRecentLab() {
 function discoverLabGenomes(labDir) {
   const results = []
 
-  // Read config to get method
+  // The best genome is named after the method, which the config has
   const configPath = join(labDir, 'config.json')
   let method = 'HyperNEAT'
   if (existsSync(configPath)) {
@@ -114,7 +112,7 @@ function discoverLabGenomes(labDir) {
   const bestFile = `best-${method}.json`
   const bestPath = join(labDir, bestFile)
   if (existsSync(bestPath)) {
-    results.push({ label: 'best', genomePath: bestPath, method })
+    results.push({ label: 'best', genomePath: bestPath })
   }
 
   // Sample generation genomes
@@ -137,7 +135,6 @@ function discoverLabGenomes(labDir) {
         results.push({
           label: `gen-${genNum}`,
           genomePath: join(genomesDir, file),
-          method,
         })
       }
     }
@@ -291,55 +288,10 @@ async function main() {
     { name: 'random', agent: randomAgent, executor: undefined },
   ]
 
-  // Lazy-loaded genome dependencies
-  let _genomeDeps = null
-  async function getGenomeDeps() {
-    if (!_genomeDeps) {
-      const { createNeatAgent } = env
-      const { loadGenome } =
-        await import('../dist/esm/persistence/loadGenome.js')
-      const {
-        createGenomeFromSerialized,
-        HEXAGONOIDS_IO,
-        createPhenotypeForGenome,
-      } = await import('../dist/esm/algorithmRegistry.js')
-      const { createExecutor } = await import('@neat-evolution/executor')
-      _genomeDeps = {
-        createNeatAgent,
-        loadGenome,
-        createGenomeFromSerialized,
-        HEXAGONOIDS_IO,
-        createPhenotypeForGenome,
-        createExecutor,
-      }
-    }
-    return _genomeDeps
-  }
-
-  async function loadGenomeAgent(genomePath, method, label) {
-    const {
-      createNeatAgent,
-      loadGenome,
-      createGenomeFromSerialized,
-      HEXAGONOIDS_IO,
-      createPhenotypeForGenome,
-      createExecutor,
-    } = await getGenomeDeps()
-
-    const serialized = loadGenome(genomePath)
-    const genomeData = serialized.genome
-    const genomeOptions = genomeData.genomeOptions
-    const isRecord = (v) => v != null && typeof v === 'object'
-    const initConfig = isRecord(genomeOptions?.initConfig)
-      ? genomeOptions.initConfig
-      : HEXAGONOIDS_IO
-
-    const genome = createGenomeFromSerialized(method, genomeData, initConfig)
-    const phenotype = createPhenotypeForGenome(method, genome)
-    const executor = createExecutor(phenotype)
-    const agent = createNeatAgent()
-
-    return { name: label, agent, executor }
+  async function loadGenomeAgent(genomePath, label) {
+    const { loadGenome } = await import('../dist/esm/persistence/loadGenome.js')
+    const { executor } = loadGenome(genomePath)
+    return { name: label, agent: env.createNeatAgent(), executor }
   }
 
   // Auto-discover lab genomes when no explicit --genome given
@@ -356,7 +308,7 @@ async function main() {
         console.log(`Lab: ${labDir}`)
         console.log(`Found ${labGenomes.length} genomes (${parts.join(' + ')})`)
         for (const g of labGenomes) {
-          agents.push(await loadGenomeAgent(g.genomePath, g.method, g.label))
+          agents.push(await loadGenomeAgent(g.genomePath, g.label))
         }
         console.log()
       }
@@ -367,9 +319,8 @@ async function main() {
   if (options.genome) {
     const genomePath = resolve(options.genome)
     console.log(`Loading genome: ${genomePath}`)
-    console.log(`Method: ${options.method}`)
     const genLabel = genomePath.split('/').pop().replace('.json', '')
-    agents.push(await loadGenomeAgent(genomePath, options.method, genLabel))
+    agents.push(await loadGenomeAgent(genomePath, genLabel))
     console.log()
   }
 
