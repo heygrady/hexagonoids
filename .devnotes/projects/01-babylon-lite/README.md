@@ -1,0 +1,231 @@
+# Move the game to Babylon Lite
+
+**Question:** can the game leave Babylon.js 9 for Babylon Lite, look the same, and get lighter?
+**Answer:** yes. A working copy of the game draws the same picture with a fifth of the code and half the
+work for each frame. The move is decided. This file says how.
+
+Babylon Lite (`@babylonjs/lite`) is a second engine from the Babylon.js team. It draws with WebGPU only.
+It has functions and plain data in place of classes, and a page downloads only the parts it uses.
+
+## Done means
+
+- The site draws the game with Babylon Lite, and it looks and feels as it does today.
+- Nothing in the repo depends on `@babylonjs/core`. Training does not load a 3D engine.
+- The home page downloads less than 250 kB of JavaScript (gzip), not counting sound. Today it is 1073 kB.
+- A browser without WebGPU gets a plain message.
+- `packages/h3-babylon` and the experiment are gone.
+
+## Measurements
+
+The same game, frame by frame, at 1280 by 720, on one busy Apple computer. The middle of seven runs, with
+the lowest and highest in brackets. The pages took turns.
+
+| What                                              | Babylon.js 9        | Babylon Lite        |
+| ------------------------------------------------- | ------------------- | ------------------- |
+| JavaScript, raw                                   | 2161 kB             | 409 kB              |
+| JavaScript, gzip                                  | 562 kB              | 136 kB              |
+| First picture after opening the page              | 146 ms (141 to 198) | 55 ms (53 to 59)    |
+| Processor time until the first picture            | 113 ms (108 to 113) | 36 ms (35 to 38)    |
+| Processor time for each frame, whole page         | 0.86 ms (0.85–0.87) | 0.40 ms (0.38–0.41) |
+| One frame of the game, middle                     | 0.6 ms (0.6–0.6)    | 0.2 ms (0.2–0.3)    |
+| One frame of the game, slowest 1 in 100           | 2.0 ms (1.8–2.4)    | 0.5 ms (0.4–1.3)    |
+| Memory in use after a clean-up                    | 14.7 MB             | 3.7 MB              |
+| Draw calls for each frame                         | 27.5                | 22 (some are empty) |
+| New graphics buffers each second                  | 54                  | 0                   |
+
+Two things flatter Lite a little. Today's page also holds observe mode and the start and end screens, and
+it keeps the game in a Solid store. The Lite page has neither. Time on the graphics card was not measured.
+
+The home page of the built site downloads 2862 kB (1073 kB gzip) in 50 files. About 1640 kB of it is
+Babylon.js. Another 486 kB of the gzip size is training data that a player never uses (phase 1).
+
+`measure.mjs` and `compare.mjs` in this folder make these numbers. They play the same keys and the same
+random numbers on both pages.
+
+## Does it look the same
+
+Yes, but for the points below. Ships, rocks, bullets, the globe and the edges of every line match. The
+pictures were compared pixel by pixel at five moments of one game, on a normal and on a sharp screen.
+
+1. **Lit cells are a touch brighter**, by 1.5, 2 and 4 levels of red, green and blue out of 255. The two
+   engines store a different alpha when a see-through shape is drawn, so a little more of the page's
+   background shows through. Lite has no setting for it. It cannot be seen without a tool.
+2. **The score has one colour.** In today's game the score is sometimes white and sometimes takes the
+   colour of the ship's latitude. It was tinted for 46% and 60% of two games. This is a fault: many calls
+   to `dispose(false, true)` throw away the material that everything shares. Ships and rocks are tinted
+   until the first game starts, and white from then on. The port has to choose. See the open decisions.
+3. **The camera can be about 0.1 degrees off** after a ship has died. It does not show.
+
+Facts about today's picture that a port has to keep:
+
+- The camera follows where the ship was one frame ago. A new ship counts as at the top of the globe for
+  one frame, so the camera starts about 7 pixels off the ship. New things appear one frame late.
+- The game draws one pixel for each CSS pixel, also on a sharp screen. Lite needs
+  `maxDevicePixelRatio: 1` to do the same.
+- The camera and the score share a shift of 0.001 along z.
+- An invisible sphere and an invisible plane are blended over the whole screen. The port leaves them out.
+
+## What changes, and to what
+
+| Today                                                       | With Lite                                             | Work     |
+| ----------------------------------------------------------- | ----------------------------------------------------- | -------- |
+| `Vector3`, `Quaternion` in the engine                       | the engine's own small maths module                   | **real** |
+| `scene.pick` and a bounding box, to hide what is off screen | plain maths (`view.ts`)                               | **real** |
+| `TransformNode` trees for each ship, rock, bullet, camera   | matrices written from engine state                    | **real** |
+| `CreatePolyhedron`, a mesh and a material for each cell     | one mesh of one triangle, copied for every cell       | **real** |
+| Sparks and wreckage as nodes with callbacks                 | plain records that the frame moves                    | **real** |
+| The crash check on mesh matrices                            | the same check from engine state                      | **real** |
+| `onBeforeRenderObservable`, many listeners                  | one callback for each frame                           | **real** |
+| Observe mode's words, with `CreateText`                     | words on the page, drawn like the menus               | small    |
+| `InstancedMesh` for ships, rocks, bullets                   | thin instances: one matrix each                       | small    |
+| `PolygonMeshBuilder`, `CreateDisc`                          | `createMeshFromData` with triangles from `earcut`     | small    |
+| `CreateText` for the score                                  | the same letters as triangles, a thin instance each   | small    |
+| `FreeCamera` at the end of a chain of nodes                 | `createBankedFreeCamera`, placed each frame           | small    |
+| `SpotLight`, `DirectionalLight`, `StandardMaterial`         | functions of the same name, with the same maths       | none     |
+| `runRenderLoop`, `NullEngine`                               | `startEngine` and `stopEngine`; tests need no engine  | small    |
+| A choice of WebGPU or WebGL                                 | WebGPU, or a message                                  | small    |
+
+**Used by nothing, so delete and do not port:** the files in
+[261225-repo-unused-files](../../tickets/open/261225-repo-unused-files.md), and what only tests use
+(`velocity.ts`, `getNextPosition.ts` and `getNextPoint.ts` in `ship/`).
+
+**The old set-up for Babylon as browser modules.** Lite makes these unnecessary: the deep import paths,
+the two imports for their side effects (`Meshes/instancedMesh` and `Culling/ray`), and the late
+`import()` of the two engines. Lite has one entry point, and the bundler drops what is not used. It still
+needs a bundler, because its files use `#` import names. The chunk rules in `astro.config.js` have
+nothing to do with Babylon. They keep the training workers apart from the page, so they stay.
+
+## Decisions
+
+- **The engine gets its own maths module and no Babylon.** A copy of the few functions it needs gives the
+  same game to the last bit: 40 games, 360,000 ticks and 140 million numbers (`check-maths.mjs`). It is no
+  faster, but it takes the engine from 28 kB to 12 kB (gzip) in every page and worker. Write its fields
+  with `declare`, as in the experiment. Without that, a tick takes 22% longer.
+- **`h3-babylon` goes away.** The engine has the same helpers in `physics/latLng.ts`, and only the app
+  uses the package. An empty package is not worth keeping. Versions that are published stay published.
+- **One file knows about Lite.** The renderer takes lists of matrices and colours. All else is plain data
+  and plain functions. If Lite changes, one file changes.
+- **Solid owns the page, not the frame.** One component runs once. It holds the canvas, makes the renderer
+  in `onSettled` and returns the clean-up. Signals hold only what changes rarely, such as "running",
+  "paused" or "no WebGPU". Nothing that changes each frame goes through a signal, a store or an effect:
+  one callback moves the game on, fills the lists and draws. There are no components for single rocks.
+- **Pin the exact version of Lite** (`"1.48.0"`, no `^`). Its changelog lists 33 breaking changes between
+  1.0 and 1.48, all in minor and patch releases. Upgrade on purpose, at least 7 days after a release,
+  with pictures from `compare.mjs` before and after.
+- **No `@babylonjs/lite-compat`.** It turns old imports into Lite calls. The game would keep its node tree
+  and most of its cost, and every file would change twice.
+- **No WebGPU, no game: show a message.** See below.
+- **Tests run without a graphics card.** The frame, the view, the cells and the crash check are plain
+  functions, so they run in Node as in `test/experiments/babylonLite.test.ts`. Lite's own null engine
+  only calls the frame callback; it cannot make a mesh. One test in a real browser covers the renderer.
+  Chromium draws the game in software with `--use-webgpu-adapter=swiftshader`, so CI needs no graphics
+  card. That was tried on a Mac, not yet on the Linux machines that CI uses.
+
+### Browsers without WebGPU
+
+About 87% of people have a browser with full WebGPU, and 3% more have part of it
+([Can I use](https://caniuse.com/webgpu), December 2026).
+
+| Browser            | WebGPU                                                                     |
+| ------------------ | -------------------------------------------------------------------------- |
+| Chrome and Edge    | since 113 on Windows and Mac; on Linux since 144, on some graphics cards   |
+| Safari on a Mac    | since Safari 26 on macOS 26                                                |
+| iPhone and iPad    | since iOS 26. Older versions: off, behind a setting                        |
+| Chrome on Android  | since 121, on Android 12 and later, on most phones                         |
+| Firefox            | Windows since 141, Macs since 145 to 147. Not yet on Linux or Android      |
+| Samsung Internet   | no                                                                         |
+
+Sources: [the WebGPU group's list](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status),
+[web.dev](https://web.dev/blog/webgpu-supported-major-browsers) and Can I use. The game needs a keyboard,
+so on a phone people can only watch it. Computers matter most here, and there the gaps are old versions
+of Safari and Firefox on Linux.
+
+### Open decisions
+
+These are for the owner. Each phase below assumes the recommendation.
+
+1. **What colour are ships, rocks and the score?** Recommended: white, always. Ships and rocks are white in
+   every game today, and the score is white about half of the time. The other choice is a tint by latitude,
+   which the code meant to do. It is one line in the renderer (`tinted` in the experiment).
+2. **Is a message enough for browsers without WebGPU?** Recommended: yes. Those players lose the game,
+   which today falls back to WebGL. Keeping WebGL means keeping Babylon.js.
+3. **Draw sharply on high-density screens?** Recommended: not in this project, because it changes the
+   look. It is one setting. Look at it after the move.
+
+## Performance
+
+| Opportunity                                             | Gain                                          | Evidence                      | Cost, risk                                  | Where    |
+| ------------------------------------------------------- | --------------------------------------------- | ----------------------------- | ------------------------------------------- | -------- |
+| Do not load training data on the home page              | 484 kB of 1073 kB (gzip)                      | built the site with the rule  | one line; observe mode must still load it   | phase 1  |
+| Lite in place of Babylon.js                             | 426 kB (gzip), 91 ms to the first picture     | table above                   | this project                                | 3, 5, 6  |
+| One draw for all cells, no mesh or material for each    | no new graphics buffers (54 a second today)   | table above                   | done in the experiment                      | phase 3  |
+| No node tree: write matrices from engine state          | most of 0.4 ms a frame                        | table above                   | done in the experiment                      | phase 5  |
+| Leave out the two invisible layers                      | two blends of the whole screen                | read in the code, not timed   | none                                        | phase 3  |
+| Skip lists with nothing in them                         | about half of the 22 draw calls               | counted                       | small                                       | phase 3  |
+| Take the game out of the Solid store                    | 5 µs a tick (7.8 against 2.4)                 | seven runs in Node            | small; the reason is less code, not speed   | phase 7  |
+| Stop drawing while the game is paused                   | all work while paused                         | reasoning only                | small; must draw again after a resize       | phase 6  |
+| Make the shapes when the site is built                  | up to 60 kB raw (`earcut`, `quickhull3d` …)   | size by package               | a script to run by hand; do it later if ever | no ticket |
+
+**Not worth doing for the game: fewer vectors in the physics.** The guess was that the physics makes
+vectors on every tick. It hardly does. A tick makes 6 to 9 kB, and 76% of that is the spatial index, which
+is built again each time. Vectors are under 5%. A whole tick takes 2.4 µs of a frame's 16,700. For
+training, keeping the spatial index could save up to a fifth of a tick. Look at a profile of real training
+first.
+
+**Not worth doing now: replacing `h3-js`.** It is the largest thing left on the page, at 150 kB raw. The
+engine needs it to know the cells.
+
+## Phases
+
+| #   | Ticket                                                                              | After                                                | Main files                                      |
+| --- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
+| 1   | [smaller home page](../../tickets/open/261225-repo-smaller-home-page.md)            | nothing                                              | `astro.config.js`                               |
+| 2   | [engine maths](../../tickets/open/261225-game-engine-maths.md)                      | `fix/physics-bugs`, `fix/agent-directions`           | `packages/hexagonoids-engine`, `-environment`   |
+| 3   | [Lite renderer](../../tickets/open/261225-game-lite-renderer.md)                    | nothing                                              | new files in `render/`                          |
+| 4a  | [unused files](../../tickets/open/261225-repo-unused-files.md)                      | `feat/menus`                                         | files that nothing imports                      |
+| 4b  | [observe mode's words](../../tickets/open/261225-game-observe-text.md)              | `feat/menus`, `chore/solid-2-checks`                 | `modes/ObserveOverlay.tsx`, `menu/`             |
+| 5   | [plain frame](../../tickets/open/261225-game-plain-frame.md)                        | 2, 3, `feat/menus`                                   | new files in `frame/`                           |
+| 6   | [the switch](../../tickets/open/261225-game-lite-switch.md)                         | 4a, 4b, 5, `chore/solid-2-checks`                    | most of `components/hexagonoids`                |
+| 7   | [no store around the engine](../../tickets/open/261225-game-no-engine-store.md)     | 6                                                    | `engine/`, `hexagonoids-engine/features/solid`  |
+| 8   | [last of Babylon.js](../../tickets/open/261225-repo-babylon-cleanup.md)             | 6                                                    | `packages/h3-babylon`, docs, the experiment     |
+
+- **At the same time:** 1 and 3 now, and 2 as soon as the two fixes are on `main`. 4a and 4b when the
+  menus are in. 7 and 8 at the end.
+- Phases 3 and 5 add code that the site does not use yet. The game stays on Babylon.js until phase 6,
+  which is the only large step. It can be undone as one commit.
+- The app phases wait for `chore/solid-2-checks`, which checks the app's Solid code and adds a linter for
+  it. Phases 4b, 6 and 7 must pass that linter. Every ticket has a line that says how it keeps to the
+  rules of Solid 2.
+
+**What should not be done:** a phase that ports file by file, with both engines in one scene. The two
+cannot share a canvas, so half a port does not run.
+
+## Risks
+
+- **Lite is six months old and changes often.** One file uses it, the version is pinned, and pictures show
+  a change. The docs say that it does not replace Babylon.js, and that its API may still change.
+- **The switch is one large change.** The parts are merged and tested before it. The scripts here compare
+  the old and the new game on the same keys.
+- **A graphics card can drop its connection.** Lite does nothing about that unless asked. Phase 3 turns on
+  `enableDeviceLostSceneRecovery` and tests it.
+- **Work in flight moves the ground.** `fix/physics-bugs` changes the crash check that phase 5 copies. Take
+  the check from `main` at that time, not from the experiment.
+
+## In this folder
+
+| File                                          | What                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| `check-maths.mjs`                             | plays whole games with both maths modules and compares every bit        |
+| `compare.mjs`                                 | plays one game on two pages and compares the pictures                   |
+| `measure.mjs`                                 | downloads, first picture, time for each frame, memory, draw calls       |
+| `browser.mjs`, `page-clock.js`                | shared: the browser, and a clock and random numbers that always repeat  |
+
+The experiment is in `apps/hexagonoids/src/experiments/babylon-lite`. Its README lists the files. The two
+pages are built into `apps/hexagonoids/dist/babylon-lite`.
+
+## Not checked
+
+- Real iPhones, Android phones, Windows and Linux. Everything ran on one Apple computer.
+- The menus, sound and observe mode on Lite. The experiment leaves them out.
+- What a player feels. Nobody has played the experiment by hand.
+- The maths module against the physics fixes that are not on `main` yet.

@@ -19,12 +19,21 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261225-game-sound-effects](../tickets/open/261225-game-sound-effects.md)).
 - The owner decides what a complete game needs
   ([261225-game-complete-game](../tickets/open/261225-game-complete-game.md)).
+- The game moves from Babylon.js to Babylon Lite, in eight phases. Phases 1 and 3 can start now
+  ([project](../projects/01-babylon-lite/README.md)).
 
 ## Proven, not yet integrated
 
-- None.
+- The game drawn with Babylon Lite, as an experiment that the site does not use. Phase 6 brings it in
+  ([261225-game-lite-switch](../tickets/open/261225-game-lite-switch.md)).
 
 ## Backlog
 
+- The phases of the move, in order: [engine maths](../tickets/open/261225-game-engine-maths.md),
+  [Lite renderer](../tickets/open/261225-game-lite-renderer.md),
+  [observe mode's words](../tickets/open/261225-game-observe-text.md),
+  [plain frame](../tickets/open/261225-game-plain-frame.md),
+  [the switch](../tickets/open/261225-game-lite-switch.md) and
+  [no store around the engine](../tickets/open/261225-game-no-engine-store.md).
 - Parked: music, through the same audio code as the sound effects
   ([261225-game-music](../tickets/parked/261225-game-music.md)).
