@@ -57,20 +57,6 @@ yarn workspace @heygrady/hexagonoids-demo demo train \
   --outputDir .artifacts/manual
 ```
 
-Profiling example (writes per-process simulation stage timings as NDJSON):
-
-```bash
-yarn workspace @heygrady/hexagonoids-demo demo train \
-  --method HyperNEAT \
-  --populationSize 32 \
-  --iterations 5 \
-  --maxTicks 1000 \
-  --dtMs 33 \
-  --perfProfile \
-  --perfProfileSampleEveryNGames 64 \
-  --perfProfileOutput .artifacts/manual/perf-profile.ndjson
-```
-
 ### Replay mode
 
 Loads a saved genome JSON and runs one simulation.
@@ -98,13 +84,18 @@ yarn workspace @heygrady/hexagonoids-demo bench test/training.performance.bench.
 
 For a CPU profile of a training run, see [docs/profiling.md](docs/profiling.md).
 
+### Scenario bank
+
+`demo scenarios` rebuilds the saved moments that agents train on, from the games of agents that
+`demo lab` trained. See [docs/scenario-bank.md](docs/scenario-bank.md) first: the default size would
+shrink the bank.
+
 ## Notes
 
 - `baseline` and `train` share core numeric options (`--maxTicks`, `--dtMs`,
   `--evaluationSeedsPerOrganism`, `--baseSeed`, `--method`).
 - `train` additionally accepts evolution options (`--populationSize`,
   `--iterations`, `--secondsLimit`, `--earlyStopPatience`, `--threadCount`,
-  `--logInterval`, `--outputDir`, `--perfProfile`,
-  `--perfProfileSampleEveryNGames`, `--perfProfileOutput`).
+  `--logInterval`, `--outputDir`).
 - `replay` uses replay-specific options (`--path`, `--method`, `--seed`,
   `--maxTicks`, `--dtMs`).

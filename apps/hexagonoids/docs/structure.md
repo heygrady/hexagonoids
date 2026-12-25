@@ -1,280 +1,127 @@
----
-name: app-structure
-description: Key structural decisions for the hexagonoids app — inline wiring components, existing context hooks, and input bridge design.
-tags: [hexagonoids-app, solidjs, babylonjs, work-session]
----
+# How the game is put together
 
-# App Structure Guide
+The game in the browser: `src/components/hexagonoids/`. The rules of the game are in
+[`@heygrady/hexagonoids-engine`](../../../packages/hexagonoids-engine/README.md). The app draws the
+engine's state, passes it the keys, and adds effects. Paths below start at
+`src/components/hexagonoids/` unless they say otherwise.
 
-## EngineGameLoop Is Intentionally Inline
+## The component tree
 
-`EngineGameLoop` lives inside `HexagonoidsCanvas.tsx` rather than a separate
-file. It is a small wiring component (start player + connect input bridge +
-register game loop) with no reuse outside the canvas. Keeping it inline avoids
-file proliferation for a one-off setup concern.
+`HexagonoidsCanvas.tsx` holds it all:
 
-Do not extract it into its own file unless it gains independent reuse.
-
-## useScene() — Existing SceneContext Hook
-
-The app already provides a `useScene()` hook via `SceneContext` that returns the
-Babylon `Scene` object. Use this directly in `useGameLoop` and any other hook
-that needs the scene — do not accept `scene` as a parameter when the context
-already supplies it.
-
-```typescript
-import { useScene } from '../SceneContext'
-
-function useGameLoop() {
-  const scene = useScene()
-  // ...
-}
+```text
+SceneCanvas                  the canvas, the Babylon engine and scene
+  EngineProvider             the game engine and its hooks
+    AppModeProvider          play, observe or spawn-debug, from the URL
+      Globe
+        InputBridgeProvider  which keys are down
+          NodeRegistryProvider
+            EngineGameLoop   connects the engine's hooks to the scene
+            ModeGameLoop     advances the game, one way per mode
+            Ships, Bullets, Rocks
+            EntityVisualSync copies positions from the engine to the meshes
+            Cells, Lights
+            ShipCamera       with Culling and the UI: score, start, end and observe screens
 ```
 
-## Node Pools Live in Container Components
+**The order matters.** Babylon calls per-frame functions in the order they were added. The game loops
+come first, so the engine moves before anything reads its state in that frame.
 
-Node pools (`shipNodePool`, `rockNodePool`, `bulletNodePool`) are created
-**inside the container component** (Ships, Rocks, Bullets) — not at module
-level and not via context. Each container creates its pool once on component
-initialization and passes it down as a prop to each entity renderer.
+## Engine hooks
 
-This avoids HMR-triggered remounts referencing disposed Babylon meshes (a
-module-level singleton persists across hot reloads and holds stale mesh refs).
-It also avoids the complexity of a pool context layer.
+The engine calls back into the app through hooks. `EngineGameLoop` sets three:
 
-Additionally, all module-level singletons inside pool factory files
-(`bulletMaster`, `poolCounter`, etc.) must be moved into the factory function
-closure. Each `createXxxNodePool()` call gets fresh state.
+| Hook                      | What the app does                                                            |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `getRegenerationPosition` | puts a new ship at the centre of the camera, so the player can see it        |
+| `verifyCollision`         | compares the drawn outlines of a ship and a rock before the crash counts     |
+| `onCollision`             | shows sparks for a hit rock and an explosion for a crashed ship; visual only |
 
-## Culling.tsx Uses NodeRegistry
+`EngineGameLoop` also adds rocks to the title screen while the game has no players.
 
-`Culling.tsx` uses the `NodeRegistryProvider` context to toggle node visibility
-based on camera frustum distance. The `NodeRegistry` tracks all entity nodes
-(ships, rocks, bullets) and `Culling` iterates them each frame to show/hide
-nodes outside the camera's view.
+The outline check is in `collision/verifyShipRockCollision.ts`. It turns both outlines into latitude
+and longitude and looks for an overlap, because Babylon's own mesh test is not reliable for flat
+shapes on a sphere.
 
-## EndScreen Restart Pattern
+## Modes
 
-EndScreen clears all engine state then re-initializes inside a **single
-`engine.mutate()` call**:
+| Path                | Mode          | What advances the game                                                  |
+| ------------------- | ------------- | ----------------------------------------------------------------------- |
+| `/`                 | `play`        | `PlayModeGameLoop`, from the player's keys                              |
+| `/mode/observe`     | `observe`     | `modes/ObserveController.tsx`, from an agent that is training right now |
+| `/mode/spawn-debug` | `spawn-debug` | `modes/SpawnDebugController.tsx`, to look at how rocks appear           |
 
-```typescript
-engine.mutate((state) => {
-  state.endedAt = null
-  state.players.delete(PLAYER_ID)
-  state.ships.clear()
-  state.rocks.clear()
-  state.bullets.clear()
-  startPlayer(state, PLAYER_ID, engine.rng)
-  state.startedAt = state.now
-})
-```
+Any other `/mode/*` path plays the normal game. `ModeGameLoop` mounts one of the three at a time, so
+two loops never advance the same game.
 
-This mirrors the StartScreen initialization pattern. A dedicated `restartGame()`
-engine action was intentionally skipped to avoid modifying the engine package.
+From the start screen, Shift+O opens observe mode and Shift+S opens spawn debug. The hint shows only
+in development builds, but the keys work everywhere. Escape leaves observe mode.
 
-## StartScreen Is the Game Initializer
+### Observe mode
 
-StartScreen creates the player when the user presses a key. In its
-`engine.mutate()` call it:
-1. Clears attract-mode rocks (`state.rocks.clear()`)
-2. Resets the wave counter (`state.wave = 0`)
-3. Creates the player and ship (`startPlayer(state, PLAYER_ID, engine.rng)`)
-4. Sets `state.startedAt = state.now`
+Training starts when the mode opens, in browser workers. No saved agent is loaded. The URL can change
+the run:
 
-Then it moves the camera to the new ship's position. No player or ship exists
-before the user presses a key — `EngineGameLoop` only spawns attract-mode rocks.
+| Parameter    | Values                                                                      | Default       |
+| ------------ | --------------------------------------------------------------------------- | ------------- |
+| `method`     | the algorithm, such as `NEAT`                                               | the profile's |
+| `profile`    | a training profile, from `packages/hexagonoids-demo/src/features/profiles/` | `default`     |
+| `agent`      | `hero`: the best of the newest generation. `best`: the best so far          | `hero`        |
+| `playback`   | what the agent plays: `full-game`, `scenario` or `curriculum`               | `full-game`   |
+| `curriculum` | with `playback=curriculum`: always play this exercise, `0` to `31`          | all in turn   |
+| `iterations` | how many generations to train                                               | the profile's |
 
-## DEFAULT_PLAYER_ID Constant
+The fixed settings are in `modes/constants.ts`. An agent plays for ten seconds, or until its game ends,
+before a newer one can take over.
 
-`PLAYER_ID='player-1'` is extracted to `DEFAULT_PLAYER_ID` in `constants.ts`.
-Consumers keep a local `const PLAYER_ID = DEFAULT_PLAYER_ID` rather than
-importing `DEFAULT_PLAYER_ID` at every call site — preserves readability and
-eliminates string literal drift risk.
+## Start and restart
 
-## SceneStore Is Rendering Infrastructure
+`StartScreen` and `EndScreen` call the engine's `restartGame` inside one `engine.mutate()`, then move
+the camera to the new ship. There is no player before the first key press. The end screen ignores
+keys for its first second.
 
-`store/scene/` holds the Babylon `Scene`, globe mesh, camera context, and
-running flag. It is consumed by `solid-babylon/SceneCanvas.tsx` and
-`SceneContext.ts`. This is rendering infrastructure, not game logic.
+## Input
 
-## Cell System Is Vital to Game Visuals
+`engine/useInputBridge.ts` keeps the pressed keys in a plain object, not in a Solid signal. The game
+loop reads it once per frame, outside Solid's tracking, so a signal would add work and nothing else.
 
-The cell visualization system renders H3 hexagonal cells on the globe surface
-as entities move through them — it is a core visual feature of the game.
+## Meshes and pools
 
-The cell system uses the engine's reactive state pattern (not nanostores):
+- **Pools.** `Ships`, `Rocks` and `Bullets` each make their own pool of reusable meshes
+  (`engine/*NodePool.ts`) when they mount. A pool kept at module level would survive a hot reload
+  and hold meshes from the old scene. `bulletMaster` in `bullet/createBulletNodes.ts` is still kept
+  that way.
+- **Registry.** `NodeRegistry.tsx` lists every mesh on the globe under a key: `ship:<id>`,
+  `rock:<id>`, `bullet:<id>` or `cell:<id>`. `Culling.tsx` hides the ones outside the camera's view.
+- **Positions.** `EntityVisualSync.tsx` copies each orientation from the engine every frame.
+- **Scene store.** `store/scene/` holds the Babylon scene, the globe and the camera. It is not game
+  state; that is in the engine.
 
-- `Cells.tsx` — imperative component, reads engine state per-frame, visits
-  cells under ships/rocks/bullets, manages fade via `CellManager`
-- `cell/CellManager.ts` — class-based manager with `ObjectPool` for node reuse,
-  `NodeRegistry` for frustum culling, `StandardMaterial` with inline creation,
-  fade-out via `easeCubicIn`
-- `cell/entityToCells.ts` — `entityToCell()` returns a single H3 cell at
-  resolution 1
-- `cell/createCellPolygon.ts` — creates 3D polyhedron meshes from H3 cell
-  vertices
-- `CellNodes` interface in `engine/nodeTypes.ts` and cell constants in
-  `constants.ts` are active production code
+## Cells
 
-Do NOT delete cell system files. Do NOT treat the cell system as dead code.
+The hexagons that light up under ships, rocks and bullets are decoration. `Cells.tsx` finds the H3
+cell under each one, and `cell/CellManager.ts` lights it and fades it over two seconds
+(`CELL_VISITED_DURATION`). The cells reset when the game's clock goes back to zero.
 
-## EngineGameLoop: Attract-Mode Rocks in onMount()
+## Text
 
-`EngineGameLoop.onMount()` spawns attract-mode rocks via `spawnWave(state, 0, 0, engine.rng)`.
-It does **not** call `startPlayer` — the player is created later by `StartScreen` when the
-user presses a key. This ensures the title screen shows rocks flying without a ship.
+The score and the screens use the font
+[Asteroids Display](https://fontstruct.com/fontstructions/show/1534627/asteroids-display), converted
+to `hud/AsteroidsFont.json` with [facetype.js](http://gero3.github.io/facetype.js/).
+`hud/createTextMesh.ts` turns it into meshes the way
+[Babylon describes](https://doc.babylonjs.com/features/featuresDeepDive/mesh/creation/set/text).
 
-Engine mutations must be wrapped in `onMount()` (not called during render) to respect
-SolidJS reactive graph build timing.
+## Training modules for the browser
 
-## ShipCamera Default Position
+A training worker loads its algorithm by URL, so the build must keep each algorithm in a file of its
+own. That takes three parts, for the game and for tic-tac-toe alike:
 
-`ShipCamera.tsx` uses the default starting position `latLngToVector3(0, 0, RADIUS)`.
+1. `modules/*Pathname.ts`: one small file for each algorithm, one for the environment and one for the
+   executor (the code that runs a network).
+2. `import.meta.glob('./modules/*.ts')`, which finds them. The code then reads the built file's path
+   out of the text of the import function. That is in `modes/training/getModulePathnamesForAlgorithm.ts`
+   and in `src/components/tictactoe/createGame.ts`.
+3. `manualChunks` in `astro.config.js`, which gives each of them its own file in the build. The
+   comments there say why.
 
-## bullet/createBulletNodes.ts — initializeBulletMaster Only
-
-`bullet/createBulletNodes.ts` exports only `initializeBulletMaster()`.
-`getBulletMaster()` is a local closure function inside `engine/bulletNodePool.ts`
-(not in `createBulletNodes.ts`). Note: `bulletMaster` is still a module-level
-singleton in `createBulletNodes.ts` — it has not been moved into a factory
-closure as the Node Pools section above prescribes.
-
-## SphereArenaCamera: Vector3[] Not Tuple
-
-The `CameraPoints` 5-tuple was replaced with `Vector3[]` on the `SphereArenaCamera` interface. The ray-pick loop only rejects 0-length results, so a 1–4-length pick would under-fill a 5-tuple at runtime. `Vector3[]` matches runtime behavior without requiring a length guard.
-
-## EngineGameLoop: Named Inner Functions
-
-`EngineGameLoop` uses named inner functions with section-comment headers for
-distinct concerns (collision hooks, explosion effects, attract-mode spawning).
-This keeps the wiring inline in `HexagonoidsCanvas.tsx`.
-
-If `EngineGameLoop` grows significantly or functions need independent testing,
-extracting them to separate module files is acceptable.
-
-## ModeGameLoop: One Tick Source at a Time
-
-`ModeGameLoop` uses a SolidJS `<Switch>`/`<Match>` to mount exactly one tick
-source based on the current app mode:
-
-```tsx
-<Switch>
-  <Match when={mode() === 'play'}><PlayModeGameLoop /></Match>
-  <Match when={mode() === 'record'}><RecordController /></Match>
-  <Match when={mode() === 'playback'}><PlaybackController /></Match>
-</Switch>
-```
-
-`EngineGameLoop` was split into two parts: hook setup (always active,
-e.g., input bridge, collision) and `PlayModeGameLoop` (the Babylon
-`beforeRender` loop, play-mode only).
-
-Each controller owns its own `beforeRender` tick loop — do **not** share
-`useGameLoop`. This matches the architecture guide's Option 2 (controller
-owns tick timing) and leaves play mode completely unaffected.
-
-Controllers may use a plain mutable boolean flag (not a signal) to gate
-the `beforeRender` observer while async setup is pending. The flag is only
-read inside the callback, not in JSX, so a signal adds no value:
-
-```typescript
-let loading = true
-// async init...
-loading = false
-scene.onBeforeRenderObservable.add(() => {
-  if (loading) return
-  // tick logic
-})
-```
-
-## modes/constants.ts — Server Can Import Plain Primitive Constants
-
-`BENCHMARK_SEEDS` and `SESSION_DURATION` live in
-`modes/constants.ts` (a client-components path). The server router
-(`server/routers/sessions.ts`) imports from this file directly.
-
-This crosses the conceptual server/client boundary but is safe: the file
-contains only plain primitive values with no browser APIs. The alternative
-(fetching seeds via tRPC at runtime) adds async complexity for no benefit.
-
-Rule: server files **may** import from client component paths if and only
-if the imported file is pure primitives with zero browser API usage.
-
-## modes/trpc.ts — Shared tRPC Client
-
-Both `RecordController` and `PlaybackController` use an identical
-`createTRPCClient<AppRouter>` with an HTTP batch link. Extract it once to
-`modes/trpc.ts` and import it in both controllers. This ensures consistent
-configuration and lets HTTP batching coalesce requests across both controllers.
-
-## Controller Escape Key — Self-Contained window.addEventListener
-
-Mode controllers (RecordController, PlaybackController) wire the Escape key
-directly via `window.addEventListener` inside the component body, mirroring
-`StartScreen`'s pattern. Do **not** route playback/record exit logic through
-`useInputBridge`. Keeping exit handling self-contained avoids polluting the
-shared input bridge with mode-specific key logic.
-
-## useInputBridge — Plain Object, Not Signal
-
-`useInputBridge` stores the current key state in a plain mutable object rather
-than a SolidJS signal. This is a deliberate performance choice: inputs are read
-synchronously in `beforeRender` (outside a reactive context), so signal overhead
-adds no value.
-
-```typescript
-const inputs: PlayerInputState = { left: false, right: false, thrust: false, fire: false }
-
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft' || e.key === 'a') inputs.left = true
-  // ...
-})
-```
-
-The plain object approach is already documented in the devlog at
-`.devlogs/neat-hexagonoids/phase-04a/guide/work-02-input-and-gameloop.md`.
-Do not refactor to signals.
-
-## AppModeProvider — playerId with Wrapped Setter and SSR Guard
-
-`playerId` is stored via `createSignal` backed by `localStorage`. The exported
-`setPlayerId` is a wrapper (not the raw `Setter<string>`) so every write goes
-through a `slugify` helper (lowercase, replace non-alphanumeric runs with `-`)
-and `localStorage.setItem` atomically. Exposing the raw setter was rejected
-because callers would bypass sanitization.
-
-Guard all `localStorage` access with `typeof window !== 'undefined'`. On the
-server the initial value returns `''`; `PlayerIdentity` will prompt on first
-client render. Recording/playback are client-only features.
-
-## PlaybackController — browse/playing Phase Signal
-
-PlaybackController uses a `'browse' | 'playing'` phase signal:
-- `'browse'` phase: shows `SessionBrowser`
-- `'playing'` phase: shows `PlaybackOverlay`
-
-The `beforeRender` observer gates on `loading && phase`, so no replay ticks fire
-while browsing. All playback state stays co-located in one component.
-
-## SessionBrowser — Single Round-Trip via exportBenchmarks
-
-`SessionBrowser` fetches stats via the `exportBenchmarks` endpoint only (not
-`sessions.list` + `sessions.get` per seed). `exportBenchmarks` reads all JSONL
-lines server-side and aggregates (best/avg score, wave). Returning raw lines for
-client aggregation was rejected — each line includes the full frames array,
-transferring unnecessary data just to compute summary statistics.
-
-## sessionRecordingSchema — Optional score and wave Fields
-
-Extended with optional `score` and `wave` fields. Existing JSONL recordings
-lacking these fields still parse (zod treats missing optionals as `undefined`,
-defaulting to `0` in `exportBenchmarks`). `RecordController` passes both in the
-save mutation so future recordings carry the data.
-
-## SeedBenchmarkStats — Named Interface in sessions.ts
-
-Extract aggregation result types as named interfaces (e.g., `SeedBenchmarkStats`)
-rather than inline types. This eliminates duplication between the return type
-annotation and local variable declarations, and makes the type reusable across
-future procedures.
+This depends on how Vite writes a dynamic import, so check a production build after a Vite update.

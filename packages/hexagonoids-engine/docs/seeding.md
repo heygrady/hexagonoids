@@ -1,80 +1,39 @@
----
-name: rng-seeding
-description: RNG getter pattern on ReactiveEngine, deterministic entity IDs via resetIdCounter in reseedGame, and test conventions for reseed/createReactiveEngine.
-tags: [hexagonoids-engine, solidjs, work-session]
----
+# Seeds and repeatable games
 
-# RNG and Seeding
+In the engine, the same seed and the same inputs give the same game. Two things make that true.
 
-## ReactiveEngine.rng — Getter, Not Direct Property
+A game in the browser does not repeat exactly. The app picks each rock's drawn shape at random, and
+its crash check uses that shape. The length of each frame also changes from run to run.
 
-`ReactiveEngine.rng` is implemented as a getter over a `let` variable so
-that `reseed()` can replace the RNG and all callers reading `engine.rng`
-immediately get the new value without a signal:
+## One random number generator
 
-```typescript
-// closure-based pattern in createReactiveEngine
-let rng: RNG = createRNG(seed)
+`createGame({ seed })` makes the generator (`rng`), and every engine function that needs chance takes
+it as an argument. Nothing in the engine calls `Math.random()`.
 
-// returned on the engine object literal as a getter
-get rng() { return rng }
+In the Solid layer, `engine.rng` is a getter. `engine.reseed(seed, playerId)` swaps the generator
+inside, and the next read of `engine.rng` gives the new one. So read it when you need it, and do not
+keep a copy.
 
-function reseed(seed: string, playerId: string) {
-  rng = createRNG(seed)
-  // mutate game state via setState...
-}
-```
+## Ids that start from zero
 
-The `reseed` signature takes `(seed: string, playerId: string)`. The public
-interface exposes `rng` as a getter on the returned object literal (not a class).
-Do not convert `rng` to a SolidJS signal; it is read synchronously in
-`beforeRender` and signal overhead adds no value.
+Ids such as `rock-12` come from one counter in `src/features/engine/generateId.ts`. **All games in a
+process share it.** `resetIdCounter()` sets it back to zero, so do not call it while another live game
+still makes ids.
 
-## reseedGame — resetIdCounter for Deterministic IDs
+## Reset, restart or restore
 
-`reseedGame()` calls `resetIdCounter()` **before** `startPlayer()` to
-reset entity ID generation to 0 on each seed. This ensures deterministic
-entity IDs across benchmark sessions, which is required for frame-perfect
-replay.
+| Function          | What it does                            | Clock    | Id counter | Used by                       |
+| ----------------- | --------------------------------------- | -------- | ---------- | ----------------------------- |
+| `reseedGame`      | clears everything and starts a player   | to zero  | to zero    | `engine.reseed`, observe mode |
+| `restartGame`     | clears the board and starts a player    | runs on  | runs on    | the start and end screens     |
+| `restoreSnapshot` | makes a new game from a saved situation | as saved | to zero    | training and observe mode     |
 
-```typescript
-export function reseedGame(state: GameState, playerId: string, rng: RNG) {
-  // clear entities...
-  resetIdCounter()          // ← must precede startPlayer
-  startPlayer(state, playerId, rng)
-}
-```
+`restoreSnapshot` is in `@heygrady/hexagonoids-environment`. The other two are here.
 
-`restartGame()` does **not** call `resetIdCounter()` because mid-game
-restarts don't require deterministic IDs.
+Use `reseedGame` when the run must repeat exactly. A player who presses a key to play again does not
+need that.
 
-## Test Conventions — createReactiveEngine
+## Testing it
 
-Tests for `createReactiveEngine` use the existing `createRoot()` +
-`dispose()` pattern from the file. Do not introduce a different setup
-approach — keep the test style consistent with the prior tests in that file:
-
-```typescript
-let dispose: () => void
-beforeEach(() => {
-  createRoot((d) => {
-    dispose = d
-    // setup...
-  })
-})
-afterEach(() => dispose())
-```
-
-## Test: Verifying Deterministic IDs After reseed
-
-To confirm `reseedGame` resets the ID counter, call `reseed()` twice and
-assert that the same ship ID is produced both times. This avoids inspecting
-counter internals:
-
-```typescript
-engine.reseed('42', 'player-1')
-const id1 = [...engine.state.ships.keys()][0]
-engine.reseed('42', 'player-1')
-const id2 = [...engine.state.ships.keys()][0]
-expect(id1).toBe(id2)
-```
+Call `reseed` twice with the same seed and compare the ship's id. See
+`test/engine/player/reseedGame.test.ts` and `test/solid/createReactiveEngine.test.ts`.

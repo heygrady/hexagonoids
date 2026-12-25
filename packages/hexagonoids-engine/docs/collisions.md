@@ -1,92 +1,45 @@
----
-name: collision-system
-description: Collision detection and handling design decisions — grace period via regeneratedAt, dedup via Sets, full GameState requirement, and subfolder barrel conventions.
-tags: [hexagonoids-engine, collision, game-loop, step-function]
----
+# Collisions
 
-# Collision System
+How a bullet hits a rock and a rock hits a ship. The code is in `src/features/engine/collision/`:
+`detectCollisions` lists the pairs that touch, and `handleCollisions` changes the game.
 
-## File Layout
+## Where it sits in a tick
 
-```
-features/engine/collision/
-  detectCollisions.ts   # returns collision pairs (bullet-rock, ship-rock)
-  handleCollisions.ts   # applies game state mutations for each pair
-  index.ts              # barrel — re-exports both for use by step.ts and index.ts
+`step()` does things in this order:
+
+```text
+time → inputs → move → remove old bullets → detect → handle → bring ships back → new waves
 ```
 
-The barrel exists even though there are only two files. A barrel is warranted
-whenever a subfolder is imported from multiple places (`step.ts` and the public
-`index.ts` both import from `collision/`).
+Old bullets go first, so a bullet whose time is up cannot score.
 
-## Grace Period — No Extra State Field
+## Detecting
 
-Ship-rock collision applies a post-respawn grace period. The implementation
-reads `player.regeneratedAt` from `GameState` rather than adding an
-`invulnerable` flag to `ShipState`. This avoids new state and reuses the
-existing timestamp pattern (`diedAt`, `regeneratedAt`):
+Every object counts as a circle. A bullet or a ship asks the spatial index, a lookup of rocks by
+place, for the first rock that touches it. So each bullet and each ship gives **at most one pair** in
+a tick.
 
-```typescript
-// in detectCollisions — ship needs full GameState, not just entity maps
-if (!ship.alive) continue
+A ship that has just come back is safe for `SHIP_REGENERATION_GRACE_PERIOD` (two seconds). There is no
+flag for this. `detectCollisions` compares the clock with `player.regeneratedAt`, which is why it needs
+the whole game state.
 
-const player = state.players.get(ship.playerId)
-if (player != null && player.regeneratedAt != null) {
-  if (elapsed(state, player.regeneratedAt) < SHIP_REGENERATION_GRACE_PERIOD)
-    continue
-}
+## Handling
 
-// CollisionPair uses EntityRef (id + type), not raw IDs
-pairs.push({
-  a: { id: ship.id, type: 'ship' },
-  b: { id: rock.id, type: 'rock' },
-  type: 'ship-rock',
-  distance: dist,
-})
-```
+**A bullet and a rock.** The player scores, `onScoreChanged` and `onCollision` are called, the bullet
+is destroyed and the rock splits. A bullet or a rock counts once per tick. Two bullets that reach the
+same rock together score once, and a rock that was just shot cannot crash into a ship in that tick.
 
-`detectCollisions` therefore requires the full `GameState`, not just entity
-maps — the ship entity has no direct reference to `regeneratedAt`.
+**A ship and a rock.**
 
-## Dedup via Local Sets
+1. If the caller gave a `verifyCollision` hook, it can say no. A circle is only roughly the shape on
+   screen, so the app uses this to compare the drawn outlines. Training draws nothing and goes by the
+   circles.
+2. `onCollision` is called, the ship is destroyed and `onPlayerDied` is called.
+3. With no lives left, the game ends and `onGameOver` is called.
 
-`handleCollisions` tracks processed bullet and rock IDs in local Sets to
-prevent double-processing when one entity appears in multiple pairs:
+The rock is not harmed by a crash. It does not split, and it stays where it was.
 
-```typescript
-const processedBullets = new Set<string>()
-const processedRocks = new Set<string>()
-const processedShips = new Set<string>()
+**A known limit:** if `verifyCollision` says no to the first rock, a second rock that touches the ship
+is not looked at until the next tick.
 
-for (const pair of collisions) {
-  if (pair.type === 'bullet-rock') {
-    if (processedBullets.has(pair.a.id) || processedRocks.has(pair.b.id)) continue
-    processedBullets.add(pair.a.id)
-    processedRocks.add(pair.b.id)
-    // apply bullet-rock mutation
-  } else if (pair.type === 'ship-rock') {
-    if (processedShips.has(pair.a.id) || processedRocks.has(pair.b.id)) continue
-    processedShips.add(pair.a.id)
-    processedRocks.add(pair.b.id)
-    // apply ship-rock mutation
-  }
-}
-```
-
-First match wins. Subsequent pairs involving an already-processed entity
-(e.g., one bullet hitting two rocks, or two bullets hitting the same rock)
-are skipped. This mirrors the app's behavior where entity removal from the
-pool breaks further collision checks naturally.
-
-## Collision Ordering in step()
-
-`step()` calls collisions after expiry and before regeneration:
-
-```
-time → inputs → move → expire → collisions → regenerate → waves
-```
-
-Game-over is handled inline by `handleCollisions` (sets `endedAt`, fires
-`onGameOver` hook), not as a separate step. Expiry runs first so that bullets
-at max lifetime are removed before collision checks — avoids spurious scores
-from already-expired bullets.
+Ships do not collide with each other. `detectCollisions` has a comment where that would go.
