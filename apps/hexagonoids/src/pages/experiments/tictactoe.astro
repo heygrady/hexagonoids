@@ -137,11 +137,12 @@ import '../../styles/experiments.css'
 
           <ul>
             <li>
-              <strong>NEAT</strong>: The classic algorithm, and the best one for
-              this game
+              <strong>NEAT</strong>: The classic algorithm, and all that this
+              game needs
             </li>
             <li>
-              <strong>CPPN</strong>: NEAT with a mix of activation functions
+              <strong>CPPN</strong>: NEAT with a mix of activation functions. It
+              plays as well as NEAT
             </li>
             <li>
               <strong>HyperNEAT</strong>: Generates network topology based on
@@ -154,10 +155,11 @@ import '../../styles/experiments.css'
           </ul>
 
           <p>
-            Fair warning: the HyperNEAT variants play worse here, and they are
-            slower. They draw a pattern over the board, which pays off when
-            there are many inputs that belong together. Nine squares are too few
-            for that.
+            Fair warning: the three HyperNEAT variants play worse here. After
+            100 generations they still lose about one game in ten to random
+            moves, and the last two take several times as long. They draw a
+            pattern over the board, which is made for many inputs that belong
+            together, like the pixels of a picture.
           </p>
 
           <p>
