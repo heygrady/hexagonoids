@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vite-plus/test'
 
-import { loadGenome } from '../../src/persistence/loadGenome.js'
+import { loadGenome, readChampion } from '../../src/persistence/loadGenome.js'
 
 describe('loadGenome', () => {
   it('throws an explicit parse error for invalid JSON', async () => {
@@ -34,5 +34,26 @@ describe('loadGenome', () => {
     expect(() => loadGenome(pathname)).toThrowError(
       `"${pathname}" is not a genome that this version can read. Train a new one.`
     )
+  })
+
+  it('refuses a network that was trained before inputs were read as they are', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'hexagonoids-load-genome-'))
+    const pathname = join(directory, 'bent-inputs.json')
+    const load = async (neat: object) => {
+      const genome = {
+        config: { neat },
+        genomeOptions: {},
+        initConfig: { inputs: 90, outputs: 4 },
+        factoryOptions: { hiddenNodes: [], links: [] },
+      }
+      const champion = { algorithm: 'neat', generation: 1, fitness: 0, genome }
+      await writeFile(pathname, JSON.stringify(champion), 'utf8')
+      return readChampion(pathname)
+    }
+
+    await expect(load({ mutateOnlyOneLink: true })).rejects.toThrowError(
+      'is not a genome that this version can read'
+    )
+    expect(await load({ mutateLinkWeightShare: 0.1 })).toHaveProperty('genome')
   })
 })
