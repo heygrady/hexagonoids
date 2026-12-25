@@ -21,7 +21,8 @@ How it works: [Screens and menus](../../../apps/hexagonoids/docs/structure.md#sc
 - [x] The best 10 scores are kept in the browser, with three initials and a date.
 - [x] The developer keys are gone. During play only the score and the lives are on screen.
 - [x] The game pauses by itself when the player goes to another window or tab.
-- [x] A game that is ended from the pause menu still counts.
+- [x] A game that is ended during a pause still counts.
+- [x] Nothing is more than one step from the main menu.
 - [x] Tests cover the screens, the keys, pause and the list, and it was played in a real browser.
 
 ## Log
@@ -33,4 +34,8 @@ How it works: [Screens and menus](../../../apps/hexagonoids/docs/structure.md#sc
 - 2026-12-25: three changes after a first look. The high-score list is now also the game-over screen when a
   score makes it. The pause menu has End game in place of New game, so nobody loses a good score by
   leaving. The game pauses by itself when the player goes away.
+- 2026-12-25: the owner played it and found the menus too deep. The rule is now: there is one menu, the
+  main menu, and nothing else offers a choice that it already has. When there is only one sensible way to
+  go, the game goes there by itself. The game-over screen is gone. A game ends at the main menu, which shows
+  the last score.
 - 2026-12-25: done.

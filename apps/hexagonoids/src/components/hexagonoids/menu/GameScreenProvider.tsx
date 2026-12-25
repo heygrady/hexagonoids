@@ -1,4 +1,4 @@
-import { killPlayer, restartGame } from '@heygrady/hexagonoids-engine'
+import { restartGame } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import {
   type Accessor,
@@ -9,9 +9,9 @@ import {
   useContext,
 } from 'solid-js'
 
+import { onBeforeRender } from '../../solid-babylon/hooks/onBeforeRender'
 import { useScene } from '../../solid-babylon/hooks/useScene'
-import { DEFAULT_PLAYER_ID } from '../constants'
-import { useEngineEvent } from '../engine/EngineProvider'
+import { BULLET_LIFETIME, DEFAULT_PLAYER_ID } from '../constants'
 import { useInputs } from '../engine/InputBridgeProvider'
 import { useAppMode } from '../modes/AppModeProvider'
 import { moveCameraToShip } from '../ship/moveCameraToShip'
@@ -24,12 +24,15 @@ import {
   screenAt,
 } from './screenState'
 
+/** The pieces of a ship fly for as long as a bullet, at most. */
+const LAST_CRASH_MS = BULLET_LIFETIME + 100
+
 export interface GameScreenContextValue {
   screen: Accessor<ScreenState>
   paused: Accessor<boolean>
   /** Move to another screen, and start or clear the game to match. */
   send: (event: ScreenEvent) => void
-  /** End a paused game the way the last crash does. */
+  /** End a paused game. Its score counts. */
   endGame: () => void
   openTool: (mode: Exclude<AppMode, 'play'>) => void
   highScores: HighScores
@@ -74,7 +77,16 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     })
   }
 
-  const send = (event: ScreenEvent) => {
+  const result = (): ScreenEvent => {
+    const score = engine.state.players.get(DEFAULT_PLAYER_ID)?.score ?? 0
+    const madeTheList = highScores.madeTheList(score)
+    return { type: 'end', score, madeTheList, at: performance.now() }
+  }
+
+  const send = (request: ScreenEvent) => {
+    // After the last crash there is nothing left to pause.
+    const isOver = request.type === 'pause' && engine.state.endedAt !== null
+    const event = isOver ? result() : request
     const next = nextScreen(screen(), event)
     if (next === screen()) return
 
@@ -87,7 +99,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
 
     inputs.reset()
     if (event.type === 'start') startGame()
-    if (event.type === 'quit' || event.type === 'close-tool') clearGame()
+    if (event.type === 'end' || event.type === 'close-tool') clearGame()
     setScreen(next)
   }
 
@@ -96,27 +108,18 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     send({ type: appMode() === 'play' ? 'close-tool' : 'open-tool' })
   })
 
-  const showResult = (playerId: string) => {
-    const score = engine.state.players.get(playerId)?.score ?? 0
-    const madeTheList = highScores.madeTheList(score)
-    send({ type: 'end', score, madeTheList, at: performance.now() })
-  }
-  useEngineEvent('onGameOver', showResult)
-
-  const endGame = () => {
-    engine.mutate((state) => {
-      const player = state.players.get(DEFAULT_PLAYER_ID)
-      if (player !== undefined) player.lives = 0
-      killPlayer(state, DEFAULT_PLAYER_ID)
-    })
-    showResult(DEFAULT_PLAYER_ID)
-  }
+  // Let the last explosion finish before the menu opens.
+  onBeforeRender(() => {
+    const { endedAt, now } = engine.state
+    if (endedAt === null || now - endedAt < LAST_CRASH_MS) return
+    if (screen().phase === 'playing') send(result())
+  })
 
   const value: GameScreenContextValue = {
     screen,
     paused: () => screen().phase === 'paused',
     send,
-    endGame,
+    endGame: () => send(result()),
     openTool: (mode) => {
       clearGame()
       setAppMode(mode)

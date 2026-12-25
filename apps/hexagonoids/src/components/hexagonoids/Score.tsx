@@ -8,7 +8,6 @@ import { useScene } from '../solid-babylon/hooks/useScene'
 import { DEFAULT_PLAYER_ID } from './constants'
 import { createLivesNode, updateLives } from './hud/createLivesNode'
 import { createScoreNodes, updateScore } from './hud/createScoreNodes'
-import { useGameScreen } from './menu/GameScreenProvider'
 import { useUI } from './UI'
 
 const PLAYER_ID = DEFAULT_PLAYER_ID
@@ -17,7 +16,6 @@ export const Score: Component = () => {
   const scene = useScene()
   const engine = useGameState()
   const hudNode = useUI()
-  const { screen } = useGameScreen()
   let scoreNode: TransformNode | null = null
   let livesNode: TransformNode | null = null
   let prevScore = -1
@@ -46,8 +44,7 @@ export const Score: Component = () => {
     const player = engine.state.players.get(PLAYER_ID)
     const playerStartedAt = player?.startedAt
 
-    // The game-over screen has the score on it.
-    if (playerStartedAt == null || screen().phase === 'game-over') {
+    if (playerStartedAt == null) {
       scoreNode?.getChildMeshes().forEach((mesh) => {
         mesh.isVisible = false
       })

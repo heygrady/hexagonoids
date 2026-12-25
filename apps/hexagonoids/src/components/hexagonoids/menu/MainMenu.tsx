@@ -1,6 +1,7 @@
 import { type Component, For, Show } from 'solid-js'
 
 import { useGameScreen } from './GameScreenProvider'
+import { describeGame } from './highScores'
 import {
   DEVELOPER_TOOLS,
   type MainMenuEntry,
@@ -14,9 +15,18 @@ export const MainMenu: Component = () => {
   const { screen, paused, send, endGame, openTool } = useGameScreen()
   const cameFrom = (event: MainMenuEntry['event']) =>
     event.type === 'open' && event.sub === screen().from
+  const lastGame = () => {
+    const last = screen().lastGame
+    return last === null ? '' : describeGame(last)
+  }
 
   return (
-    <MenuScreen title="Hexagonoids" large={!paused()}>
+    <MenuScreen title="Hexagonoids" large>
+      <Show when={lastGame()}>
+        <p class="game-menu-score">
+          <VectorText text={lastGame()} />
+        </p>
+      </Show>
       <div class="game-menu-rows">
         <For each={mainMenuEntries(paused())}>
           {({ label, event }) => (
@@ -30,7 +40,7 @@ export const MainMenu: Component = () => {
           )}
         </For>
       </div>
-      <Show when={import.meta.env.DEV}>
+      <Show when={import.meta.env.DEV && !paused()}>
         <fieldset class="game-menu-tools" aria-label="Developer tools">
           <VectorText text="Developer tools:" />
           <For each={DEVELOPER_TOOLS}>

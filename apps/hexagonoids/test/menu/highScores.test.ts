@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   createHighScores,
+  describeGame,
   HIGH_SCORES_KEY,
   HIGH_SCORES_LENGTH,
   type HighScore,
@@ -23,6 +24,16 @@ beforeEach(() => {
   saved = stubStorage()
 })
 afterEach(() => vi.unstubAllGlobals())
+
+it.each([
+  [null, 'Score 9350'],
+  [0, 'Score 9350, new best'],
+  [1, 'Score 9350, 2nd best'],
+  [2, 'Score 9350, 3rd best'],
+  [9, 'Score 9350, 10th best'],
+])('describes a game with row %j as %j', (row, words) => {
+  expect(describeGame({ score: 9350, row })).toBe(words)
+})
 
 describe('the list', () => {
   it('goes from the best score down, and is there next time', () => {

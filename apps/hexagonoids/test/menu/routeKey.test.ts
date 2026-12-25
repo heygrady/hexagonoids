@@ -22,7 +22,7 @@ const route = (
 
 const title = screenAt('title')
 const playing = screenAt('playing')
-const initials: ScreenState = { ...screenAt('game-over'), sub: 'initials' }
+const initials: ScreenState = { ...title, sub: 'initials' }
 
 describe('during a game', () => {
   it.each(['ArrowLeft', 'd', 'W', ' '])('%j flies the ship', (key) => {
@@ -70,7 +70,7 @@ describe('in a menu', () => {
 })
 
 describe('right after a game', () => {
-  const over: ScreenState = { ...screenAt('game-over'), quietUntil: 1000 }
+  const over: ScreenState = { ...title, quietUntil: 1000 }
 
   it.each([' ', 'Enter', 'Escape'])('%j waits a moment', (key) => {
     expect(route(over, key, {}, 999)).toEqual({ to: 'nobody' })

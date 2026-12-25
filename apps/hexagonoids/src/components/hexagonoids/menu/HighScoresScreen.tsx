@@ -1,17 +1,13 @@
 import { type Component, For, Show } from 'solid-js'
 
 import { BackRow } from './BackRow'
-import { GameOverRows } from './GameOverRows'
 import { useGameScreen } from './GameScreenProvider'
 import { MenuScreen } from './MenuScreen'
-import { ShipMarker } from './ShipMarker'
 import { VectorText } from './VectorText'
 
-/** The list. After a game that made it, this is also the game-over screen. */
 export const HighScoresScreen: Component = () => {
-  const { screen, highScores } = useGameScreen()
+  const { highScores } = useGameScreen()
   const scores = highScores.list()
-  const afterGame = () => screen().newRow !== null
 
   return (
     <MenuScreen title="High scores">
@@ -23,10 +19,7 @@ export const HighScoresScreen: Component = () => {
           </p>
         }
       >
-        <table
-          class="game-menu-scores"
-          classList={{ 'game-menu-scores-new': afterGame() }}
-        >
+        <table class="game-menu-scores">
           <thead class="sr-only">
             <tr>
               <th scope="col">Place</th>
@@ -38,13 +31,8 @@ export const HighScoresScreen: Component = () => {
           <tbody>
             <For each={scores}>
               {({ initials, score, date }, index) => (
-                <tr
-                  aria-current={
-                    index() === screen().newRow ? 'true' : undefined
-                  }
-                >
+                <tr>
                   <td>
-                    <ShipMarker />
                     <VectorText text={String(index() + 1)} />
                   </td>
                   <td>
@@ -63,9 +51,7 @@ export const HighScoresScreen: Component = () => {
         </table>
       </Show>
       <div class="game-menu-rows">
-        <Show when={afterGame()} fallback={<BackRow />}>
-          <GameOverRows />
-        </Show>
+        <BackRow />
       </div>
     </MenuScreen>
   )

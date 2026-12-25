@@ -4,7 +4,6 @@ import { type Component, createSignal, onCleanup, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
 
 import { useScene, useSceneStore } from '../../solid-babylon/hooks/useScene'
-import { GameOverScreen } from './GameOverScreen'
 import { useGameScreen } from './GameScreenProvider'
 import { HighScoresScreen } from './HighScoresScreen'
 import { InitialsScreen } from './InitialsScreen'
@@ -50,7 +49,6 @@ export const GameMenu: Component = () => {
   )
 
   const shows = (sub: string | null) => screen().sub === sub
-  const hasNewScore = () => screen().newRow !== null
 
   return (
     <Portal mount={container}>
@@ -66,17 +64,12 @@ export const GameMenu: Component = () => {
           // A click beside a row must not take the focus away from it.
           onMouseDown={(event) => event.preventDefault()}
         >
-          <Show
-            when={
-              shows(null) && screen().phase === 'game-over' && !hasNewScore()
-            }
-          >
-            <GameOverScreen />
-          </Show>
-          <Show when={shows(null) && screen().phase !== 'game-over'}>
+          {/* `keyed` makes a new menu, which starts on its first row, when a
+              paused game ends. */}
+          <Show when={shows(null) && screen().phase} keyed>
             <MainMenu />
           </Show>
-          <Show when={shows('high-scores') || hasNewScore()}>
+          <Show when={shows('high-scores')}>
             <HighScoresScreen />
           </Show>
           <Show when={shows('settings')}>

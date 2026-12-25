@@ -87,7 +87,7 @@ export async function renderGame(
       babylon.stopRenderLoop()
     },
     /** Crash the ship into a rock on the player's last life. */
-    endGame: (score: number) => {
+    lastCrash: (score: number) => {
       engine.mutate(() => {
         player().score = score
         player().lives = 0

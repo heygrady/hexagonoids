@@ -54,6 +54,12 @@ vi.setConfig({ testTimeout: 30_000 })
 const start = (mode?: AppMode) => renderGame(() => mocks.engine, mode)
 type Game = Awaited<ReturnType<typeof start>>
 
+/** Lose the last ship, and wait until the explosion is over. */
+const endGame = ({ lastCrash, frames }: Game, score: number) => {
+  lastCrash(score)
+  frames(70)
+}
+
 /** Press and hold a key, in the element that has the focus. */
 const down = (key: string, init: KeyboardEventInit = {}) =>
   fireEvent.keyDown(document.activeElement ?? document.body, { key, ...init })
@@ -69,10 +75,11 @@ const press = (...keys: string[]) => {
 const row = (name: string) => screen.getByRole('button', { name })
 const title = () => screen.queryByRole('heading')?.textContent ?? null
 const menuIsOpen = () => title() !== null
+const rows = () => screen.getAllByRole('button').map((r) => r.textContent)
 
 /** Wait until menus listen to keys again after a game. */
 const waitAMoment = () => {
-  const later = performance.now() + 1001
+  const later = performance.now() + 501
   vi.spyOn(performance, 'now').mockReturnValue(later)
 }
 
@@ -240,16 +247,12 @@ describe('pause', () => {
     expect(mocks.hold).not.toHaveBeenCalled()
   })
 
-  it('has these rows', async () => {
+  it('is the main menu, with Resume and End game in place of Play', async () => {
     await start()
+    expect(rows().slice(0, 3)).toEqual(['Play', 'High scores', 'Settings'])
     press(' ', 'Escape')
-    const rows = screen.getAllByRole('button').map((r) => r.textContent)
-    expect(rows.slice(0, 4)).toEqual([
-      'Resume',
-      'End game',
-      'High scores',
-      'Settings',
-    ])
+    expect(title()).toBe('Hexagonoids')
+    expect(rows()).toEqual(['Resume', 'End game', 'High scores', 'Settings'])
   })
 })
 
@@ -294,14 +297,10 @@ describe('leaving the window', () => {
     expect(player().thrustPressedAt).toBeNull()
   })
 
-  it('changes nothing on the title screen or after a game', async () => {
-    const { endGame } = await start()
+  it('changes nothing on the title screen', async () => {
+    await start()
     fireEvent.blur(window)
-    expect(title()).toBe('Hexagonoids')
-    press(' ')
-    endGame(0)
-    fireEvent.blur(window)
-    expect(title()).toBe('Game over')
+    expect(rows()[0]).toBe('Play')
   })
 
   it('does not pause a developer tool, but lets go of the keys', async () => {
@@ -333,44 +332,67 @@ describe('leaving the window', () => {
 })
 
 describe('End game', () => {
-  it('takes a good score to the initials, and then to the list', async () => {
+  it('asks for the initials, and goes back to the main menu', async () => {
     const game = await start()
     press(' ')
     breakRock(game)
     const { score } = game.player()
     press('Escape')
     fireEvent.click(row('End game'))
-
-    // The engine is in the same state as after a last crash.
-    expect(game.state.endedAt).toBe(game.state.now)
-    expect(game.state.ships.size).toBe(0)
     expect(title()).toBe('New high score')
 
     // Keys work at once, because nobody was flying.
     press('m', 'a', 'x', 'Enter')
-    expect(title()).toBe('High scores')
-    expect(screen.getAllByRole('row')[1]).toHaveTextContent(`MAX${score}`)
+    expect(title()).toBe('Hexagonoids')
+    expect(screen.getByText(`Score ${score}, new best`)).toBeInTheDocument()
+    expect(row('Play')).toHaveFocus()
   })
 
-  it('goes to game over when the score is not good enough', async () => {
+  it('goes to the plain main menu when nothing was scored', async () => {
     const { state } = await start()
     press(' ', 'Escape', 'ArrowDown', 'Enter')
-    expect(title()).toBe('Game over')
-    expect(row('Play again')).toHaveFocus()
+    expect(title()).toBe('Hexagonoids')
+    expect(screen.queryByText(/^Score/)).toBeNull()
+    expect(row('Play')).toHaveFocus()
+    expect(state.players.size).toBe(0)
     expect(localStorage.getItem(HIGH_SCORES_KEY)).toBeNull()
-
-    press('Enter')
-    expect(menuIsOpen()).toBe(false)
-    expect(state.endedAt).toBeNull()
-    expect(state.ships.size).toBe(1)
   })
 })
 
-describe('game over', () => {
-  it('takes the initials and marks the new row', async () => {
-    const { state, frames, endGame } = await start()
+describe('after the last crash', () => {
+  it('opens the menu when the explosion is over', async () => {
+    const { state, frames, lastCrash } = await start()
     press(' ')
-    endGame(4200)
+    lastCrash(0)
+    // The explosion lasts 900 ms at most.
+    frames(56)
+    expect(state.endedAt).not.toBeNull()
+    expect(menuIsOpen()).toBe(false)
+    frames(10)
+    expect(row('Play')).toHaveFocus()
+
+    // The rocks drift on behind the title.
+    expect(state.players.size).toBe(0)
+    const { now } = state
+    frames(5)
+    expect(state.now).toBeGreaterThan(now)
+  })
+
+  it.each([
+    ['Escape', () => press('Escape')],
+    ['leaving the window', () => fireEvent.blur(window)],
+  ])('opens the menu at once with %s, not a pause', async (_, act) => {
+    const { lastCrash } = await start()
+    press(' ')
+    lastCrash(0)
+    act()
+    expect(rows()[0]).toBe('Play')
+  })
+
+  it('takes the initials, and shows the score and its place', async () => {
+    const game = await start()
+    press(' ')
+    endGame(game, 4200)
     expect(title()).toBe('New high score')
     expect(screen.getByText('Score 4200')).toBeInTheDocument()
 
@@ -382,73 +404,67 @@ describe('game over', () => {
     expect(row('Save')).toHaveFocus()
     press('Enter')
 
-    expect(title()).toBe('High scores')
-    const marked = screen
-      .getAllByRole('row')
-      .filter((line) => line.getAttribute('aria-current') === 'true')
-    expect(marked).toHaveLength(1)
-    expect(marked[0]?.textContent).toContain('ZAC4200')
-
-    expect(row('Play again')).toHaveFocus()
-    press('ArrowDown', 'Enter')
     expect(title()).toBe('Hexagonoids')
+    expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
+    fireEvent.click(row('High scores'))
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('ZAC')
 
-    // The rocks drift on behind the title.
-    expect(state.players.size).toBe(0)
-    const { now } = state
-    frames(5)
-    expect(state.now).toBeGreaterThan(now)
+    // The line is still there after a look at the list, but not in a new game.
+    press('Escape')
+    expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
+    fireEvent.click(row('Play'))
+    press('Escape')
+    expect(screen.queryByText(/^Score/)).toBeNull()
   })
 
   it('offers the last initials, which one press saves', async () => {
-    const { endGame } = await start()
+    const game = await start()
     press(' ')
-    endGame(100)
+    endGame(game, 200)
     waitAMoment()
+    // One more press plays again.
     press('m', 'a', 'x', 'Enter', ' ')
     expect(menuIsOpen()).toBe(false)
-    endGame(200)
+    endGame(game, 100)
     waitAMoment()
     press(' ')
-
-    const lines = screen.getAllByRole('row').map((line) => line.textContent)
-    expect(lines[1]).toContain('MAX200')
-    expect(lines[2]).toContain('MAX100')
+    expect(screen.getByText('Score 100, 2nd best')).toBeInTheDocument()
   })
 
   it('keeps the score when the player presses Escape', async () => {
-    const { endGame } = await start()
+    const game = await start()
     press(' ')
-    endGame(300)
+    endGame(game, 300)
     waitAMoment()
     press('Escape')
+    fireEvent.click(row('High scores'))
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('AAA')
   })
 
-  it('does not restart from a key that was held', async () => {
-    const { state, endGame } = await start()
+  it('does not start a game from a key that was held', async () => {
+    const game = await start()
     press(' ')
-    endGame(0)
-    expect(title()).toBe('Game over')
+    endGame(game, 0)
     press(' ')
     down('Enter', { repeat: true })
-    expect(state.endedAt).not.toBeNull()
+    expect(menuIsOpen()).toBe(true)
 
     waitAMoment()
     down(' ', { repeat: true })
-    expect(state.endedAt).not.toBeNull()
+    expect(menuIsOpen()).toBe(true)
     up(' ')
     press(' ')
-    expect(state.endedAt).toBeNull()
+    expect(menuIsOpen()).toBe(false)
   })
 
   it('works when storage is blocked', async () => {
     blockStorage()
-    const { endGame } = await start()
+    const game = await start()
     press(' ')
-    endGame(100)
+    endGame(game, 100)
     waitAMoment()
-    press('Enter', 'Enter', 'Enter', 'Enter')
+    press('Escape')
+    fireEvent.click(row('High scores'))
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('AAA')
   })
 })
@@ -480,9 +496,10 @@ describe('developer tools', () => {
   })
 
   it('do not count towards the high scores', async () => {
-    const { state, endGame } = await start('spawn-debug')
+    const game = await start('spawn-debug')
+    const { state } = game
     expect(menuIsOpen()).toBe(false)
-    endGame(9000)
+    endGame(game, 9000)
     expect(state.endedAt).not.toBeNull()
     expect(menuIsOpen()).toBe(false)
 

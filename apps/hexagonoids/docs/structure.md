@@ -84,11 +84,16 @@ The menus are HTML, drawn over the canvas by `menu/GameMenu.tsx`. The rows are r
 mouse, touch and screen readers work. The letters come from the game's font, as SVG paths. During play
 the menu is not on the page at all.
 
+**One menu.** The main menu is the only one. Nothing is more than one step from it, and no other screen
+offers a choice that it already has. During a pause it is the same menu, with Resume and End game in place
+of Play. High scores, Settings and the initials screen hold only their own content and lead back to it. If
+a new screen needs a menu of its own, look for a simpler way first.
+
 **One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
-(`title`, `playing`, `paused`, `game-over`, or `tool` for a developer tool) and the open sub-screen
-(`high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same
-one if the event makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the
-only thing that starts, pauses or ends a game, and it lets go of every key on the way.
+(`title`, `playing`, `paused`, or `tool` for a developer tool) and the open sub-screen (`high-scores`,
+`settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
+makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
+starts, pauses or ends a game, and it lets go of every key on the way.
 
 **Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
 entry.
@@ -101,13 +106,13 @@ The game also pauses by itself when the window loses the focus or the tab is hid
 (`menu/usePauseWhenAway.ts`). It stays paused when the player comes back. Observe and spawn debug do not
 pause.
 
-**The end of a game.** A game ends with the last crash, or with End game in the pause menu. Both go the
-same way. A score that makes the list goes to the initials, and then to the list with the new row marked
-and with Play again and Main menu under it. Any other score goes to the game-over screen. Developer tools
-never count.
+**The end of a game.** A game ends with the last crash, or with End game during a pause. After a crash the
+explosion plays out first. Then the main menu opens, with the score on a line under the title until the next
+game. A score that makes the list asks for the initials on the way, and the line then says its place too.
+There is no game-over screen. Developer tools never count.
 
-After a crash, menus ignore keys for the first second, so a key that the player was holding does
-nothing.
+After a crash the menu ignores keys for half a second (`QUIET_MS`), so a key that was meant for the game
+does not start a new one.
 
 ## Input
 

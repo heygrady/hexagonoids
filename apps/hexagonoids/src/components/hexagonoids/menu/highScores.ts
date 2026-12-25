@@ -1,5 +1,6 @@
 import { isRecord, readStored, writeStored } from '../utils/storage'
 import { isInitials } from './initials'
+import type { LastGame } from './screenState'
 
 export const HIGH_SCORES_KEY = 'hexagonoids:high-scores'
 export const HIGH_SCORES_LENGTH = 10
@@ -22,6 +23,13 @@ export function rowFor(
   if (score <= 0) return null
   const better = scores.filter((other) => other.score >= score).length
   return better < HIGH_SCORES_LENGTH ? better : null
+}
+
+/** A finished game in a few words, such as `Score 9350, 2nd best`. */
+export function describeGame({ score, row }: LastGame): string {
+  if (row === null) return `Score ${score}`
+  const place = ['new', '2nd', '3rd'][row] ?? `${row + 1}th`
+  return `Score ${score}, ${place} best`
 }
 
 function isHighScore(value: unknown): value is HighScore {

@@ -1,8 +1,14 @@
 /** What the player is doing. `tool` is observe mode or spawn debug. */
-export type Phase = 'title' | 'playing' | 'paused' | 'game-over' | 'tool'
+export type Phase = 'title' | 'playing' | 'paused' | 'tool'
 
-/** A screen that opens over the main menu or the game-over screen. */
+/** A screen on top of the main menu. It always leads back there. */
 export type SubScreen = 'high-scores' | 'settings' | 'initials'
+
+export interface LastGame {
+  score: number
+  /** Its row on the high-score list, counted from zero. Null if it has none. */
+  row: number | null
+}
 
 /** Everything that decides what is on screen, and who gets the keys. */
 export interface ScreenState {
@@ -10,36 +16,24 @@ export interface ScreenState {
   sub: SubScreen | null
   /** The screen that was just closed, so the menu can go back to its row. */
   from: SubScreen | null
-  /** The final score, once the game is over. */
-  score: number
-  /**
-   * After a game that made the high-score list: its row, counted from zero. The
-   * list then stands in for the game-over screen.
-   */
-  newRow: number | null
+  /** Shown under the title until the next game. Null when nothing was scored. */
+  lastGame: LastGame | null
   /** Menus ignore keys until this time. */
   quietUntil: number
 }
 
 export type ScreenEvent =
-  | { type: 'start' | 'pause' | 'resume' | 'back' | 'quit' }
+  | { type: 'start' | 'pause' | 'resume' | 'back' }
   | { type: 'open'; sub: 'high-scores' | 'settings' }
   | { type: 'end'; score: number; madeTheList: boolean; at: number }
   | { type: 'initials-saved'; row: number | null }
   | { type: 'open-tool' | 'close-tool' }
 
-/** How long keys that were held or tapped in the game cannot pick anything. */
-export const GAME_OVER_QUIET_MS = 1000
+/** How long the menu ignores keys that were meant for the game. */
+export const QUIET_MS = 500
 
 export function screenAt(phase: Phase): ScreenState {
-  return {
-    phase,
-    sub: null,
-    from: null,
-    score: 0,
-    newRow: null,
-    quietUntil: 0,
-  }
+  return { phase, sub: null, from: null, lastGame: null, quietUntil: 0 }
 }
 
 /**
@@ -51,40 +45,41 @@ export function nextScreen(
   event: ScreenEvent
 ): ScreenState {
   const { phase, sub } = state
-  const atMenu = sub === null && phase !== 'playing' && phase !== 'tool'
+  const atMainMenu = sub === null && !isFlying(state)
 
   switch (event.type) {
     case 'start':
-      // A paused game must end first, so that its score counts.
-      return atMenu && phase !== 'paused' ? screenAt('playing') : state
+      return atMainMenu && phase === 'title' ? screenAt('playing') : state
     case 'pause':
       return phase === 'playing' ? screenAt('paused') : state
     case 'resume':
-      return atMenu && phase === 'paused' ? screenAt('playing') : state
-    case 'end':
-      return phase === 'playing' || (atMenu && phase === 'paused')
+      return atMainMenu && phase === 'paused' ? screenAt('playing') : state
+    case 'end': {
+      if (phase !== 'playing' && !(atMainMenu && phase === 'paused')) {
+        return state
+      }
+      return {
+        ...screenAt('title'),
+        sub: event.madeTheList ? 'initials' : null,
+        lastGame: event.score > 0 ? { score: event.score, row: null } : null,
+        // In a pause nobody is flying, so no key can be meant for the game.
+        quietUntil: phase === 'playing' ? event.at + QUIET_MS : 0,
+      }
+    }
+    case 'initials-saved':
+      return sub === 'initials' && state.lastGame !== null
         ? {
-            ...screenAt('game-over'),
-            sub: event.madeTheList ? 'initials' : null,
-            score: event.score,
-            // In a pause nobody is flying, so no key can come from the game.
-            quietUntil: phase === 'playing' ? event.at + GAME_OVER_QUIET_MS : 0,
+            ...state,
+            sub: null,
+            lastGame: { ...state.lastGame, row: event.row },
           }
         : state
-    case 'initials-saved':
-      return sub === 'initials'
-        ? { ...state, sub: null, newRow: event.row }
-        : state
     case 'open':
-      return atMenu && phase !== 'game-over'
-        ? { ...state, sub: event.sub }
-        : state
+      return atMainMenu ? { ...state, sub: event.sub } : state
     case 'back':
       return sub === 'high-scores' || sub === 'settings'
         ? { ...state, sub: null, from: sub }
         : state
-    case 'quit':
-      return atMenu && phase === 'game-over' ? screenAt('title') : state
     case 'open-tool':
       return phase === 'tool' ? state : screenAt('tool')
     case 'close-tool':
@@ -104,8 +99,6 @@ export function stepBack({ phase, sub }: ScreenState): ScreenEvent | null {
       return { type: 'pause' }
     case 'paused':
       return { type: 'resume' }
-    case 'game-over':
-      return { type: 'quit' }
     case 'tool':
       return { type: 'close-tool' }
     case 'title':

@@ -24,12 +24,13 @@ const PLACES = Array.from({ length: INITIALS_LENGTH }, (_, place) => place)
 
 export const InitialsScreen: Component<InitialsScreenProps> = (props) => {
   const { screen, send, highScores } = useGameScreen()
+  const score = screen().lastGame?.score ?? 0
   const start = startEntry(highScores.lastInitials())
   const [entry, setEntry] = createSignal(start)
   const [rows, setRows] = createSignal<HTMLElement>()
 
   const save = () => {
-    const row = highScores.add(entry().letters, screen().score)
+    const row = highScores.add(entry().letters, score)
     send({ type: 'initials-saved', row })
   }
 
@@ -50,7 +51,7 @@ export const InitialsScreen: Component<InitialsScreenProps> = (props) => {
   return (
     <MenuScreen title="New high score">
       <p class="game-menu-score">
-        <VectorText text={`Score ${screen().score}`} />
+        <VectorText text={`Score ${score}`} />
       </p>
       <div class="game-menu-rows" ref={setRows}>
         <fieldset class="game-menu-initials" aria-label="Your initials">

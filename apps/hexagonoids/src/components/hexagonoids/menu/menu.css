@@ -91,8 +91,7 @@
   visibility: hidden;
 }
 
-.game-menu-row:focus .game-menu-marker,
-.game-menu-scores [aria-current] .game-menu-marker {
+.game-menu-row:focus .game-menu-marker {
   visibility: visible;
 }
 
@@ -116,29 +115,8 @@
   padding: calc(var(--u) * 0.6) calc(var(--u) * 2.5);
 }
 
-.game-menu-scores td:first-child {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.7em;
-}
-
-.game-menu-scores td:nth-child(3) .vector-text svg {
+.game-menu-scores td:is(:first-child, :nth-child(3)) .vector-text svg {
   margin-left: auto;
-}
-
-/* Ten scores and two rows must fit. */
-.game-menu-screen:has(.game-menu-scores-new) {
-  gap: calc(var(--u) * 3);
-}
-
-.game-menu-scores-new + .game-menu-rows .game-menu-row {
-  padding-block: calc(var(--u) * 0.6);
-}
-
-/* After a game, the player's own row stands out. */
-.game-menu-scores-new tr:not([aria-current]) {
-  opacity: 0.6;
 }
 
 .game-menu-initials {
