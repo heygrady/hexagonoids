@@ -52,9 +52,7 @@ export function getShip(engine: EngineInstance): ShipState {
 export function startFlight(seed: string): EngineInstance {
   const engine = createGame({ seed })
   startPlayer(engine.state, PLAYER_ID, engine.rng)
-  const player = engine.state.players.get(PLAYER_ID)
-  if (player == null) throw new Error('Expected a player')
-  player.nextWaveCheckAt = Number.POSITIVE_INFINITY
+  engine.state.rockSupply = false
   return engine
 }
 

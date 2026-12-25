@@ -31,7 +31,7 @@ describe('useEntityPool', () => {
     expect(ids()).toHaveLength(0)
 
     engine.mutate((state) =>
-      spawnWave(state, pointFromLatLng(0, 0), engine.rng)
+      spawnWave(state, pointFromLatLng(0, 0), 4, engine.rng)
     )
 
     expect(ids().length).toBeGreaterThan(0)

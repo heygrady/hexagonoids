@@ -5,8 +5,8 @@ import {
 
 import type { ScenarioSnapshot } from './types.js'
 
-const SCENARIO_VERSION = 6
-const SCENARIO_FORMAT = 'compact-v6'
+const SCENARIO_VERSION = 7
+const SCENARIO_FORMAT = 'compact-v7'
 const SCENARIO_PRECISION = 4
 
 // ── Record types ─────────────────────────────────────────────────────────────
@@ -68,9 +68,6 @@ type CompactPlayerRecord = [
   startedAt: number | null,
   diedAt: number | null,
   regeneratedAt: number | null,
-  waveSpawnedAt: number | null,
-  nextWaveCheckAt: number | null,
-  lastRockEncounterAt: number | null,
   leftPressedAt: number | null,
   rightPressedAt: number | null,
   thrustPressedAt: number | null,
@@ -212,9 +209,6 @@ function encodeCompactScenario(
       snapshot.player.startedAt,
       snapshot.player.diedAt,
       snapshot.player.regeneratedAt,
-      snapshot.player.waveSpawnedAt,
-      snapshot.player.nextWaveCheckAt,
-      snapshot.player.lastRockEncounterAt,
       snapshot.player.leftPressedAt,
       snapshot.player.rightPressedAt,
       snapshot.player.thrustPressedAt,
@@ -328,12 +322,9 @@ function decodeCompactScenario(
       startedAt: player[3],
       diedAt: player[4],
       regeneratedAt: player[5],
-      waveSpawnedAt: player[6],
-      nextWaveCheckAt: player[7],
-      lastRockEncounterAt: player[8],
-      leftPressedAt: player[9],
-      rightPressedAt: player[10],
-      thrustPressedAt: player[11],
+      leftPressedAt: player[6],
+      rightPressedAt: player[7],
+      thrustPressedAt: player[8],
     },
     rocks: rocks.map((rock) => {
       const [avX, avY, avZ] = headingSpeedToAngularVelocity(
@@ -432,8 +423,8 @@ export function encodeScenarioBankDocument(
 }
 
 /**
- * Read a scenario bank. Banks from before `compact-v6` are refused: they do not say
- * which way the ship pointed, so there is no right way to read them.
+ * Read a scenario bank. Banks from before `compact-v7` are refused. Their rocks are spread over the whole
+ * globe, and the engine would now send all of them to the ship at once.
  */
 export function decodeScenarioBankDocument(value: unknown): ScenarioSnapshot[] {
   if (Array.isArray(value)) {

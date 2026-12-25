@@ -51,7 +51,7 @@ export const EXPLOSION_SMALL_LIFETIME = BULLET_LIFETIME / 3
 export const SHIP_CACHE_SIZE = 10
 
 /** Maximum number of rocks to keep in cache pools */
-export const ROCK_CACHE_SIZE = 11 // max wave size
+export const ROCK_CACHE_SIZE = 12 // the most large rocks in a wave
 
 /** Maximum number of bullets to keep in cache pools */
 export const BULLET_CACHE_SIZE = SHIP_CACHE_SIZE * 6 + 18 // spare bullets per ship plus three explosions
@@ -66,12 +66,6 @@ export const ROCK_LARGE_SIZE = 2
 export const ROCK_MEDIUM_SIZE = 1
 export const ROCK_SMALL_SIZE = 0
 
-export const ROCK_LARGE_VALUE = 50
-export const ROCK_MEDIUM_VALUE = 100
-export const ROCK_SMALL_VALUE = 200
-export const ROCK_TOTAL_VALUE =
-  ROCK_LARGE_VALUE * 1 + ROCK_MEDIUM_VALUE * 2 + ROCK_SMALL_VALUE * 4
-
 export const PLAYER_STARTING_LIVES = 3
 
 /** Default player ID for single-player mode */
@@ -82,13 +76,3 @@ export const CELL_VISITED_OPACITY = 0.35
 
 /** Time in milliseconds to make a ship invulnerable after regenerating */
 export const SHIP_REGENERATION_GRACE_PERIOD = 1000 * 2
-
-// https://ronjeffries.com/articles/020-asteroids/asteroids-23/
-export const ROCK_WAVE_SIZES = [4, 6, 8, 10, 11]
-export const ROCK_WAVE_MIN_SCORES = ROCK_WAVE_SIZES.map((n, i) => {
-  let score = 0
-  for (let j = i; j > 0; j--) {
-    score += n * ROCK_TOTAL_VALUE
-  }
-  return score
-})

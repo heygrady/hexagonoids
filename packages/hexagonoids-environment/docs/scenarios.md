@@ -16,8 +16,11 @@ The code is in `src/scenarios/`:
 | `simulateScenario.ts` | plays one, and returns the numbers for the score           |
 
 A saved ship keeps its own frame (`orientation`) next to its `yaw`, because neither one alone says where
-it points. See [which way is forward](encoding.md#which-way-is-forward). Sets saved before the form
-`compact-v6` have only the yaw. The code refuses to read them: build the set again.
+it points. See [which way is forward](encoding.md#which-way-is-forward).
+
+The code reads only sets of the form `compact-v7`, and refuses older ones: build the set again. Before
+that form, rocks were spread over the whole globe. Now [they stay near the ship](../../hexagonoids-engine/docs/rocks.md),
+so a moment from the old rules would send some thirty rocks at it at once.
 
 ## Picking a fair mix
 

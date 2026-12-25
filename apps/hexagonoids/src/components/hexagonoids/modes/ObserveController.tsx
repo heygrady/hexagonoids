@@ -272,7 +272,6 @@ export function ObserveController() {
         draft.bullets.clear()
         draft.players.clear()
         draft.now = snapState.now
-        draft.wave = snapState.wave
         draft.startedAt = snapState.startedAt
         draft.endedAt = null
         for (const [id, ship] of snapState.ships) draft.ships.set(id, ship)
@@ -283,6 +282,10 @@ export function ObserveController() {
     }
 
     engine.reseed(gameSeed, DEFAULT_PLAYER_ID)
+    engine.mutate((draft) => {
+      // A curriculum exercise has one rock, and no others come in.
+      draft.rockSupply = playbackMode !== 'curriculum'
+    })
 
     switch (playbackMode) {
       case 'scenario':

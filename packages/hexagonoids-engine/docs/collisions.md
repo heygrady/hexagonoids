@@ -8,7 +8,7 @@ How a bullet hits a rock and a rock hits a ship. The code is in `src/features/en
 `step()` does things in this order:
 
 ```text
-time → inputs → move → remove old bullets → detect → handle → bring ships back → new waves
+time → inputs → move → remove old bullets → detect → handle → bring ships back → rock supply
 ```
 
 Old bullets go first, so a bullet whose time is up cannot score.

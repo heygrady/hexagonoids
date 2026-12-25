@@ -36,7 +36,7 @@ describe('createGame', () => {
     expect(engine.getSpatialIndex()).toBe(before)
 
     engine.mutate((state) => {
-      spawnWave(state, pointFromLatLng(0, 0), engine.rng)
+      spawnWave(state, pointFromLatLng(0, 0), 4, engine.rng)
     })
 
     const after = engine.getSpatialIndex()

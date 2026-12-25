@@ -65,7 +65,7 @@ export function captureSnapshot(
     id,
     difficulty: options?.difficulty ?? 0,
     gameTime: state.now,
-    wave: state.wave,
+    wave: player.wave,
     ship: {
       x: ship.x,
       y: ship.y,
@@ -90,9 +90,6 @@ export function captureSnapshot(
       startedAt: player.startedAt,
       diedAt: player.diedAt,
       regeneratedAt: player.regeneratedAt,
-      waveSpawnedAt: player.waveSpawnedAt,
-      nextWaveCheckAt: player.nextWaveCheckAt,
-      lastRockEncounterAt: player.lastRockEncounterAt,
       leftPressedAt: player.leftPressedAt,
       rightPressedAt: player.rightPressedAt,
       thrustPressedAt: player.thrustPressedAt,

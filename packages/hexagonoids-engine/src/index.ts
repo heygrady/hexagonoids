@@ -28,12 +28,10 @@ export {
   GUN_DISTANCE,
   MAX_DELTA,
   MAX_DURATION,
-  MAX_ROCKS,
   MAX_SPEED,
   PLAYER_STARTING_LIVES,
   RADIUS,
-  ROCK_ENCOUNTER_DISTANCE,
-  ROCK_FAR_CLEAR_DISTANCE,
+  ROCK_AIM_SPREAD,
   ROCK_LARGE_RADIUS,
   ROCK_LARGE_SIZE,
   ROCK_LARGE_SPEED,
@@ -42,32 +40,12 @@ export {
   ROCK_MEDIUM_SIZE,
   ROCK_MEDIUM_SPEED,
   ROCK_MEDIUM_VALUE,
-  ROCK_NO_ENCOUNTER_REPLENISH_DELAY,
+  ROCK_RANGE,
   ROCK_SMALL_RADIUS,
   ROCK_SMALL_SIZE,
   ROCK_SMALL_SPEED,
   ROCK_SMALL_VALUE,
-  ROCK_SPAWN_BORDER_HALF_HEIGHT,
-  ROCK_SPAWN_BORDER_HALF_WIDTH,
-  ROCK_SPAWN_INWARD_SPREAD_DEGREES,
-  ROCK_SPAWN_RELEASE_PADDING,
   ROCK_TOTAL_VALUE,
-  ROCK_WAVE_GRACE_PERIOD,
-  ROCK_WAVE_RETRY_DEFER_PERIOD,
-  ROCK_WAVE_SIZES,
-  ROCK_WORLD_CAP_WAVE_MULTIPLIER,
-  SCORE_BAND_HIGH_MIN,
-  SCORE_BAND_MID_MIN,
-  SCORE_CLEAR_THRESHOLD_HIGH,
-  SCORE_CLEAR_THRESHOLD_MID,
-  SCORE_WAVE_DELAY_HIGH_FLOOR,
-  SCORE_WAVE_DELAY_HIGH_START,
-  SCORE_WAVE_DELAY_LOW,
-  SCORE_WAVE_DELAY_MID_END,
-  SCORE_WAVE_DELAY_MID_START,
-  SCORE_WAVE_WORLD_CAP_BASE,
-  SCORE_WAVE_WORLD_CAP_MAX,
-  SCORE_WAVE_WORLD_CAP_STEP,
   SHIP_RADIUS,
   SHIP_REGENERATION_GRACE_PERIOD,
   SHIP_REGENERATION_WAIT_PERIOD,
@@ -79,6 +57,9 @@ export {
   SPLIT_SPEED_MAX_FACTOR,
   SPLIT_SPEED_MIN_FACTOR,
   TURN_RATE,
+  WAVE_FIRST_ROCKS,
+  WAVE_LEFTOVER_ROCKS,
+  WAVE_MOST_ROCKS,
 } from './features/engine/constants.js'
 export type { EngineInstance } from './features/engine/createGame.js'
 // Factory
@@ -116,16 +97,11 @@ export { easeCircleOut, turnShip } from './features/engine/physics/turnShip.js'
 // Player — actions & setters
 export {
   canRegenerate,
-  checkWaveSpawn,
-  evaluateWaveSpawnGate,
-  hasNearbyRocks,
   killPlayer,
-  nextWaveDelayMs,
   regeneratePlayer,
   restartGame,
   scorePlayer,
   startPlayer,
-  worldRockCapForScore,
 } from './features/engine/player/playerActions.js'
 export {
   decrementLives,
@@ -137,11 +113,8 @@ export { reseedGame } from './features/engine/player/reseedGame.js'
 // Rock — actions & setters
 export {
   destroyRock,
-  getSpawnBorderExtents,
   headingTowardPoint,
-  sampleSpawnBorderPoint,
   spawnRock,
-  spawnWave,
   splitRock,
 } from './features/engine/rock/rockActions.js'
 export {
@@ -149,6 +122,14 @@ export {
   setLocation as setRockLocation,
   setSize as setRockSize,
 } from './features/engine/rock/rockSetters.js'
+export type { RockCentre } from './features/engine/rock/rockSupply.js'
+export {
+  pointAround,
+  returnLostRocks,
+  spawnWave,
+  supplyRocks,
+  waveSize,
+} from './features/engine/rock/rockSupply.js'
 // Ship — actions & setters
 export {
   destroyShip,

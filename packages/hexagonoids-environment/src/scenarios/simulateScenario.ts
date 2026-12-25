@@ -1,7 +1,7 @@
 import {
   type PlayerInputs,
   RADIUS,
-  ROCK_WAVE_SIZES,
+  waveSize,
 } from '@heygrady/hexagonoids-engine'
 
 import { createRNG } from '@neat-evolution/utils'
@@ -65,7 +65,7 @@ export function simulateScenario(
   // Capture baselines for delta metrics
   const baselineGameTime = state.now
   const baselineScore = scenario.player.score
-  const baselineWave = state.wave
+  const baselineWave = scenario.wave
 
   // 2. Get player reference
   const trackedPlayer = state.players.get(PLAYER_ID)
@@ -187,16 +187,15 @@ export function simulateScenario(
     }
 
     // Record wave before step for transition detection
-    const waveBefore = state.wave
+    const waveBefore = player?.wave ?? 0
 
     // Step the simulation
     stepInputs[PLAYER_ID] = inputs
     engine.tick(stepInputs, dtMs, collector.hooks)
 
     // Detect wave transition and track large rocks spawned
-    if (state.wave > waveBefore) {
-      const waveIndex = Math.min(state.wave, ROCK_WAVE_SIZES.length - 1)
-      collector.addLargeRocksSpawned(ROCK_WAVE_SIZES[waveIndex] ?? 4)
+    if (player != null && player.wave > waveBefore) {
+      collector.addLargeRocksSpawned(waveSize(player.wave))
     }
 
     // Track new bullets fired
@@ -226,7 +225,7 @@ export function simulateScenario(
     livesRemaining: player?.lives ?? 0,
     timeAlive: state.now - baselineGameTime,
     distanceTraveled,
-    wavesSpawned: state.wave - baselineWave,
+    wavesSpawned: (player?.wave ?? baselineWave) - baselineWave,
     elapsedTicks: tick,
   })
 }

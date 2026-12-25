@@ -72,7 +72,6 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       state.players.clear()
       state.ships.clear()
       state.bullets.clear()
-      state.wave = 0
       state.endedAt = null
     })
   }

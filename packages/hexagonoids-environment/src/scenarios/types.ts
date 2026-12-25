@@ -24,9 +24,6 @@ export interface ScenarioPlayerState {
   startedAt: number | null
   diedAt: number | null
   regeneratedAt: number | null
-  waveSpawnedAt: number | null
-  nextWaveCheckAt: number | null
-  lastRockEncounterAt: number | null
   leftPressedAt: number | null
   rightPressedAt: number | null
   thrustPressedAt: number | null
