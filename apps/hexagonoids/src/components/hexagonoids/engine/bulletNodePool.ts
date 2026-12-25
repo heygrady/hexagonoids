@@ -69,7 +69,7 @@ export function createBulletNodePool(
       return nodes
     },
     disposeFn: (nodes) => {
-      nodes.bulletNode.dispose(false, true)
+      nodes.bulletNode.dispose()
       nodes.originNode.dispose()
     },
     keyFn: (nodes) => nodes.originNode.name,

@@ -35,8 +35,7 @@ export function createRockNodePool(
       return nodes
     },
     disposeFn: (nodes) => {
-      nodes.rockNode.material?.dispose(true, true)
-      nodes.rockNode.dispose(false, true)
+      nodes.rockNode.dispose()
       nodes.orientationNode.dispose()
       nodes.originNode.dispose()
     },

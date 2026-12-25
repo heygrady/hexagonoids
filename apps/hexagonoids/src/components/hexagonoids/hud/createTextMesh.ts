@@ -59,7 +59,7 @@ export const replaceText = (
 ) => {
   // dispose of the old origin node children
   originNode.getChildMeshes().forEach((n) => {
-    n.dispose(false, true)
+    n.dispose()
   })
 
   textNode.parent = originNode
