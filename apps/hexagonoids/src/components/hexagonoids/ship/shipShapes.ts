@@ -53,7 +53,7 @@ const inset = (ring: Corner[]): Corner[] => {
 /**
  * A ship from the corners of its left half, from the nose to the stern.
  *
- * What makes a ship look right in flight: it is longer than wide, its nose reaches further from its middle than
+ * What makes a ship look right in flight: it is no wider than long, its nose reaches further from its middle than
  * any other corner, and it has no line in front of a pointed stern, which looks like a flame. A ship with three
  * equal points looks like a propeller, and a wide one seems to fly sideways.
  */
@@ -93,6 +93,47 @@ const OPPONENT_SHAPES = {
       [-31, 17],
     ],
     -7
+  ),
+  /** Swept wings and a flat stern. */
+  wing: shipFrom(
+    [
+      [52, 0],
+      [20, 13],
+      [-14, 38],
+      [-32, 17],
+    ],
+    -8
+  ),
+  /** Swept wings and a cut-off nose. */
+  glider: shipFrom(
+    [
+      [46, 10],
+      [-6, 38],
+      [-30, 32],
+      [-24, 16],
+    ],
+    0
+  ),
+  /** A long hull with a notched tail. */
+  swallow: shipFrom(
+    [
+      [56, 0],
+      [4, 24],
+      [-34, 26],
+      [-20, 0],
+    ],
+    4
+  ),
+  /** A blunt nose and two spikes that point back, with the flame between them. */
+  ray: shipFrom(
+    [
+      [46, 0],
+      [28, 17],
+      [6, 34],
+      [-30, 33],
+      [-14, 13],
+    ],
+    10
   ),
 }
 

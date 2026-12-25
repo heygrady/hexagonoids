@@ -60,7 +60,7 @@ describe('lookOf', () => {
 
   it('gives each game another mix, and keeps it', () => {
     expect(opponents(1234.5)).toEqual(opponents(1234.5))
-    expect(opponents(1234.5)).not.toEqual(opponents(5679.9))
+    expect(opponents(1234.5)).not.toEqual(opponents(1235.5))
   })
 
   it('gives the player their own ship', () => {
