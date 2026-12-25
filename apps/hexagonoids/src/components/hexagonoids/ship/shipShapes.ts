@@ -88,14 +88,6 @@ const shipFrom = (
 
 /** What the opponents in the arena fly. All are about as large as the player's ship. */
 const OPPONENT_SHAPES = {
-  /** Clearly longer than wide, or nobody sees which way it points. */
-  triangle: shipFrom(
-    [
-      [53, 0],
-      [-27, 29],
-    ],
-    -3
-  ),
   diamond: shipFrom(
     [
       [54, 0],
@@ -104,15 +96,16 @@ const OPPONENT_SHAPES = {
     ],
     -4
   ),
-  /** Two prongs that point forwards. */
+  /** Two claws that point forwards, with a wide notch between them. */
   fork: shipFrom(
     [
-      [6, 0],
-      [50, 20],
-      [2, 38],
-      [-30, 17],
+      [0, 0],
+      [8, 12],
+      [52, 13],
+      [-1, 38],
+      [-31, 17],
     ],
-    -6
+    -7
   ),
   /** A flying wing with cut-off tips. */
   wing: shipFrom(

@@ -10,5 +10,5 @@ export const lookOf = (player: PlayerState | undefined): ShipLook => {
   if (player === undefined || !isOpponent(player)) return 'player'
   const number = Number(player.id.split('-').at(-1))
   const turn = Math.floor(player.startedAt ?? 0) + number
-  return OPPONENT_LOOKS[turn % OPPONENT_LOOKS.length] ?? 'triangle'
+  return OPPONENT_LOOKS[turn % OPPONENT_LOOKS.length] ?? 'diamond'
 }

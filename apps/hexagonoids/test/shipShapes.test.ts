@@ -52,7 +52,9 @@ describe('lookOf', () => {
 
   it('gives neighbours different ships, and never the one of the player', () => {
     const looks = opponents(1234.5)
-    expect(new Set(looks.slice(0, 6))).toEqual(new Set(OPPONENT_LOOKS))
+    expect(new Set(looks.slice(0, OPPONENT_LOOKS.length))).toEqual(
+      new Set(OPPONENT_LOOKS)
+    )
     expect(looks).not.toContain('player')
   })
 
