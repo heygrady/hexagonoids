@@ -1,3 +1,4 @@
+import { createGame, startPlayer } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 import { doNothingAgent } from '../../src/agents/doNothingAgent.js'
 import { randomAgent } from '../../src/agents/randomAgent.js'
@@ -43,6 +44,31 @@ describe('simulateGame', () => {
     expect(metrics.shotsFired).toBeGreaterThan(0)
     // Should travel some distance (random thrust)
     expect(metrics.distanceTraveled).toBeGreaterThan(0)
+  })
+
+  it('counts the shots that are in the air at the last crash', () => {
+    const dtMs = 1000 / 30
+    const spin = { left: true, right: false, thrust: false, fire: true }
+    let more = 0
+    for (let i = 0; i < 20; i++) {
+      // The same game, scored at the moment of the last crash
+      const engine = createGame({ seed: `last-${i}`, useFastThrust: true })
+      startPlayer(engine.state, 'player-1', engine.rng)
+      while (engine.state.endedAt === null) {
+        engine.tick({ 'player-1': spin }, dtMs)
+      }
+      const score = engine.state.players.get('player-1')?.score ?? 0
+
+      const metrics = simulateGame(
+        () => spin,
+        { maxTicks: 100_000, dtMs, useFastThrust: true },
+        `last-${i}`
+      )
+      expect(metrics.timeAlive).toBe(engine.state.now)
+      expect(metrics.score).toBeGreaterThanOrEqual(score)
+      if (metrics.score > score) more++
+    }
+    expect(more).toBeGreaterThan(0)
   })
 
   it('is deterministic with the same seed', () => {

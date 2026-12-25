@@ -9,22 +9,17 @@ import type { BulletState, GameState, ShipState } from '../types.js'
 
 import type { CollisionPair } from './detectCollisions.js'
 
-/** Give points to the player whose ship fired a bullet, if that ship is still there. */
+/** Give points to the player who fired a bullet, also when the ship that fired it is gone. */
 function scoreForBullet(
   state: GameState,
   bullet: BulletState,
   points: number,
   hooks?: EngineHooks
 ): void {
-  const playerId = state.ships.get(bullet.ownerId)?.playerId
-  if (playerId == null) return
-  const player = state.players.get(playerId)
-  const scoreBefore = player?.score ?? 0
-  scorePlayer(state, playerId, points)
-  const scoreAfter = player?.score ?? 0
-  if (hooks?.onScoreChanged != null && scoreAfter !== scoreBefore) {
-    hooks.onScoreChanged(playerId, scoreAfter, points)
-  }
+  const player = state.players.get(bullet.playerId)
+  if (player == null) return
+  scorePlayer(state, player.id, points)
+  hooks?.onScoreChanged?.(player.id, player.score, points)
 }
 
 /** Destroy a ship. If its player has no lives left, that ends the game. */

@@ -9,6 +9,7 @@ import {
   fireBullet,
   greatCircleDistance,
   handleCollisions,
+  killPlayer,
   RADIUS,
   ROCK_LARGE_SIZE,
   resetIdCounter,
@@ -64,7 +65,7 @@ describe('collision detection', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
-        ownerId: ship.id,
+        playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
 
@@ -85,7 +86,7 @@ describe('collision detection', () => {
         ...pointFromLatLng(0, 0),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
-        ownerId: ship.id,
+        playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
 
@@ -231,7 +232,7 @@ describe('collision detection', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
-        ownerId: ship.id,
+        playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
 
@@ -258,6 +259,26 @@ describe('collision detection', () => {
       expect(player.score).toBe(initialScore + rock.value)
       expect(hooks.onCollision).toHaveBeenCalledOnce()
       expect(hooks.onScoreChanged).toHaveBeenCalledOnce()
+    })
+
+    it('bullet-rock: scores when the ship that fired is gone', () => {
+      startPlayer(game, 'p1', rng)
+      const player = game.players.get('p1')!
+      const ship = game.ships.get(player.shipId!)!
+      const bullet = fireBullet(game, ship, rng)!
+      const rock = spawnRock(game, entityPoint(bullet), ROCK_LARGE_SIZE, rng)
+      const hooks: EngineHooks = { onScoreChanged: vi.fn() }
+
+      killPlayer(game, 'p1')
+      handleCollisions(game, detectCollisions(game, RADIUS), rng, hooks)
+
+      expect(player.shipId).toBeNull()
+      expect(player.score).toBe(rock.value)
+      expect(hooks.onScoreChanged).toHaveBeenCalledWith(
+        'p1',
+        rock.value,
+        rock.value
+      )
     })
 
     it('ship-rock: kills player, fires hooks', () => {

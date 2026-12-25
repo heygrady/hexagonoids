@@ -48,7 +48,7 @@ export const defaultRockState: Omit<
  */
 export const defaultBulletState: Omit<
   BulletState,
-  'id' | 'ownerId' | 'orientation' | 'angularVelocity'
+  'id' | 'playerId' | 'orientation' | 'angularVelocity'
 > = {
   x: 0,
   y: 1,

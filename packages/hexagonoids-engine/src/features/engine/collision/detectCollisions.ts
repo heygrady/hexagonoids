@@ -131,7 +131,7 @@ function checkArenaCollisions(
   const bulletRange = SHIP_RADIUS + BULLET_RADIUS
   for (const bullet of state.bullets.values()) {
     for (const ship of ships) {
-      if (bullet.ownerId === ship.id) continue
+      if (bullet.playerId === ship.playerId) continue
       const distance = chordDistanceFromDot(dotProduct(bullet, ship), radius)
       if (distance > bulletRange) continue
       pairs.push({

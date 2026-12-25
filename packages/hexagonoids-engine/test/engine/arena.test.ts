@@ -4,6 +4,7 @@ import {
   ARENA_KILL_VALUE,
   ARENA_RETURN_PERIOD,
   createGame,
+  destroyShip,
   type EngineHooks,
   type EngineInstance,
   fireBullet,
@@ -155,6 +156,33 @@ describe('fights', () => {
     expect(state.players.get(ME)?.score).toBe(ARENA_KILL_VALUE)
     expect(state.bullets.size).toBe(0)
     expect(state.ships.has(me.id)).toBe(true)
+  })
+
+  it('a shot still scores when the ship that fired it is gone', () => {
+    const { me, foe } = startFight()
+    shoot(me, foe)
+    destroyShip(state, me.id)
+    engine.tick({}, 0)
+    expect(state.players.get('opponent-1')?.alive).toBe(false)
+    expect(state.players.get(ME)?.score).toBe(ARENA_KILL_VALUE)
+  })
+
+  it('no shot scores once the player has lost the last ship', () => {
+    const { me, foe } = startFight()
+    const player = state.players.get(ME)
+    if (player === undefined) throw new Error('No player')
+    player.lives = 0
+    moveOnto(shipOf('opponent-2'), me)
+    engine.tick({}, 0)
+    expect(state.endedAt).not.toBeNull()
+
+    const onScoreChanged = vi.fn()
+    shoot(me, foe)
+    expect(state.bullets.size).toBe(1)
+    play(200, { onScoreChanged })
+    expect(state.players.get('opponent-1')?.alive).toBe(true)
+    expect(player.score).toBe(0)
+    expect(onScoreChanged).not.toHaveBeenCalled()
   })
 
   it('two ships that touch are both lost, and nobody scores', () => {

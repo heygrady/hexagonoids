@@ -1,7 +1,7 @@
 import type { PlayerState } from '../types.js'
 
+/** Also works while the player waits for a new ship, because a shot can hit after a crash. */
 export function setScore(player: PlayerState, score: number): boolean {
-  if (!player.alive) return false
   if (score < 0) return false
   if (player.score === score) return false
   player.score = score

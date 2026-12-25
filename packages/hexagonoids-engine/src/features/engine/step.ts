@@ -3,7 +3,7 @@ import type { RNG } from '@neat-evolution/utils'
 import { bringInOpponent } from './arena/arenaGame.js'
 import { expireBullets } from './bullet/bulletActions.js'
 import { detectCollisions, handleCollisions } from './collision/index.js'
-import { RADIUS } from './constants.js'
+import { BULLET_LIFETIME, RADIUS } from './constants.js'
 import type { ManagedSpatialQueries } from './createManagedSpatialQueries.js'
 import { createManagedSpatialQueries } from './createManagedSpatialQueries.js'
 import { advanceGameTime } from './gameTime.js'
@@ -171,5 +171,35 @@ export function step(
   // 8. Bring in rocks
   if (!gameOver) {
     supplyRocks(state, rng, hooks?.isRockOnScreen)
+  }
+}
+
+/**
+ * Let the shots that are still in the air land, and score what they hit.
+ *
+ * In the game the score is final when the last ship is gone, so `step` stops counting hits. Training calls
+ * this after the last crash: a good shot should not count for less because the pilot crashed before it hit.
+ */
+export function landShots(
+  state: GameState,
+  dtMs: number,
+  rng: RNG,
+  hooks?: EngineHooks,
+  spatialQueries?: ManagedSpatialQueries
+): void {
+  const queries = spatialQueries ?? createManagedSpatialQueries(() => state)
+  for (
+    let ms = 0;
+    ms <= BULLET_LIFETIME && state.bullets.size > 0;
+    ms += dtMs
+  ) {
+    advanceGameTime(state, dtMs)
+    moveEntities(state, dtMs)
+    expireBullets(state)
+    queries.invalidateSpatialIndex()
+    const hits = detectCollisions(state, RADIUS, queries).filter(
+      (pair) => pair.type === 'bullet-rock'
+    )
+    handleCollisions(state, hits, rng, hooks)
   }
 }
