@@ -102,8 +102,8 @@ export interface BulletState {
   /** Timestamp (game time ms) when the bullet was fired */
   firedAt: number | null
 
-  /** ID of the ship that fired this bullet */
-  ownerId: string
+  /** ID of the player who fired this bullet. The shot still scores when their ship is gone. */
+  playerId: string
 }
 
 // ── Player state ─────────────────────────────────────────────────────────────

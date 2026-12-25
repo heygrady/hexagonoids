@@ -138,7 +138,7 @@ describe('entity lifecycle', () => {
       const bullet = fireBullet(game, ship, rng)
       expect(bullet).not.toBeNull()
       expect(game.bullets.size).toBe(1)
-      expect(bullet!.ownerId).toBe(ship.id)
+      expect(bullet!.playerId).toBe(ship.playerId)
       expect(bullet!.firedAt).toBe(game.now)
     })
 

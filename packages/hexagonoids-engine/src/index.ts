@@ -143,7 +143,7 @@ export {
   setYaw as setShipYaw,
 } from './features/engine/ship/shipSetters.js'
 // Step function — core game loop
-export { step } from './features/engine/step.js'
+export { landShots, step } from './features/engine/step.js'
 export type {
   BulletState,
   CollisionType,

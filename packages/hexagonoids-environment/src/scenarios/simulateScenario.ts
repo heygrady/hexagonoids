@@ -219,11 +219,15 @@ export function simulateScenario(
   // 7. Return collected metrics
   collector.setUniqueCellsVisited(visitedBuckets.size)
 
+  // The game ends here. A shot that is still in the air counts, although the pilot crashed.
+  const endedAt = state.now
+  if (player?.alive === false) engine.landShots(dtMs, collector.hooks)
+
   return collector.getMetrics({
     score:
       (player?.score ?? 0) - baselineScore - collector.getPreScenarioScore(),
     livesRemaining: player?.lives ?? 0,
-    timeAlive: state.now - baselineGameTime,
+    timeAlive: endedAt - baselineGameTime,
     distanceTraveled,
     wavesSpawned: (player?.wave ?? baselineWave) - baselineWave,
     elapsedTicks: tick,
