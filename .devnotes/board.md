@@ -40,7 +40,6 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | -------------------------------------------------------------------------------- | ------------------------------------------------ |
 | [261225-repo-favicon](tickets/open/261225-repo-favicon.md)                       | `/favicon.ico` is missing                        |
 | [261225-repo-old-mode-redirects](tickets/open/261225-repo-old-mode-redirects.md) | Remove two redirects that nobody needs           |
-| [261225-repo-unused-files](tickets/open/261225-repo-unused-files.md)             | Lite, phase 4a: app files that nothing imports   |
 | [261225-repo-oversized-files](tickets/open/261225-repo-oversized-files.md)       | Split the longest files                          |
 | [261225-repo-babylon-cleanup](tickets/open/261225-repo-babylon-cleanup.md)       | Lite, phase 8: remove the last of Babylon.js     |
 

@@ -2,11 +2,16 @@ import { Quaternion, Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { degsToRads } from 'h3-js'
 import { describe, expect, test } from 'vite-plus/test'
 
-import { getNextPoint } from '../src/components/hexagonoids/ship/getNextPoint'
 import {
   arcDistanceTo,
   getPitchRoll,
 } from '../src/components/hexagonoids/ship/getPitchRoll'
+
+/** The point that is `distance` away from the top, in the direction `yaw`. */
+const pointAt = (yaw: number, distance: number): Vector3 =>
+  Vector3.Up().applyRotationQuaternion(
+    Quaternion.RotationYawPitchRoll(yaw, distance, 0)
+  )
 
 describe('arcDistanceTo', () => {
   test('up', () => {
@@ -179,7 +184,7 @@ describe('getPitchRoll', () => {
 
   describe('diagonals', () => {
     test('yaw 1, pitch 1', () => {
-      const point = getNextPoint(degsToRads(1), degsToRads(1))
+      const point = pointAt(degsToRads(1), degsToRads(1))
       const [pitch, roll] = getPitchRoll(point)
       const rotationQuaternion = Quaternion.RotationYawPitchRoll(0, pitch, roll)
       const result = new Vector3()
@@ -191,7 +196,7 @@ describe('getPitchRoll', () => {
       expect(result).equalsWithEpsilon(point)
     })
     test('yaw 10, pitch 10', () => {
-      const point = getNextPoint(degsToRads(10), degsToRads(10))
+      const point = pointAt(degsToRads(10), degsToRads(10))
       const [pitch, roll] = getPitchRoll(point)
       const rotationQuaternion = Quaternion.RotationYawPitchRoll(0, pitch, roll)
       const result = new Vector3()
@@ -203,7 +208,7 @@ describe('getPitchRoll', () => {
       expect(result).equalsWithEpsilon(point)
     })
     test.skip('yaw 20, pitch 20', () => {
-      const point = getNextPoint(degsToRads(20), degsToRads(20))
+      const point = pointAt(degsToRads(20), degsToRads(20))
       const [pitch, roll] = getPitchRoll(point)
       const rotationQuaternion = Quaternion.RotationYawPitchRoll(0, pitch, roll)
       const result = new Vector3()
