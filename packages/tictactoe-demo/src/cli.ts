@@ -1,7 +1,5 @@
-import fs from 'node:fs'
-import path from 'node:path'
+import { readFileSync } from 'node:fs'
 import readline from 'node:readline'
-import { fileURLToPath } from 'node:url'
 
 import {
   checkState,
@@ -10,145 +8,28 @@ import {
   neatAI,
   type Player,
 } from '@heygrady/tictactoe-game'
-import {
-  createConfig as createCPPNConfig,
-  createGenome as createCPPNGenome,
-  createPhenotype as createCPPNPhenotype,
-  createState as createCPPNState,
-} from '@neat-evolution/cppn'
-import {
-  createConfig as createDESHyperNEATConfig,
-  createGenome as createDESHyperNEATGenome,
-  createPhenotype as createDESHyperNEATPhenotype,
-  createState as createDESHyperNEATState,
-} from '@neat-evolution/des-hyperneat'
-import {
-  createConfig as createESHyperNEATConfig,
-  createGenome as createESHyperNEATGenome,
-  createPhenotype as createESHyperNEATPhenotype,
-  createState as createESHyperNEATState,
-} from '@neat-evolution/es-hyperneat'
-import { createExecutor, type SyncExecutor } from '@neat-evolution/executor'
-import {
-  createConfig as createHyperNEATConfig,
-  createGenome as createHyperNEATGenome,
-  createPhenotype as createHyperNEATPhenotype,
-  createState as createHyperNEATState,
-} from '@neat-evolution/hyperneat'
-import {
-  createConfig as createNEATConfig,
-  createGenome as createNEATGenome,
-  createPhenotype as createNEATPhenotype,
-  createState as createNEATState,
-} from '@neat-evolution/neat'
+import { championExecutor } from '@neat-evolution/evolution-session'
+import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 
-export enum Methods {
-  NEAT = 'NEAT',
-  CPPN = 'CPPN',
-  HyperNEAT = 'HyperNEAT',
-  ES_HyperNEAT = 'ES-HyperNEAT',
-  DES_HyperNEAT = 'DES-HyperNEAT',
-}
+import { algorithm, championFile } from './championFile.js'
 
-const filename = fileURLToPath(import.meta.url)
-const dirname = path.dirname(filename)
-
-const method = Methods.NEAT
-
-const bestFileName = `best-${method}.json`
-const bestPath = path.join(dirname, '..', '..', `./${bestFileName}`)
 const xMark = '😻' // '❌'
 const oMark = '🌈' // '⭕'
 
-let bestExecutor: SyncExecutor
-
-function createHyperNEATExecutor(json: any) {
-  return createExecutor(
-    createHyperNEATPhenotype(
-      createHyperNEATGenome(
-        createHyperNEATConfig(json.genome.config),
-        createHyperNEATState(json.genome.state),
-        json.genome.genomeOptions,
-        json.genome.genomeOptions.initConfig,
-        json.genome.factoryOptions
-      )
+function loadChampion() {
+  try {
+    const champion = JSON.parse(readFileSync(championFile, 'utf-8'))
+    return championExecutor(algorithms[algorithm], champion)
+  } catch (error) {
+    console.error(
+      `Cannot play against ${championFile.pathname}. Train one with 'yarn start'.`,
+      error
     )
-  )
+    process.exit(1)
+  }
 }
 
-function createNEATExecutor(json: any) {
-  return createExecutor(
-    createNEATPhenotype(
-      createNEATGenome(
-        createNEATConfig(json.genome.config),
-        createNEATState(json.genome.state),
-        json.genome.genomeOptions,
-        { inputs: 18, outputs: 9 },
-        json.genome.factoryOptions
-      )
-    )
-  )
-}
-
-function createCPPNExecutor(json: any) {
-  return createExecutor(
-    createCPPNPhenotype(
-      createCPPNGenome(
-        createCPPNConfig(json.genome.config),
-        createCPPNState(json.genome.state),
-        json.genome.genomeOptions,
-        { inputs: 18, outputs: 9 },
-        json.genome.factoryOptions
-      )
-    )
-  )
-}
-
-function createESHyperNEATExecutor(json: any) {
-  return createExecutor(
-    createESHyperNEATPhenotype(
-      createESHyperNEATGenome(
-        createESHyperNEATConfig(json.genome.config),
-        createESHyperNEATState(json.genome.state),
-        json.genome.genomeOptions,
-        { inputs: 18, outputs: 9 },
-        json.genome.factoryOptions
-      )
-    )
-  )
-}
-
-function createDESHyperNEATExecutor(json: any) {
-  return createExecutor(
-    createDESHyperNEATPhenotype(
-      createDESHyperNEATGenome(
-        createDESHyperNEATConfig(json.genome.config),
-        createDESHyperNEATState(json.genome.state),
-        json.genome.genomeOptions,
-        { inputs: 18, outputs: 9 },
-        json.genome.factoryOptions
-      )
-    )
-  )
-}
-
-const executorFactory = {
-  [Methods.NEAT]: createNEATExecutor,
-  [Methods.CPPN]: createCPPNExecutor,
-  [Methods.HyperNEAT]: createHyperNEATExecutor,
-  [Methods.ES_HyperNEAT]: createESHyperNEATExecutor,
-  [Methods.DES_HyperNEAT]: createDESHyperNEATExecutor,
-}
-
-try {
-  const bestJSONRaw = fs.readFileSync(bestPath, 'utf-8')
-  const bestNEAT = JSON.parse(bestJSONRaw)
-  bestExecutor = executorFactory[method](bestNEAT)
-  console.log(`Loaded best NEAT agent from: ${bestPath}`)
-} catch (error) {
-  console.error(`Error loading NEAT agent from ${bestPath}:`, error)
-  process.exit(1)
-}
+const bestExecutor = loadChampion()
 
 const keyCaps = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣']
 
