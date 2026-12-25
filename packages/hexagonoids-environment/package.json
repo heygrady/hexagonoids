@@ -42,9 +42,9 @@
   "dependencies": {
     "@babylonjs/core": "^9.40.0",
     "@heygrady/hexagonoids-engine": "workspace:^",
-    "@neat-evolution/environment": "^0.6.0",
-    "@neat-evolution/evaluation-runtime": "^0.2.0",
-    "@neat-evolution/executor": "^0.4.0",
+    "@neat-evolution/environment": "^0.6.1",
+    "@neat-evolution/evaluation-runtime": "^0.2.1",
+    "@neat-evolution/executor": "^0.4.1",
     "@neat-evolution/utils": "^0.7.0"
   },
   "devDependencies": {
