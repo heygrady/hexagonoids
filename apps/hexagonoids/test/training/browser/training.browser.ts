@@ -143,7 +143,7 @@ describe.each([
         const write = open.result.transaction('keyval', 'readwrite')
         write
           .objectStore('keyval')
-          .put(population, 'tictactoe-population-NEAT-GELU')
+          .put(population, 'tictactoe-population-NEAT-Tanh')
         await new Promise((resolve) => (write.oncomplete = resolve))
         open.result.close()
       }, value)

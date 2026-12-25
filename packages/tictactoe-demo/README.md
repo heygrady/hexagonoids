@@ -93,7 +93,7 @@ if (training.champion !== undefined) {
 | Option             | What it does                                                                              |
 | ------------------ | ----------------------------------------------------------------------------------------- |
 | `algorithm`        | `NEAT`, `CPPN`, `HyperNEAT`, `ES-HyperNEAT` or `DES-HyperNEAT`. `NEAT` and `CPPN` play best |
-| `hiddenActivation` | the activation of hidden neurons, `GELU` when left out                                    |
+| `hiddenActivation` | the activation of hidden neurons. Left out, it is the library's                            |
 | `createWorker`     | starts a worker. Without it, everything runs in this thread                               |
 | `populations`      | how many populations learn, each in its own worker. 4, or fewer on a small machine        |
 | `seed`             | the same seed gives the same champion                                                     |

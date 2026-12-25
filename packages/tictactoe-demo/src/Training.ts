@@ -1,5 +1,5 @@
 import { createMover } from '@heygrady/tictactoe-environment'
-import { Activation } from '@neat-evolution/core'
+import type { Activation } from '@neat-evolution/core'
 import {
   type Champion,
   championExecutor,
@@ -31,7 +31,7 @@ const ROUND = 10
 
 export interface TrainingOptions {
   algorithm: AlgorithmName
-  /** The activation of hidden neurons, `GELU` when left out. */
+  /** The activation of hidden neurons. Left out, it is the default of neat-js. */
   hiddenActivation?: Activation
   /**
    * Starts a worker whose file calls `serveTraining`. Without it, everything runs in this thread.
@@ -171,7 +171,7 @@ export class Training {
     workers: Dispatcher,
     generations: number
   ): Promise<EvolutionCheckpoint[]> {
-    const { algorithm, hiddenActivation = Activation.GELU } = this.options
+    const { algorithm, hiddenActivation } = this.options
     const trained = await Promise.all(
       Array.from({ length: this.count }, (_, index) =>
         workers.call(
@@ -240,7 +240,7 @@ export class Training {
     ) {
       return 'It is not a training of this version.'
     }
-    const { algorithm, hiddenActivation = Activation.GELU } = this.options
+    const { algorithm, hiddenActivation } = this.options
     for (const checkpoint of populations) {
       const { ignoredCheckpoint } = createSession({
         algorithm,

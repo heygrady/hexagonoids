@@ -1,7 +1,11 @@
 import type { Activation } from '@neat-evolution/core'
 import type { OmitFirstArg } from '../../../../types/nanostores.js'
 
-import type { AlgorithmType, SettingsStore } from './SettingsStore.js'
+import {
+  type AlgorithmType,
+  defaultActivation,
+  type SettingsStore,
+} from './SettingsStore.js'
 
 export interface SettingsSetters {
   // Draft setters (for manual-apply settings)
@@ -38,7 +42,7 @@ export const setDraftAlgorithm = (
   const current = $settings.get()
   $settings.set({
     ...current,
-    draft: { ...current.draft, algorithm },
+    draft: { algorithm, activation: defaultActivation(algorithm) },
   })
 }
 

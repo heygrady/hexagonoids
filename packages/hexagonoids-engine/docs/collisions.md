@@ -44,4 +44,6 @@ Training does count the shots that are still in the air after the last crash. Th
 A ship crashes once in a tick, however many rocks touch it. The rock is not harmed by a crash. It does
 not split, and it stays where it was.
 
-Ships do not collide with each other. `detectCollisions` has a comment where that would go.
+**In the arena** ships also crash into each other, and can shoot each other down. Both go through
+`verifyCollision` too. A bullet never hits the ship of the player who fired it. See [the arena](arena.md). In
+every other game ships pass through each other.

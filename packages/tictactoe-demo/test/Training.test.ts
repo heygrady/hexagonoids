@@ -1,5 +1,4 @@
 import {
-  Activation,
   isPhenotypeLinkAction,
   type PhenotypeAction,
 } from '@neat-evolution/core'
@@ -50,7 +49,6 @@ describe('Training', { timeout: 60_000 }, () => {
       const weights: number[] = []
       const session = createSession({
         algorithm,
-        hiddenActivation: Activation.GELU,
         seed: 'signs',
         onGeneration: () => {
           for (const { genome } of session.population?.organismValues() ?? []) {

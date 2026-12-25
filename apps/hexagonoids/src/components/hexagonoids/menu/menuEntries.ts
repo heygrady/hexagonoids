@@ -7,7 +7,10 @@ export interface MainMenuEntry {
   event: ScreenEvent | { type: 'end-game' }
 }
 
-/** The main menu, from top to bottom. A new game mode is one more entry. */
+/**
+ * The main menu, from top to bottom. A new game mode is one more entry. It starts at once, like Play, or opens
+ * a screen if there is something to choose, like Arena.
+ */
 export function mainMenuEntries(paused: boolean): readonly MainMenuEntry[] {
   return [
     ...(paused
@@ -15,7 +18,10 @@ export function mainMenuEntries(paused: boolean): readonly MainMenuEntry[] {
           { label: 'Resume', event: { type: 'resume' } as const },
           { label: 'End game', event: { type: 'end-game' } as const },
         ]
-      : [{ label: 'Play', event: { type: 'start' } as const }]),
+      : [
+          { label: 'Play', event: { type: 'start', game: 'play' } as const },
+          { label: 'Arena', event: { type: 'open', sub: 'arena' } as const },
+        ]),
     { label: 'High scores', event: { type: 'open', sub: 'high-scores' } },
     { label: 'Settings', event: { type: 'open', sub: 'settings' } },
   ]

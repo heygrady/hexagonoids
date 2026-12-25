@@ -55,11 +55,10 @@
   },
   "dependencies": {
     "@heygrady/hexagonoids-environment": "workspace:^",
-    "@neat-evolution/core": "^0.6.0",
-    "@neat-evolution/des-hyperneat": "^0.7.0",
-    "@neat-evolution/evaluation-schedule": "^0.2.0",
-    "@neat-evolution/evolution-session": "^0.2.0",
-    "@neat-evolution/executor": "^0.4.0",
+    "@neat-evolution/core": "^0.7.0",
+    "@neat-evolution/evaluation-schedule": "^0.2.1",
+    "@neat-evolution/evolution-session": "^0.3.0",
+    "@neat-evolution/executor": "^0.4.1",
     "@neat-evolution/utils": "^0.7.0",
     "@neat-evolution/worker-runtime": "^0.2.0",
     "zod": "^4.6.7"

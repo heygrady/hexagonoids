@@ -59,4 +59,29 @@ describe('createSettingsStore', () => {
       isOpen: false,
     })
   })
+
+  it('starts every method with the activation that neat-js uses for it', async () => {
+    const [$settings, loaded] = createSettingsStore()
+    await loaded
+    const { setDraftActivation, setDraftAlgorithm } =
+      bindSettingsSetters($settings)
+    expect($settings.get().draft.activation).toBe(Activation.Tanh)
+
+    setDraftActivation(Activation.ReLU)
+    setDraftAlgorithm(AlgorithmType.HyperNEAT)
+    expect($settings.get().draft.activation).toBe(Activation.GELU)
+  })
+
+  it('starts with NEAT when the stored method is not in the list', async () => {
+    storage.set('tictactoe-settings', {
+      committed: { algorithm: 'DES-HyperNEAT', generationsPerMatch: 50 },
+    })
+    const [$settings, loaded] = createSettingsStore()
+    await loaded
+
+    expect($settings.get().committed).toEqual({
+      ...defaultSettingsState.committed,
+      generationsPerMatch: 50,
+    })
+  })
 })

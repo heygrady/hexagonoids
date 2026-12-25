@@ -5,12 +5,7 @@ import {
   playMatch,
 } from '@heygrady/tictactoe-environment'
 import { ReplayTournament } from '@heygrady/tournament-strategy'
-import {
-  Activation,
-  type AnyGenome,
-  defaultNEATConfigOptions,
-} from '@neat-evolution/core'
-import { defaultTopologyConfigOptions } from '@neat-evolution/des-hyperneat'
+import { Activation, type AnyGenome } from '@neat-evolution/core'
 import {
   EvolutionSession,
   type EvolutionSessionOptions,
@@ -20,17 +15,14 @@ import {
   algorithms,
 } from '@neat-evolution/evolution-session/algorithms'
 import { createExecutor } from '@neat-evolution/executor'
-import { createRNG } from '@neat-evolution/utils'
-
-import { withFullStart } from './fullStart.js'
 
 export interface SessionOptions extends Pick<
   EvolutionSessionOptions,
   'checkpoint' | 'onGeneration'
 > {
   algorithm: AlgorithmName
-  /** The activation of hidden neurons. `CPPN` ignores it, and chooses from all of them. */
-  hiddenActivation: Activation
+  /** The activation of hidden neurons. `CPPN` ignores it, and chooses its own. */
+  hiddenActivation?: Activation | undefined
   seed: string
 }
 
@@ -38,17 +30,8 @@ export interface SessionOptions extends Pick<
 const MATCHES = 1600
 
 /**
- * One species of 100 networks. The rare ones are kept by the tournament, which gives them more
- * credit, and more species only slow this down.
- */
-const population = {
-  populationSize: 100,
-  speciesTarget: 1,
-  speciationThreshold: 10,
-}
-
-/**
- * Creates a session that evolves one population of tic-tac-toe players in this thread.
+ * Creates a session that evolves one population of tic-tac-toe players in this thread. The settings
+ * are the defaults of neat-js, apart from the activations.
  * @param {SessionOptions} options - What to evolve
  * @returns {EvolutionSession} The session. Use the champion of the last generation. `best` compares
  * the fitness of different generations, which means nothing here.
@@ -59,12 +42,8 @@ export function createSession({
   ...options
 }: SessionOptions): EvolutionSession {
   const algorithm = algorithms[name]
-  const mutation = { ...defaultNEATConfigOptions, mutateOnlyOneLink: false }
-  // DES-HyperNEAT has a network for each layer and link, and no inputs of its own to link.
-  const isLayered = name === 'DES-HyperNEAT'
-  const config = isLayered
-    ? { neat: defaultTopologyConfigOptions, cppn: mutation }
-    : { neat: mutation }
+  // Nine numbers that add up to 1: how much the player likes each square.
+  const move = Activation.Softmax
 
   const movers = new WeakMap<AnyGenome, Mover>()
   const moverOf = (genome: AnyGenome): Mover => {
@@ -78,10 +57,7 @@ export function createSession({
 
   return new EvolutionSession({
     ...options,
-    algorithm: isLayered
-      ? algorithm
-      : withFullStart(algorithm, createRNG(options.seed).derive('links')),
-    initialMutations: isLayered ? 100 : 0,
+    algorithm,
     environment: createEnvironment(),
     schedule: new ReplayTournament({
       seats: 2,
@@ -97,14 +73,12 @@ export function createSession({
         )
       },
     }),
-    config,
     genomeOptions: {
-      hiddenActivation,
-      outputActivation: Activation.Softmax,
-      // A CPPN plays itself. In the HyperNEAT methods it gives out the weights of the player, and
-      // softmax would make all of them positive.
-      ...(name === 'CPPN' && { outputActivations: [Activation.Softmax] }),
+      ...(hiddenActivation !== undefined && { hiddenActivation }),
+      // A CPPN plays itself. In the HyperNEAT methods it gives out the weights of the player.
+      ...(name === 'CPPN'
+        ? { standaloneOutputActivation: move }
+        : { outputActivation: move }),
     },
-    population,
   })
 }

@@ -10,7 +10,6 @@ import { type Component, createContext, onCleanup, useContext } from 'solid-js'
 import { onBeforeRender } from '../solid-babylon/hooks/onBeforeRender'
 import { useScene } from '../solid-babylon/hooks/useScene'
 
-import { getCommonMaterial } from './common/commonMaterial'
 import { CAMERA_RADIUS, RADIUS, SPOTLIGHT_HEIGHT } from './constants'
 import { useCamera } from './ShipCamera'
 
@@ -96,8 +95,6 @@ export const CameraLighting: Component<CameraLightingProps> = (props) => {
   spotlight.specular = color
 
   let prevCell: string | null = null
-  let lastMaterialUpdate = 0
-  const MATERIAL_UPDATE_THROTTLE = 16 // ~60fps, throttle material updates to reduce GPU pressure
 
   onBeforeRender(() => {
     // spotlightPositionNode.computeWorldMatrix(true)
@@ -116,15 +113,6 @@ export const CameraLighting: Component<CameraLightingProps> = (props) => {
     const color = blendColors(Color3.Magenta(), Color3.Teal(), blendFactor)
     spotlight.diffuse = color
     spotlight.specular = color
-
-    // Throttle material updates to reduce WebGPU command buffer pressure
-    const now = performance.now()
-    if (now - lastMaterialUpdate > MATERIAL_UPDATE_THROTTLE) {
-      // Update shared material color for all rocks, ships, and bullets
-      const commonMaterial = getCommonMaterial(scene)
-      commonMaterial.diffuseColor = color
-      lastMaterialUpdate = now
-    }
   })
 
   const spotlightContextValue: SpotlightContextValue = {

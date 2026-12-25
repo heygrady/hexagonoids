@@ -82,6 +82,49 @@ describe('game sounds', () => {
     expect(peakDb(samples, 2.5)).toBeLessThan(SILENT)
   })
 
+  it('other ships are much quieter than the player', async () => {
+    const peakOf = async (sound: () => void, stop = () => {}) =>
+      peakDb(
+        await renderSounds(0.6, [
+          [0.1, sound],
+          [0.5, stop],
+        ])
+      )
+    const engineOf = (id: string) =>
+      peakOf(
+        () => hold(id),
+        () => release(id)
+      )
+    const own = await peakOf(() => play('shot'))
+    const other = await peakOf(() => play('other-shot', { velocity: 0.4 }))
+    const ownEngine = await engineOf('thruster')
+    const otherEngine = await engineOf('other-thruster')
+    expect(own - other).toBeGreaterThan(6)
+    expect(ownEngine - otherEngine).toBeGreaterThan(9)
+  })
+
+  it('does not clip in the thick of the arena', async () => {
+    const samples = await renderSounds(3, [
+      [0.1, () => hold('thruster')],
+      [0.1, () => hold('other-thruster')],
+      ...Array.from({ length: 10 }, (_, i) => {
+        const shoot = () => {
+          play('shot')
+          play('other-shot', { velocity: 0.4 })
+          play('other-shot', { velocity: 0.3 })
+        }
+        return [0.2 + i * 0.1, shoot] as const
+      }),
+      [0.5, () => play('other-ship-destroyed')],
+      [0.6, () => play('rock-break-large')],
+      [0.6, () => play('rock-break-medium', { velocity: 0.4 })],
+      [0.7, () => play('ship-destroyed')],
+      [1.5, () => release('thruster')],
+      [1.5, () => release('other-thruster')],
+    ])
+    expect(peakDb(samples)).toBeLessThan(LOUDEST)
+  })
+
   it('does not clip when five rocks break over the thruster', async () => {
     const samples = await renderSounds(3, [
       [0.1, () => hold('thruster')],

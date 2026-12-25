@@ -15,7 +15,10 @@ const championSchema = z.object({
   generation: z.number(),
   fitness: z.number(),
   genome: z.object({
-    config: z.unknown(),
+    // Older files do not have this setting. Their networks were trained on other inputs.
+    config: z.looseObject({
+      neat: z.looseObject({ mutateLinkWeightShare: z.number() }),
+    }),
     genomeOptions: z.looseObject({ initConfig: io.optional() }),
     initConfig: io,
     factoryOptions: z.unknown(),

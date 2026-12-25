@@ -6,7 +6,7 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 **Running:** nothing.
 
-**Waiting on the owner:** what else a complete game needs, and where the training gym fits
+**Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; what else a complete game needs, and where the training gym fits
 ([261225-game-complete-game](tickets/open/261225-game-complete-game.md)); three choices for
 [the move to Babylon Lite](projects/01-babylon-lite/README.md#open-decisions).
 
@@ -14,6 +14,7 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 | Ticket                                                                     | Summary                                                   |
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [261225-game-arena](tickets/open/261225-game-arena.md)                     | Arena mode, a game against other ships                    |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-engine-maths](tickets/open/261225-game-engine-maths.md)       | Lite, phase 2: the engine's own maths, without Babylon.js |
 | [261225-game-observe-text](tickets/open/261225-game-observe-text.md)       | Lite, phase 4b: observe mode's words on the page          |
@@ -29,6 +30,7 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | [261225-agents-observe-beats-random](tickets/open/261225-agents-observe-beats-random.md) | Agents in observe mode play no better than random             |
 | [261225-agents-far-rocks-hidden](tickets/open/261225-agents-far-rocks-hidden.md)         | Agents do not see rocks beyond the range of a bullet          |
 | [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |
+| [261225-agents-neat-js-defaults](tickets/open/261225-agents-neat-js-defaults.md) | Use neat-js's new defaults, together with the retraining |
 | [261225-agents-retrain](tickets/open/261225-agents-retrain.md)                           | Train the hexagonoids agents again, under the new rules       |
 | [261225-agents-training-tools-drift](tickets/open/261225-agents-training-tools-drift.md) | Help text, scripts and comments that no longer match the code |
 | [261225-agents-full-start](tickets/open/261225-agents-full-start.md)                     | Use the new neat-js defaults for tic-tac-toe                  |

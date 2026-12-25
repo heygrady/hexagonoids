@@ -101,7 +101,7 @@ export const ShipCamera: Component<ShipCameraProps> = (props) => {
   onCleanup(() => {
     scene.onBeforeRenderObservable.remove(trackingObserver)
     cameraContext.camera.dispose()
-    cameraContext.originNode.dispose(false, true)
+    cameraContext.originNode.dispose()
   })
 
   return <CameraContext value={cameraContext}>{props.children}</CameraContext>

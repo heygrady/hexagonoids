@@ -1,4 +1,5 @@
 import { Activation } from '@neat-evolution/core'
+import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 import { type MapStore, map } from 'nanostores'
 
 import {
@@ -6,12 +7,12 @@ import {
   saveSettingsToStorage,
 } from './SettingsPersistence.js'
 
+/** The methods to choose from. DES-HyperNEAT is left out: one generation can take a minute. */
 export enum AlgorithmType {
   NEAT = 'NEAT',
   CPPN = 'CPPN',
   HyperNEAT = 'HyperNEAT',
   ES_HyperNEAT = 'ES-HyperNEAT',
-  DES_HyperNEAT = 'DES-HyperNEAT',
 }
 
 // Settings that auto-apply immediately (non-destructive)
@@ -35,9 +36,22 @@ export interface SettingsState {
   isOpen: boolean
 }
 
+/**
+ * The activation that neat-js uses for the hidden neurons of a method.
+ * @param {AlgorithmType} algorithm - The method
+ * @returns {Activation} The activation. CPPN chooses its own, so there it means nothing.
+ */
+export const defaultActivation = (algorithm: AlgorithmType): Activation => {
+  const { hiddenActivation } = {
+    hiddenActivation: Activation.Tanh,
+    ...algorithms[algorithm].defaultOptions,
+  }
+  return hiddenActivation
+}
+
 const defaultManualApplySettings: ManualApplySettings = {
   algorithm: AlgorithmType.NEAT,
-  activation: Activation.GELU,
+  activation: defaultActivation(AlgorithmType.NEAT),
 }
 
 const defaultAutoApplySettings: AutoApplySettings = {
@@ -72,6 +86,10 @@ export const createSettingsStore = (): [SettingsStore, Promise<void>] => {
         const loaded = {
           ...defaultSettingsState.committed,
           ...stored.committed,
+        }
+        // A method that is not in the list (any more) would train without a way to see it.
+        if (!Object.values(AlgorithmType).includes(loaded.algorithm)) {
+          Object.assign(loaded, defaultManualApplySettings)
         }
         store.set({
           committed: loaded,

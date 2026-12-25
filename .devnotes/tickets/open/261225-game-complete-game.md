@@ -33,7 +33,7 @@ What is there today:
 - 2026-12-25: the owner decided on the first part. The game needs real menus, pause on Esc, a settings
   screen with sound on or off, and high scores, at least in the player's own browser. All are done in
   [261225-game-menus](../closed/261225-game-menus.md).
-- 2026-12-25: the owner wants more game modes later, such as a battle against an AI. That is a stretch
-  goal, and it has no ticket yet.
+- 2026-12-25: the owner wants more game modes later, such as a battle against an AI. The first is arena mode
+  ([261225-game-arena](261225-game-arena.md)).
 - 2026-12-25: observe mode as it is now is for developers only. It is not the final version of watching
   an agent.

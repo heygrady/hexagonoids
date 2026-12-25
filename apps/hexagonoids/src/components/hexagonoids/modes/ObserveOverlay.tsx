@@ -124,10 +124,10 @@ export const ObserveOverlay: Component = () => {
   )
 
   onCleanup(() => {
-    trainingOrigin.dispose(false, true)
-    runningOrigin.dispose(false, true)
-    summaryLine1Origin.dispose(false, true)
-    summaryLine2Origin.dispose(false, true)
+    trainingOrigin.dispose()
+    runningOrigin.dispose()
+    summaryLine1Origin.dispose()
+    summaryLine2Origin.dispose()
   })
 
   return null

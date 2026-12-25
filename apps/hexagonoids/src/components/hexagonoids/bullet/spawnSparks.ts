@@ -115,7 +115,7 @@ export function spawnSparks(
 
       if (age > spark.lifetime) {
         const bulletNode = spark.originNode.getChildMeshes()[0]
-        bulletNode?.dispose(false, true)
+        bulletNode?.dispose()
         spark.originNode.dispose()
         spark.disposed = true
         continue

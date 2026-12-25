@@ -81,6 +81,8 @@ const { state, rng } = createGame()
 | Ship setters | `setShipLocation`, `setShipYaw`, `setShipFiredAt`, `setShipAngularVelocity` |
 | Collision | `detectCollisions(state)`, `handleCollisions(state, pairs, rng, hooks?)`, `greatCircleDistance(lat1, lng1, lat2, lng2, radius)` |
 | Step | `step(state, inputs, dtMs, rng, hooks?)` |
+| Arena | `startArena(state, playerId, opponents, rng)`, `isOpponent(player)` |
+| Pilots | `Pilot`, `createRulePilot(rng, habits?)`, `createOpponentPilots(createPilot)`, `rollHabits(rng)`, `PilotHabits` |
 | Constants | `MAX_SPEED`, `FRICTION_COEFFICIENT`, `TURN_RATE`, `ACCELERATION_RATE`, `MAX_DURATION`, `ROCK_LARGE_SIZE`, `ROCK_MEDIUM_SIZE`, `ROCK_SMALL_SIZE`, and more |
 
 ### SolidJS reactive layer (`@heygrady/hexagonoids-engine/solid`)
@@ -101,6 +103,7 @@ There are no hooks for one ship, rock, bullet or player. The engine changes them
 
 ### More detail
 
+- [docs/arena.md](docs/arena.md): a game against other ships, and the pilots that fly them
 - [docs/collisions.md](docs/collisions.md): how hits are found and handled, and the order of a tick
 - [docs/rocks.md](docs/rocks.md): where rocks come from, and the five numbers that tune them
 - [docs/seeding.md](docs/seeding.md): seeds, ids and repeatable games

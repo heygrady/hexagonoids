@@ -92,7 +92,7 @@ for (let run = 0; run < +runs; run++) {
   const text = await page.locator('.stats').first().innerText()
   const score = await page.locator('.stats').last().innerText()
   const saved = JSON.parse(
-    (await stored('tictactoe-population-NEAT-GELU')) ?? 'null'
+    (await stored('tictactoe-population-NEAT-Tanh')) ?? 'null'
   )
   const champion = saved?.champion ?? saved?.checkpoint?.best
   let exam
