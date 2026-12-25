@@ -133,5 +133,5 @@ code of the page ends up in a worker.
 28 kB (gzip) of tic-tac-toe's worker.
 
 **Saved opponents.** Tic-tac-toe keeps its training in IndexedDB, one record for each pair of algorithm and
-activation, five at most. The session checks a record when it loads it. One that it cannot read is ignored,
-with a warning in the console, and the training starts fresh.
+activation, five at most. The session checks a record when it loads it. A damaged one, or one from an
+earlier version, is ignored, and the training starts fresh.

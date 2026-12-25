@@ -30,10 +30,9 @@ and judge ([261225-game-physics-feel](tickets/open/261225-game-physics-feel.md))
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | [261225-agents-observe-beats-random](tickets/open/261225-agents-observe-beats-random.md) | Agents in observe mode play no better than random             |
 | [261225-agents-far-rocks-hidden](tickets/open/261225-agents-far-rocks-hidden.md)         | Agents do not see rocks beyond the range of a bullet          |
-| [261225-agents-neat-js-release](tickets/open/261225-agents-neat-js-release.md)           | Move to the coming neat-js release                            |
-| [261225-agents-training-benchmarks](tickets/open/261225-agents-training-benchmarks.md)   | Three training benchmarks fail                                |
+| [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |
 | [261225-agents-training-tools-drift](tickets/open/261225-agents-training-tools-drift.md) | Help text, scripts and comments that no longer match the code |
-| [261225-agents-tournament-ids](tickets/open/261225-agents-tournament-ids.md)             | Tournament ids can clash with more than 64 species            |
+| [261225-agents-tournament-ids](tickets/open/261225-agents-tournament-ids.md)             | Two faults with player ids in tournaments                     |
 
 ## repo
 
