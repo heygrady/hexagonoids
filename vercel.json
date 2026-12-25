@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/mode/:path*",
+      "destination": "/"
+    }
+  ],
   "installCommand": "corepack enable && corepack prepare yarn@4.12.0 --activate && ./scripts/inject-npm-auth.sh && yarn install",
-  "buildCommand": "yarn build",
-  "framework": "astro"
+  "buildCommand": "yarn turbo run build --force"
 }
