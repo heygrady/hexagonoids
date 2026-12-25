@@ -1,5 +1,6 @@
 import { spawnRock } from '@heygrady/hexagonoids-engine'
 import type { ReactiveEngine } from '@heygrady/hexagonoids-engine/solid'
+import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { fireEvent, screen } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -7,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   engine: undefined as ReactiveEngine | undefined,
   reportBest: (_event: unknown) => {},
   reportStatus: (_event: unknown) => {},
+  hold: vi.fn(),
+  release: vi.fn(),
+  /** Mount the real audio. Without Web Audio in jsdom, it fails. */
+  mountAudio: false,
 }))
 
 vi.mock('@babylonjs/core/Engines/engine', async () => {
@@ -31,6 +36,17 @@ vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => {
     return mocks.engine
   }
   return { ...original, createReactiveEngine }
+})
+vi.mock('@heygrady/solid-tone', async (importOriginal) => {
+  const { LazyAudio } =
+    await importOriginal<typeof import('@heygrady/solid-tone')>()
+  return {
+    play: vi.fn(),
+    hold: mocks.hold,
+    release: mocks.release,
+    LazyAudio: (props: LazyAudioProps) =>
+      mocks.mountAudio ? LazyAudio(props) : null,
+  }
 })
 // Training needs web workers. The tests report its progress by hand, and the agent
 // never presses a key.
@@ -61,9 +77,7 @@ import { blockStorage, stubStorage } from '../helpers/storage'
 // The first test loads all of Babylon.
 vi.setConfig({ testTimeout: 30_000 })
 
-const sound = { play: vi.fn(), hold: vi.fn(), release: vi.fn(), mute: vi.fn() }
-const start = (mode?: AppMode) =>
-  renderGame(() => mocks.engine, { mode, soundPlayer: sound })
+const start = (mode?: AppMode) => renderGame(() => mocks.engine, mode)
 type Game = Awaited<ReturnType<typeof start>>
 
 /** Lose the last ship, and wait until the explosion is over. */
@@ -249,19 +263,19 @@ describe('pause', () => {
     press(' ')
     down('ArrowUp')
     frames(2)
-    expect(sound.hold).toHaveBeenLastCalledWith('thruster')
+    expect(mocks.hold).toHaveBeenLastCalledWith('thruster')
 
     press('Escape')
-    sound.hold.mockClear()
+    mocks.hold.mockClear()
     frames(2)
-    expect(sound.release).toHaveBeenLastCalledWith('thruster')
+    expect(mocks.release).toHaveBeenLastCalledWith('thruster')
 
     // The key is still down.
     press('Escape')
     down('ArrowUp', { repeat: true })
     frames(2)
     expect(player().thrustPressedAt).toBeNull()
-    expect(sound.hold).not.toHaveBeenCalled()
+    expect(mocks.hold).not.toHaveBeenCalled()
   })
 
   it('is the main menu, with Resume and End game in place of Play', async () => {
@@ -291,11 +305,11 @@ describe('leaving the window', () => {
     press(' ')
     down('ArrowUp')
     frames(2)
-    sound.release.mockClear()
+    mocks.release.mockClear()
 
     // A hidden tab draws no frames, so the sound must stop before the next one.
     leave()
-    expect(sound.release).toHaveBeenCalledWith('thruster')
+    expect(mocks.release).toHaveBeenCalledWith('thruster')
     expect(row('Resume')).toHaveFocus()
 
     const { now } = state
@@ -494,6 +508,52 @@ it('turns sound off in the settings, and remembers it', async () => {
   await start()
   click('Settings')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
+})
+
+describe('without working audio', () => {
+  const SOUNDS = '../../src/components/hexagonoids/sound/Sounds'
+
+  beforeEach(() => {
+    mocks.mountAudio = true
+  })
+  afterEach(() => {
+    mocks.mountAudio = false
+    vi.doUnmock(SOUNDS)
+  })
+
+  it.each([
+    ['the browser has no Web Audio', () => {}],
+    [
+      'the sounds do not download',
+      () =>
+        vi.doMock(SOUNDS, () => {
+          throw new Error('Failed to fetch')
+        }),
+    ],
+  ])('the game goes on when %s', async (_, breakAudio) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    breakAudio()
+    const game = await start()
+    // The first key loads the audio.
+    press(' ')
+    await vi.waitFor(() => {
+      expect(warn).toHaveBeenCalledWith(
+        'Playing without sound:',
+        expect.anything()
+      )
+    }, 10_000)
+
+    breakRock(game)
+    press('Escape')
+    expect(row('Resume')).toHaveFocus()
+    press('Escape')
+    endGame(game, 4200)
+    waitAMoment()
+    press('Escape')
+    expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
+    press(' ')
+    expect(menuIsOpen()).toBe(false)
+  })
 })
 
 describe('developer tools', () => {

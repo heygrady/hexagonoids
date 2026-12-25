@@ -1,4 +1,6 @@
-/** Every sound in the game. */
+import * as audio from '@heygrady/solid-tone'
+
+/** Every sound in the game. `Sounds.tsx` makes them. */
 export type SoundId =
   | 'shot'
   | 'thruster'
@@ -7,40 +9,13 @@ export type SoundId =
   | 'rock-break-small'
   | 'ship-destroyed'
 
-/** What the game needs from the code that makes the sounds. */
-export interface SoundPlayer {
-  play: (id: SoundId) => void
-  /** Start a sound that lasts until `release`. The game asks on every frame. */
-  hold: (id: SoundId) => void
-  release: (id: SoundId) => void
-  mute: (muted: boolean) => void
-}
+// The game makes sound through these three only. They do nothing while there is
+// no audio, and they never throw.
 
-let player: SoundPlayer | null = null
-let isMuted = false
-let hasWarned = false
+/** Play a sound once. */
+export const play = (id: SoundId): void => audio.play(id)
 
-/** A sound that fails must never stop the game. */
-function attempt(action: (player: SoundPlayer) => void): void {
-  if (player === null) return
-  try {
-    action(player)
-  } catch (error) {
-    if (!hasWarned) console.warn('A sound failed:', error)
-    hasWarned = true
-  }
-}
+/** Keep a sound going until `release`. The game asks on every frame. */
+export const hold = (id: SoundId): void => audio.hold(id)
 
-/** Until something is connected, the game is silent. */
-export function connectPlayer(next: SoundPlayer): void {
-  player = next
-  attempt((connected) => connected.mute(isMuted))
-}
-
-export const play = (id: SoundId): void => attempt((p) => p.play(id))
-export const hold = (id: SoundId): void => attempt((p) => p.hold(id))
-export const release = (id: SoundId): void => attempt((p) => p.release(id))
-export const mute = (muted: boolean): void => {
-  isMuted = muted
-  attempt((p) => p.mute(muted))
-}
+export const release = (id: SoundId): void => audio.release(id)

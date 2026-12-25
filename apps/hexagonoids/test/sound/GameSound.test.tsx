@@ -6,6 +6,7 @@ import {
   restartGame,
   spawnRock,
 } from '@heygrady/hexagonoids-engine'
+import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { render } from '@solidjs/web'
 import { map } from 'nanostores'
 import { createSignal, flush } from 'solid-js'
@@ -18,8 +19,21 @@ const mocks = vi.hoisted(() => ({
   engine: undefined as EngineInstance | undefined,
   hooks: {} as EngineHooks,
   scene: undefined as unknown,
+  audio: undefined as LazyAudioProps | undefined,
+  play: vi.fn(),
+  hold: vi.fn(),
+  release: vi.fn(),
 }))
 
+vi.mock('@heygrady/solid-tone', () => ({
+  play: mocks.play,
+  hold: mocks.hold,
+  release: mocks.release,
+  LazyAudio: (props: LazyAudioProps) => {
+    mocks.audio = props
+    return null
+  },
+}))
 vi.mock('../../src/components/hexagonoids/menu/GameScreenProvider', () => {
   const [paused, setPaused] = createSignal(false)
   mocks.setPaused = setPaused
@@ -46,14 +60,9 @@ vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
 }))
 
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
-import { connectPlayer } from '../../src/components/hexagonoids/sound/gameAudio'
 import { GameSound } from '../../src/components/hexagonoids/sound/GameSound'
 
-const play = vi.fn()
-const hold = vi.fn()
-const release = vi.fn()
-const mute = vi.fn()
-
+const { play, hold, release } = mocks
 let cleanUp = () => {}
 function renderSound() {
   cleanUp = render(() => <GameSound />, document.body)
@@ -102,7 +111,6 @@ function startThrusting() {
 beforeEach(() => {
   mocks.setPaused?.(false)
   flush()
-  connectPlayer({ play, hold, release, mute })
   mocks.hooks = {}
   mocks.frames.clear()
   scene = map({ running: true })
@@ -204,11 +212,11 @@ describe('thruster', () => {
 
 it('is silent when the player turns sound off', () => {
   renderSound()
-  expect(mute).toHaveBeenLastCalledWith(false)
+  expect(mocks.audio?.muted).toBe(false)
   mocks.setSoundOn?.(false)
   flush()
-  expect(mute).toHaveBeenLastCalledWith(true)
+  expect(mocks.audio?.muted).toBe(true)
   mocks.setSoundOn?.(true)
   flush()
-  expect(mute).toHaveBeenLastCalledWith(false)
+  expect(mocks.audio?.muted).toBe(false)
 })

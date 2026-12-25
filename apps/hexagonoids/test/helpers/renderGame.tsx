@@ -12,7 +12,6 @@ import { flush } from 'solid-js'
 import { vi } from 'vite-plus/test'
 
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
-import type { SoundPlayer } from '../../src/components/hexagonoids/sound/gameAudio'
 import type { AppMode } from '../../src/components/hexagonoids/types'
 
 /** jsdom has no layout, so tests say when the canvas is in view. */
@@ -54,23 +53,17 @@ export function act<Result>(action: () => Result): Result {
  */
 export async function renderGame(
   getEngine: () => ReactiveEngine | undefined,
-  {
-    mode,
-    soundPlayer,
-  }: { mode?: AppMode | undefined; soundPlayer?: SoundPlayer } = {}
+  initialAppMode?: AppMode
 ) {
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.resetModules()
   const { render } = await import('@solidjs/web')
-  const { connectPlayer } =
-    await import('../../src/components/hexagonoids/sound/gameAudio')
-  if (soundPlayer !== undefined) connectPlayer(soundPlayer)
   const { HexagonoidsCanvas } =
     await import('../../src/components/hexagonoids/HexagonoidsCanvas')
   const container = document.body.appendChild(document.createElement('div'))
   const dispose = render(
-    () => <HexagonoidsCanvas initialAppMode={mode} />,
+    () => <HexagonoidsCanvas initialAppMode={initialAppMode} />,
     container
   )
   cleanUp = () => {
