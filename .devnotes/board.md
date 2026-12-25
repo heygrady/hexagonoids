@@ -51,3 +51,4 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | -------------------------------------------------------------------------------- | ----------------------------------------- |
 | [261225-game-music](tickets/parked/261225-game-music.md)                         | loop editing works in the music app       |
 | [261225-agents-companion-pilot](tickets/parked/261225-agents-companion-pilot.md) | there is a better measure of natural play |
+| [261225-game-multiplayer](tickets/parked/261225-game-multiplayer.md)             | arena mode is fun against agents          |
