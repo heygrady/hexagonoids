@@ -32,7 +32,7 @@ const DEFAULT_POPULATION_SIZE = 100
 // Vite glob import pattern for resolving module pathnames for worker threads.
 // Workers need absolute pathnames, not package names, so we use import.meta.glob()
 // to discover modules at build time and convert them to absolute paths.
-// See: devlogs/vite-glob-import.md
+// See: apps/hexagonoids/docs/structure.md, "Training modules for the browser"
 const modules = import.meta.glob('./modules/*.ts')
 
 /**

@@ -78,6 +78,15 @@ Copy `packages/template-ts`, then change the name in `package.json` and in its `
 Run `yarn` so that the workspace is known, and add a row to the package table in
 [AGENTS.md](AGENTS.md).
 
+## TypeScript options that surprise people
+
+`tsconfig.base.json` is strict, and every package uses it. Two options cause most of the questions:
+
+- **`exactOptionalPropertyTypes`:** `prop?: string` means the property may be missing, not that it may
+  be `undefined`. If the value can be `undefined`, write `prop?: string | undefined`.
+- **`noUncheckedIndexedAccess`:** `list[i]` may be `undefined`, even when you know that it is there.
+  Check it first, or give a fallback: `list[i] ?? 0`.
+
 ## Release
 
 A push to `main` runs `.github/workflows/release.yml`. When there are changesets, it opens a pull

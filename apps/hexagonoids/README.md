@@ -85,10 +85,10 @@ yarn workspace @heygrady/hexagonoids-app format
 src/
 ├── components/
 │   ├── hexagonoids/       # 3D game components
-│   │   ├── store/         # Game state (nanostores)
+│   │   ├── store/         # Scene, globe and camera (nanostores)
 │   │   ├── bullet/        # Projectile system
 │   │   ├── cell/          # Hexagonal cell rendering
-│   │   ├── colission/     # Collision detection
+│   │   ├── collision/     # Exact ship and rock outline check
 │   │   └── *.tsx          # SolidJS/Babylon components
 │   ├── tictactoe/         # NEAT demo components
 │   │   ├── stores/        # Game and training state
@@ -103,6 +103,12 @@ src/
     └── experiments/
         └── tictactoe.astro # NEAT training demo
 ```
+
+More detail:
+
+- [docs/structure.md](docs/structure.md): how the game is put together, the modes and the observe-mode
+  options
+- [docs/testing.md](docs/testing.md): how to test Solid hooks and Babylon.js objects
 
 ## Key Dependencies
 

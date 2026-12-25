@@ -8,6 +8,16 @@ hosting.
 
 ## How work moves
 
+- **Notes.** [.devnotes/board.md](.devnotes/board.md) lists all open work, one ticket for each piece.
+  Each ticket is on one track, an area of work (`game`, `agents` or `repo`), and the track's file says
+  what is happening now. [.devnotes/README.md](.devnotes/README.md) has the formats.
+- **Before you start,** read the board, the ticket and its track. File a ticket if there is none.
+- **As you work,** add a line to the ticket's log and to the day's log,
+  `.devnotes/log/<YYYY-MM-DD>.md`.
+- **When you finish,** move the ticket to `.devnotes/tickets/closed/`, or to `parked/` if it is put
+  off, and update the board and the track in the same commit.
+- **How the code works** is not a ticket. It goes in the package's own `docs/`.
+- Files for an agent to look at go in `.operator/`, and scratch work in `.local/`. Git ignores both.
 - Work on a branch. `main` takes changes only by pull request, and a hook blocks commits to it.
 - Commits are conventional: `<type>(<scope>): <subject>`. The scope is a workspace name without
   `@heygrady/`, such as `hexagonoids-engine` or `hexagonoids-app`; leave it out for the repo itself.
@@ -102,4 +112,13 @@ Packages. Any package that trains or runs a network may use it.
   engine, the environments or `hexagonoids-demo`.
 - **Page paths are public.** `/mode/*` serves the game through the rewrite in `vercel.json`.
 
-Package notes for agents are in `.work-session/guides/`, at the root and in each package.
+## Read before you change
+
+- The app: [structure](apps/hexagonoids/docs/structure.md), [testing](apps/hexagonoids/docs/testing.md)
+- The engine: [collisions](packages/hexagonoids-engine/docs/collisions.md),
+  [seeding](packages/hexagonoids-engine/docs/seeding.md),
+  [testing](packages/hexagonoids-engine/docs/testing.md)
+- What agents see and score: [encoding](packages/hexagonoids-environment/docs/encoding.md),
+  [scenarios](packages/hexagonoids-environment/docs/scenarios.md)
+- Training: [the scenario bank](packages/hexagonoids-demo/docs/scenario-bank.md),
+  [profiling](packages/hexagonoids-demo/docs/profiling.md)

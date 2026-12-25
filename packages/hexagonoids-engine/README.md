@@ -66,21 +66,20 @@ const { state, rng } = createGame()
 | Types | `GameState`, `ShipState`, `RockState`, `BulletState`, `PlayerState`, `PlayerInputState`, `PlayerInputs`, `EntityRef`, `EntityType`, `CollisionType`, `CollisionPair`, `GameMode`, `EngineOptions`, `EngineHooks` |
 | Defaults | `defaultShipState`, `defaultRockState`, `defaultBulletState`, `defaultPlayerState` |
 | Game time | `advanceGameTime`, `elapsed` |
-| Ship physics | `accelerateShip(ship, duration)`, `turnShip(ship, direction, duration)`, `moveShip(ship, delta)` |
-| Bullet/Rock | `moveBullet(bullet, delta)`, `moveRock(rock, delta)` |
-| Quaternion primitives | `integrateAngularVelocity`, `headingToAngularVelocity`, `applyAngularFriction`, `clampAngularVelocity`, `getPositionFromQuaternion` |
-| Lat/lng utilities | `latLngToVector3`, `vector3ToLatLng`, `quaternionToLatLng`, `latLngToQuaternion` |
+| Ship physics | `accelerateShip(ship, thrusting, dtMs, duration)`, `turnShip(ship, direction, dtMs, duration)`, `moveShip(ship, dtMs)` |
+| Bullet/Rock | `moveBullet(bullet, dtMs)`, `moveRock(rock, dtMs)` |
+| Quaternion primitives | `integrateAngularVelocity`, `headingToAngularVelocity`, `applyAngularFriction`, `clampAngularVelocity`, `getPositionFromQuaternion`, `unitPointToQuaternion` |
 | ID generation | `generateId`, `resetIdCounter` |
 | Bullet actions | `spawnBullet`, `destroyBullet`, `expireBullets` |
-| Bullet setters | `setBulletLat`, `setBulletLng`, `setBulletLocation`, `setBulletAngularVelocity` |
+| Bullet setters | `setBulletLocation`, `setBulletAngularVelocity` |
 | Player actions | `startPlayer`, `killPlayer`, `regeneratePlayer`, `scorePlayer`, `canRegenerate`, `checkWaveSpawn` |
 | Player setters | `setLives`, `setScore`, `decrementLives`, `incrementScore` |
 | Rock actions | `spawnRock`, `spawnWave`, `destroyRock`, `splitRock` |
-| Rock setters | `setRockLat`, `setRockLng`, `setRockLocation`, `setRockSize`, `setRockAngularVelocity` |
+| Rock setters | `setRockLocation`, `setRockSize`, `setRockAngularVelocity` |
 | Ship actions | `spawnShip`, `destroyShip`, `fireBullet` |
-| Ship setters | `setShipLat`, `setShipLng`, `setShipLocation`, `setShipYaw`, `setShipFiredAt`, `setShipAngularVelocity` |
-| Collision | `detectCollisions(game)`, `handleCollisions(game, pairs)`, `greatCircleDistance(lat1, lng1, lat2, lng2)` |
-| Step | `step(game, inputs, delta)` |
+| Ship setters | `setShipLocation`, `setShipYaw`, `setShipFiredAt`, `setShipAngularVelocity` |
+| Collision | `detectCollisions(state)`, `handleCollisions(state, pairs, rng, hooks?)`, `greatCircleDistance(lat1, lng1, lat2, lng2, radius)` |
+| Step | `step(state, inputs, dtMs, rng, hooks?)` |
 | Constants | `MAX_SPEED`, `FRICTION_COEFFICIENT`, `TURN_RATE`, `ACCELERATION_RATE`, `MAX_DURATION`, `ROCK_LARGE_SIZE`, `ROCK_MEDIUM_SIZE`, `ROCK_SMALL_SIZE`, and more |
 
 ### SolidJS reactive layer (`@heygrady/hexagonoids-engine/solid`)
@@ -98,6 +97,12 @@ Requires `solid-js` 2 as a peer dependency. Import from the `/solid` subpath.
 | Game hooks | `useGameOver`, `useGameTime`, `useWave` |
 
 `ReactiveEngine` exposes `state` (SolidJS store), `tick(inputs, dt)`, `mutate(fn)`, and `Accessor<string[]>` signals `shipIds`, `rockIds`, `bulletIds`, `playerIds`. All hooks take `ReactiveEngine` as their first argument. No JSX Provider is exported — consuming apps use `<GameStateContext.Provider>` directly.
+
+### More detail
+
+- [docs/collisions.md](docs/collisions.md): how hits are found and handled, and the order of a tick
+- [docs/seeding.md](docs/seeding.md): seeds, ids and repeatable games
+- [docs/testing.md](docs/testing.md): how the tests are laid out, and which hooks are never called
 
 ### CJS
 
