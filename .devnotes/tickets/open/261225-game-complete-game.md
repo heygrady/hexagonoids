@@ -12,9 +12,8 @@ decides this. The training gym is part of the question: does it belong in the ga
 What is there today:
 
 - **Play:** a main menu, a score, three lives, waves of rocks, pause, settings and high scores
-  ([261225-game-menus](../closed/261225-game-menus.md)). Sound effects are in, and wait
-  for the release of the audio packages ([261225-game-sound-effects](261225-game-sound-effects.md)). The
-  controls are the keyboard only, so the game cannot be played on a phone.
+  ([261225-game-menus](../closed/261225-game-menus.md)). Sound effects are in
+  ([261225-game-sound-effects](../closed/261225-game-sound-effects.md)). The controls are the keyboard only, so the game cannot be played on a phone.
 - **Watch:** observe mode shows an agent while it trains. It is for developers. The main menu lists it in
   development builds alone, and it opens at `/mode/observe`.
 - **Scenarios:** observe mode can also play saved moments and short exercises, through options in the

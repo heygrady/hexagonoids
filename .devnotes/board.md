@@ -2,8 +2,7 @@
 
 Open work, one row for each ticket. The details are in the ticket. The tracks are in [`tracks/`](tracks/).
 
-**Now:** the release of the audio packages, which the sound effects wait for
-([261225-game-sound-effects](tickets/open/261225-game-sound-effects.md)).
+**Now:** nothing.
 
 **Running:** nothing.
 
@@ -15,7 +14,6 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 | Ticket                                                                     | Summary                                                   |
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
-| [261225-game-sound-effects](tickets/open/261225-game-sound-effects.md)     | Sounds for flying, shooting, rocks breaking and crashes   |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-engine-maths](tickets/open/261225-game-engine-maths.md)       | Lite, phase 2: the engine's own maths, without Babylon.js |
 | [261225-game-observe-text](tickets/open/261225-game-observe-text.md)       | Lite, phase 4b: observe mode's words on the page          |

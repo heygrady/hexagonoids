@@ -25,7 +25,8 @@ and the same function, even if it is long. `step.test.ts` is one of those.
 decide a few things, such as where a player comes back.
 
 There is no hook for a new wave, or for a rock or bullet that appears or goes. To test a new wave,
-read `state.wave` after the step. To test a new or destroyed rock or bullet, compare `state.rocks.size` or `state.bullets.size` before and after.
+read `state.wave` after the step. To test a new or destroyed rock or bullet, compare
+`state.rocks.size` or `state.bullets.size` before and after.
 
 When a test passes in a mock hook, check that hook. If the test does not care about it, leave it out.
 

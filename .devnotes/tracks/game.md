@@ -15,8 +15,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 ## Now
 
-- The sound effects are in the game. They wait for the release of the audio packages
-  ([261225-game-sound-effects](../tickets/open/261225-game-sound-effects.md)).
+- The sound effects are done
+  ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done
   ([261225-game-menus](../tickets/closed/261225-game-menus.md)).
 - The owner decides what else a complete game needs
