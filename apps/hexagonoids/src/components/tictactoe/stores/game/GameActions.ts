@@ -1,4 +1,3 @@
-import { action } from 'nanostores'
 import type { OmitFirstArg } from '../../../../types/nanostores.js'
 
 import {
@@ -23,11 +22,11 @@ export interface GameActions {
 }
 
 export const bindGameActions = ($game: GameStore): GameActions => ({
-  move: action($game, 'move', move),
-  update: action($game, 'update', update),
-  start: action($game, 'start', start),
-  end: action($game, 'end', end),
-  restart: action($game, 'restart', restart),
-  enableAutoPlay: action($game, 'enableAutoPlay', enableAutoPlay),
-  disableAutoPlay: action($game, 'disableAutoPlay', disableAutoPlay),
+  move: move.bind(null, $game),
+  update: update.bind(null, $game),
+  start: start.bind(null, $game),
+  end: end.bind(null, $game),
+  restart: restart.bind(null, $game),
+  enableAutoPlay: enableAutoPlay.bind(null, $game),
+  disableAutoPlay: disableAutoPlay.bind(null, $game),
 })

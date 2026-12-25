@@ -1,4 +1,3 @@
-import { action } from 'nanostores'
 import type { OmitFirstArg } from '../../../../types/nanostores.js'
 
 import type { PlayerToken } from './PlayerState.js'
@@ -9,7 +8,7 @@ export interface PlayerSetters {
 }
 
 export const bindPlayerSetters = ($player: PlayerStore): PlayerSetters => ({
-  setToken: action($player, 'setToken', setToken),
+  setToken: setToken.bind(null, $player),
 })
 
 /**
