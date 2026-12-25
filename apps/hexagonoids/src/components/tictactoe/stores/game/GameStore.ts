@@ -1,7 +1,4 @@
-import type {
-  EvolutionManager,
-  InteractiveGame,
-} from '@heygrady/tictactoe-demo'
+import type { InteractiveGame } from '@heygrady/tictactoe-demo'
 import { Glicko2 } from 'glicko2'
 import { type MapStore, map } from 'nanostores'
 
@@ -20,7 +17,6 @@ export type GameStore = MapStore<GameState>
 export const createGameStore = (
   size: number,
   interactiveGame: InteractiveGame,
-  evolutionManager: EvolutionManager,
   $settings: SettingsStore
 ): GameStore => {
   if (size < 3) {
@@ -32,7 +28,7 @@ export const createGameStore = (
     players: [],
     playerIndex: 0,
     interactiveGame,
-    evolutionManager,
+    trainingRun: undefined,
 
     // Generation entities
     committed: undefined,
@@ -43,7 +39,6 @@ export const createGameStore = (
 
     // Glicko-2 rating system (matches GlickoStrategy settings)
     glicko: new Glicko2(GLICKO_SETTINGS),
-    latestGlickoData: undefined,
     playerGlickoData: { ...DEFAULT_PLAYER_GLICKO_DATA },
     matchHistory: [],
     matchCounter: 0,
@@ -58,7 +53,6 @@ export const createGameStore = (
     evolutionStatus: EvolutionStatus.NotStarted,
     gameOutcome: undefined,
     loop: null as any,
-    abortController: undefined,
     evolutionPromise: undefined,
     skipWaiting: undefined,
     isWaitingForEvolution: false,

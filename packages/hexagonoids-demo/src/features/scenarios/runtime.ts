@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib'
 
 import { decodeScenarioBankDocument } from '@heygrady/hexagonoids-environment'
 
+import { loadGenome } from '../../persistence/loadGenome.js'
 import { makeScenarioCandidate } from './candidates.js'
 import type {
   AgentHandle,
@@ -14,13 +15,10 @@ import type {
 } from './types.js'
 
 export async function loadScenarioRuntime(): Promise<ScenarioRuntime> {
-  const demoNode = await import('@heygrady/hexagonoids-demo/node')
   const envNode = await import('@heygrady/hexagonoids-environment/node')
   const env = await import('@heygrady/hexagonoids-environment')
 
   return {
-    createNodeEvolutionManager: demoNode.createNodeEvolutionManager,
-    loadGenome: demoNode.loadGenome,
     generateScenarios: envNode.generateScenarios,
     createNeatAgent: env.createNeatAgent,
     neatAgent: env.neatAgent,
@@ -33,17 +31,11 @@ export async function loadScenarioRuntime(): Promise<ScenarioRuntime> {
   } satisfies ScenarioRuntime
 }
 
-export async function createAgentHandle(
+export function createAgentHandle(
   runtime: ScenarioRuntime,
   source: SourceGenome
-): Promise<AgentHandle> {
-  if (source.method == null) {
-    throw new Error(`Source "${source.id}" is missing a training method`)
-  }
-  const manager = runtime.createNodeEvolutionManager({ method: source.method })
-  const serialized = runtime.loadGenome(source.genomePath)
-  const organism = manager.createOrganism(source.method, serialized)
-  const executor = manager.organismToExecutor(organism)
+): AgentHandle {
+  const { executor } = loadGenome(source.genomePath)
 
   return {
     id: source.id,
@@ -66,7 +58,7 @@ export async function collectCandidateScenarios(
       `Collecting candidates from ${source.id} (${i + 1}/${sources.length})`
     )
 
-    const handle = await createAgentHandle(runtime, source)
+    const handle = createAgentHandle(runtime, source)
     const scenarios = runtime.generateScenarios({
       count: options.countPerSource,
       baseSeed: `${options.seed}:${source.id}`,

@@ -2,11 +2,9 @@ import { argv, exitCode } from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 import type { GateEasing } from '@heygrady/hexagonoids-environment'
+import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 
-import {
-  SUPPORTED_ALGORITHMS,
-  type SupportedAlgorithm,
-} from './algorithmRegistry.js'
+import { SUPPORTED_ALGORITHMS } from './algorithmSettings.js'
 import { runCli as runReplayCli } from './cli.js'
 import { runLab } from './features/lab/runLab.js'
 import type { LabOptions } from './features/lab/types.js'
@@ -15,8 +13,8 @@ import { loadProfile } from './features/profiles/loadProfile.js'
 import { runGenerateScenariosCommand } from './features/scenarios/runGenerateScenarios.js'
 import { type TrainOptions, train } from './train.js'
 
-const isSupportedAlgorithm = (value: string): value is SupportedAlgorithm => {
-  return SUPPORTED_ALGORITHMS.includes(value as SupportedAlgorithm)
+const isSupportedAlgorithm = (value: string): value is AlgorithmName => {
+  return SUPPORTED_ALGORITHMS.includes(value as AlgorithmName)
 }
 
 const GATE_EASINGS: GateEasing[] = ['linear', 'quad', 'cubic', 'exp', 'circle']
@@ -67,7 +65,7 @@ const usage = () => {
     '  --threadCount <int>',
     '',
     'Replay options:',
-    '  replay --path <best-genome.json> [--method <name>] [--seed <seed>]',
+    '  replay --path <best-genome.json> [--seed <seed>]',
     '',
     'Fitness weight options:',
     '  --weightRocks <float>                    Rock destruction weight (default: 0.6)',
@@ -556,16 +554,10 @@ const runTraining = async (args: string[]): Promise<number> => {
   console.log(`Mode: training`)
   console.log(`Method: ${result.method}`)
   console.log(`Best Fitness: ${formatNumber(result.bestFitness)}`)
-  if (result.populationFitnessMean != null) {
-    console.log(
-      `Population Mean: ${formatNumber(result.populationFitnessMean)}`
-    )
-  }
-  if (result.populationFitnessMedian != null) {
-    console.log(
-      `Population Median: ${formatNumber(result.populationFitnessMedian)}`
-    )
-  }
+  console.log(`Population Mean: ${formatNumber(result.populationFitnessMean)}`)
+  console.log(
+    `Population Median: ${formatNumber(result.populationFitnessMedian)}`
+  )
   console.log(`Best File: ${result.bestFilePath}`)
   console.log(`Generations Log: ${result.generationsLogPath}`)
   return 0

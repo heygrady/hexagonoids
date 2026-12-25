@@ -11,7 +11,6 @@
  * Options:
  *   --genome <path>              single genome JSON file
  *   --genomeDir <path>           directory of genome JSON files (replays all)
- *   --method <method>            default: 'HyperNEAT'
  *   --agent <random|doNothing>   baseline agent (default: skip baselines unless no genome)
  *   --scenariosPerRun <n>        default: 100
  *   --scenarioMaxTicks <n>       default: 120
@@ -33,7 +32,7 @@ const packageRoot = resolve(__dirname, '..')
 function readScenarioBank(pathname) {
   const text = readFileSync(pathname, 'utf-8')
   if (pathname.endsWith('.js')) {
-    const match = text.match(/export default "([^"]+)"/)
+    const match = text.match(/export default ["']([^"']+)["']/)
     if (match?.[1])
       return JSON.parse(gunzipSync(Buffer.from(match[1], 'base64')).toString())
   }
@@ -44,7 +43,6 @@ function parseArgs(argv, envDefaults) {
   const options = {
     genome: undefined,
     genomeDir: undefined,
-    method: 'HyperNEAT',
     agent: undefined,
     scenariosPerRun: 100,
     scenarioMaxTicks: 120,
@@ -59,7 +57,6 @@ function parseArgs(argv, envDefaults) {
     const arg = argv[i]
     if (arg === '--genome' && argv[i + 1]) options.genome = argv[++i]
     else if (arg === '--genomeDir' && argv[i + 1]) options.genomeDir = argv[++i]
-    else if (arg === '--method' && argv[i + 1]) options.method = argv[++i]
     else if (arg === '--agent' && argv[i + 1]) options.agent = argv[++i]
     else if (arg === '--scenariosPerRun' && argv[i + 1])
       options.scenariosPerRun = Number(argv[++i])
@@ -352,30 +349,8 @@ async function main() {
 
   if (genomePaths.length > 0) {
     const { loadGenome } = await import('../dist/esm/persistence/loadGenome.js')
-    const {
-      createGenomeFromSerialized,
-      HEXAGONOIDS_IO,
-      createPhenotypeForGenome,
-    } = await import('../dist/esm/algorithmRegistry.js')
-    const { createExecutor } = await import('@neat-evolution/executor')
-
-    const isRecord = (v) => v != null && typeof v === 'object'
-
     for (const gPath of genomePaths) {
-      const serialized = loadGenome(gPath)
-      const genomeData = serialized.genome
-      const genomeOptions = genomeData.genomeOptions
-      const initConfig = isRecord(genomeOptions?.initConfig)
-        ? genomeOptions.initConfig
-        : HEXAGONOIDS_IO
-
-      const genome = createGenomeFromSerialized(
-        options.method,
-        genomeData,
-        initConfig
-      )
-      const phenotype = createPhenotypeForGenome(options.method, genome)
-      const executor = createExecutor(phenotype)
+      const { executor } = loadGenome(gPath)
       const agent = createNeatAgent()
 
       const label = gPath.split('/').pop().replace('.json', '')

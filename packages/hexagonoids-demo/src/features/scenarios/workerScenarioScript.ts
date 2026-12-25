@@ -1,4 +1,4 @@
-import { Handler } from '@neat-evolution/worker-actions'
+import { Handler } from '@neat-evolution/worker-runtime'
 
 import {
   evaluateScenarioWithAgent,
@@ -6,59 +6,34 @@ import {
   simulateRandomTrials,
 } from './annotation.js'
 import { createAgentHandle, loadScenarioRuntime } from './runtime.js'
-import type { AgentHandle, ScenarioRuntime } from './types.js'
+import type { AgentHandle, SourceGenome } from './types.js'
 import {
   type AnnotateBatchResult,
   annotateBatch,
-  type CollectCandidatesPayload,
   type CollectCandidatesResult,
   collectCandidates,
   type FilterInstantDeathResult,
   filterInstantDeath,
-  init,
   type ScoutAgentResult,
   scoutAgent,
-  terminate,
 } from './workerScenarioActions.js'
 
-interface ThreadContext {
-  runtime: ScenarioRuntime | null
-  handleCache: Map<string, AgentHandle>
-}
+const runtimePromise = loadScenarioRuntime()
+const handles = new Map<string, AgentHandle>()
 
-const threadContext: ThreadContext = {
-  runtime: null,
-  handleCache: new Map(),
-}
-
-async function getOrCreateHandle(
-  source: CollectCandidatesPayload['source']
-): Promise<AgentHandle> {
-  const runtime = threadContext.runtime
-  if (runtime == null) {
-    throw new Error('Worker not initialized — call INIT first')
-  }
-
-  const cached = threadContext.handleCache.get(source.id)
-  if (cached != null) return cached
-
-  const handle = await createAgentHandle(runtime, source)
-  threadContext.handleCache.set(source.id, handle)
+async function getOrCreateHandle(source: SourceGenome): Promise<AgentHandle> {
+  const handle =
+    handles.get(source.id) ?? createAgentHandle(await runtimePromise, source)
+  handles.set(source.id, handle)
   return handle
 }
 
 const handler = new Handler()
 
-handler.register(init, async (_payload, _context) => {
-  threadContext.runtime = await loadScenarioRuntime()
-  return null
-})
-
 handler.register(
   collectCandidates,
-  async (payload, _context): Promise<CollectCandidatesResult> => {
-    const runtime = threadContext.runtime
-    if (runtime == null) throw new Error('Worker not initialized')
+  async (payload): Promise<CollectCandidatesResult> => {
+    const runtime = await runtimePromise
 
     const {
       source,
@@ -89,9 +64,8 @@ handler.register(
 
 handler.register(
   filterInstantDeath,
-  async (payload, _context): Promise<FilterInstantDeathResult> => {
-    const runtime = threadContext.runtime
-    if (runtime == null) throw new Error('Worker not initialized')
+  async (payload): Promise<FilterInstantDeathResult> => {
+    const runtime = await runtimePromise
 
     const { scenarioRefs, seed, instantDeathTicks, instantDeathTrials } =
       payload
@@ -127,41 +101,36 @@ handler.register(
   }
 )
 
-handler.register(
-  scoutAgent,
-  async (payload, _context): Promise<ScoutAgentResult> => {
-    const runtime = threadContext.runtime
-    if (runtime == null) throw new Error('Worker not initialized')
+handler.register(scoutAgent, async (payload): Promise<ScoutAgentResult> => {
+  const runtime = await runtimePromise
 
-    const { source, scoutScenarios, evalTicks } = payload
-    const handle = await getOrCreateHandle(source)
+  const { source, scoutScenarios, evalTicks } = payload
+  const handle = await getOrCreateHandle(source)
 
-    const envConfig = runtime.DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG
-      ?.simulation ?? {
-      dtMs: 33,
-    }
-    const simConfig = { maxTicks: evalTicks, dtMs: envConfig.dtMs ?? 33 }
-
-    const signature = scoutScenarios.map((scenario) => {
-      const metrics = runtime.simulateScenario(
-        handle.agent,
-        scenario,
-        simConfig,
-        `${handle.id}:${scenario.wave}:${scenario.difficulty}`,
-        handle.executor
-      )
-      return metrics.deaths > 0 ? 1 : 0
-    })
-
-    return { id: source.id, signature }
+  const envConfig = runtime.DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG
+    ?.simulation ?? {
+    dtMs: 33,
   }
-)
+  const simConfig = { maxTicks: evalTicks, dtMs: envConfig.dtMs ?? 33 }
+
+  const signature = scoutScenarios.map((scenario) => {
+    const metrics = runtime.simulateScenario(
+      handle.agent,
+      scenario,
+      simConfig,
+      `${handle.id}:${scenario.wave}:${scenario.difficulty}`,
+      handle.executor
+    )
+    return metrics.deaths > 0 ? 1 : 0
+  })
+
+  return { id: source.id, signature }
+})
 
 handler.register(
   annotateBatch,
-  async (payload, _context): Promise<AnnotateBatchResult> => {
-    const runtime = threadContext.runtime
-    if (runtime == null) throw new Error('Worker not initialized')
+  async (payload): Promise<AnnotateBatchResult> => {
+    const runtime = await runtimePromise
 
     const {
       scenarioRefs,
@@ -229,11 +198,5 @@ handler.register(
     return { annotations }
   }
 )
-
-handler.register(terminate, async (_payload, _context) => {
-  threadContext.handleCache.clear()
-  threadContext.runtime = null
-  return null
-})
 
 handler.ready()

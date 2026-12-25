@@ -47,7 +47,7 @@ vi.mock(
         return () => {}
       },
     }),
-    organismToExecutor: () => ({ execute: () => [0, 0, 0, 0] }),
+    organismToExecutor: () => ({ forward: () => [0, 0, 0, 0] }),
   })
 )
 

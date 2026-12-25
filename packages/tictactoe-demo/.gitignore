@@ -1,6 +1,4 @@
-dist
+best-*.json
 coverage
-generated
-heroes-log*.jsonl
+dist
 normalization-ranges.json
-seed-ai-scores*.json

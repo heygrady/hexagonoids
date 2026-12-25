@@ -2,8 +2,8 @@ import type {
   Environment,
   EnvironmentDescription,
 } from '@neat-evolution/environment'
-import type { Executor, SyncExecutor } from '@neat-evolution/executor'
-import type { RNG } from '@neat-evolution/utils'
+import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtime'
+import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 
 import { createNeatAgent } from './agents/neatAgent.js'
@@ -51,8 +51,12 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
     }
   }
 
-  evaluate(executor: SyncExecutor, rng?: RNG): number {
-    const seed = rng != null ? String(rng.gen()) : 'default-seed'
+  evaluate(
+    executor: StaticExecutor,
+    context?: PartialEvaluationContext
+  ): number {
+    const seed =
+      context?.rng != null ? String(context.rng.gen()) : 'default-seed'
 
     const bank = this.config.scenarioBank
     const hasBank = bank != null && bank.length > 0
@@ -101,22 +105,6 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
     return applyBehavioralGates(fitness, frames, this.config.gateConfig)
   }
 
-  evaluateBatch(executors: SyncExecutor[], rng?: RNG): number[] {
-    return executors.map((executor) => this.evaluate(executor, rng))
-  }
-
-  async evaluateAsync(_executor: Executor): Promise<number> {
-    throw new Error(
-      'evaluateAsync is not implemented for this synchronous environment.'
-    )
-  }
-
-  async evaluateBatchAsync(_executors: Executor[]): Promise<number[]> {
-    throw new Error(
-      'evaluateBatchAsync is not implemented for this synchronous environment.'
-    )
-  }
-
   /**
    * Score curriculum micro-scenarios with weightedFitnessSum, then average.
    *
@@ -125,7 +113,7 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
    * for accuracy, action diversity, turning, and rock destruction.
    */
   private evaluateCurriculum(
-    executor: SyncExecutor,
+    executor: StaticExecutor,
     seed: string,
     frames: ActionFrames
   ): number {
@@ -167,7 +155,7 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
 
   private evaluateScenariosMultiSeed(
     bank: ScenarioSnapshot[],
-    executor: SyncExecutor,
+    executor: StaticExecutor,
     seed: string,
     frames: ActionFrames
   ): number {
@@ -188,7 +176,7 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
   }
 
   private evaluateFullGameMultiSeed(
-    executor: SyncExecutor,
+    executor: StaticExecutor,
     seed: string,
     frames: ActionFrames
   ): number {
@@ -204,7 +192,7 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
   }
 
   private evaluateFullGame(
-    executor: SyncExecutor,
+    executor: StaticExecutor,
     seed: string,
     frames: ActionFrames
   ): number {
@@ -238,7 +226,7 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
 
   private evaluateScenarios(
     bank: ScenarioSnapshot[],
-    executor: SyncExecutor,
+    executor: StaticExecutor,
     seed: string,
     frames: ActionFrames
   ): number {

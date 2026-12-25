@@ -6,7 +6,7 @@ import {
 } from '@heygrady/hexagonoids-engine'
 
 import { randomAgent } from '../agents/randomAgent.js'
-import type { AgentContext, AgentFn, SyncExecutor } from '../agents/types.js'
+import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
 import type { SimulationConfig } from '../HexagonoidsEnvironmentConfig.js'
 import { SOI_ANGULAR_RADIUS } from '../utils/constants.js'
 
@@ -27,7 +27,7 @@ export interface GenerateScenariosOptions {
   /** Agent function to use. @default randomAgent */
   agent?: AgentFn
   /** Executor for neural-network agents (passed to AgentContext). */
-  executor?: SyncExecutor
+  executor?: StaticExecutor
   /** Which event types to capture. @default ['death'] */
   captureTypes?: Array<'death' | 'kill'>
   /** Fraction of `count` allocated to kill scenarios (0–1). @default 0 */

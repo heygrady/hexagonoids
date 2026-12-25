@@ -1,4 +1,4 @@
-import { threadRNG } from '@neat-evolution/utils'
+import { createRNG } from '@neat-evolution/utils'
 import QuickLRU from 'quick-lru'
 
 import { reorientBoard } from '../board/reorientBoard.js'
@@ -105,7 +105,7 @@ export function minimaxAI(
   player: Player,
   options?: PlayerOptions | undefined
 ): PlayerMove {
-  const { rng = threadRNG(), verbose } = options ?? {}
+  const { rng = createRNG(), verbose } = options ?? {}
   const opponent: Player = player === 1 ? -1 : 1
   let bestScore = -Infinity
   let bestMove = -1
@@ -120,7 +120,7 @@ export function minimaxAI(
 
   if (validMoves.length === 9) {
     const corners = [0, 2, 6, 8]
-    bestMove = corners[rng.genRange(0, corners.length)] as number
+    bestMove = corners[rng.genIntRange(0, corners.length)] as number
     if (verbose === true) {
       console.log(`MinimaxAI chooses move ${bestMove + 1} (opening move)`)
     }
@@ -158,7 +158,7 @@ export function minimaxAI(
 
   // If multiple best moves, pick one at random
   if (bestMoves.length > 1) {
-    bestMove = bestMoves[rng.genRange(0, bestMoves.length)] as number
+    bestMove = bestMoves[rng.genIntRange(0, bestMoves.length)] as number
   }
 
   if (verbose === true) {

@@ -24,7 +24,7 @@ const packageRoot = resolve(__dirname, '..')
 function readScenarioBank(pathname) {
   const text = readFileSync(pathname, 'utf-8')
   if (pathname.endsWith('.js')) {
-    const match = text.match(/export default "([^"]+)"/)
+    const match = text.match(/export default ["']([^"']+)["']/)
     if (match?.[1])
       return JSON.parse(gunzipSync(Buffer.from(match[1], 'base64')).toString())
   }
@@ -65,8 +65,7 @@ async function main() {
   console.log()
 
   // Load genome + create executor
-  const { createNodeEvolutionManager, loadGenome } =
-    await import('@heygrady/hexagonoids-demo/node')
+  const { loadGenome } = await import('@heygrady/hexagonoids-demo/node')
   const {
     decodeScenarioBankDocument,
     neatAgent,
@@ -80,10 +79,7 @@ async function main() {
   const scenarios = decodeScenarioBankDocument(readScenarioBank(scenariosPath))
   console.log(`Loaded ${scenarios.length} scenarios`)
 
-  const manager = createNodeEvolutionManager({ method: 'HyperNEAT' })
-  const serialized = loadGenome(genomePath)
-  const organism = manager.createOrganism('HyperNEAT', serialized)
-  const executor = manager.organismToExecutor(organism)
+  const { executor } = loadGenome(genomePath)
 
   const { fitnessWeights, gateConfig, simulation } =
     DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG

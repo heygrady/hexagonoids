@@ -1,4 +1,4 @@
-import type { FitnessData, GenomeEntry } from '@neat-evolution/evaluator'
+import type { FitnessData, GenomeEntry } from '@neat-evolution/core'
 
 /**
  * Generate a unique numeric ID from genome coordinates.

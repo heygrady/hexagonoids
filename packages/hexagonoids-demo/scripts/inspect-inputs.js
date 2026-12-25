@@ -36,7 +36,7 @@ const packageRoot = resolve(__dirname, '..')
 function readScenarioBank(pathname) {
   const text = readFileSync(pathname, 'utf-8')
   if (pathname.endsWith('.js')) {
-    const match = text.match(/export default "([^"]+)"/)
+    const match = text.match(/export default ["']([^"']+)["']/)
     if (match?.[1])
       return JSON.parse(gunzipSync(Buffer.from(match[1], 'base64')).toString())
   }

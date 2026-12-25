@@ -26,14 +26,6 @@ describe('runCli', () => {
     vi.restoreAllMocks()
   })
 
-  it('returns 1 for invalid --method value', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    const code = await runCli(['--path', 'genome.json', '--method', 'INVALID'])
-
-    expect(code).toBe(1)
-    vi.restoreAllMocks()
-  })
-
   it('returns 1 for invalid --maxTicks value', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const code = await runCli(['--path', 'genome.json', '--maxTicks', '-5'])

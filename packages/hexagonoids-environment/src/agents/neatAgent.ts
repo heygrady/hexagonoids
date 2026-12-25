@@ -63,7 +63,7 @@ export function createNeatAgent(): AgentFn {
       mem.inputBuffer = inputs
       context.memory[MEMORY_INPUT_BUFFER] = inputs
     }
-    const outputs = context.executor.execute(inputs)
+    const outputs = context.executor.forward(inputs)
     return decodeOutputs(outputs)
   }
 }

@@ -34,8 +34,9 @@ which it had not trained on. "±" is the spread between runs.
 To repeat it: `demo train --method <method> --iterations 50 --populationSize 100 --secondsLimit 1000000
 --earlyStopPatience 50 --baseSeed <a new one for each run>`. Then load `best-<method>.json` with
 `loadGenome` and play it with `simulateGame`, `{ maxTicks: 3000, dtMs: 33, useFastThrust: true }` and the
-seeds `t4-heldout-0` to `t4-heldout-47`. Two runs with the same seed do not give the same agents, so
-compare averages over many runs.
+seeds `t4-heldout-0` to `t4-heldout-47`. Runs with different seeds differ a lot, so compare averages over
+many of them. These numbers are from the old training library. The new one draws other random numbers, so
+the same seeds now give other agents and other games.
 
 ## The inputs are good enough now
 
@@ -47,7 +48,7 @@ good score is there to be learned, and training does not find it.
 
 1. **HyperNEAT does not use directions.** With left and right swapped in the inputs, its agents scored no
    worse (3,145 against 2,661). NEAT's fell from 3,569 to 2,095, and the pilot's from 9,014 to 94. A likely
-   cause, not tested: all 90 inputs lie on one line (`inputConfig: 'line'` in `algorithmRegistry.ts`),
+   cause, not tested: all 90 inputs lie on one line (`inputConfig: 'line'` in `algorithmSettings.ts`),
    with closeness, direction and speeds taking turns. HyperNEAT sets a weight from a place on that line,
    so it can hardly treat directions as one kind of thing. Try a layout that follows the eight directions.
 2. **The training score rejects the best pilot.** It gives the 9,014-point pilot 0.09, because it never
@@ -71,3 +72,5 @@ good score is there to be learned, and training does not find it.
 - 2026-12-25: measured again with the right directions, 16 runs a side. No better. Added the numbers and
   what to look at next. Eight runs a side were planned. HyperNEAT was slightly ahead after those, so eight
   more were added, and the lead went away.
+- 2026-12-25: observe mode trains with the released neat-js. The method and its settings are the same. The
+  numbers above were not measured again.

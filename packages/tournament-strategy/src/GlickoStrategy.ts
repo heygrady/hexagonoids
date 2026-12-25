@@ -1,13 +1,14 @@
+import {
+  type AnyGenome,
+  type FitnessData,
+  type GenomeEntries,
+  type GenomeEntry,
+  toFitnessData,
+} from '@neat-evolution/core'
 import type {
-  EvaluationContext,
-  EvaluationStrategy,
-} from '@neat-evolution/evaluation-strategy'
-import type {
-  AnyGenome,
-  FitnessData,
-  GenomeEntries,
-  GenomeEntry,
-} from '@neat-evolution/evaluator'
+  EvaluationSchedule,
+  EvaluationSchedulerContext,
+} from '@neat-evolution/evaluation-schedule'
 import { Glicko2, type Player as GlickoPlayer } from 'glicko2'
 
 import { addFillers } from './entities/addFillers.js'
@@ -28,16 +29,28 @@ import {
   sampleHeroesUniformly,
   selectBestGenomeByRawRating,
 } from './heroes/index.js'
-import type { HeroGenome } from './heroes/types.js'
+import type { GlickoPersistenceData, HeroGenome } from './heroes/types.js'
 import { glickoFitnessCalculator } from './score/glickoFitnessCalculator.js'
 import type {
   GlickoFitnessWeights,
   GlickoScoreComponents,
 } from './score/types.js'
 
+/** What `save` returns. It is plain data. */
+interface SavedGlickoState {
+  generation: number
+  heroes: Array<{
+    generation: number
+    speciesIndex: number
+    organismIndex: number
+    genome: unknown
+    glickoData: GlickoPersistenceData
+  }>
+}
+
 export class GlickoStrategy<
-  G extends AnyGenome,
-> implements EvaluationStrategy<G> {
+  G extends AnyGenome = AnyGenome,
+> implements EvaluationSchedule<G> {
   public readonly options: GlickoStrategyOptions<G>
 
   private readonly glicko: Glicko2
@@ -52,6 +65,8 @@ export class GlickoStrategy<
   // --- Generational Hero Management ---
   private readonly generationalHeroes = new Map<number, HeroGenome<G>>()
   private currentGeneration = 0
+  /** A hero never changes, and there is one more in each generation, so each is saved once. */
+  private readonly savedGenomes = new WeakMap<AnyGenome, unknown>()
 
   // --- Multi-Component Fitness Tracking ---
   private readonly normalizationRanges: GlickoNormalizationRanges
@@ -140,8 +155,53 @@ export class GlickoStrategy<
     this.currentGeneration = 0
   }
 
+  /**
+   * The heroes and the generation count, as plain data for a checkpoint.
+   * @param {(genome: AnyGenome) => unknown} saveGenome - Turns a genome into plain data
+   * @returns {SavedGlickoState} What `restore` takes back
+   */
+  save(saveGenome: (genome: AnyGenome) => unknown): SavedGlickoState {
+    const heroes = Array.from(
+      this.generationalHeroes,
+      ([generation, [[speciesIndex, organismIndex, genome], glickoData]]) => {
+        const saved = this.savedGenomes.get(genome) ?? saveGenome(genome)
+        this.savedGenomes.set(genome, saved)
+        return {
+          generation,
+          speciesIndex,
+          organismIndex,
+          genome: saved,
+          glickoData,
+        }
+      }
+    )
+    return { generation: this.currentGeneration, heroes }
+  }
+
+  /**
+   * Goes back to a saved state. Heroes and generations that came later are dropped.
+   * @param {unknown} saved - What `save` returned
+   * @param {(savedGenome: unknown) => AnyGenome} loadGenome - Turns the data into a genome
+   */
+  restore(
+    saved: unknown,
+    loadGenome: (savedGenome: unknown) => AnyGenome
+  ): void {
+    const { generation, heroes } = saved as SavedGlickoState
+    this.currentGeneration = generation
+    this.generationalHeroes.clear()
+    for (const hero of heroes) {
+      const genome = loadGenome(hero.genome) as G
+      this.savedGenomes.set(genome, hero.genome)
+      this.generationalHeroes.set(hero.generation, [
+        [hero.speciesIndex, hero.organismIndex, genome],
+        hero.glickoData,
+      ])
+    }
+  }
+
   async *evaluate(
-    context: EvaluationContext<G>,
+    context: EvaluationSchedulerContext<G>,
     genomeEntries: GenomeEntries<G>
   ): AsyncIterable<FitnessData> {
     // --- 1. State Initialization ---
@@ -201,7 +261,8 @@ export class GlickoStrategy<
       allTournamentEntries = addFillers(
         allTournamentEntries,
         matchPlayerSize,
-        this.fillerIds
+        this.fillerIds,
+        context.rng.derive('fillers')
       )
     }
 
@@ -235,10 +296,7 @@ export class GlickoStrategy<
         numSeedTournaments,
         this.glicko,
         this.playerRatings,
-        {
-          currentGeneration: this.currentGeneration,
-          normalizationRanges: this.normalizationRanges,
-        }
+        { normalizationRanges: this.normalizationRanges }
       )
 
       normalizedSeedScores = seedTournamentResult.normalizedScores
@@ -314,9 +372,7 @@ export class GlickoStrategy<
     const glickoMatches: Array<[GlickoPlayer, GlickoPlayer, number]> = []
 
     for (let round = 0; round < rounds; round++) {
-      const roundSeed =
-        String(this.currentGeneration * 1000 + round) +
-        String(Math.random()).slice(2, 6) // Add randomness to avoid collisions
+      const roundSeed = context.rng.derive(`round:${round}`).toSeed()
       const matches = createGlickoMatches(
         allTournamentEntries,
         this.playerRatings,
@@ -324,13 +380,15 @@ export class GlickoStrategy<
         this.options.matchPlayerSize
       )
 
-      const promises: Array<Promise<FitnessData[]>> = []
-      for (const matchEntries of matches) {
-        promises.push(context.evaluateGenomeEntryBatch(matchEntries, roundSeed))
-      }
-      const matchResults = await Promise.all(promises)
+      const matchResults = await Promise.all(
+        matches.map((matchEntries) =>
+          context.evaluateGroup(matchEntries, roundSeed)
+        )
+      )
 
-      for (const result of matchResults) {
+      for (const evaluationResults of matchResults) {
+        const result = evaluationResults.map(toFitnessData)
+
         // Update environmentScores (running total and count)
         // Skip fillers since they're not yielded in final results
         for (const fitnessData of result) {

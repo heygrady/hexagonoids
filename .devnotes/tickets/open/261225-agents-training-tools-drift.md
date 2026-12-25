@@ -16,7 +16,8 @@ Found while checking the training notes against the code. Each is small. Paths a
   more. The options that wrote them (`--perfProfile` and two others) are gone from the command. They were
   still in the README until 2026-12-25.
 - **Old numbers in comments and output.** `scripts/inspect-inputs.js` and, in the environment package,
-  `src/agents/neatAgent.ts` say an agent has 34 inputs. It has 90.
+  `src/agents/neatAgent.ts` say an agent has 34 inputs. It has 90. The script also stops with an error at
+  the end, in its table of all directions together (`Cannot read properties of undefined`).
 - **Old names in comments.** `scripts/hyperparam-search.js` gives the wrong path for the default profile.
   In the engine, `createReactiveEngine.ts` and `reseedGame.ts` describe a record mode that was removed.
   In the app, `ObserveController.tsx` says its training comes "in later sessions".
@@ -25,8 +26,8 @@ Found while checking the training notes against the code. Each is small. Paths a
 - **Units.** The engine's object sizes (`SHIP_RADIUS` and the others in `constants.ts`) do not say that
   they are in world units. Divide by `RADIUS` to get an angle.
 
-The command line and the profiles are rebuilt on the `feat/lamarkian` branch. Check there first
-([261225-agents-neat-js-release](261225-agents-neat-js-release.md)).
+The `feat/lamarkian` branch has a rebuilt command line and profiles. It will not merge as it is, but look
+there first ([261225-agents-lamarkian-ideas](261225-agents-lamarkian-ideas.md)).
 
 ## Done when
 
@@ -36,3 +37,5 @@ The command line and the profiles are rebuilt on the `feat/lamarkian` branch. Ch
 ## Log
 
 - 2026-12-25: filed.
+- 2026-12-25: the four scripts that read the scenario bank could not open it. The formatter had changed its
+  quotes. Fixed.

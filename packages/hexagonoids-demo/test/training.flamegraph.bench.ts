@@ -2,9 +2,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+// The built package, because its workers are built files.
+import { train } from '@heygrady/hexagonoids-demo/node'
 import { describe, test } from 'vite-plus/test'
-
-import { train } from '../src/train.js'
 
 async function withTempOutputDir<T>(
   prefix: string,

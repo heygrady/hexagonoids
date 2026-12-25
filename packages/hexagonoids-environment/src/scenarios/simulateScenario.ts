@@ -6,7 +6,7 @@ import {
 
 import { createRNG } from '@neat-evolution/utils'
 
-import type { AgentContext, AgentFn, SyncExecutor } from '../agents/types.js'
+import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
 import { MEMORY_ROCK_PERCEPTION, MEMORY_SEEN_ROCKS } from '../agents/types.js'
 import { buildRockPerceptionPrecompute } from '../encoding/collectObservations.js'
 import { findBucketXYZ } from '../evaluation/icosahedralBuckets.js'
@@ -33,7 +33,7 @@ export function simulateScenario(
   scenario: ScenarioSnapshot,
   config: Partial<SimulationConfig>,
   seed: string,
-  executor?: SyncExecutor
+  executor?: StaticExecutor
 ): RawMetrics {
   const { maxTicks, dtMs } = {
     ...DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation,

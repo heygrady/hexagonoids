@@ -3,6 +3,31 @@ import {
   type TicTacToeEnvironmentConfig,
 } from '@heygrady/tictactoe-environment'
 import type { GlickoStrategyOptions } from '@heygrady/tournament-strategy'
+import { Activation, type AnyGenome } from '@neat-evolution/core'
+
+/** What a CPPN may use for its hidden neurons. */
+export const allActivations: Activation[] = [
+  Activation.Linear,
+  Activation.Step,
+  Activation.ReLU,
+  Activation.LeakyReLU,
+  Activation.ELU,
+  Activation.Sigmoid,
+  Activation.Swish,
+  Activation.HardSigmoid,
+  Activation.Tanh,
+  Activation.HardTanh,
+  Activation.Gaussian,
+  Activation.OffsetGaussian,
+  Activation.GELU,
+  Activation.Square,
+  Activation.Abs,
+  Activation.Softsign,
+  Activation.Exp,
+  Activation.ClippedExp,
+  Activation.Softplus,
+  Activation.Mish,
+]
 
 export const gameOutcomeScores = {
   win: 1,
@@ -55,15 +80,16 @@ export const normalizationRanges = {
   },
 }
 
-export const defaultStrategyOptions: Partial<GlickoStrategyOptions<any>> = {
-  matchPlayerSize: 2,
-  individualSeeding: true,
-  numSeedTournaments: 25,
-  fitnessWeights: {
-    seedWeight: 0.4,
-    envWeight: 0.0,
-    glickoWeight: 0.6,
-    conservativeWeight: 0.0,
-  },
-  normalizationRanges,
-}
+export const defaultStrategyOptions: Partial<GlickoStrategyOptions<AnyGenome>> =
+  {
+    matchPlayerSize: 2,
+    individualSeeding: true,
+    numSeedTournaments: 25,
+    fitnessWeights: {
+      seedWeight: 0.4,
+      envWeight: 0.0,
+      glickoWeight: 0.6,
+      conservativeWeight: 0.0,
+    },
+    normalizationRanges,
+  }

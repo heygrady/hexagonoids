@@ -1,5 +1,5 @@
-import type { EvaluationContext } from '@neat-evolution/evaluation-strategy'
-import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/core'
+import type { EvaluationSchedulerContext } from '@neat-evolution/evaluation-schedule'
 import type { Glicko2, Player as GlickoPlayer } from 'glicko2'
 
 import { evaluateIndividually } from '../evaluate/evaluateIndividually.js'
@@ -7,7 +7,6 @@ import { evaluateIndividually } from '../evaluate/evaluateIndividually.js'
 import type { GlickoNormalizationRanges } from './types.js'
 
 export interface SeedTournamentOptions {
-  currentGeneration: number
   normalizationRanges: GlickoNormalizationRanges
 }
 
@@ -16,7 +15,7 @@ export interface SeedTournamentOptions {
  * Each tournament consists of multiple rounds where entries are evaluated individually
  * against built-in AI, then matched based on Glicko ratings.
  * @template G - The genome type
- * @param {EvaluationContext<G>} context - The evaluation context
+ * @param {EvaluationSchedulerContext<G>} context - The evaluation context
  * @param {Array<GenomeEntry<G>>} allEntries - All entries including heroes and fillers
  * @param {number} numEvaluations - Number of individual evaluations to run
  * @param {Glicko2} glicko - Glicko2 instance for rating updates
@@ -25,7 +24,7 @@ export interface SeedTournamentOptions {
  * @returns {Promise<{ rawScores: Map<number, number>; normalizedScores: Map<number, number>; seedAIPlayer: GlickoPlayer }>} Object with raw and normalized seed scores for each entry
  */
 export async function scoreSeedTournaments<G extends AnyGenome>(
-  context: EvaluationContext<G>,
+  context: EvaluationSchedulerContext<G>,
   allEntries: Array<GenomeEntry<G>>,
   numEvaluations: number,
   glicko: Glicko2,
@@ -36,7 +35,7 @@ export async function scoreSeedTournaments<G extends AnyGenome>(
   normalizedScores: Map<number, number>
   seedAIPlayer: GlickoPlayer
 }> {
-  const { currentGeneration, normalizationRanges } = options
+  const { normalizationRanges } = options
 
   // Create virtual "SeedAI" player representing the AI gauntlet
   const SEED_AI_ID = -1
@@ -55,12 +54,8 @@ export async function scoreSeedTournaments<G extends AnyGenome>(
   const allEvaluationPromises: Array<Promise<Array<[number, number]>>> = []
 
   for (let i = 0; i < numEvaluations; i++) {
-    const roundSeed =
-      String(currentGeneration * 10000 + i * 1000) +
-      String(Math.random()).slice(2, 6)
-    allEvaluationPromises.push(
-      evaluateIndividually(context, allEntries, roundSeed)
-    )
+    const seed = context.rng.derive(`seed-tournament:${i}`).toSeed()
+    allEvaluationPromises.push(evaluateIndividually(context, allEntries, seed))
   }
 
   const allEvaluationResults = await Promise.all(allEvaluationPromises)

@@ -1,4 +1,5 @@
-import type { AnyGenome, GenomeEntry } from '@neat-evolution/evaluator'
+import type { AnyGenome, GenomeEntry } from '@neat-evolution/core'
+import type { RNG } from '@neat-evolution/utils'
 
 import { toId } from './toId.js'
 
@@ -9,12 +10,14 @@ import { toId } from './toId.js'
  * @param {Array<GenomeEntry<G>>} entries - Original genome entries
  * @param {number} matchPlayerSize - Number of players per match
  * @param {Set<number>} fillerIds - A Set to track the IDs of filler genomes.
+ * @param {RNG} rng - Picks the genomes that fill the gaps.
  * @returns {Array<GenomeEntry<G>>} New array with fillers added
  */
 export function addFillers<G extends AnyGenome>(
   entries: Array<GenomeEntry<G>>,
   matchPlayerSize: number,
-  fillerIds: Set<number>
+  fillerIds: Set<number>,
+  rng: RNG
 ): Array<GenomeEntry<G>> {
   const remainder = entries.length % matchPlayerSize
   if (remainder === 0) {
@@ -36,8 +39,7 @@ export function addFillers<G extends AnyGenome>(
   // Create required number of filler genomes
   for (let i = 0; i < fillersNeeded; i++) {
     // Select a random genome to clone
-    // Using a simple random selection for now, can be improved with a proper RNG
-    const randomEntry = entries[Math.floor(Math.random() * entries.length)]
+    const randomEntry = entries[rng.genIntRange(0, entries.length)]
     if (randomEntry == null) {
       throw new Error('No entries available to create filler')
     }
