@@ -87,7 +87,8 @@ export function destroyRock(game: GameState, rockId: string): void {
 }
 
 /**
- * Split a rock into two smaller rocks (or destroy if size 0).
+ * Split a rock into two smaller rocks (or destroy if size 0). The pieces part: each one starts on one side
+ * of the rock's path, and turns off to that same side.
  */
 export function splitRock(game: GameState, rock: RockState, rng: RNG): void {
   if (rock.size === ROCK_SMALL_SIZE) {
@@ -98,23 +99,30 @@ export function splitRock(game: GameState, rock: RockState, rng: RNG): void {
   const newSize = (rock.size - 1) as 0 | 1
   const parentWorldUp = Vector3.Up().applyRotationQuaternion(rock.orientation)
   const parentSpeed = rock.angularVelocity.length()
+  // The way the rock was flying. If it stood still, its own forward side.
+  const travel =
+    parentSpeed > 0.001
+      ? Vector3.Cross(rock.angularVelocity, parentWorldUp).normalize()
+      : Vector3.Forward().applyRotationQuaternion(rock.orientation)
   const childBaseSpeed = rockSpeedForSize(newSize)
 
   for (const side of [-1, 1] as const) {
-    // Always push siblings apart with a minimum roll offset.
+    // Always push siblings apart with a minimum roll offset. A roll around the path moves a piece to the
+    // side. It is negative because a turn of the heading by a positive angle goes the other way.
     const roll = side * SPLIT_ROLL_DISTANCE * (1 + rng.gen() * 0.5)
-    const childOrientation = rock.orientation.multiply(
-      Quaternion.RotationYawPitchRoll(0, 0, roll)
-    )
+    const push = Quaternion.RotationAxis(travel, -roll)
+    const childOrientation = push.multiply(rock.orientation)
     childOrientation.normalize()
 
-    // Perturb heading around parent-relative velocity.
+    // Perturb heading around parent-relative velocity. The push turns the velocity too, so that the piece
+    // flies straight on from its new place.
     const headingOffset =
       side * SPLIT_HEADING_OFFSET * (0.45 + rng.gen() * 0.55)
     const offsetRotation = Quaternion.RotationAxis(parentWorldUp, headingOffset)
     const childVelocity = rock.angularVelocity
       .clone()
       .applyRotationQuaternion(offsetRotation)
+      .applyRotationQuaternion(push)
 
     const normalizedVelocity =
       childVelocity.lengthSquared() > 0.000001
