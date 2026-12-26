@@ -13,12 +13,14 @@ export type PopulationName = `${GoalName}:${AlgorithmName}`
  * workers. `close` ends them all.
  */
 export const startPopulations = (
-  onGeneration: PopulationWorkerOptions<PopulationName>['onGeneration']
+  onGeneration: NonNullable<
+    PopulationWorkerOptions<PopulationName>['onGeneration']
+  >
 ) =>
   new PopulationWorker<PopulationName>({
     createWorker: () =>
       new Worker(new URL('./population.worker.ts', import.meta.url), {
         type: 'module',
       }),
-    ...(onGeneration !== undefined && { onGeneration }),
+    onGeneration,
   })

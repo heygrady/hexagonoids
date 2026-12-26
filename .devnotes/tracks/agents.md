@@ -19,8 +19,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 - Hexagonoids agents fly, aim and dodge ([project](../projects/03-hexagonoids-training/README.md)). They see 30 numbers
   that say what is dangerous and where to aim, and train for one of three goals: hunter, miner or generalist. `demo exam`
   measures how well an agent really plays.
-- Next: these pilots learn in the visitor's browser while a person plays
-  ([261225-agents-learning-pilots](../tickets/open/261225-agents-learning-pilots.md)).
+- These pilots learn in the visitor's browser while a person plays the arena. The owner has to play it, and to choose how
+  many workers it takes ([261225-agents-learning-pilots](../tickets/open/261225-agents-learning-pilots.md)).
 - Tic-tac-toe is the place to find a method that trains strong agents
   ([project](../projects/02-tictactoe-training/README.md)). It is found and built: after about 100
   generations, the agent on the page usually cannot be beaten.

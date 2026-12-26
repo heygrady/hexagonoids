@@ -3,7 +3,7 @@ title: Opponents that learn while a person plays
 status: open
 track: agents
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 The ships in the arena follow fixed rules today. The owner wants opponents that learn. The game ships no trained
@@ -29,38 +29,67 @@ person plays. What is known about training them is in
 - [x] A network can fly a ship in the arena, with hands as slow as a person's: it decides ten times a second,
       presses 100 to 165 ms later, shoots at most once in 0.6 seconds, and its aim at ships is off.
 - [x] Three goals make a hunter, a miner and a generalist that fly in a natural way and that a person can beat.
-- [ ] The three populations train, and the arena takes its pilots from them.
-- [ ] Points after 1, 2, 5 and 10 minutes from nothing are measured in a browser, with frames per second and the
-      longest pause on the page.
+- [x] The three populations train, and the arena takes its pilots from them.
+- [x] What a person meets after 15 seconds, 1, 2 and 5 minutes is measured
+      ([in Node](../../projects/03-hexagonoids-training/README.md#what-a-person-meets)).
+- [ ] Frames per second and the longest pause on the page are measured in a browser while the pilots learn.
+- [ ] The owner has played it, and has chosen how many workers it takes.
 - [ ] NEAT, CPPN and HyperNEAT are compared for the same computing time, once HyperNEAT and CPPN have settings of
       their own. Until then all three populations use NEAT.
-- [ ] It is decided what a player meets in the first minute.
+- [ ] It is decided what a player meets in the first seconds.
 
-## What the arena needs from the app
+## Leaving the arena
 
-- `useGameLoop.ts` makes every opponent with `createRulePilot(engine.rng)`. That becomes
-  `createHeroPilot(pick, createRulePilot(engine.rng), engine)`. `pick` gives the newest network, or nothing while there is
-  none. A ship takes a new one each time it comes back.
-- One place that trains the three populations while the arena is open, and keeps their heroes for `pick`.
-- `championExecutor(algorithms[method], champion)` makes a network of a champion. Observe mode does this already.
+Back in the main menu, all workers end. The best networks, the heroes, stay until the page closes. The populations
+do not, so in the next game they start from nothing, and the old heroes fly until the new ones have caught up.
+
+**Workers that only pause are no cure.** They keep all their memory: 1 GB for four of them, and the same after half a minute.
+
+**The cure is a small change in `@neat-evolution/evolution-session`.** The page takes the last finished generation of each
+population before it ends the workers, and gives it back the next time. After 100 to 270 generations one population is 0.7 to
+0.9 MB, and a copy takes 3 ms. What it needs:
+
+1. `PopulationWorker.checkpoint(name)` resolves to `session.checkpoint` of that population, or to `undefined` before its first
+   generation. This is one new message, next to `stopPopulation`.
+2. `servePopulations` also accepts a function in the place of a session: `(checkpoint?: unknown) => EvolutionSession`. It calls
+   it when the page first lets that population evolve. A session reads its checkpoint only when it is made, so it cannot be made before.
+3. `PopulationWorker.evolve(name, limits, checkpoint?)` sends the checkpoint along. It counts only for the first call, because after that
+   the session goes on by itself.
+
+Here, `trainArenaPilots` then stops the three populations, asks for their checkpoints and closes. The next call passes them on. The rule
+in `fleet.ts` that keeps old heroes can go. The same three steps are enough to save a population for the next visit.
 
 ## How many workers
 
-"One core stays free" is the plan. The numbers speak for fewer
-([measured in Node](../../projects/03-hexagonoids-training/README.md#how-fast-it-trains), 14 cores):
+`WORKERS` in `population.worker.ts` says how many: one fewer than the computer has cores, as planned. The numbers speak for
+fewer ([measured in Node](../../projects/03-hexagonoids-training/README.md#how-fast-it-trains), 14 cores):
 
-| Workers | Generations a minute | Memory of the workers |
-| ------- | -------------------- | --------------------- |
-| 4       | 195                  | 0.6 GB                |
-| 6       | 273                  | 0.9 GB                |
-| 13      | 330                  | 2 GB                  |
+| Workers | Generations a minute | Memory of the workers | The person lives, after 1, 2 and 5 minutes |
+| ------- | -------------------- | --------------------- | ------------------------------------------ |
+| 6       | 273                  | 0.9 GB                | 22, 24 and 29 s                            |
+| 13      | 330                  | 2 GB                  | 24, 25 and 26 s                            |
 
-**Proposal: half of the cores, and at most six.** That is 83% of the learning, for less than half of the memory and of the
+**Proposal: half of the cores, and at most six.** A player meets the same opponents, for less than half of the memory and of the
 computer. The owner decides.
 
-## Open question
+## The first seconds
 
-Whether a returning visitor goes on with their own population, saved in their browser.
+Until a population has its first network, rule-based pilots fly. That takes less than a second, and training begins when the
+arena's screen opens. So today nearly all ships have a beginner from the start. Beginners are the hardest opponents and the
+silliest ones: [in the first generations](../../projects/03-hexagonoids-training/README.md#the-first-seconds) the person lives 13 to 16
+seconds and they live 5 to 8, because they fly at full speed into everything.
+
+**Proposal: a population's networks fly from its 50th generation on.** Until then the ships keep their rule-based pilots, against whom the person lives
+34 seconds. The networks then live 22 seconds and the person 23. That is after 32 seconds with 13 workers and 40 with six, some
+of them spent in the menu. It is one line at the start of `add` in `fleet.ts`:
+`if (champion.generation < 50) return`. With 30 in place of 50 they come in half the time, but live only 15 seconds.
+
+## Open questions
+
+- Whether a returning visitor goes on with their own population, saved in their browser.
+- Whether the mix is too hard. With four opponents a person lives a quarter less than among rule-based pilots, and with eight
+  about half as long. The dial is `second` in `goals.ts`: with 35 in place of 30 for the hunter, the mix is as hard as rule-based pilots after two
+  minutes, and easier after five.
 
 ## Log
 
@@ -70,3 +99,5 @@ Whether a returning visitor goes on with their own population, saved in their br
   their inputs did not say what was about to hit them.
 - 2026-12-25: training runs faster: a hunter and a generalist learn in half the time, a miner in four fifths. The first version
   for the page is written, but not merged yet.
+- 2026-12-26: the arena trains its pilots. The hunter gets 30 points a second in place of 45, because with more it hunts less the
+  longer it trains. Measured what a person meets, with 6 and 13 workers.

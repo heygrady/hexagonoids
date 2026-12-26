@@ -275,17 +275,20 @@ worker behind, and that no code of the page ends up in a worker.
 ### Pilots that learn
 
 The page only plays. `startPopulations()` in `training/startPopulations.ts` starts one more worker, `population.worker.ts`.
-It holds a population for each goal and method, such as `hunter:NEAT`, and starts one worker fewer than the computer
-has cores. Those do the work for all populations that run, and share their time about equally. A population begins
-when the page asks for it. Observe mode runs one of them, and the arena three:
+It holds a population for each goal and method, such as `hunter:NEAT`, and starts the workers that do the work for all
+of them: `WORKERS` in that file says how many. A population begins when the page asks for it. Observe mode runs one of
+them, and the arena three:
 
+- **How.** `METHODS` in `training/trainArenaPilots.ts` has a method for each of them. All three use NEAT.
 - **When.** `useArenaPilots` trains a hunter, a miner and a generalist from the moment the arena's screen opens. It goes on
   in a pause and between two games. While the page is hidden it rests, and keeps what it has learned. Back in the main
-  menu, all workers end.
+  menu, all workers end, and the populations with them.
 - **Heroes.** `training/fleet.ts` keeps the best networks of the last three generations of each population, nine in all. A
-  ship that comes back gets the next one, and the populations take turns. A ship in flight keeps its pilot.
-- **Memory.** A busy worker holds about 100 MB in Chromium, nearly all of it waste that the browser has not cleaned up
-  yet. That is why they end with the arena.
+  ship that comes back gets the next one, and the populations take turns. A ship in flight keeps its pilot. The heroes
+  stay until the page closes. A player who comes back to the arena finds them there, and they fly until the new
+  populations have learned for as many generations.
+- **Memory.** A worker holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot
+  make that smaller, and a worker that only waits holds it too. That is why they end with the arena.
 
 **What it costs.** A bundle shares nothing with the page, so what both use is downloaded twice
 ([vitejs/vite#16719](https://github.com/vitejs/vite/issues/16719)): at most the

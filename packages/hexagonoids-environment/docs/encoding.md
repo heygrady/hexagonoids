@@ -101,7 +101,7 @@ and the next generation plays others. The code is `src/evaluation/goals.ts`.
 
 | Goal           | Flies in                 | A rock     | A ship      | A second in motion | Counts in full from |
 | -------------- | ------------------------ | ---------- | ----------- | ------------------ | ------------------- |
-| **hunter**     | the arena, with 2 others | a tenth    | 1000 points | 45 points          | 30 seconds          |
+| **hunter**     | the arena, with 2 others | a tenth    | 1000 points | 30 points          | 30 seconds          |
 | **miner**      | Play, alone              | its points | nothing     | nothing            | 60 seconds          |
 | **generalist** | the arena, with 2 others | its points | 1000 points | 60 points          | 30 seconds          |
 

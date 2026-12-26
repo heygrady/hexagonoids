@@ -29,6 +29,16 @@ it('lets the populations take turns, the newest heroes first', () => {
   expect(picks(fleet, 6)).toEqual([2, 12, 21, 1, 11, 2])
 })
 
+it('keeps its heroes until a population that starts again has caught up', () => {
+  const fleet = createFleet()
+  for (const generation of [7, 8, 9]) fleet.add('miner', champion(generation))
+  for (const generation of [1, 2, 8]) fleet.add('miner', champion(generation))
+  expect(picks(fleet, 3)).toEqual([9, 8, 7])
+  fleet.add('miner', champion(9))
+  fleet.add('miner', champion(10))
+  expect(picks(fleet, 3)).toEqual([10, 9, 9])
+})
+
 it('drops the oldest hero, even when its score was the highest', () => {
   const fleet = createFleet()
   for (const generation of [1, 2, 3, 4])

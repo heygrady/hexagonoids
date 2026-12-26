@@ -1,7 +1,15 @@
 import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
 import type { Champion } from '@neat-evolution/evolution-session'
+import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 
 import { startPopulations } from './startPopulations'
+
+/** How each population of the arena evolves. */
+export const METHODS: Record<GoalName, AlgorithmName> = {
+  hunter: 'NEAT',
+  miner: 'NEAT',
+  generalist: 'NEAT',
+}
 
 /** Resolves when the player can see the page. */
 async function untilVisible(): Promise<void> {
@@ -28,7 +36,7 @@ export function trainArenaPilots(
   const train = async (goal: GoalName) => {
     while (!ended) {
       // Ends when the page is hidden, and goes on from there when it is back.
-      await populations.evolve(`${goal}:NEAT`)
+      await populations.evolve(`${goal}:${METHODS[goal]}`)
       await untilVisible()
     }
   }
@@ -36,7 +44,7 @@ export function trainArenaPilots(
     if (!document.hidden) return
     for (const goal of GOAL_NAMES) {
       // It fails only when the workers are gone, and `evolve` says why.
-      populations.stop(`${goal}:NEAT`).catch(() => {})
+      populations.stop(`${goal}:${METHODS[goal]}`).catch(() => {})
     }
   }
 

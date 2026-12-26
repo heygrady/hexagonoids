@@ -1,0 +1,17 @@
+---
+'@heygrady/hexagonoids-app': minor
+'@heygrady/hexagonoids-demo': minor
+'@heygrady/hexagonoids-environment': patch
+---
+
+The other ships in the arena learn while you play. From the moment the arena opens, three populations train in the background:
+hunters, miners and generalists. They start from nothing in your own browser. A ship that comes back gets one of the
+newest pilots. Until there are any, a rule-based pilot flies.
+
+The training goes on in a pause and between two games, and rests while the page is hidden. Back in the main menu it ends, and only
+the best pilots are kept, until the page closes.
+
+Observe mode trains on the same workers, with other random numbers on each visit. `createTraining` accepts `workers`, so that
+several populations can share them.
+
+The hunter gets 30 points in place of 45 for each second in motion. With more, it hunts less the longer it trains.
