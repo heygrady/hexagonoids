@@ -42,7 +42,7 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 - Train the agents again, under the new rules for rocks
   ([261225-agents-retrain](../tickets/open/261225-agents-retrain.md)).
 - [261225-agents-training-tools-drift](../tickets/open/261225-agents-training-tools-drift.md)
-- [261225-agents-full-start](../tickets/open/261225-agents-full-start.md)
+- [261225-agents-time-des-hyperneat](../tickets/open/261225-agents-time-des-hyperneat.md)
 - [261225-agents-seed-suffix](../tickets/open/261225-agents-seed-suffix.md)
 - Parked: a companion pilot
   ([261225-agents-companion-pilot](../tickets/parked/261225-agents-companion-pilot.md)).

@@ -209,57 +209,62 @@ drawn filled the memory and pushed the lost ones out.
 - **All in one thread:** neat-js can only send genomes and a seed to its workers, not a list of matches. A
   population plays 160,000 matches in a generation, and that takes about a quarter of a second, because an
   agent's move in each position is worked out once and kept. So a worker runs a whole population.
-- **The start** with all links is added by `fullStart.ts` in `packages/tictactoe-demo`. The next neat-js does
-  this itself. Then the file goes.
+- **The start** with all links, and one species, are the defaults of neat-js since 0.8. So tic-tac-toe sets nothing but
+  the activations.
 
 ## What it does
 
-`product.mjs` trains with the finished code, in rounds of 10 generations as the page does. 24 trainings, each with
-four populations of 100 agents:
+`product.mjs` trains with the finished code, in rounds of 10 generations as the page does. Each training has four
+populations of 100 agents. 12 trainings with the settings that the page starts with, on neat-js 0.8:
 
 | After generation | Loses to random, average and worst | Loses to perfect, average and worst | Cannot be beaten |
 | ---------------- | ---------------------------------- | ----------------------------------- | ---------------- |
-| 10               | 7.9%, 12.5%                        | 29.4%, 83.6%                        | 0 of 24          |
-| 30               | 1.5%, 4.4%                         | 4.5%, 12.8%                         | 0 of 24          |
-| 50               | 0.3%, 1.2%                         | 1.3%, 5.6%                          | 5 of 24          |
-| 70               | 0.1%, 1.0%                         | 0.2%, 3.2%                          | 18 of 24         |
-| 100              | 0%, 0%                             | 0%, 0%                              | 24 of 24         |
+| 10               | 8.4%, 13.8%                        | 33.0%, 82.0%                        | 0 of 12          |
+| 30               | 1.6%, 3.8%                         | 7.5%, 32.7%                         | 0 of 12          |
+| 50               | 0.4%, 0.8%                         | 2.3%, 8.7%                          | 2 of 12          |
+| 70               | 0.1%, 0.7%                         | 0.8%, 8.7%                          | 6 of 12          |
+| 100              | 0.0%, 0.1%                         | 0.1%, 0.5%                          | 10 of 12         |
 
-- **100 generations take about 40 seconds** with four workers on a busy laptop.
-- None of 24 failed, so the real chance of a failure is below 12% (95% range). It is not zero.
+- **100 generations take about 35 seconds** with four workers on a busy laptop.
+- **Before neat-js 0.8,** with the same start built by hand, it was 24 of 24 after 100 generations. The two do not
+  differ clearly (p = 0.11), and nothing had to be set by hand any more.
+- **The activation of hidden nodes makes no clear difference.** With `GELU` in place of `Tanh`, on the same 12 seeds, 11
+  cannot be beaten after 100 generations. After 70 it was all 12, against 6. That is a hint for `GELU`, but nobody
+  planned to look at generation 70. The page starts every method with the function that neat-js uses for it.
 - **The choice between the populations is what makes it safe.** Each population alone ends with an agent that cannot be
-  beaten in 44 of 96 cases, and 17 of 96 keep a hole of more than 10%. That is more often than in the sketch, 5 of
-  96 (p = 0.01). The sketch also had agents of the same generation as opponents. With four populations it makes no
-  difference, so nobody looked further.
+  beaten in 21 of 48 cases, and 6 of 48 keep a hole of more than 10%.
+
+These were measured with neat-js 0.7, and not again:
+
 - **A stuck population stays stuck for long.** 28 populations were followed for 300 generations. After 100, 16 had
   had an agent that cannot be beaten, after 200 it was 19, and after 300 it was 22. To start a stuck one anew might be
   faster, since half of the new ones get there in 100. That was built and taken out again: with four populations the
   gain would be too small to measure. It may pay off where there is room for only one.
-- **They draw games that they could win.** Against random moves they get 0.82 points a game (a draw is 0.5), and a perfect
-  player gets 0.94. With 0.5 for a draw in training in place of 0.8 they get 0.85, but learn slower: 7.6% losses to
-  random in place of 1.3% after 30 generations (8 runs on the same seeds, p = 0.009), and 3 of 8 cannot be beaten
-  after 100. So it stays at 0.8.
+- **They draw games that they could win.** Against random moves they get about 0.83 points a game (a draw is 0.5), and a
+  perfect player gets 0.94. With 0.5 for a draw in training in place of 0.8 they get a little more, but learn slower: 7.6%
+  losses to random in place of 1.3% after 30 generations (8 runs on the same seeds, p = 0.009), and 3 of 8 cannot be
+  beaten after 100. So it stays at 0.8.
 
 ## What the visitor gets
 
 `page.mjs` opens the built page as a new visitor, with four workers, and clicks random squares without a pause for two
 minutes. Then it examines the next opponent. Each run is a new browser.
 
-| Page                              | Loses to random            | Loses to perfect             | Cannot be beaten | Generations |
-| --------------------------------- | -------------------------- | ---------------------------- | ---------------- | ----------- |
-| before this project, 6 runs       | 13.2% (5.4 to 16.9)        | 19.2% (11.4 to 27.6)         | 0 of 6           | 190 to 200  |
-| new, first build, 6 runs          | 0.1% (0 to 0.4)            | 4.1% (0 to 22.2)             | 4 of 6           | 450 to 490  |
-| new, seeds repaired, 12 runs      | 0%                         | 0%                           | 12 of 12         | 430 to 490  |
+| Page                                     | Loses to random      | Loses to perfect     | Cannot be beaten | Generations |
+| ---------------------------------------- | -------------------- | -------------------- | ---------------- | ----------- |
+| before this project                      | 13.8% (11.5 to 17.9) | 18.0% (11.6 to 25.8) | 0 of 6           | 190 to 210  |
+| new                                      | 0%                   | 0%                   | 6 of 6           | 440 to 490  |
 
-The first two took turns, and the last one ran an hour later on the same laptop. In its 12 runs, 11 of the 48
-populations still had an agent that can be beaten, and 3 of those had a hole of 22%. The playoff kept every one of them
-from the visitor.
+The two took turns. In the 6 new runs, 9 of the 24 populations had an agent that can be beaten, and one of those a hole of
+22%. The playoff kept them from the visitor.
 
-The new page was measured twice, because the first time found a mistake. The four populations on the page were the same
-population four times: text added to a random seed does nothing
-([261225-agents-seed-suffix](../../tickets/open/261225-agents-seed-suffix.md)). The runs in Node had typed seeds, and
-there it works. So the first six runs show what one population does: four agents that cannot be beaten, and two with
-a hole.
+This is the last of three measurements. The first two were with neat-js 0.7:
+
+- **The first build** gave 4 of 6, and the old page 0 of 6. The four populations on the page were the same population
+  four times: text added to a random seed does nothing
+  ([261225-agents-seed-suffix](../../tickets/open/261225-agents-seed-suffix.md)). The runs in Node had typed seeds, and
+  there it works. So those six runs show what one population does.
+- **With the seeds repaired** it was 12 of 12.
 
 A visitor who plays at normal speed trains less than this, because the page trains 10 generations for each match. The
 setting "generations per match" goes up to 100.
@@ -304,7 +309,7 @@ worse here. HyperNEAT stopped getting better after about 70 generations.
 | 4   | [the real champion](../../tickets/closed/261225-agents-ttt-champion.md)                   | done                     |
 
 Found on the way, and fixed: [HyperNEAT cannot say no](../../tickets/closed/261225-agents-ttt-hyperneat-signs.md).
-Left: [use the new neat-js defaults](../../tickets/open/261225-agents-full-start.md).
+Left: [time DES-HyperNEAT and ES-HyperNEAT again](../../tickets/open/261225-agents-time-des-hyperneat.md).
 
 ## In this folder
 
@@ -327,6 +332,10 @@ Left: [use the new neat-js defaults](../../tickets/open/261225-agents-full-start
 
 A run repeats exactly from its seed, except with the old page's score, which uses `Math.random`. That score
 (`"score": "page"`) needs `GlickoStrategy`, which is in this repo up to commit f7473993.
+
+The numbers up to "What closes it", and the scripts behind them, are from neat 0.7. `product.mjs` and `page.mjs` go with the
+code in this repo. `page.mjs` reads the training that the page saves for NEAT with `Tanh`, so for the old page change that name
+to `GELU`, and examine it with neat 0.7: from 0.8 on, networks read their inputs differently.
 
 ## Not checked
 

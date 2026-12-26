@@ -48,3 +48,5 @@ DES-HyperNEAT got much slower. Four generations of tic-tac-toe took 197 seconds 
 
 - 2026-12-25: filed and built. No input needed a change: in 200 whole games every number was between -1
   and 1, and tic-tac-toe has only 0 and 1.
+- 2026-12-25: the tic-tac-toe study took it over, and set nothing by hand but the activations
+  ([project](../../projects/02-tictactoe-training/README.md)). Hexagonoids is left.
