@@ -33,6 +33,9 @@ agents.
 | [@heygrady/tictactoe-environment](./packages/tictactoe-environment)     | Tic-Tac-Toe matches, and an exact exam of how good you are  |
 | [@heygrady/tictactoe-demo](./packages/tictactoe-demo)                   | Training pipeline and CLI for NEAT agents                   |
 | [@heygrady/tournament-strategy](./packages/tournament-strategy)         | A tournament that scores agents by their matches            |
+| [@heygrady/telemetry](./packages/telemetry)                             | Records events as OpenTelemetry logs, on your own computer  |
+| [@heygrady/astro-telemetry](./packages/astro-telemetry)                 | The same for the pages of an Astro site                     |
+| [@heygrady/hexagonoids-telemetry](./packages/hexagonoids-telemetry)     | What the game records about a play session                  |
 
 ## Quick Start
 
@@ -108,6 +111,9 @@ hexagonoids/
 │   ├── tictactoe-environment/# Matches and the exam
 │   ├── tictactoe-demo/       # Training pipeline + CLI
 │   ├── tournament-strategy/  # Scores agents by their matches
+│   ├── telemetry/            # Records events, and keeps them in files
+│   ├── astro-telemetry/      # The same for the pages of an Astro site
+│   ├── hexagonoids-telemetry/ # What the game records
 │   └── template-ts/          # Starting point for a new package
 └── scripts/                  # The Vercel install script
 ```

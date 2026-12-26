@@ -2,12 +2,13 @@ import path from 'node:path'
 
 import solid from '@astrojs/solid-js'
 import vercel from '@astrojs/vercel'
+import telemetry from '@heygrady/astro-telemetry'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
 
 // https://astro.build/config
 export default defineConfig({
-  integrations: [solid()],
+  integrations: [solid(), telemetry()],
   // Old links to the removed Record and Playback modes open normal play.
   redirects: {
     '/mode/record': '/',

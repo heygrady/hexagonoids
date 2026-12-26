@@ -1,0 +1,106 @@
+import {
+  championKept,
+  generationDone,
+  lessonDone,
+} from '@heygrady/hexagonoids-telemetry'
+import {
+  type EventType,
+  type RecordedEvent,
+  setSink,
+} from '@heygrady/telemetry'
+import type { EvolutionSession } from '@neat-evolution/evolution-session'
+import { afterEach, expect, it, vi } from 'vite-plus/test'
+
+import { watchPopulations } from '../../src/components/hexagonoids/telemetry/watchPopulations'
+
+afterEach(() => setSink(undefined))
+
+/** A population that does the generations that it is asked for, each in 20 milliseconds. */
+function populationAt(number: number) {
+  const session = {
+    population: {
+      organismValues: () => [
+        { fitness: 100 },
+        { fitness: 201 },
+        { fitness: null },
+      ],
+    },
+    onGeneration: undefined as ((generation: object) => unknown) | undefined,
+    evolve: async ({ generations = 0 } = {}) => {
+      for (let i = 1; i <= generations; i++) {
+        number++
+        await session.onGeneration?.({
+          number,
+          species: 4,
+          elapsedMs: 20 * i,
+          champion: {
+            fitness: 201.4,
+            genome: { factoryOptions: { links: [1, 2, 3] } },
+          },
+        })
+      }
+      return 'done'
+    },
+  }
+  return session
+}
+
+function watch(name: string, number = 0) {
+  const events: RecordedEvent[] = []
+  setSink((event) => events.push(event))
+  const session = populationAt(number)
+  const heard = vi.fn((generation: object) => {
+    Object.assign(generation, { averages: [1234.5, 1000] })
+  })
+  session.onGeneration = heard
+  watchPopulations([[name, session as unknown as EvolutionSession]], 6)
+  const recorded = <Fields extends object>({ name: type }: EventType<Fields>) =>
+    events.filter((event) => event.name === type)
+  const fieldsOf = <Fields extends object>(type: EventType<Fields>) =>
+    recorded(type).map(({ fields }) => fields as Fields)
+  return { session, heard, recorded, fieldsOf }
+}
+
+it('records a generation, and leaves the population as it was', async () => {
+  const { session, heard, fieldsOf } = watch('hunter')
+  expect(await session.evolve({ generations: 2 })).toBe('done')
+  expect(heard).toHaveBeenCalledTimes(2)
+  expect(fieldsOf(generationDone)).toHaveLength(2)
+  expect(fieldsOf(generationDone)[1]).toEqual({
+    goal: 'hunter',
+    fresh: false,
+    generation: 2,
+    best: 201,
+    average: 151,
+    trial: 1235,
+    species: 4,
+    links: 3,
+    ms: 20,
+    workers: 6,
+  })
+})
+
+it('records each lesson', async () => {
+  const { session, fieldsOf } = watch('fresh:miner')
+  await session.evolve({ generations: 0 })
+  await session.evolve({ generations: 3 })
+  const lesson = { goal: 'miner', fresh: true, ms: expect.any(Number) }
+  expect(fieldsOf(lessonDone)).toEqual([
+    { ...lesson, generations: 0 },
+    { ...lesson, generations: 3, trial: 1235 },
+  ])
+})
+
+it('records the first fifty generations, and then every tenth', async () => {
+  const { session, recorded, fieldsOf } = watch('miner', 45)
+  await session.evolve({ generations: 60 })
+  const numbers = fieldsOf(generationDone).map(({ generation }) => generation)
+  expect(numbers).toEqual([46, 47, 48, 49, 50, 60, 70, 80, 90, 100])
+
+  const champions = recorded(championKept)
+  expect(champions.map(({ fields }) => fields)).toEqual([
+    { goal: 'miner', fresh: false, generation: 50, best: 201 },
+    { goal: 'miner', fresh: false, generation: 100, best: 201 },
+  ])
+  expect(champions[0]?.attachment).toMatchObject({ fitness: 201.4 })
+})

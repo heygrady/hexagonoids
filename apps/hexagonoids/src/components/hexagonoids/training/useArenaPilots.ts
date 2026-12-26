@@ -13,6 +13,15 @@ import { clearPopulations } from './savedPopulations'
 
 const [fleetProgress, setFleetProgress] = createSignal<FleetProgress>({})
 
+/** How many generations the pilots for each goal have had by now. */
+export const generationsByGoal = (): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(fleetProgress()).map(([goal, { generations }]) => [
+      goal,
+      generations,
+    ])
+  )
+
 /** How far the pilots are, for so many opponents. Undefined without any. */
 export const arenaProgress = (opponents: number): Progress | undefined =>
   together(fleetProgress(), goalsOf(opponents))

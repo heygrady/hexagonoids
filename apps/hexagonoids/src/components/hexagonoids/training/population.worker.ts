@@ -3,6 +3,7 @@ import {
   SUPPORTED_ALGORITHMS,
 } from '@heygrady/hexagonoids-demo'
 import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
+import { recordToPage } from '@heygrady/telemetry'
 import {
   type Champion,
   type EvolutionSession,
@@ -12,6 +13,7 @@ import {
 import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 import { createRNG } from '@neat-evolution/utils'
 
+import { watchPopulations } from '../telemetry/watchPopulations'
 import { type Hero, tryOut } from './heroes'
 import {
   loadHeroes,
@@ -137,6 +139,10 @@ async function serve() {
   const arena = await Promise.all(GOAL_NAMES.map(savedTraining))
   const observed = SUPPORTED_ALGORITHMS.map(observedTraining)
   const fresh = GOAL_NAMES.map(freshTraining)
+  if (import.meta.env.TELEMETRY) {
+    recordToPage()
+    watchPopulations([...arena, ...fresh], WORKERS)
+  }
   servePopulations(Object.fromEntries([...arena, ...fresh, ...observed]))
 }
 
