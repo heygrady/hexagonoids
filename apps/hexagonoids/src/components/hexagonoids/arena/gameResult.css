@@ -17,8 +17,15 @@
   display: inline-block;
 }
 
+/* The ships of the best pilots stand below each other. */
+.game-result td div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8em;
+}
+
 .game-result .ship-outline {
-  margin-right: 0.5em;
+  height: 1.15em;
 }
 
 .game-result :is(thead, tbody th) {

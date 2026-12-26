@@ -38,6 +38,7 @@
 .game-menu-aside {
   width: calc(var(--u) * 60);
   height: 84%;
+  margin-right: calc(var(--u) * 3);
   margin-left: auto;
   gap: calc(var(--u) * 3);
 }
@@ -46,7 +47,10 @@
   font-size: calc(var(--u) * 5);
 }
 
-.game-menu-aside .game-menu-score,
+.game-menu-aside .game-menu-score {
+  font-size: calc(var(--u) * 3);
+}
+
 .game-menu-aside .game-menu-row {
   font-size: calc(var(--u) * 4);
 }
