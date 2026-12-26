@@ -1,11 +1,14 @@
 import { isDeepStrictEqual } from 'node:util'
 
 import {
+  ARENA_ENTRY_PERIOD,
+  ARENA_RETURN_PERIOD,
   createGame,
   headingTowardPoint,
   Quaternion,
   createOpponentPilots,
   createRulePilot,
+  killPlayer,
   pointAround,
   resetIdCounter,
   ROCK_LARGE_SIZE,
@@ -13,6 +16,7 @@ import {
   restartGame,
   spawnRock,
   spawnShip,
+  type SpatialPoint,
   startArena,
   startOverseer,
   unitPointToQuaternion,
@@ -25,6 +29,8 @@ import {
   DEFAULT_PLAYER_ID,
   MAX_SPEED,
   RADIUS,
+  ROCK_LARGE_SCALE,
+  ROCK_SMALL_SCALE,
   SHIP_REGENERATION_GRACE_PERIOD,
   SHIP_SCALE,
   TAIL_BLINK_DURATION,
@@ -82,6 +88,7 @@ const start = (opponents = 0, startWith = startArena) => {
     lists,
     player,
     ship,
+    tick,
     draw: () => frame.fill(lists),
     /** The engine's tick, and then a picture. */
     next: (keys = NO_KEYS, milliseconds = FRAME) => {
@@ -214,6 +221,136 @@ it('has room for an overseer with 30 pilots, and the whole globe in view', () =>
   // Nothing hit the overseer.
   expect(game.player().alive).toBe(true)
   expect(game.player().lives).toBe(3)
+})
+
+it.each([
+  ['normal', 0],
+  ['further', 1],
+  ['globe', 2],
+])(
+  'shows an overseer as large a share of the ships as of the globe: %s',
+  (_, steps) => {
+    const { state, frame, tick } = start(30, startOverseer)
+    for (let i = 0; i < steps; i++) nextZoom(frame.view)
+    easeZoom(frame.view, 60_000)
+
+    const isSeen = (point: SpatialPoint) => isInPicture(frame.view, point)
+    const globe = Array.from({ length: 5000 }, (_, i) => {
+      const y = 1 - (2 * i + 1) / 5000
+      const [angle, flat] = [i * 2.4, Math.sqrt(1 - y * y)]
+      return { x: flat * Math.cos(angle), y, z: flat * Math.sin(angle) }
+    })
+    const share = globe.filter(isSeen).length / globe.length
+
+    const ships: SpatialPoint[] = []
+    for (let i = 0; i < 30; i++) {
+      for (const { id, opponent } of state.players.values()) {
+        if (opponent) killPlayer(state, id)
+      }
+      tick({}, ARENA_RETURN_PERIOD, frame.hooks)
+      // The first is the overseer's own.
+      ships.push(...[...state.ships.values()].slice(1))
+    }
+    expect(ships).toHaveLength(900)
+    const seen = ships.filter(isSeen).length / ships.length
+    expect(seen / share).toBeGreaterThan(0.75)
+    expect(seen / share).toBeLessThan(1.25)
+  }
+)
+
+describe('things that come in and go', () => {
+  /** How large each thing in some lists is, as a share of its full size. */
+  const sizesOf = (lists: Instances[], full: number) =>
+    lists.flatMap(({ matrices, count }) =>
+      Array.from({ length: count }, (_, i) => {
+        const [x = 0, y = 0, z = 0] = matrices.subarray(i * 16)
+        return Math.hypot(x, y, z) / full
+      })
+    )
+  /** An empty world, with a place in it that is in view. */
+  const startEmpty = () => {
+    const game = start(1, startOverseer)
+    const { state, frame, lists, draw, ship } = game
+    state.rocks.clear()
+    frame.startGame()
+    return {
+      ...game,
+      place: pointAround(ship(), 1, 0.1),
+      /** The sizes of all rocks in the picture, after so many milliseconds. */
+      rocksAfter: (milliseconds: number) => {
+        state.now += milliseconds
+        draw()
+        return sizesOf(lists.rocks, ROCK_LARGE_SCALE)
+      },
+    }
+  }
+
+  it('shows the new ship of a pilot grow, and then blink', () => {
+    const { state, lists, ship, next, draw } = startEmpty()
+    state.rockSupply = false
+    next(NO_KEYS, ARENA_ENTRY_PERIOD)
+    const pilot = state.players.get('opponent-1')
+    const other = state.ships.get(pilot?.shipId ?? '')
+    if (pilot === undefined || other === undefined) throw new Error('No pilot')
+    const to = pointAround(ship(), 1, 0.1)
+    const orientation = unitPointToQuaternion(to.x, to.y, to.z)
+    Object.assign(other, to, { orientation })
+    const cameAt = state.now
+    pilot.regeneratedAt = cameAt
+    draw()
+
+    const others = Object.entries(lists.ships)
+      .filter(([look]) => look !== 'player')
+      .map(([, { whole }]) => whole)
+    const sizes = [0, 50, 100, 200, 390, 410, 610, 810, 2010].map((after) => {
+      state.now = cameAt + after
+      draw()
+      return sizesOf(others, SHIP_SCALE)[0]
+    })
+    expect(sizes[0]).toBe(0)
+    const growing = sizes.slice(0, 5).map((size) => size ?? 0)
+    expect(growing).toEqual(growing.toSorted((a, b) => a - b))
+    expect(new Set(growing).size).toBe(5)
+    // Lit, dark, lit, and then there for good.
+    expect(sizes[5]).toBeCloseTo(1)
+    expect(sizes[6]).toBeUndefined()
+    expect(sizes[7]).toBeCloseTo(1)
+    expect(sizes[8]).toBeCloseTo(1)
+  })
+
+  it('shows a rock grow that comes in, and shrink when the engine takes it away', () => {
+    const { state, rng, place, rocksAfter } = startEmpty()
+    expect(rocksAfter(FRAME)).toEqual([])
+    const rock = spawnRock(state, place, ROCK_LARGE_SIZE, rng)
+    expect(rocksAfter(0)).toEqual([0])
+    const [half = 0] = rocksAfter(100)
+    expect(half).toBeGreaterThan(0.3)
+    expect(half).toBeLessThan(0.9)
+    expect(rocksAfter(400)[0]).toBeCloseTo(1)
+
+    state.rocks.delete(rock.id)
+    expect(rocksAfter(0)[0]).toBeCloseTo(1)
+    const [left = 0] = rocksAfter(100)
+    expect(left).toBeGreaterThan(0.1)
+    expect(left).toBeLessThan(0.7)
+    expect(rocksAfter(400)).toEqual([])
+  })
+
+  it('has the rocks of a new game, and the pieces of one that was hit, there at once', () => {
+    const { state, rng, frame, place, rocksAfter } = startEmpty()
+    const rock = spawnRock(state, place, ROCK_LARGE_SIZE, rng)
+    frame.startGame()
+    expect(rocksAfter(0)[0]).toBeCloseTo(1)
+
+    const bullet = { id: 'bullet-1', type: 'bullet' } as const
+    const hit = { id: rock.id, type: 'rock' } as const
+    frame.hooks.onCollision(bullet, hit, 'bullet-rock')
+    state.rocks.delete(rock.id)
+    spawnRock(state, place, ROCK_SMALL_SIZE, rng)
+    const [piece, ...others] = rocksAfter(FRAME)
+    expect(piece).toBeCloseTo(ROCK_SMALL_SCALE / ROCK_LARGE_SCALE)
+    expect(others).toEqual([])
+  })
 })
 
 it('plays the same game from every distance', () => {

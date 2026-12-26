@@ -66,6 +66,7 @@ Two folders have plain functions and no Solid:
 | `view.ts`         | where the camera is, what it sees, and how it follows the ship              |
 | `lean.ts`         | how far the camera leans, and how it gets there                             |
 | `zoom.ts`         | how far away the camera is, in the steps of the view key                    |
+| `arrivals.ts`     | how large a new ship or rock is while it comes in, and a rock that goes     |
 | `cells.ts`        | which hexagons are lit, and how they fade                                   |
 | `debris.ts`       | sparks, and the pieces of a broken ship                                     |
 | `light.ts`        | the colour of the light over the camera                                     |

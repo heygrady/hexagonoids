@@ -77,3 +77,6 @@ After 150 generations (one run) it is much the same: 15 s with 30 ships, and 18 
   in the project.
 - 2026-12-26: the mode is in the app. In Chromium it runs at 60 frames a second with 30 ships, also with the whole globe on
   the screen, while six workers learn: 110 generations in a minute, on a busy machine.
+- 2026-12-26: seen from further away, there were too few ships. The first press of the view key shows 15% of the globe, and
+  10% of the ships were there. New ships kept away from the overseer, whom they do not see, and none came in on
+  the screen. Both rules are gone for the overseer. New ships and rocks grow, so that one sees them come in.

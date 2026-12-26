@@ -47,7 +47,8 @@ A world full of pilots that live, die and evolve, for as long as one likes. A pe
 - It shows the generations and the strength, as the arena does. There is no score and no game over.
 
 **Where it stands:** the mode is in the app ([how the world works](../../../packages/hexagonoids-engine/docs/overseer.md),
-[what is left](../../tickets/open/261226-game-overseer.md)). Moments before a death are not used yet. `world.mjs` measures what happens in it, and `tick.mjs` what it costs.
+[what is left](../../tickets/open/261226-game-overseer.md)). Moments before a death are not used yet. `world.mjs` measures what happens in it,
+`zoom.mjs` how much of it one sees from each distance, and `tick.mjs` what it costs.
 
 ## 3. Deep generations
 

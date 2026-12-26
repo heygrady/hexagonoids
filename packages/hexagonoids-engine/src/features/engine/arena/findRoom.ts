@@ -8,6 +8,7 @@ import {
   type SpatialPoint,
 } from '../maths/points.js'
 import type { GameState } from '../types.js'
+import { isUnseen } from './isUnseen.js'
 
 /** How many places to look at. More of them spread the ships and the rocks more evenly. */
 const TRIES = 12
@@ -21,15 +22,22 @@ export interface RoomRules {
   /** Only places at most `distance` radians from `centre`. Without it, the whole globe. */
   near?: { centre: SpatialPoint; distance: number } | undefined
   /** Off screen, if there is such a place. */
-  isRockOnScreen?: EngineHooks['isRockOnScreen']
+  isRockOnScreen?: EngineHooks['isRockOnScreen'] | undefined
 }
 
-/** A place where something new can come in, as far from the ships as can be. */
+/**
+ * A place where something new can come in, as far from the ships as can be. It keeps no distance from an overseer, whom
+ * nobody sees: the world would be empty just where the overseer looks.
+ */
 export function findRoom(
   game: GameState,
   rng: RNG,
   { clearOfRocks = false, near, isRockOnScreen }: RoomRules
 ): SpatialPoint {
+  const ships = [...game.ships.values()].filter(({ playerId }) => {
+    const player = game.players.get(playerId)
+    return player === undefined || !isUnseen(game, player)
+  })
   let best: SpatialPoint | undefined
   let lowest = Number.POSITIVE_INFINITY
   for (let i = 0; i < TRIES || best === undefined; i++) {
@@ -38,7 +46,7 @@ export function findRoom(
         ? randomUnitPoint(rng)
         : randomPointNear(near.centre, near.distance, rng)
     let badness = -1
-    for (const ship of game.ships.values()) {
+    for (const ship of ships) {
       badness = Math.max(badness, dot(ship, point))
     }
     if (clearOfRocks) {
