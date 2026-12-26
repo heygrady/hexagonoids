@@ -3,6 +3,7 @@ import {
   createOpponentPilots,
   createRulePilot,
   pointAround,
+  resetIdCounter,
   ROCK_LARGE_SIZE,
   ROCK_SMALL_SIZE,
   restartGame,
@@ -28,6 +29,7 @@ import {
   lookAt,
   pointUnderCamera,
 } from '../../src/components/hexagonoids/frame/view'
+import { easeZoom, nextZoom } from '../../src/components/hexagonoids/frame/zoom'
 import {
   createLists,
   type Instances,
@@ -75,6 +77,7 @@ const start = (opponents = 0) => {
     draw: () => frame.fill(lists),
     /** The engine's tick, and then a picture. */
     next: (keys = NO_KEYS, milliseconds = FRAME) => {
+      easeZoom(frame.view, milliseconds)
       const inputs = { ...pilots(state), [DEFAULT_PLAYER_ID]: keys }
       tick(inputs, milliseconds, frame.hooks)
       frame.fill(lists)
@@ -175,6 +178,33 @@ it('has room for an arena with 10 opponents', () => {
     }
   }
   expect(most.get('bullet')).toBeGreaterThan(40)
+})
+
+it('plays the same game from every distance', () => {
+  /** Everything about a game after each second, and how much the camera saw of it. */
+  const record = (steps: number) => {
+    resetIdCounter()
+    const { state, frame, lists, player, next } = start(10)
+    player().lives = 1000
+    for (let i = 0; i < steps; i++) nextZoom(frame.view)
+    let drawn = 0
+    const seconds = Array.from({ length: 60 }, () => {
+      for (let i = 0; i < 60; i++) {
+        next(keysAt(state.now / FRAME))
+        drawn += lists.rocks.reduce((sum, { count }) => sum + count, 0)
+      }
+      const camera = pointUnderCamera(frame.view)
+      return structuredClone({ state, camera })
+    })
+    expect(player().lives).toBeLessThan(1000)
+    expect(player().score).toBeGreaterThan(0)
+    return { seconds, drawn }
+  }
+  const [normal, further, globe] = [record(0), record(1), record(2)]
+  expect(further.seconds).toEqual(normal.seconds)
+  expect(globe.seconds).toEqual(normal.seconds)
+  expect(further.drawn).toBeGreaterThan(normal.drawn * 1.5)
+  expect(globe.drawn).toBeGreaterThan(further.drawn)
 })
 
 it('goes by the picture before at the start of a game', () => {

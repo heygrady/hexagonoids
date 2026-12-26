@@ -1,4 +1,5 @@
 import {
+  pointAround,
   Quaternion,
   ROCK_LARGE_RADIUS,
   Vector3,
@@ -24,15 +25,27 @@ import {
   type View,
   wouldSeeRock,
 } from '../../src/components/hexagonoids/frame/view'
+import { easeZoom, nextZoom } from '../../src/components/hexagonoids/frame/zoom'
 import { FIELD_OF_VIEW } from '../../src/components/hexagonoids/render/camera'
 import { createLists } from '../../src/components/hexagonoids/render/instances'
+
+/** All distances that the camera can have in a window. */
+const allZooms = (width: number, height: number) => {
+  const view = createView(width, height)
+  return Array.from({ length: 3 }, () => {
+    easeZoom(view, 10_000)
+    const { distance } = view
+    nextZoom(view)
+    return distance
+  })
+}
 
 /**
  * A point of the globe that is `across` and `upward` of the middle of the screen, as shares of the way out. It
  * is not a number where the screen shows the sky.
  */
 const pointOnScreen = (
-  { rotation, width, height }: View,
+  { rotation, distance, width, height }: View,
   across: number,
   upward: number
 ): Vector3 => {
@@ -41,15 +54,14 @@ const pointOnScreen = (
   // Walk down the line from the camera until it meets the globe.
   const a = dx * dx + dz * dz + 1
   const along =
-    (CAMERA_RADIUS -
-      Math.sqrt(CAMERA_RADIUS ** 2 - a * (CAMERA_RADIUS ** 2 - RADIUS ** 2))) /
+    (distance - Math.sqrt(distance ** 2 - a * (distance ** 2 - RADIUS ** 2))) /
     a
-  return new Vector3(dx * along, CAMERA_RADIUS - along, dz * along)
+  return new Vector3(dx * along, distance - along, dz * along)
     .scale(1 / RADIUS)
     .applyRotationQuaternion(rotation)
 }
 
-const distance = (a: Vector3, b: Vector3) => a.subtract(b).length()
+const gap = (a: Vector3, b: Vector3) => a.subtract(b).length()
 
 const places = [
   new Vector3(1, 0, 0),
@@ -69,17 +81,19 @@ it('hangs right above the point that it looks at', () => {
   for (const place of places) {
     lookAt(view, place)
     // The camera is a hair's breadth off the middle, or it could not tell which way is up.
-    expect(distance(pointUnderCamera(view), place)).toBeLessThan(2e-4)
-    expect(distance(pointOnScreen(view, 0, 0), place)).toBeLessThan(2e-4)
+    expect(gap(pointUnderCamera(view), place)).toBeLessThan(2e-4)
+    expect(gap(pointOnScreen(view, 0, 0), place)).toBeLessThan(2e-4)
   }
 })
 
 describe.each(windows)('in %s', (_name, width, height) => {
-  const edge = [-0.99, -0.5, 0, 0.5, 0.99]
+  const edge = [-0.99, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 0.99]
   const onScreen = edge.flatMap((x) => edge.map((y) => [x, y] as const))
 
-  it('draws everything that is on the screen, and not the far side', () => {
-    const view = createView(width, height)
+  const zooms = allZooms(width, height)
+
+  it.each(zooms)('draws all that is on the screen from %i away', (distance) => {
+    const view = { ...createView(width, height), distance }
     for (const place of places) {
       lookAt(view, place)
       const isDrawn = createDrawnTest(view)
@@ -100,8 +114,8 @@ describe.each(windows)('in %s', (_name, width, height) => {
     [1, 1],
   ] as const
 
-  it('draws a rock while a part of it is in a corner', () => {
-    const view = createView(width, height)
+  it.each(zooms)('draws a rock in a corner from %i away', (distance) => {
+    const view = { ...createView(width, height), distance }
     for (const place of places) {
       lookAt(view, place)
       const isDrawn = createDrawnTest(view)
@@ -119,8 +133,8 @@ describe.each(windows)('in %s', (_name, width, height) => {
     }
   })
 
-  it('draws a lit cell while a part of it is in view', () => {
-    const view = createView(width, height)
+  it.each(zooms)('draws all lit cells in view from %i away', (distance) => {
+    const view = { ...createView(width, height), distance }
     for (const place of places) {
       lookAt(view, place)
       const seen = onScreen
@@ -135,6 +149,38 @@ describe.each(windows)('in %s', (_name, width, height) => {
       const triangles = [...all].map((cell) => cellToVertexes(cell).length)
       expect(list.count).toBe(triangles.reduce((sum, n) => sum + n, 0))
     }
+  })
+
+  it('draws a rock up to the horizon when the whole globe is in view', () => {
+    const view = { ...createView(width, height), distance: zooms[2] ?? 0 }
+    for (const place of places) {
+      lookAt(view, place)
+      const isDrawn = createDrawnTest(view)
+      const isDrawnNormally = createDrawnTest({
+        ...view,
+        distance: CAMERA_RADIUS,
+      })
+      const horizon = Math.acos(RADIUS / view.distance)
+      for (let bearing = 0; bearing < 2 * Math.PI; bearing += 0.3) {
+        const at = (angle: number) => pointAround(place, bearing, angle)
+        expect(isDrawn(at(horizon - 0.01), 0)).toBe(true)
+        expect(isDrawn(at(horizon + 0.01), ROCK_LARGE_RADIUS)).toBe(true)
+        const behind = [at(horizon + 0.5), ROCK_LARGE_RADIUS] as const
+        expect(isDrawn(...behind)).toBe(isDrawnNormally(...behind))
+      }
+    }
+  })
+
+  it('answers the rules of the game as if the view were normal', () => {
+    const view = createView(width, height)
+    const far = { ...view, distance: zooms[2] ?? 0 }
+    const answers = new Set<boolean>()
+    for (let angle = 0; angle < Math.PI; angle += 0.05) {
+      const point = pointAround(pointUnderCamera(view), angle * 7, angle)
+      answers.add(wouldSeeRock(view, point))
+      expect(wouldSeeRock(far, point)).toBe(wouldSeeRock(view, point))
+    }
+    expect(answers.size).toBe(2)
   })
 
   it('sees a rock whose edge reaches into the picture, and none far off', () => {
@@ -184,8 +230,8 @@ describe('follow', () => {
     follow(view, { ...view }, ship, milliseconds)
     const after = pointUnderCamera(view)
     return {
-      angle: 2 * Math.asin(distance(before, after) / 2),
-      nearer: distance(before, ship) - distance(after, ship),
+      angle: 2 * Math.asin(gap(before, after) / 2),
+      nearer: gap(before, ship) - gap(after, ship),
     }
   }
 

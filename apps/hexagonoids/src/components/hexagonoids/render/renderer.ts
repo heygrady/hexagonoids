@@ -41,7 +41,7 @@ import {
   RADIUS,
   SPOTLIGHT_HEIGHT,
 } from '../constants'
-import { FIELD_OF_VIEW, NUDGE } from './camera'
+import { type CameraPlace, FIELD_OF_VIEW, NUDGE, nudgeAt } from './camera'
 import { globeShape } from './globe'
 import {
   createLists,
@@ -59,6 +59,9 @@ const MAGENTA: Color = [1, 0, 1]
 const TEAL: Color = [0, 1, 1]
 const BLACK: Color = [0, 0, 0]
 
+/** The camera sees this much further than the middle of the globe. */
+const PAST_THE_GLOBE = 12.6
+
 /** There is no WebGPU here: not in this browser, or not on this computer. */
 export class NoWebGpuError extends Error {
   override name = 'NoWebGpuError'
@@ -73,8 +76,8 @@ export interface SpotColor {
 export interface Renderer {
   /** Empty these and fill them again in every frame. */
   readonly lists: Lists
-  /** Send the lists, and put the camera and its light where `rotation` carries them. */
-  commit(rotation: Rotation, spot: SpotColor): void
+  /** Send the lists, and put the camera at its place, with its light behind it. */
+  commit(camera: CameraPlace, spot: SpotColor): void
   /** Draw from now on, as often as the screen can show it. The canvas can change its size at any time. */
   start(frame: Frame): void
   /** Draw no more until the next `start`. The last picture stays. */
@@ -175,7 +178,6 @@ async function createDrawing(
   )
   camera.fov = FIELD_OF_VIEW
   camera.nearPlane = 0.1
-  camera.farPlane = 20
   scene.camera = camera
 
   const up = createDirectionalLight([0, 1, 0], 2)
@@ -191,7 +193,6 @@ async function createDrawing(
     2,
     3.7
   )
-  spot.range = CAMERA_RADIUS + RADIUS + SPOTLIGHT_HEIGHT
   for (const light of [up, down, spot]) addToScene(scene, light)
 
   const add = (name: string, shape: Shape, material: StandardMaterialProps) => {
@@ -262,17 +263,20 @@ async function createDrawing(
     onLost(callback) {
       stopWatching = onEngineDeviceLost(engine, callback)
     },
-    commit(rotation, spotColor) {
+    commit({ rotation, distance }, spotColor) {
       for (const [mesh, { count }] of drawn) {
         setMeshVisible(mesh, count > 0)
         if (count > 0) setThinInstanceCount(mesh, count)
       }
       setThinInstanceColors(cells, lists.cells.colors)
 
-      camera.position.set(...turn(rotation, 0, CAMERA_RADIUS, NUDGE))
+      const nudge = nudgeAt(distance)
+      camera.position.set(...turn(rotation, 0, distance, nudge))
       camera.upVector.set(...turn(rotation, 0, 0, -1))
-      const lamp = CAMERA_RADIUS + SPOTLIGHT_HEIGHT
-      spot.position.set(...turn(rotation, 0, lamp, NUDGE))
+      camera.farPlane = distance + PAST_THE_GLOBE
+      const lamp = distance + SPOTLIGHT_HEIGHT
+      spot.range = lamp + RADIUS
+      spot.position.set(...turn(rotation, 0, lamp, nudge))
       spot.direction.set(...turn(rotation, 0, -1, 0))
 
       if (spotColor !== sent) {
