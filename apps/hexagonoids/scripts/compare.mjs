@@ -1,33 +1,24 @@
-// Plays the same game in two builds, stops both at the same frames, and compares every pixel.
+// Plays the same game in two builds of the site, stops both at the same frames, and compares every pixel.
 //
-//   node compare.mjs <folder A> <page A> <folder B> <page B> <where to put pictures> <frames...>
+//   node compare.mjs <old build> <new build> <where to put pictures> <frames...>
 //
-// A page is one of the experiment's, or one of the built site. GAME says what to play: `play`, `arena` or
-// `observe`. See browser.mjs for the two settings.
+// GAME says what to play: `play`, `arena` or `observe`.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { isReady, launch, open, serve, settle } from './browser.mjs'
+import { launch, open, serve, settle } from './browser.mjs'
 
-const [folderA, pageA, folderB, pageB, out, ...stops] = process.argv.slice(2)
-const { GAME: game = 'play' } = process.env
+const [before, after, out, ...stops] = process.argv.slice(2)
 const frames = stops.map(Number)
 mkdirSync(out, { recursive: true })
-const scale = Number(process.env.SCALE ?? 1)
 
-const servers = [await serve(folderA), await serve(folderB)]
+const servers = [await serve(before), await serve(after)]
 const browser = await launch()
 try {
   const shots = []
-  const cameras = []
-  const apart = []
-  for (const [i, path] of [pageA, pageB].entries()) {
-    const { context, page, messages } = await open(
-      browser,
-      `${servers[i].url}/${path}`,
-      { scale, game }
-    )
-    await settle(page, isReady)
+  for (const { url } of servers) {
+    const { context, page, messages } = await open(browser, url)
+    await settle(page)
     const pictures = []
     let played = 0
     for (const stop of frames) {
@@ -36,27 +27,12 @@ try {
         stop - played
       )
       played = stop
-      const camera = await page.evaluate(() => window.dump?.().camera)
-      if (i === 0) cameras.push(camera)
-      else {
-        const wanted = cameras[pictures.length]
-        apart.push(
-          camera && wanted
-            ? Math.hypot(...'xyzw'.split('').map((k) => camera[k] - wanted[k]))
-            : Number.NaN
-        )
-      }
-      // A second canvas can be a picture behind the first.
-      for (let k = 0; k < 3; k++) {
-        await page.evaluate(() => window.clock.redraw())
-        await page.waitForTimeout(50)
-      }
       await page.waitForTimeout(250)
       pictures.push((await page.screenshot()).toString('base64'))
     }
     shots.push(pictures)
     const errors = messages.filter((message) => /error/i.test(message))
-    if (errors.length > 0) console.log(path, errors.slice(0, 5))
+    if (errors.length > 0) console.log(errors.slice(0, 5))
     await context.close()
   }
 
@@ -67,10 +43,7 @@ try {
       const file = join(out, `frame-${frame}-${name}.png`)
       writeFileSync(file, Buffer.from(picture.split(',')[1], 'base64'))
     }
-    console.log(
-      `frame ${frame}, cameras ${apart[i].toExponential(1)} apart`,
-      JSON.stringify(result.numbers)
-    )
+    console.log(`frame ${frame}`, JSON.stringify(result.numbers))
   }
 } finally {
   await browser.close()

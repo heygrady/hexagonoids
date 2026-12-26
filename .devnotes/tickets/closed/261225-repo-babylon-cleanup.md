@@ -1,6 +1,6 @@
 ---
 title: Remove the last of Babylon.js
-status: open
+status: closed
 track: repo
 created: 2026-12-25
 updated: 2026-12-25
@@ -24,12 +24,16 @@ After phase 6 nothing uses Babylon.js, but a package and some words still name i
 
 ## Done when
 
-- [ ] `git grep -i babylonjs/core` finds nothing outside changelogs, changesets and `.devnotes`.
-- [ ] `yarn.lock` has no `@babylonjs/core`.
-- [ ] `yarn check`, `yarn test` and `yarn build` pass.
-- [ ] The home page downloads less than 250 kB of JavaScript (gzip), not counting sound.
+- [x] `git grep -i babylonjs/core` finds nothing outside changelogs, changesets and `.devnotes`.
+- [x] `yarn.lock` has no `@babylonjs/core`.
+- [x] `yarn check`, `yarn test` and `yarn build` pass.
+- [x] The home page downloads less than 250 kB of JavaScript (gzip), not counting sound. It is 224 kB.
 
 ## Log
 
 - 2026-12-25: filed.
 - 2026-12-25: phase 6 deleted the experiment and did the app's docs. Took both out of this ticket.
+- 2026-12-25: done. The package is gone. The scripts are in `apps/hexagonoids/scripts`, and
+  `apps/hexagonoids/docs/babylon-lite.md` says how to upgrade Lite with them. The browser test now starts Chromium in the
+  one way that works on a Mac and in CI, in place of four. Compared with the build before, no pixel differs in Play
+  and in an arena. The thanks on the front page stay until the owner has decided.

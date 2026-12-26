@@ -19,6 +19,8 @@ Code: everything at the root, `packages/template-ts`, `apps/hexagonoids/astro.co
   ([261225-repo-smaller-home-page](../tickets/closed/261225-repo-smaller-home-page.md)).
 - The app files that nothing imported are gone
   ([261225-repo-unused-files](../tickets/closed/261225-repo-unused-files.md)).
+- Nothing in the repo uses Babylon.js any more, and `packages/h3-babylon` is gone
+  ([261225-repo-babylon-cleanup](../tickets/closed/261225-repo-babylon-cleanup.md)).
 
 ## Proven, not yet integrated
 
@@ -30,5 +32,3 @@ Code: everything at the root, `packages/template-ts`, `apps/hexagonoids/astro.co
 - [261225-repo-old-mode-redirects](../tickets/open/261225-repo-old-mode-redirects.md)
 - [261225-repo-oversized-files](../tickets/open/261225-repo-oversized-files.md)
 - [261225-repo-node-crashes](../tickets/open/261225-repo-node-crashes.md)
-- [261225-repo-babylon-cleanup](../tickets/open/261225-repo-babylon-cleanup.md), after the
-  [move to Babylon Lite](../projects/01-babylon-lite/README.md)

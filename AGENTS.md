@@ -86,7 +86,6 @@ bring with them. Add a row with every new package.
 
 | Package                      | Owns                                                   | May depend on                                              |
 | ---------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
-| `h3-babylon`                 | H3 cells as Babylon.js vectors                         | —                                                          |
 | `hexagonoids-engine`         | The game without a display: state, physics, collisions | —                                                          |
 | `hexagonoids-environment`    | What an agent sees and does in the game, and its score | hexagonoids-engine                                         |
 | `hexagonoids-demo`           | Training and replay, in Node and in browser workers    | hexagonoids-environment                                    |
@@ -139,7 +138,8 @@ Three rules catch most mistakes:
 
 ## Read before you change
 
-- The app: [structure](apps/hexagonoids/docs/structure.md), [testing](apps/hexagonoids/docs/testing.md)
+- The app: [structure](apps/hexagonoids/docs/structure.md), [testing](apps/hexagonoids/docs/testing.md),
+  [Babylon Lite](apps/hexagonoids/docs/babylon-lite.md): upgrades, comparing pictures, measuring
 - The engine: [collisions](packages/hexagonoids-engine/docs/collisions.md),
   [rocks and waves](packages/hexagonoids-engine/docs/rocks.md),
   [seeding](packages/hexagonoids-engine/docs/seeding.md),

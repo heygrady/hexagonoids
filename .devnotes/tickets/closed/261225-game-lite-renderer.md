@@ -28,7 +28,7 @@ What it does more than the experiment did:
 `globe.ts` is a file of its own, because Node cannot load `quickhull3d`.
 
 `yarn test:browser` draws with Chromium's software graphics, in CI in a job of its own. Here is
-[what to try when it fails there](../../projects/01-babylon-lite/browser-test.md).
+[what to try when it fails there](../../../apps/hexagonoids/docs/testing.md#in-a-real-browser).
 
 Traps: `onBeforeRender` calls back in the reverse of the order of registration, so register once. The
 engine makes the canvas sharper than today unless `maxDevicePixelRatio` is 1.
