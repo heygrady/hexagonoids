@@ -30,9 +30,11 @@ vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => {
   const original =
     await importOriginal<typeof import('@heygrady/hexagonoids-engine/solid')>()
   const createReactiveEngine: typeof original.createReactiveEngine = (
-    ...args
+    options,
+    hooks
   ) => {
-    mocks.engine = original.createReactiveEngine(...args)
+    const seeded = { ...options, seed: 'menu' }
+    mocks.engine = original.createReactiveEngine(seeded, hooks)
     return mocks.engine
   }
   return { ...original, createReactiveEngine }
@@ -131,10 +133,13 @@ const breakRock = ({ engine, player, frames }: Game) => {
   expect(player().score).toBeGreaterThan(0)
 }
 
+/** Where the sparks are. The last bits can change while they stand still. */
 const sparks = ({ scene }: Game) =>
   scene.transformNodes
     .filter(({ name }) => name.startsWith('sparkOrigin'))
-    .map(({ rotationQuaternion }) => String(rotationQuaternion))
+    .map(({ rotationQuaternion }) =>
+      rotationQuaternion?.asArray().map((n) => n.toFixed(9))
+    )
 
 beforeEach(() => {
   stubStorage()
@@ -532,9 +537,10 @@ describe('arena', () => {
     const pilots = new Set<string>()
     for (let i = 0; i < 400; i++) {
       frames()
-      for (const { id, shipId, thrustPressedAt } of state.players.values()) {
+      for (const player of state.players.values()) {
+        const { id, shipId, leftPressedAt, rightPressedAt } = player
         if (shipId !== null) came.add(id)
-        if (thrustPressedAt !== null) pilots.add(id)
+        if (leftPressedAt !== null || rightPressedAt !== null) pilots.add(id)
       }
     }
     expect(came.size).toBe(5)
@@ -584,7 +590,7 @@ describe('arena', () => {
   })
 
   it('gives the player their own ship again after every crash', async () => {
-    const { engine, state, scene, player, frames } = await start()
+    const { engine, state, scene, player, frames, safeFrames } = await start()
     /** The looks of all ships in view of the game, by the name of their pool. */
     const looks = () =>
       scene.transformNodes
@@ -593,7 +599,7 @@ describe('arena', () => {
         .toSorted()
     openArena()
     press(' ')
-    frames(330)
+    safeFrames(330)
     expect(looks().filter((look) => look === 'player')).toEqual(['player'])
     expect(new Set(looks()).size).toBeGreaterThan(1)
 
@@ -662,7 +668,7 @@ describe('arena', () => {
     const game = await start()
     openArena()
     press(' ')
-    game.frames(330)
+    game.safeFrames(330)
     game.lastCrash(0)
     game.frames(70)
     expect(title()).toBe('Arena')
@@ -671,14 +677,18 @@ describe('arena', () => {
   })
 
   it('does not leave its crowd of rocks behind the title', async () => {
-    const { state, frames, engine } = await start()
+    const { state, player, frames, engine } = await start()
     openArena()
     press(' ')
     frames(2)
+    // Out of sight, on the other side of the globe. The title keeps the rocks that are on screen.
+    const ship = state.ships.get(player().shipId ?? '')
+    if (ship === undefined) throw new Error('No ship')
+    const farAway = { x: -ship.x, y: -ship.y, z: -ship.z }
     const crowd = 30
     engine.mutate((draft) => {
       for (let i = 0; i < crowd; i++) {
-        spawnRock(draft, { x: 0, y: 1, z: 0 }, 2, engine.rng)
+        spawnRock(draft, farAway, 2, engine.rng)
       }
     })
     expect(state.rocks.size).toBeGreaterThanOrEqual(crowd)
@@ -750,25 +760,31 @@ describe('developer tools', () => {
   })
 
   it('observe: shows the training, then a game, then a summary', async () => {
-    const { state, player, scene, frames, lastCrash } = await start('observe')
-    const texts = () =>
-      scene.transformNodes
-        .filter((node) => node.name.startsWith('observe') && node.isEnabled())
-        .map(({ name }) => name)
+    const { state, player, frames, lastCrash } = await start('observe')
+    const words = () =>
+      screen.queryAllByRole('paragraph').map(({ textContent }) => textContent)
     frames()
-    expect(texts()).toEqual(['observeTrainingText'])
+    expect(words()).toEqual(['Training Generation 1 for 0s'])
     expect(state.players.size).toBe(0)
 
     act(() => mocks.reportBest({ generation: 1, fitness: 2, organism: {} }))
     frames(10)
-    expect(texts()).toEqual(['observeRunningText'])
+    expect(words()).toEqual(['Generation 1, Fitness 2.00'])
     expect(player().alive).toBe(true)
 
     act(() => mocks.reportStatus({ phase: 'completed', generationTarget: 1 }))
     lastCrash(0)
     frames(2)
-    expect(texts()).toEqual(['observeSummaryLine1', 'observeSummaryLine2'])
+    expect(words()).toEqual([
+      expect.stringMatching(
+        /^Trained \d+ generations\. Best fitness 2\.00 at generation 1\.$/
+      ),
+      'Press Esc for the main menu',
+    ])
     expect(menuIsOpen()).toBe(false)
+
+    press('Escape')
+    expect(words()).toEqual([])
   })
 
   it('spawn debug: starts a game and marks where things appear', async () => {

@@ -3,6 +3,7 @@
  * The random numbers are drawn in the same order as today's code, so the two can be compared.
  */
 
+import { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
 import {
   EXPLOSION_LARGE_SPEED,
   EXPLOSION_SMALL_LIFETIME,
@@ -10,7 +11,6 @@ import {
   TURN_RATE,
 } from '../../components/hexagonoids/constants'
 import type { Rotation } from '../../components/hexagonoids/render/instances'
-import { Quaternion, Vector3 } from './maths'
 
 const SPARKS = 6
 

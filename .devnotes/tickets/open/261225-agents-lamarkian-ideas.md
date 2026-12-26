@@ -24,9 +24,9 @@ taking over, as new work on today's code. Nothing below was measured or tried on
    that are mirrored so that agents cannot learn them by heart. These change every score. Take them one at a
    time, and compare with the method in the ticket above.
 4. **A faster engine.** Positions and speeds are arrays of numbers (`Float64Array`), and ships, rocks and
-   bullets are reused. The renderer's plan already takes Babylon.js out of the engine's maths
-   ([261225-game-engine-maths](261225-game-engine-maths.md)). Do that first, then measure whether arrays
-   still win enough to be worth it.
+   bullets are reused. Babylon.js is out of the engine's maths already
+   ([261225-game-engine-maths](../closed/261225-game-engine-maths.md)). Measure whether arrays still win enough to
+   be worth it.
 5. **Profiles as the source of defaults.** On the branch, the command line takes its defaults and help
    from the chosen profile. That is what
    [261225-agents-training-tools-drift](261225-agents-training-tools-drift.md) needs. The move to the oclif

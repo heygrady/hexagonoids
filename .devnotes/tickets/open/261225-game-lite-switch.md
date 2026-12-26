@@ -20,7 +20,7 @@ the page again.
 
 **One callback for each frame.** The mode gives it a function that moves the game on:
 
-- normal play ticks the engine with the keys, unless paused;
+- normal play ticks the engine with the keys, unless paused. In the arena, pilots press the keys of the others;
 - the title screen adds waves of rocks, as today;
 - observe mode ticks it with the agent's keys;
 - spawn debug adds its markers as extra cells.
@@ -28,22 +28,27 @@ the page again.
 While paused, draw one frame after a change of size and otherwise stop. The renderer has `stop` for this:
 when the frame's callback calls it, that picture is the last one.
 
-**What else reads the scene.** On `feat/complete-game`, some menus and the sounds take things from it that
-the new component has to offer:
+**What else reads the scene.** Some menus and the sounds take things from it that the new component has to
+offer:
 
 - `sound/useGameSounds.ts` looks at the ship before each picture, for shots and thrust. It also stops the
   thruster when the game is out of view.
 - `menu/GameMenu.tsx`, `menu/MenuScreen.tsx`, `menu/GameScreenProvider.tsx` and `menu/useGameKeys.ts` read
-  whether the game is in view, or find the canvas and the box around it.
+  whether the game is in view.
+- `menu/GameMenu.tsx` and `modes/ObserveOverlay.tsx` put HTML in the box around the canvas. They find it with
+  `useCanvasContainer`.
 - The debug setting of `ShipCamera` draws the box that decides what is on screen, as a red wireframe. The new
   renderer cannot. Leave it out, unless somebody uses it.
+
+**The other ships of the arena.** Phase 5 puts them in the frame. Here, keep `ship/shipShapes.ts` and
+`ship/lookOf.ts`: they are plain data and a plain function. The builders that made Babylon.js meshes from them go.
 
 **Delete:** `solid-babylon/`, `sphereArenaCamera/`, the node pools, `NodeRegistry`, `EntityVisualSync`,
 `Culling`, `Lights`, `NewLights`, `Globe`, `Cells`, `Ships`, `Rocks`, `Bullets`, `ShipCamera`, `Score`, `UI`,
 `common/`, `pool/`, the builders in `ship/`, `rock/` and `bullet/`, the scene store, and their tests.
-`ShipMarker.tsx` takes the ship's outline from `render/outlines.ts`. No number in `constants.ts` changes.
+`ShipMarker.tsx` goes on taking the player's outline from `ship/shipShapes.ts`. No number in `constants.ts` changes.
 
-**After:** 4a, 4b, 5 and `chore/solid-2-checks`. Nothing else in `components/hexagonoids` should be in flight.
+**After:** 5. Nothing else in `components/hexagonoids` should be in flight.
 **Files:** most of `apps/hexagonoids/src/components/hexagonoids`, `components/solid-babylon`, their tests,
 `apps/hexagonoids/docs`, `package.json`.
 
@@ -58,7 +63,9 @@ variable that an effect sets. That effect has a compute part and an apply part.
 - [ ] `apps/hexagonoids` does not import `@babylonjs/core` or `@heygrady/h3-babylon`.
 - [ ] `compare.mjs` on the old and the new build, with the same keys, shows only the differences that the
       project lists. The pages in the experiment show how to build both. Pictures go to the owner.
-- [ ] Normal play, pause, menus, high scores, sound, observe mode and spawn debug work in the built site.
+- [ ] `compare.mjs` also plays an arena game with 10 opponents: every kind of ship, its flame and its wreckage look as
+      they do today.
+- [ ] Normal play, the arena, pause, menus, high scores, sound, observe mode and spawn debug work in the built site.
 - [ ] A browser without WebGPU shows the message and logs no error.
 - [ ] `measure.mjs` gives at most 0.6 ms of processor time for each frame on the computer of the project's
       table, and makes no graphics buffers in play.
@@ -68,3 +75,4 @@ variable that an effect sets. That effect has a compute part and an apply part.
 ## Log
 
 - 2026-12-25: filed.
+- 2026-12-25: added the arena's ships.

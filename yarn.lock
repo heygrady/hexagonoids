@@ -1292,7 +1292,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/hexagonoids-engine@workspace:packages/hexagonoids-engine"
   dependencies:
-    "@babylonjs/core": "npm:^9.40.0"
     "@neat-evolution/utils": "npm:^0.7.1"
     "@solidjs/diagnostics": "npm:^2.0.5"
     "@solidjs/web": "npm:^2.0.5"
@@ -1312,7 +1311,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/hexagonoids-environment@workspace:packages/hexagonoids-environment"
   dependencies:
-    "@babylonjs/core": "npm:^9.40.0"
     "@heygrady/hexagonoids-engine": "workspace:^"
     "@neat-evolution/environment": "npm:^0.6.2"
     "@neat-evolution/evaluation-runtime": "npm:^0.2.2"

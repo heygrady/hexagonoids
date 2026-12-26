@@ -1,7 +1,11 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import type { ShipState } from '../../../src/index.js'
-import { defaultShipState, setShipYaw } from '../../../src/index.js'
+import {
+  defaultShipState,
+  Quaternion,
+  setShipYaw,
+  Vector3,
+} from '../../../src/index.js'
 
 function createShip(overrides: Partial<ShipState> = {}): ShipState {
   return {

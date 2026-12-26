@@ -1,6 +1,6 @@
 ---
 title: App files that nothing imports
-status: open
+status: closed
 track: repo
 created: 2026-12-25
 updated: 2026-12-25
@@ -27,10 +27,13 @@ does not have to be moved. For that, look at three more files that only tests us
 
 ## Done when
 
-- [ ] Each file is deleted, or something uses it.
-- [ ] `yarn check`, `yarn test` and `yarn build` pass.
+- [x] Each file is deleted, or something uses it.
+- [x] `yarn check`, `yarn test` and `yarn build` pass.
 
 ## Log
 
 - 2026-12-25: filed.
 - 2026-12-25: made a phase of the Babylon Lite project, with three more files to look at.
+- 2026-12-25: checked the list again with a script that follows every import from the pages. It is still right.
+  Deleted all of it, with `pool/index.ts`, which only gave out `MasterMeshManager`, and the three files in
+  `ship/` with their tests. Nothing else became unused. Done.

@@ -3,7 +3,6 @@
  * formula it checks. A bullet from a still ship goes where the nose points, and
  * the buttons say which way is right.
  */
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import {
   createGame,
   type EngineInstance,
@@ -15,6 +14,7 @@ import {
   startPlayer,
   TURN_RATE,
   turnShip,
+  Vector3,
 } from '@heygrady/hexagonoids-engine'
 
 export const PLAYER_ID = 'player-1'

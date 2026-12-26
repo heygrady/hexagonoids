@@ -3,6 +3,7 @@
  * as on screen. Plain arithmetic on the camera's rotation: no scene, so it runs in a test.
  */
 
+import { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
 import { easeQuadIn } from 'd3-ease'
 
 import {
@@ -16,7 +17,6 @@ import {
   NUDGE,
 } from '../../components/hexagonoids/render/camera'
 import type { Rotation } from '../../components/hexagonoids/render/instances'
-import { Quaternion, Vector3 } from './maths'
 
 const PADDING_X = 150
 const PADDING_Y = 100

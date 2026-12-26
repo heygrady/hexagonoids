@@ -1,9 +1,9 @@
 /** EXPERIMENT, to be removed. The page that draws the game with Babylon Lite. */
+import { Quaternion } from '@heygrady/hexagonoids-engine'
 import { render } from '@solidjs/web'
 
 import type { Rotation } from '../../components/hexagonoids/render/instances'
 import { LiteGame } from './LiteGame'
-import { Quaternion } from './maths'
 
 declare global {
   interface Window {
