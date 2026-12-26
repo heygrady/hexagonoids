@@ -24,7 +24,11 @@ EngineProvider                 the game engine and its hooks
 ```
 
 What is inside `GameCanvas` is only there while the game can be drawn. There are no components for ships, rocks or
-cells. A picture is worked out from the engine's state, not from Solid's.
+cells.
+
+**The game is not in Solid.** `EngineProvider` makes it with `createGame`, and `useEngine` returns it: a plain object that
+changes in place, many times a second. No memo, effect or JSX sees that. Read it when something happens, or for each
+picture as below. If the page has to follow something of the game, set a signal when it happens.
 
 ## From the engine to the screen
 

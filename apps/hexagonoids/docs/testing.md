@@ -71,7 +71,7 @@ which pitch. `test/sound/GameSound.test.tsx` checks which sound the game asks fo
 
 ## The game loop
 
-`test/engine/useGameLoop.test.ts` replaces only `onTick` and `useGameState`. The stand-in for `onTick` keeps the
+`test/engine/useGameLoop.test.ts` replaces only `onTick` and `useEngine`. The stand-in for `onTick` keeps the
 function that it gets, and the test calls that function to play one frame. `FrameProvider.test.tsx` checks the
 order: everything moves before the sound looks.
 

@@ -4,8 +4,8 @@ import {
   createRulePilot,
   MAX_DELTA,
 } from '@heygrady/hexagonoids-engine'
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 
+import { useEngine } from './EngineProvider'
 import { onTick } from './FrameProvider'
 
 /**
@@ -14,7 +14,7 @@ import { onTick } from './FrameProvider'
  * Pilots press the keys of the opponents in the arena. Other games have none.
  */
 export function useGameLoop(inputs: PlayerInputState, playerId: string): void {
-  const engine = useGameState()
+  const engine = useEngine()
   const flyOpponents = createOpponentPilots(() => createRulePilot(engine.rng))
 
   onTick((milliseconds) => {

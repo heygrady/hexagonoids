@@ -2,7 +2,7 @@
 
 **Question:** can the game leave Babylon.js 9 for Babylon Lite, look the same, and get lighter?
 **Answer:** yes. The game draws the same picture with a third of the code and half the work for each frame. The switch
-is built, and waits for the owner to play it. One small phase is left.
+is built, and waits for the owner to play it. All other phases are done.
 
 Babylon Lite (`@babylonjs/lite`) is a second engine from the Babylon.js team. It draws with WebGPU only.
 It has functions and plain data in place of classes, and a page downloads only the parts it uses.
@@ -216,7 +216,7 @@ These are for the owner. Each phase below assumes the recommendation.
 | No node tree: write matrices from engine state          | most of 0.4 ms a frame                        | table above                   | done                                        | phase 5  |
 | Leave out the two invisible layers                      | two blends of the whole screen                | read in the code, not timed   | none                                        | phase 3  |
 | Skip lists with nothing in them                         | 22 draw calls became 9.9                      | counted                       | done                                        | phase 3  |
-| Take the game out of the Solid store                    | 5 µs a tick (7.8 against 2.4)                 | seven runs in Node            | small; the reason is less code, not speed   | phase 7  |
+| Take the game out of the Solid store                    | 5 µs a tick (7.8 against 2.4)                 | seven runs in Node            | done; the reason was less code, not speed   | phase 7  |
 | Stop drawing while the game is paused                   | all work while paused                         | counted: no picture           | done                                        | phase 6  |
 | Make the shapes when the site is built                  | up to 60 kB raw (`earcut`, `quickhull3d` …)   | size by package               | a script to run by hand; do it later if ever | no ticket |
 
@@ -240,12 +240,10 @@ cells and the globe need it.
 | 4b  | [observe mode's words](../../tickets/closed/261225-game-observe-text.md)            | done                                                 | `modes/ObserveOverlay.tsx`, `menu/`             |
 | 5   | [plain frame](../../tickets/closed/261225-game-plain-frame.md)                      | done                                                 | new files in `frame/`, `ship/shipShapes.ts`     |
 | 6   | [the switch](../../tickets/open/261225-game-lite-switch.md)                         | built; the owner has to play it                      | most of `components/hexagonoids`                |
-| 7   | [no store around the engine](../../tickets/open/261225-game-no-engine-store.md)     | 6                                                    | `engine/`, `hexagonoids-engine/features/solid`  |
+| 7   | [no store around the engine](../../tickets/closed/261225-game-no-engine-store.md)   | done                                                 | `engine/`, `hexagonoids-engine/features/solid`  |
 | 8   | [last of Babylon.js](../../tickets/closed/261225-repo-babylon-cleanup.md)           | done                                                 | `packages/h3-babylon`, docs                     |
 
-- Phase 6 was the only large step. It can be undone as one commit.
-- Phases 6 and 7 must pass the linter for Solid. Every ticket has a line that says how it keeps to the rules of
-  Solid 2.
+Phase 6 was the only large step. Phases 7 and 8 build on it, so to undo it, undo them first.
 
 **What should not be done:** a phase that ports file by file, with both engines in one scene. The two
 cannot share a canvas, so half a port does not run.

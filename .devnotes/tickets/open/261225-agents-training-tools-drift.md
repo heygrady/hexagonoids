@@ -19,7 +19,7 @@ Found while checking the training notes against the code. Each is small. Paths a
   `src/agents/neatAgent.ts` say an agent has 34 inputs. It has 90. The script also stops with an error at
   the end, in its table of all directions together (`Cannot read properties of undefined`).
 - **Old names in comments.** `scripts/hyperparam-search.js` gives the wrong path for the default profile.
-  In the engine, `createReactiveEngine.ts` and `reseedGame.ts` describe a record mode that was removed.
+  In the engine, `reseedGame.ts` describes a record mode that was removed.
   In the app, `ObserveController.tsx` says its training comes "in later sessions".
 - **A repeated number.** The count of directions around the ship, `CONE_COUNT`, is written out again in
   `curriculumSnapshot.ts` and `runCurriculum.ts` in the environment package.

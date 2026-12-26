@@ -1,5 +1,4 @@
 import { restartGame, startArena } from '@heygrady/hexagonoids-engine'
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import type { JSX } from '@solidjs/web'
 import {
   type Accessor,
@@ -9,6 +8,7 @@ import {
 } from 'solid-js'
 
 import { BULLET_LIFETIME, DEFAULT_PLAYER_ID } from '../constants'
+import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
 import { useAppMode } from '../modes/AppModeProvider'
@@ -49,7 +49,7 @@ export const useGameScreen = (): GameScreenContextValue => {
 
 /** Owns what is on screen. Nothing else starts, pauses or ends a game. */
 export function GameScreenProvider(props: { children: JSX.Element }) {
-  const engine = useGameState()
+  const engine = useEngine()
   const frame = useFrame()
   const inputs = useInputs()
   const { appMode, setAppMode, onAppModeChange } = useAppMode()

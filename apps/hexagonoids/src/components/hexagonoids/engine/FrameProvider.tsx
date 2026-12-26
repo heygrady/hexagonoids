@@ -1,9 +1,8 @@
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import type { JSX } from '@solidjs/web'
 import { createContext, onCleanup, useContext } from 'solid-js'
 
 import { createFrame, type GameFrame } from '../frame/frame'
-import { useEngineHooks } from './EngineProvider'
+import { useEngine, useEngineHooks } from './EngineProvider'
 
 type Move = (milliseconds: number) => void
 type Look = () => void
@@ -56,7 +55,7 @@ export function useTick(): Move {
 /** Makes the frame, and lets the engine ask it what is on screen and what touches. */
 export function FrameProvider(props: { children: JSX.Element }) {
   // The canvas says how large it is before the first picture.
-  const frame = createFrame(useGameState(), 1, 1)
+  const frame = createFrame(useEngine(), 1, 1)
   Object.assign(useEngineHooks(), frame.hooks)
   const context = { frame, moves: new Set<Move>(), looks: new Set<Look>() }
 
