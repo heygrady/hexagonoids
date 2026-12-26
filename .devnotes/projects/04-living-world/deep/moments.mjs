@@ -1,8 +1,5 @@
 // Moments two seconds before a pilot of the runs `game-*` hit a rock, and what others make of them.
-import { championExecutor } from '@neat-evolution/evolution-session'
-import { algorithms } from '@neat-evolution/evolution-session/algorithms'
-
-import { championsOf } from './champions.mjs'
+import { championsOf, pilotsOf } from './champions.mjs'
 import { useBuild } from './variants.mjs'
 
 useBuild('points')
@@ -20,16 +17,17 @@ const TEACHERS = [
   'game-generalist-2@500',
 ]
 /** The newest ten champions of a run, up to a generation. */
-export const networks = (word) => {
+export const networks = async (word) => {
   const [run, generation = '1e9'] = word.split('@')
+  const pilotOf = await pilotsOf(run)
   return championsOf(run)
     .filter((x) => x.champion.generation <= Number(generation))
     .slice(-10)
-    .map(({ champion }) => {
-      const executor = championExecutor(algorithms.NEAT, champion)
-      return (game) => env.createNetworkPilot(executor, game)
-    })
+    .map(({ champion }) => pilotOf(champion))
 }
+const teachers = await Promise.all(
+  TEACHERS.map(async (word) => (await networks(word)).at(-1))
+)
 
 /** Copies of a game, each with the ship that hits a rock two seconds later. */
 export const collect = (seed, count) => {
@@ -37,7 +35,6 @@ export const collect = (seed, count) => {
   const { state, rng } = game
   engine.startArena(state, PERSON, 9, rng)
   state.players.get(PERSON).lives = Number.MAX_SAFE_INTEGER
-  const teachers = TEACHERS.map((word) => networks(word).at(-1))
   const pilots = [...state.players.keys()].map((id, i) => [
     id,
     (id === PERSON ? rule : teachers[i % teachers.length])(game),

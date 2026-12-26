@@ -17,7 +17,9 @@ for (const [name, pilots] of [
   ['holds thrust', [holds({ thrust: true })]],
   ['holds thrust and right', [holds({ thrust: true, right: true })]],
   ['rule-based', [rule]],
-  ...words.map((word) => [word, networks(word)]),
+  ...(await Promise.all(
+    words.map(async (word) => [word, await networks(word)])
+  )),
 ]) {
   const part = moments.filter((moment, i) =>
     hits(moment, pilots[i % pilots.length], i)

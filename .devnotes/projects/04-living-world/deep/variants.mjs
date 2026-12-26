@@ -12,10 +12,17 @@ export const VARIANTS = {
   calls: { build: 'calls' },
   /** The same with four close calls, and the square of the share: half the work, and a stronger term. */
   squared: { build: 'squared' },
+  /** Two more inputs: the danger if the ship turns left and thrusts, and the same for right. */
+  ways: { build: 'ways' },
+  /** These inputs and the close calls. */
+  both: { build: 'ways-squared' },
 }
+
+/** Where the packages of a build are. */
+export const folderOf = (build) =>
+  new URL(`../out/builds/${build}/node_modules/@heygrady`, import.meta.url).href
 
 /** Call this before `pilots.mjs` is loaded. */
 export const useBuild = (build) => {
-  const folder = `../out/builds/${build}/node_modules/@heygrady`
-  process.env.PACKAGES = new URL(folder, import.meta.url).href
+  process.env.PACKAGES = folderOf(build)
 }

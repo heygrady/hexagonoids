@@ -3,10 +3,7 @@
 // generations fly a full turn of four ships each, as on the scoreboard, in worlds that no training saw. Eight of the ten ships there are
 // rule-based pilots (`rule`), or all are networks of this run (`own`). For comparison, the same worlds have a
 // rule-based pilot and two that see nothing: they hold thrust and fire, or only fire, with the gun of the networks.
-import { championExecutor } from '@neat-evolution/evolution-session'
-import { algorithms } from '@neat-evolution/evolution-session/algorithms'
-
-import { championsOf } from './champions.mjs'
+import { championsOf, pilotsOf } from './champions.mjs'
 import { useBuild } from './variants.mjs'
 
 const words = process.argv.slice(2)
@@ -24,6 +21,7 @@ useBuild('points')
 const { engine, env, mean, rule } =
   await import('../../03-hexagonoids-training/pilots.mjs')
 const { live } = await import('./world.mjs')
+const pilotOf = await pilotsOf(run)
 const SHIPS = engine.PLAYER_STARTING_LIVES + 1
 const worth = (flight) => env.scoreFlight(env.GOALS[goal], flight)
 
@@ -127,10 +125,7 @@ for (const own of among === 'both' ? [false, true] : [among === 'own']) {
   for (const generation of generations) {
     const last = pilotsAt(generation)
     if (last.length === 0) continue
-    const creates = last.map(({ champion }) => {
-      const executor = championExecutor(algorithms.NEAT, champion)
-      return (game) => env.createNetworkPilot(executor, game)
-    })
+    const creates = last.map(({ champion }) => pilotOf(champion))
     row(
       `g${last.at(-1).champion.generation}`,
       mean(last.map(({ champion }) => champion.fitness)),

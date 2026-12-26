@@ -71,12 +71,13 @@ const dangerOf = ({ place: [x, y], radius }, [u, v]) => {
   const near = Math.min(1, Math.max(0, 2 - Math.sqrt(passes2) / reach))
   return Math.max(0, 1 - seconds / 3) * near
 }
-/** Where each choice pushes the ship: to the right, and ahead. A turn of 0.3 seconds is 65 degrees, because it eases in. */
+/** Where each choice pushes the ship: to the right, and ahead. A turn of 0.3 seconds is 65
+ * degrees, and as the ship flies ahead in the meantime, the way goes 55 degrees to the side. */
 const PUSHES = {
   coast: [0, 0],
   thrust: [0, 1],
-  'left and thrust': [-0.91, 0.42],
-  'right and thrust': [0.91, 0.42],
+  'left and thrust': [-0.82, 0.57],
+  'right and thrust': [0.82, 0.57],
 }
 /** The worst danger if the ship changes its speed at once by what `seconds` of friction and thrust do to it on average. */
 const worst = (seen, [right, ahead], seconds) => {
