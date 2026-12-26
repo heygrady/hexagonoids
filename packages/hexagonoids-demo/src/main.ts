@@ -2,6 +2,7 @@ import { argv, exitCode } from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
+import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
 import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 
 import {
@@ -26,6 +27,7 @@ const usage = () =>
     '',
     'Options for train:',
     `  --method <name>         ${SUPPORTED_ALGORITHMS.join(' | ')} (default: ${DEFAULT_TRAINING_METHOD})`,
+    `  --goal <name>           ${GOAL_NAMES.join(' | ')} (default: miner)`,
     '  --generations <int>     How many generations to train (default: 200)',
     '  --seconds <int>         Stop after this time (default: 900)',
     '  --populationSize <int>  Networks in a generation (default: 100)',
@@ -38,6 +40,7 @@ const usage = () =>
     '',
     'Options for exam:',
     '  --games <int>           Whole games for each pilot (default: 100)',
+    '  --others <int>          Fly in the arena against so many rule-based pilots',
     '  --seed <seed>           Another name gives other games',
     '',
     'Options for replay:',
@@ -62,6 +65,9 @@ const readInt = (name: string, value: string | undefined) => {
 const isSupportedAlgorithm = (value: string): value is AlgorithmName =>
   SUPPORTED_ALGORITHMS.some((name) => name === value)
 
+const isGoal = (value: string): value is GoalName =>
+  GOAL_NAMES.some((name) => name === value)
+
 const runTrainCommand = async (args: string[]): Promise<void> => {
   const { values } = parseArgs({
     args,
@@ -71,6 +77,7 @@ const runTrainCommand = async (args: string[]): Promise<void> => {
       seconds: text,
       populationSize: text,
       games: text,
+      goal: text,
       maxTicks: text,
       seed: text,
       threads: text,
@@ -78,9 +85,12 @@ const runTrainCommand = async (args: string[]): Promise<void> => {
       logInterval: text,
     },
   })
-  const { method, seed, outputDir } = values
+  const { goal, method, seed, outputDir } = values
   if (method != null && !isSupportedAlgorithm(method)) {
     throw new Error(`Unknown method "${method}".\n\n${usage()}`)
+  }
+  if (goal != null && !isGoal(goal)) {
+    throw new Error(`Unknown goal "${goal}".\n\n${usage()}`)
   }
   const threads = readInt('threads', values.threads)
   const result = await train({
@@ -89,6 +99,7 @@ const runTrainCommand = async (args: string[]): Promise<void> => {
     seconds: readInt('seconds', values.seconds),
     populationSize: readInt('populationSize', values.populationSize),
     games: readInt('games', values.games),
+    goal,
     maxTicks: readInt('maxTicks', values.maxTicks),
     logInterval: readInt('logInterval', values.logInterval),
     outputDir,
@@ -102,13 +113,15 @@ const runTrainCommand = async (args: string[]): Promise<void> => {
 const runExamCommand = (args: string[]): void => {
   const { values, positionals } = parseArgs({
     args,
-    options: { games: text, seed: text },
+    options: { games: text, others: text, seed: text },
     allowPositionals: true,
   })
   const games = readInt('games', values.games)
+  const others = readInt('others', values.others)
   runExam({
     paths: positionals,
     ...(games != null && { games }),
+    ...(others != null && { others }),
     ...(values.seed != null && { seed: values.seed }),
     onResult: (result) => {
       console.log(formatExamResult(result))

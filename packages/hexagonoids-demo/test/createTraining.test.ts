@@ -1,4 +1,4 @@
-import { INPUT_COUNT } from '@heygrady/hexagonoids-environment'
+import { GOAL_NAMES, INPUT_COUNT } from '@heygrady/hexagonoids-environment'
 import {
   championExecutor,
   type Generation,
@@ -32,6 +32,12 @@ describe('createTraining', () => {
       expect(network.forward(new Array(INPUT_COUNT).fill(0.5))).toHaveLength(4)
     }
   )
+
+  it.each(GOAL_NAMES)('trains a %s', async (goal) => {
+    const training = createTraining({ ...quick, maxTicks: 400, goal })
+    await training.evolve({ generations: 1 })
+    expect(training.checkpoint?.champion.fitness).toBeGreaterThan(0)
+  })
 
   it('goes on from a saved run as if it had never stopped', async () => {
     const options = { ...quick, method: 'NEAT', seed: 'a' } as const

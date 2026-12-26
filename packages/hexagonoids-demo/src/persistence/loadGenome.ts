@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 
+import { INPUT_COUNT, OUTPUT_COUNT } from '@heygrady/hexagonoids-environment'
 import {
   type Champion,
   championExecutor,
@@ -8,17 +9,18 @@ import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { z } from 'zod'
 
-const io = z.object({ inputs: z.number(), outputs: z.number() })
+/** A network that was trained on other inputs would fly blind. */
+const io = z.object({
+  inputs: z.literal(INPUT_COUNT),
+  outputs: z.literal(OUTPUT_COUNT),
+})
 
 const championSchema = z.object({
   algorithm: z.string(),
   generation: z.number(),
   fitness: z.number(),
   genome: z.object({
-    // Older files do not have this setting. Their networks were trained on other inputs.
-    config: z.looseObject({
-      neat: z.looseObject({ mutateLinkWeightShare: z.number() }),
-    }),
+    config: z.unknown(),
     genomeOptions: z.looseObject({ initConfig: io.optional() }),
     initConfig: io,
     factoryOptions: z.unknown(),

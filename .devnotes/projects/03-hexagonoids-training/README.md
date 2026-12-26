@@ -1,17 +1,21 @@
 # Hexagonoids agents that fly well
 
 **Question:** why did agents never learn to play hexagonoids well, and what makes them?
-**Answer:** the training score was wrong. It gave random buttons as much as a pilot with five times the points. Now
-an agent scores the points that it makes until its first crash, and nothing else. With that, NEAT gets
-past the rule-based pilot in 11 of 12 runs. A search that changes only the weights gets more than twice as far with the
-same work. Both do it in an unnatural way, by turning and firing without a break.
+**Answer:** two things were wrong. The training score gave random buttons as much as a pilot with five times the
+points. And agents saw places and speeds, but not what follows from them, so none of them got out of the way of a
+rock. With a score in points and 30 numbers that say what is dangerous and where to aim, agents fly, aim and dodge.
 
 ## Done means
 
-- Trained agents beat the simple rule-based pilot in whole games. **They do**, after 90
-  million ticks in 11 of 12 runs.
-- They fly in a way that looks natural, so that they can take its place in the arena.
-- The opponents in the arena learn while a person plays.
+- Trained agents beat the simple rule-based pilot in whole games. **They did with quick hands**, after 90 million ticks in 11 of
+  12 runs. With slow hands and a score for natural flying they do not: the miner makes 10,758 points in Play (4 runs), and
+  the rule-based pilot 15,633. In the arena the hunter makes 4,838, and the rule-based pilot in its place 4,920.
+- They fly in a way that looks natural, so that they can take its place in the arena. **They do.**
+- The opponents in the arena learn while a person plays. Next.
+
+The sections up to "A list of heroes" were measured with the 90 numbers that agents saw then, and with quick hands. Their
+scripts and settings are in the git history, in commit `254fbb26`. What holds today is in
+[Pilots for the arena](#pilots-for-the-arena).
 
 ## How skill is measured
 
@@ -72,7 +76,7 @@ behind: it breeds from lucky winners. The next part shows that this was wrong.
 
 ## What NEAT gets now
 
-Everything from here to "How they fly" is measured with neat 0.8, which has all links from the start, a bias on every node
+Everything from here to "How they flew" is measured with neat 0.8, which has all links from the start, a bias on every node
 and one species by default. Each run is 30 million ticks and has its own seed. The number is the average of the runs,
 with the lowest and the highest.
 
@@ -84,7 +88,7 @@ with the lowest and the highest.
 | up to 0.5, steps up to 0.5 (the defaults) | 1,626    | 4,845            | 9,857 (5,154 to 15,539)  |                      |
 | up to 1, steps up to 0.2 on all links | 3,493        | 6,150            | 9,384 (3,114 to 15,351)  | p = 0.76             |
 
-The first row is what `demo train` and observe mode use. It is far ahead early, and that counts when agents start from
+The first row is far ahead early, and that counts when agents start from
 nothing in a browser.
 
 A bias that moves more (in 8 of 10 children, by up to 1, in place of 2 of 10 and up to 0.5) saves the small weights: 15,444
@@ -130,7 +134,7 @@ all with large weights and the bias that moves more:
 `demo train` itself, six runs of 40 generations with six workers, took 22 to 61 seconds each. In `demo exam` the six got
 8,935 to 31,228 points, on average 20,597, and five of them passed the rule-based pilot (15,575).
 
-## How they fly
+## How they flew
 
 The strongest agents turn and fire without a break, stop turning when a rock is ahead, and thrust away when one
 comes from behind. They press 9 buttons a second. That is good play and looks like a lawn sprinkler.
@@ -169,53 +173,211 @@ of the last generation is the simplest. After a much longer training this has to
 average network belongs in the list too: it is the best pilot of all, with 35,434 points. neat 0.8 agrees: after 30 million
 ticks the best ten get as much as the first of them, and the weakest of the ten about a fifth less.
 
+## Pilots for the arena
+
+Everything here is measured with NEAT, 100 networks and 8 flights each. Training is given in seconds of computing in one
+thread, because arena games cost eight times as much as flying alone. Life, kills and the rest come from flights that
+training never saw. "The person" is played by the rule-based pilot, which makes about 15,600 points in Play. Most
+rows are only 3 or 4 runs, so small differences mean nothing.
+
+The settings were found one after the other, in the order of the sections. So the first tables are not what the game does
+today. "The three pilots" and "How they fight" are.
+
+### They did not dodge
+
+With the old inputs, hunters lived 6 to 10 seconds and shot down a "person" every 5 seconds. Harder rules for the score did
+not make them careful. So they flew in Play without a gun, and were paid only for moving. A ship that does nothing lives 28 seconds
+there, and one that flies straight ahead 26. NEAT got to 196 seconds and CMA-ES to 714. With eight more numbers that say what is
+about to hit the ship, it was 238 and **1,754** seconds. Places and speeds do say it too, but it takes a product
+and a division to get it out of them, and a small network cannot do that well.
+
+So the inputs now carry the judgement: danger in eight directions, and sights that say how far to turn. Each input adds
+four links to find, so the rest had to go. The same 100 seconds of training:
+
+| Inputs                                       | Arena, points for a ship | Play, points for a ship |
+| -------------------------------------------- | ------------------------ | ----------------------- |
+| 122: places, speeds and other ships          | 549                      | 3,732                   |
+| 134: the same, danger and sights             | 660                      |                         |
+| 78: danger, sights, closeness of rocks and ships | 781                  |                         |
+| **30: the same, with one number for each**   | **1,262**                | **9,409**               |
+
+### Hands
+
+Four hunters with the ship's own trigger shoot down the person every 5 to 8 seconds. What works is a pause between shots
+together with an aim that is off, in the same way for 0.6 seconds:
+
+| Hunter, four of them in the arena | The person lives | Kills a minute | A hunter lives |
+| --------------------------------- | ---------------- | -------------- | -------------- |
+| The rule-based pilot, to compare  | 36 s             | 1.1            | 33 s           |
+| 0.3 s between shots               | 8 s              | 5.5            | 7 s            |
+| 0.6 s                             | 15 s             | 2.2            | 11 s           |
+| 0.6 s, up to 40° off              | 20 s             | 1.1            | 14 s           |
+
+These are after 100 seconds of training. After 300 seconds, hunters with 40° made 2.5 to 6.6 kills a minute, so the game
+uses up to 80°. It costs the miner points: its trigger is as slow as everybody's.
+
+### A score that makes them fly
+
+Miners with the old inputs, 6 runs of 30 million ticks each. "In motion" is the share of the time at a fifth of the top
+speed or more. The rule-based pilot is in motion 60% of the time, and 66% of its shots hit.
+
+| A hit counts                                           | Points a minute | In motion | Shots that hit |
+| ------------------------------------------------------ | --------------- | --------- | -------------- |
+| always                                                 | 4,558           | 24%       | 10%            |
+| in full only in motion                                 | 4,109           | 70%       | 9%             |
+| always, and a shot costs 10 points                     | 5,283           | 22%       | 16%            |
+| in full only in motion, and a shot costs 10 points     | 5,737           | 70%       | 16%            |
+| **in full only in motion, and when 3 in 10 shots hit** | **6,139**       | **67%**   | **15%**        |
+
+A price for each shot does about as well as the last row. But it has to fit the points that a goal pays, and the share of
+hits fits every goal.
+
+With the new inputs miners aim, but in half of the runs they wait for rocks and move only to shoot. So the share of
+the time in motion counts too. 6 runs, 100 seconds each:
+
+| Hits count in full only                             | In motion, each run        | Shots that hit | Lives |
+| --------------------------------------------------- | -------------------------- | -------------- | ----- |
+| in motion                                           | 51, 52, 57, 59, 81 and 95% | 32%            | 36 s  |
+| when the ship is in motion 60% of the time          | 51, 55, 57, 60, 69 and 74% | 32%            | 74 s  |
+| **both**                                            | 60, 63, 75, 79, 80 and 88% | 31%            | 62 s  |
+
+All of these count in full only for a flight of a minute. Pay for each second in motion makes a miner hide: with 3
+points a second it lives three minutes and makes a third of the points.
+
+### Buttons and start weights
+
+A button used to be pressed when its output was above 0.75. **Above 0.5 is better**: miners make 1,690 points for a ship and
+1,158 with 0.75 (14 runs each, two sets of seeds, p < 0.001). For hunters it is the same, 641 and 578.
+
+It also ends the need for the large start weights of the section above. They only made up for the high bar. After 60 seconds, 6
+runs each, points for a ship:
+
+|            | 0.75, defaults | 0.75, large weights | **0.5, defaults** | 0.5, large weights |
+| ---------- | -------------- | ------------------- | ----------------- | ------------------ |
+| Miner      | 731            | 1,555               | **2,636**         | 2,015              |
+| Hunter     | 145            | 531                 | **833**           | 632                |
+
+The two halves have other seeds. So nothing is set for NEAT any more.
+
+### How hard they are to beat
+
+In the arena, a ship shot down is worth so much that hunters fly straight at everything. Pay for each second in motion
+keeps them peaceful. It is the dial for how hard they are. With 0.5 and the defaults, 4 runs of 200 seconds each:
+
+| Points for a second | Hunter: kills a minute, life | Generalist: kills a minute, life | Four of them: the person lives |
+| ------------------- | ---------------------------- | -------------------------------- | ------------------------------ |
+| 20                  | 3.0, 19 s                    | 2.7, 22 s                        |                                |
+| 35                  | 1.8, 28 s                    | 1.7, 24 s                        | 15 and 17 s                    |
+| 60 (large weights)  | 0.5, 32 s                    | 0.6, 34 s                        | 35 and 35 s                    |
+
+Four rule-based pilots give the person 33 seconds. The game uses **45 for the hunter and 60 for the generalist**, so that the
+hunter is the one to fear.
+
+### The three pilots
+
+The goals and hands of the game, on 4 new seeds each, after 300 seconds of computing:
+
+| Pilot             | In motion      | Shots that hit | Turns back and forth | Key presses  | Lives | Ships a minute |
+| ----------------- | -------------- | -------------- | -------------------- | ------------ | ----- | -------------- |
+| Rule-based, Play  | 60%            | 66%            | 1.9 a second         | 4.4 a second | 160 s |                |
+| Miner, Play       | 78% (62 to 93) | 31%            | 0.9                  | 3.4          | 77 s  |                |
+| Rule-based, arena | 73%            | 72%            |                      | 4.6          | 33 s  | 1.1            |
+| Hunter, arena     | 90% (85 to 92) | 10%            | 2.2                  | 5.0          | 37 s  | 0.9            |
+| Generalist, arena | 88% (79 to 93) | 10%            | 2.3                  | 5.2          | 42 s  | 0.5            |
+
+They fly like this early. After 15 seconds of computing the miner is in motion 63% of the time, and the others 85%. What
+grows after that is how long they live: hunters from 18 to 37 seconds, generalists from 18 to 42, miners from 44 to 77.
+
+![The first 20 seconds of three flights of each pilot](flight-paths.svg)
+
+Always the first seed and the first three games, so these are not the best ones.
+
+### How they fight
+
+Four opponents of one kind, 24 games of three minutes. "The person" is the rule-based pilot.
+
+| Opponents            | The person lives | The person's kills a minute | An opponent lives | Its kills a minute | Of these the person |
+| -------------------- | ---------------- | --------------------------- | ----------------- | ------------------ | ------------------- |
+| rule-based           | 34 s             | 1.0                         | 33 s              | 1.1                | 0.3                 |
+| hunters              | 30 s             | 0.5                         | 38 s              | 0.6                | 0.4                 |
+| miners               | 49 s             | 0.6                         | 24 s              | 0.3                | 0.2                 |
+| generalists          | 42 s             | 0.3                         | 49 s              | 0.3                | 0.2                 |
+| **all three, mixed** | **31 s**         | **0.4**                     | **30 s**          | **0.5**            | **0.3**             |
+
+- **For the person, a mixed arena is about as hard as today's.** The hunter is the dangerous one.
+- **They are harder to hit than rule-based pilots.** The person shoots down half as many.
+- **Most opponents are lost to rocks**, not to shots.
+- **They get more careful with time.** The hunter makes 2.0 kills a minute after 60 seconds and 0.9 after 300. If hunters turn out
+  too tame in long games, lower the pay for each second.
+
+Against a gun that never moves (`arena.mjs --still`):
+
+| Opponents            | It lives | Its kills a minute | It is shot down, a minute | An opponent lives |
+| -------------------- | -------- | ------------------ | ------------------------- | ----------------- |
+| rule-based           | 17 s     | 6.1                | 0.5                       | 18 s              |
+| hunters              | 17 s     | 3.3                | 0.9                       | 32 s              |
+| miners               | 19 s     | 4.0                | 0.3                       | 19 s              |
+| generalists          | 23 s     | 1.0                | 0.2                       | 60 s              |
+| **all three, mixed** | 19 s     | 2.6                | 0.4                       | 29 s              |
+
+So standing still pays less than half as much against them, because they are hard to hit. But only the hunter goes for a ship
+that stands still, and rocks still end most of its lives. The gun's aim is exact here and its trigger is free, which no
+person has.
+
+### Settings that were looked at again
+
+- **100 networks or 25 makes no clear difference in the first minute.** Points for a ship after 60 seconds, 4 runs each: miner
+  2,443 and 1,534, hunter 1,074 and 738, generalist 656 and 720. With 25, new heroes come four times as often. After 200
+  seconds, with an older version of the goals, 100 were ahead for all three. So it stays at 100.
+- **More flights for each network, or half of them alone in Play, bring nothing** in the arena.
+
 ## What to build
 
-Done: the score, NEAT with its start weights in `demo train` and in observe mode, and the end of the gates, the exercises and
-the curriculum. Next is [opponents that learn](../../tickets/open/261225-agents-learning-pilots.md):
+The pilots are done, and they fly behind the same interface as the rule-based pilot (`createHeroPilot`). Next is
+[training them while a person plays](../../tickets/open/261225-agents-learning-pilots.md):
 
-1. **Ships in what an agent sees.** The 90 numbers have rocks and the pilot's own bullets, and no other ship. A
-   hunter cannot learn anything before that, and no pilot can dodge another ship.
-2. **Slow hands** for every pilot in the arena.
-3. **Three goals in points:** ships shot down, rocks, and the game's own score. The goals give the variety. Miner, hunter
-   and generalist should differ more than three seeds of one goal. A goal that already flies unlike the others here is
-   "points only while the ship moves".
-4. **The plain list of the last generation's best** as the heroes that fly in the arena.
+1. **Three populations** in the background, with one shared set of workers. NEAT for all three, until HyperNEAT and CPPN are
+   compared for the same computing time.
+2. **The best networks of the last generation** as the heroes that fly in the arena. A ship that comes back takes the
+   newest. Until there is one, a rule-based pilot flies.
 
 **The owner decides** whether a search that changes only the weights goes into neat-js, next to NEAT and with the same
 workers and sessions. It is about 60 lines here (`es.mjs`).
 
 **A faster way to run a network** would help all of it. `fast.mjs` gives exactly the same outputs as neat-js and
-doubles the speed of training on a busy computer: 439,000 ticks for each second of computing in place of 213,000.
+doubles the speed of training on a busy computer, measured with 90 inputs. It is on its way into neat-js itself.
 
 ## Still to measure
 
 - NEAT, CPPN and HyperNEAT for the same computing time: `node run.mjs algorithms`. It waits for settings that fit HyperNEAT
-  and CPPN. With the defaults of neat-js, which were tuned for NEAT, it would not be fair.
+  and CPPN. `layout.mjs` says what kind of number each input is, so that each kind can get a layer or a plane of its own.
 - Points after 1, 2, 5 and 10 minutes from nothing, in a browser, with three populations. Seconds for each generation, frames
   per second and the longest pause on the page.
-- The three goals.
 - Whether pilots that train against heroes get better, or only learn to beat each other.
 
 ## Not checked
 
+- How a person does against these pilots. The person here is always the rule-based pilot.
 - Runs longer than 90 million ticks.
 - ES-HyperNEAT and DES-HyperNEAT.
 - Networks with hidden nodes in CMA-ES.
 
 ## In this folder
 
-Build the packages first. The layout of the 90 inputs and 4 buttons, for methods that use places, is in
-[`layout.mjs`](layout.mjs).
+Build the packages first. Some experiments above ran with inputs, hands or goals that are gone, and only their results
+are kept. Results go to `out/`, which git ignores.
 
-| File                                 | What it does                                                                  |
-| ------------------------------------ | ----------------------------------------------------------------------------- |
-| `layout.mjs`                         | a place on a map for every input and button                                   |
-| `experiments.json`                   | every experiment: its seeds, runs and settings                                |
-| `run.mjs`                            | `node run.mjs <experiment>` runs one and writes `out/<experiment>.jsonl`      |
-| `table.mjs`                          | `node table.mjs <experiment> "<row to compare with>"` prints the results      |
-| `train.mjs`                          | one training run with neat-js, for a number of ticks or for a computing time  |
-| `es.mjs`                             | one training run with CMA-ES                                                  |
-| `pilots.mjs`, `game.mjs`, `fast.mjs` | the fixed pilots, one game, and a faster way to run a network                 |
-| `still.mjs`                          | what it pays to stand still ([ticket](../../tickets/open/261225-game-standing-still.md)) |
-| `browser/speed.mjs`                  | how fast games run in browser workers                                         |
+| File                    | What it does                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `layout.mjs`            | what each of the 30 inputs is, and a place on a map for every input and button        |
+| `experiments.json`      | the experiments that can still run: their seeds, runs and settings                    |
+| `run.mjs`               | `node run.mjs <experiment>` runs one and writes `out/<experiment>.jsonl`              |
+| `table.mjs`             | `node table.mjs <experiment> "<row to compare with>"` prints the results              |
+| `train.mjs`             | one training run with neat-js, for a number of ticks or for a computing time          |
+| `es.mjs`                | one training run with CMA-ES                                                          |
+| `flight.mjs`            | one flight, and what a person would notice about it                                   |
+| `arena.mjs`             | what a person meets in the arena: `node arena.mjs "<experiment>/<condition>"`          |
+| `paths.mjs`             | pictures of flight paths                                                              |
+| `pilots.mjs`, `fast.mjs` | pilots that never learn, and a faster way to run a network                           |
+| `still.mjs`             | what it pays to stand still ([ticket](../../tickets/open/261225-game-standing-still.md)) |
+| `browser/speed.mjs`     | how fast games run in browser workers                                                 |

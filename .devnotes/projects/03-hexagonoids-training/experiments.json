@@ -1,203 +1,14 @@
 {
-  "weights": {
-    "from": 1001,
-    "runs": 12,
-    "common": {
-      "budget": 30000000,
-      "at": [5000000, 15000000]
-    },
-    "conditions": {
-      "defaults of neat-js: links 0.5, steps 0.5": {},
-      "links 4, steps 1.5": {
-        "neat": {
-          "initialLinkWeightSize": 4,
-          "mutateLinkWeightSize": 1.5
-        }
-      },
-      "links 1, steps 0.2 on all links": {
-        "neat": {
-          "initialLinkWeightSize": 1,
-          "mutateLinkWeightSize": 0.2,
-          "mutateLinkWeightShare": 1
-        }
-      }
-    }
-  },
-  "bias": {
-    "from": 1001,
-    "runs": 12,
-    "common": {
-      "budget": 30000000,
-      "at": [5000000, 15000000]
-    },
-    "conditions": {
-      "links 4, steps 1.5, bias 1 in 8 of 10": {
-        "neat": {
-          "initialLinkWeightSize": 4,
-          "mutateLinkWeightSize": 1.5,
-          "mutateBiasProbability": 0.8,
-          "mutateBiasSize": 1
-        }
-      },
-      "links 4, steps 1.5, bias 3 in 8 of 10": {
-        "neat": {
-          "initialLinkWeightSize": 4,
-          "mutateLinkWeightSize": 1.5,
-          "mutateBiasProbability": 0.8,
-          "mutateBiasSize": 3
-        }
-      },
-      "links 1, steps 0.2 on all links, bias 1 in 8 of 10": {
-        "neat": {
-          "initialLinkWeightSize": 1,
-          "mutateLinkWeightSize": 0.2,
-          "mutateLinkWeightShare": 1,
-          "mutateBiasProbability": 0.8,
-          "mutateBiasSize": 1
-        }
-      }
-    }
-  },
-  "luck": {
-    "from": 2001,
-    "runs": 10,
-    "common": {
-      "budget": 30000000,
-      "at": [5000000, 15000000],
-      "neat": {
-        "initialLinkWeightSize": 4,
-        "mutateLinkWeightSize": 1.5,
-        "mutateBiasProbability": 0.8,
-        "mutateBiasSize": 3
-      }
-    },
-    "conditions": {
-      "as now: 8 flights, best 20 breed": {},
-      "24 flights": {
-        "games": 24
-      },
-      "best 50 breed": {
-        "pop": {
-          "survivalRatio": 0.5
-        }
-      },
-      "best 20 fly 24 more": {
-        "again": {
-          "best": 20,
-          "games": 24
-        }
-      },
-      "best 20 fly 24 more, best 50 breed": {
-        "again": {
-          "best": 20,
-          "games": 24
-        },
-        "pop": {
-          "survivalRatio": 0.5
-        }
-      },
-      "CMA-ES": {
-        "algorithm": "CMA-ES"
-      }
-    }
-  },
-  "luck-more": {
-    "from": 2001,
-    "runs": 10,
-    "common": {
-      "budget": 30000000,
-      "at": [5000000, 15000000],
-      "neat": {
-        "initialLinkWeightSize": 4,
-        "mutateLinkWeightSize": 1.5,
-        "mutateBiasProbability": 0.8,
-        "mutateBiasSize": 3
-      }
-    },
-    "conditions": {
-      "shared credit": {
-        "share": true
-      },
-      "two parents for every child, best 50 breed": {
-        "pop": {
-          "asexualReproductionProbability": 0,
-          "survivalRatio": 0.5
-        }
-      }
-    }
-  },
-  "parents": {
-    "from": 2101,
-    "runs": 14,
-    "common": {
-      "budget": 30000000,
-      "at": [5000000, 15000000],
-      "neat": {
-        "initialLinkWeightSize": 4,
-        "mutateLinkWeightSize": 1.5,
-        "mutateBiasProbability": 0.8,
-        "mutateBiasSize": 3
-      }
-    },
-    "conditions": {
-      "best 20 breed": {},
-      "best 50 breed": {
-        "pop": {
-          "survivalRatio": 0.5
-        }
-      }
-    }
-  },
-  "small": {
-    "from": 2001,
-    "runs": 40,
-    "common": {
-      "budget": 7500000,
-      "at": [],
-      "neat": {
-        "initialLinkWeightSize": 4,
-        "mutateLinkWeightSize": 1.5,
-        "mutateBiasProbability": 0.8,
-        "mutateBiasSize": 3
-      }
-    },
-    "conditions": {
-      "a quarter: 25 networks": {
-        "population": 25
-      },
-      "a quarter: 100 networks": {}
-    }
-  },
-  "longer": {
-    "from": 4001,
-    "runs": 12,
-    "common": {
-      "budget": 90000000,
-      "at": [5000000, 15000000, 30000000, 45000000, 60000000]
-    },
-    "conditions": {
-      "NEAT": {
-        "neat": {
-          "initialLinkWeightSize": 4,
-          "mutateLinkWeightSize": 1.5
-        }
-      }
-    }
-  },
   "algorithms": {
     "from": 3001,
     "runs": 12,
     "common": {
+      "goal": "miner",
       "seconds": 90,
       "at": [15, 45]
     },
     "conditions": {
-      "NEAT": {
-        "neat": {
-          "initialLinkWeightSize": 4,
-          "mutateLinkWeightSize": 1.5
-        }
-      },
+      "NEAT": {},
       "CPPN": {
         "algorithm": "CPPN"
       },
@@ -207,26 +18,367 @@
       }
     }
   },
-  "try": {
-    "from": 1,
-    "runs": 1,
+  "hands": {
+    "from": 6601,
+    "runs": 3,
     "common": {
-      "seconds": 4,
-      "at": [2]
+      "seconds": 200,
+      "at": [100],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      },
+      "button": 0.75
     },
     "conditions": {
-      "NEAT": {
+      "1 s, off 40": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "rock": 0.1,
+          "live": 30,
+          "second": 30
+        },
+        "hands": {
+          "shotPause": 940,
+          "aimError": 0.6981
+        }
+      },
+      "0.6 s, off 80": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "rock": 0.1,
+          "live": 30,
+          "second": 30
+        },
+        "hands": {
+          "shotPause": 560,
+          "aimError": 1.3963
+        }
+      },
+      "1 s, off 80": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "rock": 0.1,
+          "live": 30,
+          "second": 30
+        },
+        "hands": {
+          "shotPause": 940,
+          "aimError": 1.3963
+        }
+      },
+      "1 s, off 40, live 60, second 60": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "rock": 0.1,
+          "live": 60,
+          "second": 60
+        },
+        "hands": {
+          "shotPause": 940,
+          "aimError": 0.6981
+        }
+      }
+    }
+  },
+  "travel": {
+    "from": 7501,
+    "runs": 6,
+    "common": {
+      "seconds": 100,
+      "at": [],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      },
+      "button": 0.75
+    },
+    "conditions": {
+      "miner, travels 0.6": {
+        "goal": {
+          "aim": 1,
+          "aimAt": 0.3,
+          "kill": 0,
+          "live": 60,
+          "travel": 0.6
+        }
+      },
+      "miner, travels 0.6, hits in motion": {
+        "goal": {
+          "aim": 1,
+          "aimAt": 0.3,
+          "motion": 1,
+          "kill": 0,
+          "live": 60,
+          "travel": 0.6
+        }
+      },
+      "miner, hits in motion": {
+        "goal": {
+          "aim": 1,
+          "aimAt": 0.3,
+          "motion": 1,
+          "kill": 0,
+          "live": 60
+        }
+      }
+    }
+  },
+  "mild": {
+    "from": 7301,
+    "runs": 4,
+    "common": {
+      "seconds": 200,
+      "at": [60],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      },
+      "button": 0.75
+    },
+    "conditions": {
+      "hunter, second 60": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "live": 30,
+          "rock": 0.1,
+          "second": 60
+        }
+      },
+      "hunter, second 100": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "live": 30,
+          "rock": 0.1,
+          "second": 100
+        }
+      },
+      "generalist, second 60": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "live": 30,
+          "second": 60
+        }
+      },
+      "generalist, second 100": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "live": 30,
+          "second": 100
+        }
+      }
+    }
+  },
+  "button": {
+    "from": 7101,
+    "runs": 6,
+    "common": {
+      "seconds": 60,
+      "at": [30],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      }
+    },
+    "conditions": {
+      "0.75": {
+        "goal": "miner",
+        "button": 0.75
+      },
+      "0.5": {
+        "goal": "miner"
+      },
+      "0.6": {
+        "goal": "miner",
+        "button": 0.6
+      }
+    }
+  },
+  "button-2": {
+    "from": 7701,
+    "runs": 8,
+    "common": {
+      "seconds": 60,
+      "at": [],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      }
+    },
+    "conditions": {
+      "miner, 0.75": {
+        "goal": "miner",
+        "button": 0.75
+      },
+      "miner, 0.5": {
+        "goal": "miner"
+      },
+      "hunter, 0.75": {
+        "goal": "hunter",
+        "button": 0.75
+      },
+      "hunter, 0.5": {
+        "goal": "hunter"
+      }
+    }
+  },
+  "weights-30": {
+    "from": 7901,
+    "runs": 6,
+    "common": {
+      "seconds": 60,
+      "at": [30]
+    },
+    "conditions": {
+      "miner, up to 4, steps 1.5": {
+        "goal": "miner",
         "neat": {
           "initialLinkWeightSize": 4,
           "mutateLinkWeightSize": 1.5
         }
       },
-      "CPPN": {
-        "algorithm": "CPPN"
+      "miner, the defaults": {
+        "goal": "miner"
       },
-      "HyperNEAT, inputs on a map": {
-        "algorithm": "HyperNEAT",
-        "map": true
+      "hunter, up to 4, steps 1.5": {
+        "goal": "hunter",
+        "neat": {
+          "initialLinkWeightSize": 4,
+          "mutateLinkWeightSize": 1.5
+        }
+      },
+      "hunter, the defaults": {
+        "goal": "hunter"
+      }
+    }
+  },
+  "hunt": {
+    "from": 8001,
+    "runs": 4,
+    "common": {
+      "seconds": 200,
+      "at": [30, 100]
+    },
+    "conditions": {
+      "hunter, second 20": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "travel": 0.6,
+          "others": 2,
+          "live": 30,
+          "rock": 0.1,
+          "second": 20
+        }
+      },
+      "hunter, second 35": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "travel": 0.6,
+          "others": 2,
+          "live": 30,
+          "rock": 0.1,
+          "second": 35
+        }
+      },
+      "generalist, second 20": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "travel": 0.6,
+          "others": 2,
+          "live": 30,
+          "second": 20
+        }
+      },
+      "generalist, second 35": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "travel": 0.6,
+          "others": 2,
+          "live": 30,
+          "second": 35
+        }
+      }
+    }
+  },
+  "networks": {
+    "from": 8201,
+    "runs": 4,
+    "common": {
+      "seconds": 60,
+      "at": [10, 20, 40]
+    },
+    "conditions": {
+      "hunter, 100": {
+        "goal": "hunter"
+      },
+      "miner, 100": {
+        "goal": "miner"
+      },
+      "generalist, 100": {
+        "goal": "generalist"
+      },
+      "hunter, 25": {
+        "goal": "hunter",
+        "population": 25
+      },
+      "miner, 25": {
+        "goal": "miner",
+        "population": 25
+      },
+      "generalist, 25": {
+        "goal": "generalist",
+        "population": 25
+      }
+    }
+  },
+  "final": {
+    "from": 8101,
+    "runs": 4,
+    "common": {
+      "seconds": 300,
+      "at": [15, 30, 60, 120]
+    },
+    "conditions": {
+      "hunter": {
+        "goal": "hunter"
+      },
+      "miner": {
+        "goal": "miner"
+      },
+      "generalist": {
+        "goal": "generalist"
       }
     }
   }

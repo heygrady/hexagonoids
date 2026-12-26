@@ -26,8 +26,12 @@ export interface ExamResult {
   pointsError: number
   seconds: number
   crashes: number
-  /** Share of the shots that hit a rock. */
+  /** Other ships shot down in a minute in the air. */
+  killsPerMinute: number
+  /** Share of the shots that hit a rock or a ship. */
   hitsPerShot: number
+  /** Share of the time in the air in which the ship moved. */
+  moving: number
   /** Share of the time that each button is down. */
   held: { thrust: number; fire: number; left: number; right: number }
   /** Buttons pressed in a second. People manage about 10. */
@@ -42,13 +46,13 @@ const BUTTONS = ['thrust', 'fire', 'left', 'right'] as const
 export const examSeeds = (games: number, seed = 'exam'): string[] =>
   Array.from({ length: games }, (_, index) => `${seed}-${index}`)
 
-/** Lets a pilot fly one whole game for each seed. */
+/** Lets a pilot fly one whole game for each seed, in Play, or in the arena when `config.others` is above 0. */
 export function examine(
   { name, createAgent, executor }: Candidate,
   seeds: readonly string[],
-  maxTicks = DEFAULT_SIMULATION.maxTicks
+  config: Partial<SimulationConfig> = {}
 ): ExamResult {
-  const simulation: SimulationConfig = { ...DEFAULT_SIMULATION, maxTicks }
+  const simulation: SimulationConfig = { ...DEFAULT_SIMULATION, ...config }
   let presses = 0
   const runs = seeds.map((seed) => {
     const agent = createAgent()
@@ -70,11 +74,12 @@ export function examine(
   const total = (
     key:
       | 'aliveFrames'
+      | 'timeMoving'
       | 'shotsFired'
-      | 'shotsHit'
       | `${(typeof BUTTONS)[number]}Frames`
   ) => runs.reduce((sum, run) => sum + run[key], 0)
   const frames = Math.max(1, total('aliveFrames'))
+  const hits = runs.flatMap((run) => run.hits)
 
   return {
     name,
@@ -82,9 +87,13 @@ export function examine(
     points: average,
     pointsError:
       runs.length > 1 ? Math.sqrt(spread / (runs.length - 1) / runs.length) : 0,
-    seconds: mean(runs.map(({ timeAlive }) => timeAlive)) / 1000,
+    seconds: (total('aliveFrames') * simulation.dtMs) / 1000 / runs.length,
     crashes: mean(runs.map(({ deaths }) => deaths)),
-    hitsPerShot: total('shotsHit') / Math.max(1, total('shotsFired')),
+    killsPerMinute:
+      hits.filter(({ what }) => what === 'ship').length /
+      ((frames * simulation.dtMs) / 60_000),
+    hitsPerShot: hits.length / Math.max(1, total('shotsFired')),
+    moving: total('timeMoving') / (frames * simulation.dtMs),
     held: {
       thrust: total('thrustFrames') / frames,
       fire: total('fireFrames') / frames,

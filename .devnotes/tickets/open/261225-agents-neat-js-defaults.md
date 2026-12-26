@@ -16,9 +16,9 @@ over.
 ## What is still set here
 
 - The output activation of both games: `Sigmoid` for four buttons, `Softmax` for the choice of a square.
-- For plain NEAT in hexagonoids, larger link weights. A button needs an output above 0.75. With
-  them, agents get 14,343 points after 30 million ticks of the game, and with the library's
-  defaults 9,857 ([the training project](../../projects/03-hexagonoids-training/README.md)).
+- Nothing else. For a while plain NEAT in hexagonoids had larger link weights, because a button needed an output
+  above 0.75. Now that is 0.5, and the library's defaults are at least as good
+  ([the training project](../../projects/03-hexagonoids-training/README.md#settings-that-were-looked-at-again)).
 
 ## Before and after
 
@@ -60,3 +60,4 @@ generations of tic-tac-toe, the average of two runs of one seed, with four threa
   and 1, and tic-tac-toe has only 0 and 1.
 - 2026-12-25: moved on to the next release of neat-js. The same seed gives the same champions as before.
 - 2026-12-25: hexagonoids has taken it over, on `feat/learning-pilots`, and settled its settings for NEAT.
+- 2026-12-25: the larger link weights are gone again.

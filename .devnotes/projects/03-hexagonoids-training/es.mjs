@@ -1,6 +1,6 @@
 import { createRNG } from '@neat-evolution/utils'
 // The other kind of search, for comparison: one network whose links are all there from the start, and only its weights change (separable CMA-ES, Ros and Hansen 2008).
-import { mean } from './pilots.mjs'
+import { env, mean } from './pilots.mjs'
 import { exam, marks, ranked, score } from './train.mjs'
 const sig = (x) => 1 / (1 + Math.exp(-x)),
   gelu = (x) =>
@@ -41,7 +41,7 @@ export const network = (w, inputs, hidden) => {
 }
 export const trainES = async (o, seed) => {
   const started = performance.now(),
-    inputs = 90,
+    inputs = env.INPUT_COUNT,
     hidden = o.hidden ?? 0,
     n = hidden ? hidden * (inputs + 1) + 4 * (hidden + 1) : 4 * (inputs + 1)
   const rng = createRNG(seed),
@@ -121,10 +121,10 @@ export const trainES = async (o, seed) => {
     if (ticks < at[0] && !done) continue
     while (ticks >= at[0]) at.shift()
     const t = performance.now(),
-      e = exam(o, network(m, inputs, hidden), done ? 100 : 50),
+      e = exam(o, network(m, inputs, hidden), done ? 60 : 20),
       heroes = order
         .slice(0, 10)
-        .map((i) => exam(o, nets[i], done ? 20 : 5, 200000).points)
+        .map((i) => exam(o, nets[i], done ? 10 : 3, 200000).points)
     examTime += performance.now() - t
     rows.push({
       g,

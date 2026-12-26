@@ -84,4 +84,35 @@ describe('simulateGame', () => {
     }
     expect(more).toBeGreaterThan(0)
   })
+
+  it('flies as an opponent in the arena, and counts only its own hits', () => {
+    const fly = (maxTicks: number) =>
+      simulateGame(
+        hold({ fire: true, left: true }),
+        { others: 3, spareShips: 9, maxTicks },
+        'arena'
+      )
+    // The agent comes in after a moment, like any opponent.
+    expect(fly(30).aliveFrames).toBe(0)
+    const flown = fly(6000)
+    expect(flown.aliveFrames).toBeGreaterThan(300)
+    expect(flown.deaths).toBeGreaterThan(1)
+    expect(new Set(flown.hits.map(({ what }) => what))).toEqual(
+      new Set(['rock', 'ship'])
+    )
+    expect(flown.hits.reduce((sum, { points }) => sum + points, 0)).toBe(
+      flown.score
+    )
+    expect(flown).toEqual(fly(6000))
+  })
+
+  it('says how long the ship moved', () => {
+    const { timeMoving } = simulateGame(
+      hold({ thrust: true }),
+      { maxTicks: 60 },
+      'moving'
+    )
+    expect(timeMoving).toBeGreaterThan(1000)
+    expect(timeMoving).toBeLessThan(60 * 33)
+  })
 })

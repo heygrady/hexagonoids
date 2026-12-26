@@ -35,7 +35,7 @@ describe('decodeOutputs', () => {
     })
   })
 
-  it('mixed outputs around 0.75 threshold', () => {
+  it('mixed outputs around the limit of 0.5', () => {
     expect(decodeOutputs([0.8, 0.8, 0.4, 0.4])).toEqual({
       thrust: true,
       fire: true,
@@ -44,8 +44,8 @@ describe('decodeOutputs', () => {
     })
   })
 
-  it('values between 0.5 and 0.75 → false (below 0.75 threshold)', () => {
-    expect(decodeOutputs([0.6, 0.7, 0.74, 0.5])).toEqual({
+  it('values up to 0.5 → false', () => {
+    expect(decodeOutputs([0.2, 0.4, 0.49, 0.5])).toEqual({
       thrust: false,
       fire: false,
       left: false,

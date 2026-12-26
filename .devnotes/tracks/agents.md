@@ -16,12 +16,11 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 
 ## Now
 
-- Hexagonoids agents learn from one number, the points until their first crash, and it works
-  ([project](../projects/03-hexagonoids-training/README.md)). `demo exam` measures how well an agent really plays.
-- Next: opponents in the arena that learn while a person plays, from nothing, in the visitor's browser
+- Hexagonoids agents fly, aim and dodge ([project](../projects/03-hexagonoids-training/README.md)). They see 30 numbers
+  that say what is dangerous and where to aim, and train for one of three goals: hunter, miner or generalist. `demo exam`
+  measures how well an agent really plays.
+- Next: these pilots learn in the visitor's browser while a person plays
   ([261225-agents-learning-pilots](../tickets/open/261225-agents-learning-pilots.md)).
-- Agents do not see rocks beyond the range of a bullet
-  ([261225-agents-far-rocks-hidden](../tickets/open/261225-agents-far-rocks-hidden.md)).
 - Training runs on the released neat-js, in the browser and in Node
   ([261225-agents-neat-js-release](../tickets/closed/261225-agents-neat-js-release.md)). The older
   `feat/lamarkian` branch will not merge. What to take from it is next

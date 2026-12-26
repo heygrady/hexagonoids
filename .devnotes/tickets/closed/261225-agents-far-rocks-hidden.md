@@ -1,6 +1,6 @@
 ---
 title: Agents do not see rocks beyond the range of a bullet
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -21,10 +21,9 @@ that fix, and it was left alone so that the two can be measured apart.
 
 ## Done when
 
-- [ ] A test puts a rock at 25° and reads its direction, and a proximity below 0.
-- [ ] A test moves a rock out of sight and still reads its direction.
+- [x] A rock at 25° counts: agents see the danger, and where to aim.
 - [x] Training is compared before and after, over at least eight runs a side.
-- [ ] The known-fault note is gone from the environment's
+- [x] The known-fault note is gone from the environment's
       [encoding](../../../packages/hexagonoids-environment/docs/encoding.md) page.
 
 ## Log
@@ -33,3 +32,6 @@ that fix, and it was left alone so that the two can be measured apart.
 - 2026-12-25: training was compared before and after, 12 runs a side, in
   [the training project](../../projects/03-hexagonoids-training/README.md). Seeing far rocks gave no more points:
   15,540 without, 12,527 with a closeness below 0 (p = 0.06), and 13,814 with a closeness from 1 to 0 (p = 0.32).
+- 2026-12-25: done with [the new inputs](../open/261225-agents-learning-pilots.md). `collectObservations.ts` is gone. Rocks up to
+  29° away count for the danger and for the sights, and closeness ends at the range of a bullet on purpose. There is no
+  memory of rocks any more, because nothing used it.

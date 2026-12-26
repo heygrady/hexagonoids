@@ -21,6 +21,8 @@ export interface ExamOptions {
   games?: number
   /** Another name gives other games. */
   seed?: string
+  /** Other ships, with rule-based pilots. With more than 0 the games are in the arena. */
+  others?: number
   /** Hears of each pilot as soon as its games are over. */
   onResult?: (result: ExamResult) => void
 }
@@ -47,7 +49,7 @@ export function runExam(options: ExamOptions = {}): ExamResult[] {
     return { name: path, createAgent: createNeatAgent, executor }
   })
   return [...examReferences, ...networks].map((candidate) => {
-    const result = examine(candidate, seeds)
+    const result = examine(candidate, seeds, { others: options.others ?? 0 })
     options.onResult?.(result)
     return result
   })
@@ -61,6 +63,8 @@ export const formatExamResult = (result: ExamResult): string =>
     `${Math.round(result.points)} points (± ${Math.round(2 * result.pointsError)}),`,
     `${Math.round(result.seconds)} s in the air,`,
     `${result.crashes.toFixed(1)} crashes,`,
+    `${result.killsPerMinute.toFixed(1)} ships shot down a minute,`,
+    `moving ${percent(result.moving)} of the time,`,
     `${percent(result.outOfTime)} out of time,`,
     `${percent(result.hitsPerShot)} of shots hit,`,
     `${result.pressesPerSecond.toFixed(1)} presses a second,`,

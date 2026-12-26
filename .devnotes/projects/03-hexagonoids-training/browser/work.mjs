@@ -15,25 +15,21 @@ const flyFirstShip = (agent, executor, seed, limit = 18000) => {
   }
   return t
 }
-// The linear pilot by hand: about as strong as a trained one, and all 360 links.
-const w = new Float64Array(364)
-for (let c = 0; c < 8; c++) {
-  const s = c < 4 ? -8 : 8
-  w[2 * 90 + 2 + c * 8] = -s
-  w[3 * 90 + 2 + c * 8] = s
-}
-w[361] = 5
-const sig = (x) => 1 / (1 + Math.exp(-x)),
+// A linear pilot by hand, with all the links of a trained one: it holds fire and turns to the nearest rock.
+const n = env.INPUT_COUNT,
+  weights = [0, 0, -30, 30].map((turn) => {
+    const w = new Float64Array(n)
+    w[env.INPUTS.rockSight] = turn
+    return w
+  }),
+  bias = [-5, 5, 0, 0],
   net = {
-    forward: (i) => {
-      const o = [0, 0, 0, 0]
-      for (let k = 0; k < 4; k++) {
-        let s = w[360 + k]
-        for (let j = 0; j < 90; j++) s += w[k * 90 + j] * i[j]
-        o[k] = sig(s)
-      }
-      return o
-    },
+    forward: (inputs) =>
+      weights.map((w, k) => {
+        let s = bias[k]
+        for (let j = 0; j < n; j++) s += w[j] * inputs[j]
+        return 1 / (1 + Math.exp(-s))
+      }),
   }
 export const measure = (ms, name) => {
   const from = performance.now()

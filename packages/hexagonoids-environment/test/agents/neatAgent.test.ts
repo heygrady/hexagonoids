@@ -6,7 +6,7 @@ import {
 import type { Inputs, StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vite-plus/test'
-import { neatAgent } from '../../src/agents/neatAgent.js'
+import { createNeatAgent, neatAgent } from '../../src/agents/neatAgent.js'
 import type { AgentContext } from '../../src/agents/types.js'
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
 
@@ -38,74 +38,97 @@ function createCapturingExecutor(
 }
 
 describe('neatAgent', () => {
-  it('empty lidar rays are zero (no noise)', () => {
-    const { state, engine } = setupGame('neat-agent-empty-noise')
-    let capturedInputs: number[] | undefined
+  it('gives its network what a ship sees', () => {
+    const { state, engine } = setupGame('sees')
+    const [ship] = state.ships.values()
+    if (ship == null) throw new Error('Expected a ship')
+    const inputs: number[] = []
     const context: AgentContext = {
       rng: createFixedRng(),
       memory: {},
-      executor: createCapturingExecutor((inputs) => {
-        capturedInputs = inputs
+      executor: createCapturingExecutor((seen) => {
+        inputs.push(...seen)
       }),
       spatialQueries: engine,
     }
+    spawnRock(state, { x: ship.x, y: ship.y, z: ship.z }, 2, createFixedRng())
+    engine.invalidateSpatialIndex()
 
     neatAgent(state, PLAYER_ID, context)
 
-    expect(capturedInputs).toBeDefined()
-    for (let cone = 0; cone < 8; cone++) {
-      const base = 2 + cone * 4
-      expect(capturedInputs?.[base]).toBe(0)
-      expect(capturedInputs?.[base + 1]).toBe(0)
-      expect(capturedInputs?.[base + 2]).toBe(0)
-      expect(capturedInputs?.[base + 3]).toBe(0)
-    }
+    expect(inputs).toEqual(encodeGameState(state, PLAYER_ID, engine))
+    expect(inputs.some((value) => value !== 0)).toBe(true)
   })
 
-  it('does not modify populated lidar rays', () => {
-    const { state, engine } = setupGame('neat-agent-preserve-hits')
-    const player = state.players.get(PLAYER_ID)
-    const ship =
-      player?.shipId != null ? state.ships.get(player.shipId) : undefined
-    if (ship == null || !ship.alive) {
-      throw new Error('Expected alive ship for neatAgent test')
+  it('decides ten times a second, and its keys follow one decision later', () => {
+    const { state, engine } = setupGame('slow-hands')
+    let looks = 0
+    const forward = () => {
+      looks++
+      // From the second look on it wants to fire.
+      return [0, looks > 1 ? 1 : 0, 0, 0]
     }
-
-    spawnRock(state, { x: ship.x, y: ship.y, z: ship.z }, 2, createFixedRng())
-
-    const rawInputs = encodeGameState(
-      state,
-      PLAYER_ID,
-      undefined,
-      undefined,
-      engine
-    )
-    let capturedInputs: number[] | undefined
     const context: AgentContext = {
       rng: createFixedRng(),
       memory: {},
-      executor: createCapturingExecutor((inputs) => {
-        capturedInputs = inputs
-      }),
+      executor: { forward, forwardBatch: (batch) => batch.map(forward) },
       spatialQueries: engine,
     }
-
-    neatAgent(state, PLAYER_ID, context)
-
-    expect(capturedInputs).toBeDefined()
-    for (let cone = 0; cone < 8; cone++) {
-      const base = 2 + cone * 4
-      const rawProximity = rawInputs[base] ?? 0
-      const rawBearing = rawInputs[base + 1] ?? 0
-      const rawVelX = rawInputs[base + 2] ?? 0
-      const rawVelY = rawInputs[base + 3] ?? 0
-
-      if (rawProximity > 0 || rawBearing !== 0) {
-        expect(capturedInputs?.[base]).toBe(rawProximity)
-        expect(capturedInputs?.[base + 1]).toBe(rawBearing)
-        expect(capturedInputs?.[base + 2]).toBe(rawVelX)
-        expect(capturedInputs?.[base + 3]).toBe(rawVelY)
-      }
+    const agent = createNeatAgent()
+    const fire: boolean[] = []
+    for (let i = 0; i < 30; i++) {
+      const keys = agent(state, PLAYER_ID, context)
+      fire.push(keys.fire)
+      engine.tick({ [PLAYER_ID]: keys }, 33)
     }
+    expect(looks).toBe(10)
+    // The second look is at step 3, and the third one presses.
+    expect(fire.indexOf(true)).toBe(6)
+  })
+
+  it('lets go of the keys when it gets a new ship', () => {
+    const { state, engine } = setupGame('new-ship')
+    const forward = () => [1, 1, 1, 0]
+    const context: AgentContext = {
+      rng: createFixedRng(),
+      memory: {},
+      executor: { forward, forwardBatch: (batch) => batch.map(forward) },
+      spatialQueries: engine,
+    }
+    const agent = createNeatAgent()
+    for (let i = 0; i < 6; i++) {
+      engine.tick({ [PLAYER_ID]: agent(state, PLAYER_ID, context) }, 33)
+    }
+    expect(agent(state, PLAYER_ID, context).thrust).toBe(true)
+
+    const player = state.players.get(PLAYER_ID)
+    if (player == null) throw new Error('Expected a player')
+    player.shipId = null
+    expect(agent(state, PLAYER_ID, context).thrust).toBe(false)
+  })
+
+  it('waits between two shots when its hands need a pause', () => {
+    const shots = (shotPause: number) => {
+      const { state, engine } = setupGame('pause')
+      const forward = () => [0, 1, 0, 0]
+      const agent = createNeatAgent({ shotPause, aimError: 0 })
+      const context: AgentContext = {
+        rng: createFixedRng(),
+        memory: {},
+        executor: { forward, forwardBatch: (batch) => batch.map(forward) },
+        spatialQueries: engine,
+      }
+      const firedAt = new Set<number>()
+      for (let i = 0; i < 100; i++) {
+        engine.tick({ [PLAYER_ID]: agent(state, PLAYER_ID, context) }, 33)
+        for (const ship of state.ships.values()) {
+          if (ship.firedAt != null) firedAt.add(ship.firedAt)
+        }
+      }
+      return firedAt.size
+    }
+    // 3.3 seconds. The gun alone needs 150 ms.
+    expect(shots(0)).toBeGreaterThan(18)
+    expect(shots(580)).toBe(6)
   })
 })

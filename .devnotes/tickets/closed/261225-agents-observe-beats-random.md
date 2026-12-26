@@ -54,7 +54,7 @@ good score is there to be learned, and training does not find it.
 2. **The training score rejects the best pilot.** It gives the 9,014-point pilot 0.09, because it never
    thrusts, and random buttons 0.42. The same pilot with some thrust gets 0.65 and scores 6,399.
 3. **Agents do not see rocks beyond the range of a bullet**
-   ([261225-agents-far-rocks-hidden](../open/261225-agents-far-rocks-hidden.md)).
+   ([261225-agents-far-rocks-hidden](261225-agents-far-rocks-hidden.md)).
 4. **Try NEAT as the default of observe mode.** It is the better of the two, though not by enough to close
    this ticket.
 5. When observe mode plays a saved scenario, it leaves out the bullets that were in the air

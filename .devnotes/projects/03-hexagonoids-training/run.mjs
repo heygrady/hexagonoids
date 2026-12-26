@@ -59,7 +59,7 @@ if (isMainThread) {
             } else {
               appendFileSync(out, JSON.stringify(r) + '\n')
               console.log(
-                `${n}/${all} ${((Date.now() - t0) / 1000).toFixed(0)} s  ${r.name} #${r.seed}: ${r.points.toFixed(0)} points, ${r.seconds.toFixed(0)} s, ${r.generations} generations, ${r.wall.toFixed(0)} s`
+                `${n}/${all} ${((Date.now() - t0) / 1000).toFixed(0)} s  ${r.name} #${r.seed}: ${r.points.toFixed(0)} points, life ${r.life.toFixed(0)} s, ${r.killsMinute.toFixed(1)} kills a minute, moving ${(100 * r.moving).toFixed(0)}%, hits ${(100 * r.hits).toFixed(0)}%, ${r.generations} generations, ${r.wall.toFixed(0)} s`
               )
             }
             next()

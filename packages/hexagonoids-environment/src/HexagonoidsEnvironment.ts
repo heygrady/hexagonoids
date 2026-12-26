@@ -6,11 +6,13 @@ import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtim
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 
-import { createNeatAgent } from './agents/neatAgent.js'
-import { INPUT_COUNT, OUTPUT_COUNT } from './encoding/encodingPresets.js'
-import { simulateGame } from './evaluation/simulateGame.js'
+import { INPUT_COUNT, OUTPUT_COUNT } from './encoding/layout.js'
+import { type GoalName, GOALS } from './evaluation/goals.js'
+import { flyForGoal } from './evaluation/simulateGame.js'
 
 export interface HexagonoidsEnvironmentConfig {
+  /** What the networks are trained for. */
+  goal: GoalName
   /** How many games each network flies. */
   games: number
   /** A flight stops after this many steps, if the ship still flies then. */
@@ -18,9 +20,9 @@ export interface HexagonoidsEnvironmentConfig {
 }
 
 export const DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG: HexagonoidsEnvironmentConfig =
-  { games: 8, maxTicks: 18_000 }
+  { goal: 'miner', games: 8, maxTicks: 18_000 }
 
-/** Scores a network with the points that it makes until its first crash, on average over its games. */
+/** Scores a network with what its flight is worth for the goal, until its first crash, on average over its games. */
 export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmentConfig> {
   public readonly description: EnvironmentDescription = {
     inputs: INPUT_COUNT,
@@ -37,17 +39,13 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
     executor: StaticExecutor,
     context?: PartialEvaluationContext
   ): number {
-    const { games, maxTicks } = this.config
+    const { goal, games, maxTicks } = this.config
     const rng = context?.rng ?? createRNG('default-seed')
     let points = 0
     for (let game = 0; game < games; game++) {
-      points += simulateGame(
-        createNeatAgent(),
-        { maxTicks, spareShips: 0 },
-        // Not text after `toSeed()`: createRNG ignores that, and all games would be the same one.
-        rng.derive(`game:${game}`).toSeed(),
-        executor
-      ).score
+      // Not text after `toSeed()`: createRNG ignores that, and all games would be the same one.
+      const seed = rng.derive(`game:${game}`).toSeed()
+      points += flyForGoal(executor, GOALS[goal], seed, maxTicks)
     }
     return points / games
   }

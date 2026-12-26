@@ -81,14 +81,14 @@ export const ObserveOverlay: Component = () => {
       const summary = observeSummary()
       if (summary != null) {
         return {
-          summary: `Trained ${summary.generations} generations. Best: ${summary.bestFitness.toFixed(0)} points in generation ${summary.bestGeneration}.`,
+          summary: `Trained ${summary.generations} generations. Best score: ${summary.bestFitness.toFixed(0)}, in generation ${summary.bestGeneration}.`,
         }
       }
 
       const runningGeneration = observeRunningGeneration()
       if (runningGeneration != null) {
         return {
-          running: `Generation ${runningGeneration}, ${(observeRunningFitness() ?? 0).toFixed(0)} points`,
+          running: `Generation ${runningGeneration}, score ${(observeRunningFitness() ?? 0).toFixed(0)}`,
         }
       }
 

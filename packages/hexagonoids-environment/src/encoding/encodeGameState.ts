@@ -1,73 +1,143 @@
-import type {
-  GameState,
-  ManagedSpatialQueries,
-} from '@heygrady/hexagonoids-engine'
-import { collectObservations } from './collectObservations.js'
 import {
-  BULLET_SLOTS,
-  CONE_COUNT,
-  FEATURES_PER_BULLET,
-  FEATURES_PER_CONE,
-  FEATURES_PER_ROCK,
-  GLOBAL_FEATURES,
-  INPUT_COUNT,
-  ROCKS_PER_CONE,
-} from './encodingPresets.js'
-import type { ObservationFrame } from './observationTypes.js'
+  BULLET_TRAVEL_DISTANCE,
+  canBeHit,
+  type GameState,
+  getShipAxes,
+  type ManagedSpatialQueries,
+  MAX_SPEED,
+  RADIUS,
+  ROCK_LARGE_RADIUS,
+  ROCK_MEDIUM_RADIUS,
+  ROCK_SMALL_RADIUS,
+} from '@heygrady/hexagonoids-engine'
+
+import { INPUT_COUNT, INPUTS } from './layout.js'
+import {
+  aimAt,
+  createSighting,
+  dangerOf,
+  directionOf,
+  distanceTo,
+  SHIP_ANGLE,
+  type Sighting,
+  sight,
+} from './sightings.js'
 
 /**
- * Encode game state into a fixed-size vector.
- *
- * Layout:
- * [0] ship.velocityX    [1] ship.velocityY
- * [2..65]  8 cones × 2 rocks × 4: proximity, bearing, velocityX, velocityY
- * [66..89] 6 bullet slots × 4: proximity, bearing, velocityX, velocityY
+ * How far an agent sees rocks: about 29 degrees, a little less than where they come in. It is the reach of a bullet
+ * times the shape of a wide screen.
+ */
+const SIGHT_ANGLE = BULLET_TRAVEL_DISTANCE * (16 / 9)
+const SIGHT_DOT = Math.cos(SIGHT_ANGLE)
+
+/** At this distance the closeness of a rock is 0: as far as a bullet flies, seen on the sheet. */
+const ROCK_RANGE = Math.sin(BULLET_TRAVEL_DISTANCE)
+/** Ships are few, and a hunter has to know which way to go. So it is a quarter of the globe for them. */
+const SHIP_RANGE = 1
+
+/** Small, medium and large, in radians. */
+const ROCK_ANGLES = [
+  ROCK_SMALL_RADIUS / RADIUS,
+  ROCK_MEDIUM_RADIUS / RADIUS,
+  ROCK_LARGE_RADIUS / RADIUS,
+] as const
+
+/** Keeps the greatest value for each direction. */
+function note(
+  inputs: number[],
+  start: number,
+  thing: Sighting,
+  value: number
+): void {
+  if (value <= 0) return
+  const index = start + directionOf(thing)
+  if (value > (inputs[index] ?? 0)) inputs[index] = value
+}
+
+/**
+ * Adds one kind of thing to what the agent sees, one thing at a time: how close it is, whether it is a danger,
+ * and where to aim.
+ */
+function createWatch(
+  inputs: number[],
+  closenessStart: number,
+  sightStart: number,
+  range: number,
+  aimsOff: number
+): (thing: Sighting) => void {
+  let nearest = Number.POSITIVE_INFINITY
+  return (thing) => {
+    const distance = distanceTo(thing)
+    const gap = Math.max(0, distance - SHIP_ANGLE - thing.radius)
+    note(inputs, closenessStart, thing, 1 - gap / range)
+    note(inputs, INPUTS.danger, thing, dangerOf(thing))
+
+    const { turn, onTarget } = aimAt(thing, aimsOff)
+    if (distance < nearest) {
+      nearest = distance
+      inputs[sightStart] = turn
+    }
+    inputs[sightStart + 1] = Math.max(inputs[sightStart + 1] ?? 0, onTarget)
+  }
+}
+
+/**
+ * What an agent sees: `INPUT_COUNT` numbers, in the order of `INPUTS`. They are all 0 when it has no ship.
+ * `reuse` is an array from an earlier call. `aimsOff` is how far off its aim at ships is, in radians.
  */
 export function encodeGameState(
   state: GameState,
   playerId: string,
-  inputsBuffer?: number[],
-  observationsBuffer?: ObservationFrame,
-  spatialQueries?: Pick<ManagedSpatialQueries, 'queryRocksNear'>,
-  seenRocks?: Set<string>
+  spatialQueries: Pick<ManagedSpatialQueries, 'queryRocksNear'>,
+  reuse?: number[],
+  aimsOff = 0
 ): number[] {
-  const obs = collectObservations(
-    state,
-    playerId,
-    observationsBuffer,
-    spatialQueries,
-    seenRocks
+  const inputs = reuse ?? new Array<number>(INPUT_COUNT)
+  inputs.length = INPUT_COUNT
+  inputs.fill(0)
+  const shipId = state.players.get(playerId)?.shipId
+  const ship = shipId == null ? undefined : state.ships.get(shipId)
+  if (ship === undefined || !ship.alive) return inputs
+
+  const axes = getShipAxes(ship)
+  const seen = createSighting()
+
+  // The way a ship moves is the axis that it turns around, crossed with its place.
+  const { x, y, z, angularVelocity: turning } = ship
+  const vx = turning.y * z - turning.z * y
+  const vy = turning.z * x - turning.x * z
+  const vz = turning.x * y - turning.y * x
+  inputs[INPUTS.speed] =
+    (vx * axes.rightX + vy * axes.rightY + vz * axes.rightZ) / MAX_SPEED
+  inputs[INPUTS.speed + 1] =
+    (vx * axes.forwardX + vy * axes.forwardY + vz * axes.forwardZ) / MAX_SPEED
+
+  const watchRock = createWatch(
+    inputs,
+    INPUTS.rocks,
+    INPUTS.rockSight,
+    ROCK_RANGE,
+    0
   )
-  const inputs =
-    inputsBuffer != null && inputsBuffer.length === INPUT_COUNT
-      ? inputsBuffer
-      : new Array<number>(INPUT_COUNT)
-
-  inputs[0] = obs.ship.velocityX
-  inputs[1] = obs.ship.velocityY
-
-  for (let i = 0; i < CONE_COUNT; i++) {
-    for (let j = 0; j < ROCKS_PER_CONE; j++) {
-      const hitIndex = i * ROCKS_PER_CONE + j
-      const hit = obs.lidar[hitIndex]!
-      const base =
-        GLOBAL_FEATURES + i * FEATURES_PER_CONE + j * FEATURES_PER_ROCK
-      inputs[base] = hit.proximity
-      inputs[base + 1] = hit.bearing
-      inputs[base + 2] = hit.velocityX
-      inputs[base + 3] = hit.velocityY
-    }
+  const near = spatialQueries.queryRocksNear(ship, SIGHT_ANGLE * RADIUS)
+  for (const { entity: rock } of near) {
+    if (x * rock.x + y * rock.y + z * rock.z < SIGHT_DOT) continue
+    watchRock(sight(rock, ROCK_ANGLES[rock.size], ship, axes, seen))
   }
 
-  const bulletBase = GLOBAL_FEATURES + CONE_COUNT * FEATURES_PER_CONE
-  for (let i = 0; i < BULLET_SLOTS; i++) {
-    const bHit = obs.bullets[i]!
-    const base = bulletBase + i * FEATURES_PER_BULLET
-    inputs[base] = bHit.proximity
-    inputs[base + 1] = bHit.bearing
-    inputs[base + 2] = bHit.velocityX
-    inputs[base + 3] = bHit.velocityY
+  const watchShip = createWatch(
+    inputs,
+    INPUTS.ships,
+    INPUTS.shipSight,
+    SHIP_RANGE,
+    aimsOff
+  )
+  for (const other of state.ships.values()) {
+    // One that has just come back blinks, and nothing can hit it.
+    if (other.id === shipId || !canBeHit(state, other)) continue
+    // On the other half of the globe.
+    if (x * other.x + y * other.y + z * other.z <= 0) continue
+    watchShip(sight(other, SHIP_ANGLE, ship, axes, seen))
   }
-
   return inputs
 }

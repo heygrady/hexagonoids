@@ -25,15 +25,24 @@ person plays. What is known about training them is in
 ## Done when
 
 - [x] A score that a better pilot gets more of: points until the first crash.
-- [ ] An agent sees other ships. No input tells it about them today.
-- [ ] A network can fly a ship in the arena, with hands as slow as a person's: it decides ten times a second, and
-      presses 100 to 165 ms later.
+- [x] An agent sees other ships: how close they are, how soon they hit it, and where to aim.
+- [x] A network can fly a ship in the arena, with hands as slow as a person's: it decides ten times a second,
+      presses 100 to 165 ms later, shoots at most once in 0.6 seconds, and its aim at ships is off.
+- [x] Three goals make a hunter, a miner and a generalist that fly in a natural way and that a person can beat.
 - [ ] The three populations train, and the arena takes its pilots from them.
 - [ ] Points after 1, 2, 5 and 10 minutes from nothing are measured in a browser, with frames per second and the
       longest pause on the page.
 - [ ] NEAT, CPPN and HyperNEAT are compared for the same computing time, once HyperNEAT and CPPN have settings of
       their own. Until then all three populations use NEAT.
 - [ ] It is decided what a player meets in the first minute.
+
+## What the arena needs from the app
+
+- `useGameLoop.ts` makes every opponent with `createRulePilot(engine.rng)`. That becomes
+  `createHeroPilot(pick, createRulePilot(engine.rng), engine)`. `pick` gives the newest network, or nothing while there is
+  none. A ship takes a new one each time it comes back.
+- One place that trains the three populations while the arena is open, and keeps their heroes for `pick`.
+- `championExecutor(algorithms[method], champion)` makes a network of a champion. Observe mode does this already.
 
 ## Open question
 
@@ -42,3 +51,6 @@ Whether a returning visitor goes on with their own population, saved in their br
 ## Log
 
 - 2026-12-25: filed. The first item is done, with the training project.
+- 2026-12-25: the three pilots fly, and are measured in
+  [the project](../../projects/03-hexagonoids-training/README.md#pilots-for-the-arena). Agents did not dodge before, because
+  their inputs did not say what was about to hit them.

@@ -1,5 +1,6 @@
 // One training run in this thread. It lasts for `budget` simulated game ticks, and then the same options and seed give the
 // same run. Or it lasts for `seconds` of this thread's computing time, to compare methods that need more time for a tick.
+import { readdirSync, readFileSync } from 'node:fs'
 import {
   createReproducer,
   defaultPopulationOptions,
@@ -9,33 +10,53 @@ import { toActivationFunction } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 
 import { fastExecutor } from './fast.mjs'
-import { fly } from './game.mjs'
+import { fly, STEP, sumUp } from './flight.mjs'
 import { inputPositions, outputPositions } from './layout.mjs'
-import { env, examSeeds, mean, play, summary } from './pilots.mjs'
+import { engine, env, mean, network } from './pilots.mjs'
 
-/** Hands: decides ten times a second, and the keys follow 100 to 165 ms later, about as late as the arena's rule-based pilot. */
-export const hands = (agent, hold = 3) => {
-  const none = { left: false, right: false, thrust: false, fire: false }
-  let t = 0,
-    now = none,
-    next = none
-  return (state, id, c) => {
-    if (t++ % hold === 0) {
-      now = next
-      next = agent(state, id, c)
-    }
-    return now
-  }
-}
-export const newAgent = (o) =>
-  o.hands ? hands(env.createNeatAgent()) : env.createNeatAgent()
+/**
+ * The goal of a flight, all in points. The name of one of the game's goals means exactly that one, see `goals.ts`. To try
+ * another: `kill` and `rock` weigh what is hit. `motion` is the share of it that counts in full
+ * only while the ship flies at least `cruise`, a share of the top speed. `shot` is the price of a shot. `aim` is the share
+ * that counts in full only when at least `aimAt` of the shots hit. `second` is the pay for each second in
+ * motion. With `live`, a flight counts in full only when it lasts that many seconds,
+ * and with `travel` only when the ship moves for that share of it. The rest says where it flies: see
+ * `flight.mjs`.
+ */
+const goalOf = ({
+  others = 0,
+  seconds = others > 0 ? 180 : 600,
+  kill = 1,
+  rock = 1,
+  motion = 0,
+  cruise = 0.2,
+  shot = 0,
+  aim = 0,
+  aimAt = 0.5,
+  live = 0,
+  travel = 0,
+  second = 0,
+} = {}) => ({
+  others,
+  seconds,
+  shot,
+  aim,
+  aimAt,
+  live,
+  travel,
+  second,
+  worth: (delta, speed) =>
+    delta *
+    (delta === engine.ARENA_KILL_VALUE ? kill : rock) *
+    (1 - motion + motion * Math.min(1, speed / cruise)),
+})
 
 const createPopulation = async (o, seed) => {
   const algorithm = algorithms[o.algorithm ?? 'NEAT'],
     rng = createRNG(seed)
   const population = algorithm.createPopulation(
     createReproducer,
-    { environment: { description: { inputs: 90, outputs: 4 } } },
+    { environment: { description: { inputs: env.INPUT_COUNT, outputs: 4 } } },
     { neat: o.neat, ...o.config },
     {
       ...defaultPopulationOptions,
@@ -58,46 +79,65 @@ const createPopulation = async (o, seed) => {
   return { population, rng, algorithm }
 }
 
-/** The score: points until the first crash, or `lives` crashes more. Other options say how a flight counts. */
-const flight = (o, network, seed, use) => {
-  const r = fly(newAgent(o), network, seed, { lives: o.lives ?? 0 })
-  use(r.ticks)
-  return (o.moving ? r.moving : r.points) - (o.shot ?? 0) * r.shots
-}
-/**
- * Average of `games` flights, the same ones for every network of a generation. With `again`, the
- * best `again.best` then fly `again.games` more, and all of a network's flights count. With `share`, a
- * game is worth one point, for all networks with at least half of its best result together.
- */
-export const score = (o, networks, g, seed, use) => {
-  const games = o.games ?? 8,
-    seeds = (n, from = 0) =>
-      Array.from({ length: n }, (_, i) => `${seed}:g${g}:${from + i}`),
-    results = networks.map((x) =>
-      seeds(games).map((name) => flight(o, x, name, use))
-    ),
-    sum = (a) => a.reduce((s, x) => s + x, 0)
-  if (o.share) {
-    const did = seeds(games).map((_, k) => {
-      const bar = Math.max(1, ...results.map((r) => r[k])) / 2,
-        well = results.map((r) => r[k] >= bar)
-      return { well, many: Math.max(1, well.filter(Boolean).length) }
-    })
-    return results.map((_, i) =>
-      sum(did.map((d) => (d.well[i] ? 1 / d.many : 0)))
-    )
+/** A button is pressed above 0.5. With `button` in the options, above that number. */
+const pressedAbove = (button, executor) =>
+  button === undefined
+    ? executor
+    : {
+        forward: (inputs) =>
+          Array.from(executor.forward(inputs), (x) =>
+            x < button
+              ? (0.5 * x) / button
+              : 0.5 + (0.5 * (x - button)) / (1 - button)
+          ),
+      }
+
+/** How many other ships a pilot trains with. */
+export const othersOf = ({ goal }) => (env.GOALS[goal] ?? goal)?.others ?? 0
+
+/** A network as a pilot, with the hands of the options. Without `hands` it has those of the game. */
+export const pilot = (o, executor) =>
+  network(executor, o.hands && { shotPause: 0, aimError: 0, ...o.hands })
+
+/** The score of one flight. */
+const flight = (o, executor, seed, use) => {
+  if (typeof o.goal === 'string') {
+    const goal = env.GOALS[o.goal],
+      metrics = env.simulateGame(
+        env.createNeatAgent(),
+        { others: goal.others, spareShips: 0, maxTicks: 18000 },
+        seed,
+        executor
+      )
+    use(metrics.elapsedTicks)
+    return env.scoreFlight(goal, metrics)
   }
-  const sums = results.map(sum),
-    fitness = sums.map((x) => x / games)
-  if (o.again)
-    for (const i of ranked(fitness).slice(0, o.again.best))
-      fitness[i] =
-        seeds(o.again.games, games).reduce(
-          (s, name) => s + flight(o, networks[i], name, use),
-          sums[i]
-        ) /
-        (games + o.again.games)
-  return fitness
+  const goal = goalOf(o.goal),
+    r = fly(pilot(o, executor), seed, goal)
+  use(r.ticks)
+  const hits = Math.min(1, r.hits / Math.max(1, r.shots) / goal.aimAt)
+  const lived = goal.live
+    ? Math.min(1, (r.frames * STEP) / 1000 / goal.live)
+    : 1
+  const travelled = goal.travel
+    ? Math.min(1, r.moving / Math.max(1, r.frames) / goal.travel)
+    : 1
+  return (
+    r.worth * (1 - goal.aim + goal.aim * hits) * lived * travelled +
+    (goal.second * r.moving * STEP) / 1000 -
+    goal.shot * r.shots
+  )
+}
+/** Average of `games` flights, the same ones for every network of a generation. */
+export const score = (o, networks, g, seed, use) => {
+  const games = o.games ?? 8
+  return networks.map((x) =>
+    mean(
+      Array.from({ length: games }, (_, i) =>
+        flight(o, x, `${seed}:g${g}:${i}`, use)
+      )
+    )
+  )
 }
 export const ranked = (fitness) =>
   fitness
@@ -105,9 +145,16 @@ export const ranked = (fitness) =>
     .sort((a, b) => b[0] - a[0])
     .map(([, i]) => i)
 
-export const exam = (o, network, n = 100, from = 100000) =>
-  summary(
-    play({ agent: () => newAgent(o), executor: network }, examSeeds(n, from))
+/** Flights that training never sees, with the same kind of world, or with `examWith` other ships. The pilot comes back after a crash until the time is up. */
+export const exam = (o, executor, n = 60, from = 100000) =>
+  sumUp(
+    Array.from({ length: n }, (_, i) =>
+      fly(pilot(o, executor), `exam-${from + i}`, {
+        others: o.examWith ?? othersOf(o),
+        seconds: 180,
+        lives: true,
+      })
+    )
   )
 
 /** When to look how good the best agent is, in the unit of the budget. */
@@ -136,7 +183,13 @@ export const train = async (o, seed, keep) => {
       )
     const organisms = [...population.organismValues()],
       networks = organisms.map((x) =>
-        fastExecutor(algorithm.createPhenotype(x.genome), toActivationFunction)
+        pressedAbove(
+          o.button,
+          fastExecutor(
+            algorithm.createPhenotype(x.genome),
+            toActivationFunction
+          )
+        )
       ),
       fitness = score(o, networks, g, seed, (n) => {
         ticks += n
@@ -152,11 +205,11 @@ export const train = async (o, seed, keep) => {
     while (spent >= at[0]) at.shift()
     const t = computing(),
       best = organisms[order[0]].genome,
-      e = exam(o, networks[order[0]], done ? 100 : 50),
+      e = exam(o, networks[order[0]], done ? 60 : 20),
       // The list of heroes is the ten best of the last generation.
       heroes = order
         .slice(0, 10)
-        .map((i) => exam(o, networks[i], done ? 20 : 5, 200000).points)
+        .map((i) => exam(o, networks[i], done ? 10 : 3, 200000).points)
     examTime += computing() - t
     rows.push({
       g,
@@ -166,7 +219,9 @@ export const train = async (o, seed, keep) => {
       meanFitness: mean(fitness),
       points: e.points,
       heroes: mean(heroes),
-      seconds: e.seconds,
+      life: e.life,
+      moving: e.moving,
+      hits: e.hits,
       links: best.links.size,
       hidden: best.hiddenNodes.size,
       species: population.species.size,
@@ -178,7 +233,7 @@ export const train = async (o, seed, keep) => {
       heroes: mean(heroes),
       weakest: Math.min(...heroes),
       // Games to choose between populations, that the exam does not have.
-      chosenBy: exam(o, networks[order[0]], 20, 300000).points,
+      chosenBy: exam(o, networks[order[0]], 10, 300000).points,
       fitness: fitness[order[0]],
       generations: g + 1,
       trainTicks: ticks,
@@ -188,4 +243,34 @@ export const train = async (o, seed, keep) => {
       rows,
     }
   }
+}
+
+/** The champions of a finished condition, as networks that fly, with the options they were trained with. */
+export const load = async (experiment, condition) => {
+  const at = (p) => new URL(p, import.meta.url),
+    spec = JSON.parse(readFileSync(at('experiments.json'), 'utf8'))[experiment],
+    o = { ...spec.common, ...spec.conditions[condition] },
+    start = `${condition.replace(/[^a-z0-9]+/gi, '-')}-`,
+    files = readdirSync(at(`out/${experiment}/`)).filter(
+      (f) => f.startsWith(start) && /^\d+\.json$/.test(f.slice(start.length))
+    )
+  const { population, algorithm } = await createPopulation(o, 'load')
+  const [{ genome }] = population.organismValues()
+  return files.map((f) => {
+    const saved = JSON.parse(readFileSync(at(`out/${experiment}/${f}`), 'utf8'))
+    const champion = algorithm.createGenome(
+      genome.config,
+      algorithm.createState(),
+      genome.genomeOptions,
+      genome.initConfig,
+      saved
+    )
+    return Object.assign(
+      pressedAbove(
+        o.button,
+        fastExecutor(algorithm.createPhenotype(champion), toActivationFunction)
+      ),
+      { seed: +f.slice(start.length, -5), o }
+    )
+  })
 }

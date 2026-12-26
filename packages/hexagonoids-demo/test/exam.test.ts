@@ -36,8 +36,21 @@ describe('examine', () => {
     expect(result.pressesPerSecond * result.seconds).toBeCloseTo(1, 0)
   })
 
+  it('can play in the arena, where every ship counts', () => {
+    const result = examine(pressing({ fire: true, left: true }), examSeeds(4), {
+      others: 3,
+    })
+
+    expect(result.crashes).toBe(4)
+    expect(result.killsPerMinute).toBeGreaterThan(0)
+    // It comes in with some speed, and then it drifts.
+    expect(result.moving).toBeLessThan(0.5)
+  })
+
   it('says when a game ran out of time', () => {
-    const result = examine(pressing({}), examSeeds(2), 10)
+    const result = examine(pressing({}), examSeeds(2), {
+      maxTicks: 10,
+    })
 
     expect(result.outOfTime).toBe(1)
     expect(result.points).toBe(0)

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 // The built package, because its workers are built files.
 import { loadGenome, runCli, train } from '@heygrady/hexagonoids-demo/node'
+import { INPUT_COUNT } from '@heygrady/hexagonoids-environment'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 let directory = ''
@@ -32,7 +33,7 @@ describe('train', () => {
     const { champion, executor } = loadGenome(result.bestFilePath)
     expect(champion).toEqual(result.best)
     expect(champion.generation).toBe(2)
-    expect(executor.forward(new Array(90).fill(0))).toHaveLength(4)
+    expect(executor.forward(new Array(INPUT_COUNT).fill(0))).toHaveLength(4)
     expect(await runCli([result.bestFilePath, '--maxTicks', '60'])).toBe(0)
 
     const log = await readFile(result.generationsLogPath, 'utf8')

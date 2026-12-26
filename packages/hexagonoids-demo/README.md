@@ -22,9 +22,11 @@ Starts from nothing, with a worker for each core but one. It writes `best-<metho
 the last generation, the best one of every generation in `genomes/`, and `generations-log.jsonl`. The same
 options and the same `--seed` give the same networks again.
 
-The score of a network is the points that it makes until its first crash, on average over `--games` flights. All
-networks of a generation fly in the same games, and the next generation gets others. One flight is mostly luck, so
-the best score of a generation is too high. Use the exam to say how good a network is.
+`--goal` says what the agents are trained for: `miner` (the default) shoots rocks, `hunter` shoots down ships in
+the arena, and `generalist` plays for the score of the arena. The score of a network is what its flight is worth for that
+goal until the first crash, on average over `--games` flights. All networks of a generation fly in the same games, and
+the next generation gets others. One flight is mostly luck, so the best score of a generation is too high. Use the exam to
+say how good a network is.
 
 ## Exam
 
@@ -38,7 +40,7 @@ after ± is the margin of error: with 100 games it is 4 to 10% of the points. A 
 a good pilot can fly for longer.
 
 `--games <int>` sets the number of games (default 100, a few seconds for each network), and `--seed <name>` gives
-other games.
+other games. With `--others 4` the games are in the arena, against four rule-based pilots.
 
 ## Replay
 

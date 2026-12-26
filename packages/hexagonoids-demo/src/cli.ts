@@ -145,7 +145,7 @@ export function replayGenome(options: ReplayCliOptions): void {
   console.log(`Seed: ${options.seed}`)
   console.log(`Points: ${metrics.score}`)
   console.log(
-    `Shots: ${metrics.shotsFired}, and ${metrics.shotsHit} hit a rock`
+    `Shots: ${metrics.shotsFired}, and ${metrics.hits.length} hit something`
   )
   console.log(`Seconds alive: ${(metrics.timeAlive / 1000).toFixed(1)}`)
 }

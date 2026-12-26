@@ -1,27 +1,41 @@
 // Agents
 export { doNothingAgent } from './agents/doNothingAgent.js'
-export { createNeatAgent, neatAgent } from './agents/neatAgent.js'
+export { createHeroPilot } from './agents/createHeroPilot.js'
+export {
+  createNetworkPilot,
+  type PilotGame,
+} from './agents/createNetworkPilot.js'
+export {
+  createNeatAgent,
+  DECISION_PERIOD,
+  type Hands,
+  neatAgent,
+  PILOT_HANDS,
+} from './agents/neatAgent.js'
 export { randomAgent } from './agents/randomAgent.js'
 export type { AgentContext, AgentFn } from './agents/types.js'
 // Encoding
-export { collectObservations } from './encoding/collectObservations.js'
 export { decodeOutputs } from './encoding/decodeOutputs.js'
 export { encodeGameState } from './encoding/encodeGameState.js'
 export {
-  BULLET_SLOTS,
-  CONE_COUNT,
-  FEATURES_PER_BULLET,
-  FEATURES_PER_CONE,
-  FEATURES_PER_ROCK,
-  GLOBAL_FEATURES,
+  DIRECTION_COUNT,
   INPUT_COUNT,
+  INPUTS,
   OUTPUT_COUNT,
-  ROCKS_PER_CONE,
-} from './encoding/encodingPresets.js'
+} from './encoding/layout.js'
 // Games
 export {
+  GOAL_NAMES,
+  type Goal,
+  type GoalName,
+  GOALS,
+  scoreFlight,
+} from './evaluation/goals.js'
+export {
   DEFAULT_SIMULATION,
+  flyForGoal,
   type GameMetrics,
+  type Hit,
   type SimulationConfig,
   simulateGame,
 } from './evaluation/simulateGame.js'

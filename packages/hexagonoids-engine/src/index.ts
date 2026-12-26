@@ -14,6 +14,7 @@ export {
 } from './features/engine/bullet/bulletSetters.js'
 export type { CollisionPair } from './features/engine/collision/index.js'
 export {
+  canBeHit,
   detectCollisions,
   greatCircleDistance,
   handleCollisions,

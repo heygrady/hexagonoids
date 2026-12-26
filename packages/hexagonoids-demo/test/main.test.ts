@@ -39,6 +39,7 @@ describe('runMainCli', () => {
     ['an unknown option', ['train', '--bogus']],
     ['a number that is none', ['train', '--games', '0']],
     ['an unknown method', ['train', '--method', 'bad']],
+    ['an unknown goal', ['train', '--goal', 'bad']],
   ])('returns 1 for %s', async (_name, args) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
 

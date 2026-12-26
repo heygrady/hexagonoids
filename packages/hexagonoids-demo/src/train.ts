@@ -15,7 +15,13 @@ import { generationGenomePath, saveGenome } from './persistence/saveGenome.js'
 
 export interface TrainOptions extends Pick<
   TrainingOptions,
-  'games' | 'maxTicks' | 'method' | 'populationSize' | 'seed' | 'threads'
+  | 'games'
+  | 'goal'
+  | 'maxTicks'
+  | 'method'
+  | 'populationSize'
+  | 'seed'
+  | 'threads'
 > {
   /** How many generations to train. */
   generations?: number | undefined
@@ -66,7 +72,7 @@ export async function train({
       const meanFitness = mean(points)
       if (number % logInterval === 0) {
         console.log(
-          `Generation ${number}: best ${champion.fitness.toFixed(0)} points until the first crash, average ${meanFitness.toFixed(0)}, ${species} species, ${(elapsedMs / 1000).toFixed(1)} s`
+          `Generation ${number}: best ${champion.fitness.toFixed(0)} for its goal, average ${meanFitness.toFixed(0)}, ${species} species, ${(elapsedMs / 1000).toFixed(1)} s`
         )
       }
       await appendGenerationLog(
