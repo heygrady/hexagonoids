@@ -37,8 +37,11 @@ export const SCALES: Record<GoalName, Scale> = {
   miner: { average: 2960, spread: 1150, withoutLuck: 0.52 },
   generalist: { average: 910, spread: 420, withoutLuck: 0.39 },
 }
-/** The strength is an average of so many generations of each population. */
-const RECENT = 10
+/**
+ * The strength is an average of so many generations of each population. The champion's score jumps by luck, and with 10
+ * generations the strength of pilots that were as good as before still fell by up to 0.4.
+ */
+const RECENT = 30
 
 const mean = (numbers: number[]) =>
   numbers.reduce((sum, number) => sum + number, 0) / numbers.length
