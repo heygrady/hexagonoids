@@ -29,8 +29,8 @@ tables used different seeds, so small differences between two tables mean nothin
 
 ## What limits training
 
-"The page" is the page of today: NEAT, 100 random changes to start with, `GlickoStrategy`. "Exam as score"
-is the ceiling: training with the exact answer, which no real game has.
+"The page" is the page as it was before this project: NEAT, 100 random changes to start with, and `GlickoStrategy`, which
+is deleted now. "Exam as score" is the ceiling: training with the exact answer, which no real game has.
 
 | Score used for training                     | Few links at the start | All links at the start |
 | ------------------------------------------- | ---------------------- | ---------------------- |
