@@ -80,7 +80,7 @@ its edge is still in view.
 
 **Leaning ahead.** A fast ship flies near the edge of the screen, where the player sees the least of what comes. So
 the camera leans towards that edge: `leanAhead` in `view.ts`. It stays where it is and turns about its own place,
-up to 15° up and down and 4° to the sides of a 16:9 window, which show more as it is. `LEAN_STRENGTH` in `lean.ts`
+up to 10° up and down and 3° to the sides of a 16:9 window, which show more as it is. `LEAN_STRENGTH` in `lean.ts`
 is how much. The faster the ship and the nearer it is to the edge, the further. A slow ship makes no difference. A
 spring moves the lean, so it never jumps. The way that the camera follows the ship does not change, because
 `follow` goes by a camera that looks straight down.

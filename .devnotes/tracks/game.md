@@ -30,8 +30,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261225-game-complete-game](../tickets/open/261225-game-complete-game.md)).
 - Turning, split rocks and new rocks behave as the code always said they should
   ([261225-game-physics-feel](../tickets/closed/261225-game-physics-feel.md)).
-- The camera leans ahead of a fast ship. The owner has to play it and say how much
-  ([261226-game-camera-lean](../tickets/open/261226-game-camera-lean.md)).
+- The camera leans ahead of a fast ship ([261226-game-camera-lean](../tickets/closed/261226-game-camera-lean.md)).
 - V shows more of the globe, or all that there is to see of it, to look at how a game works
   ([261226-game-view-key](../tickets/closed/261226-game-view-key.md)).
 - The game draws with Babylon Lite, and that is live

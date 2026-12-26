@@ -1,6 +1,6 @@
 ---
 title: The camera leans to show what a fast ship flies into
-status: open
+status: closed
 track: game
 created: 2026-12-26
 updated: 2026-12-26
@@ -19,7 +19,7 @@ together](../../../apps/hexagonoids/docs/structure.md#from-the-engine-to-the-scr
 horizon. All of this is for a ship at top speed that has flown straight ahead for five seconds, in a window of 1280 by
 720:
 
-| Strength                          | 0 (before)    | 0.5           | **0.75**      | 1             |
+| Strength                          | 0 (before)    | **0.5**       | 0.75          | 1             |
 | --------------------------------- | ------------- | ------------- | ------------- | ------------- |
 | Sees ahead, up or down            | 4.6°, 0.26 s  | 12.7°, 0.70 s | 19.1°, 1.06 s | 35.2°, 1.96 s |
 | Sees ahead, to a side             | 9.4°, 0.52 s  | 14.6°, 0.81 s | 18.5°, 1.03 s | 25.9°, 1.44 s |
@@ -69,8 +69,8 @@ turns now and then, and fires. The rule-based pilot flies little, and for it not
 - [x] The camera leans, smoothly, and a test says how far ahead one sees.
 - [x] No rock and no ship appears in view.
 - [x] At rest and at low speed the picture is as it was.
-- [ ] The owner has played it, and has picked the strength.
+- [x] The owner has played it, and has picked the strength: 0.5.
 
 ## Log
 
-- 2026-12-26: filed and built, with 0.75.
+- 2026-12-26: filed and built, with 0.75. The owner played 0.5, 0.75 and 1, and picked 0.5: "wonderful".
