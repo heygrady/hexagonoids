@@ -82,6 +82,8 @@ export { advanceGameTime, elapsed } from './features/engine/gameTime.js'
 // ID generation
 export { generateId, resetIdCounter } from './features/engine/generateId.js'
 export type { EngineHooks } from './features/engine/hooks.js'
+// Maths — the vectors and rotations in the state
+export { Quaternion, Vector3 } from './features/engine/maths/vectors.js'
 // Physics — quaternion spherical movement
 export { accelerateShip } from './features/engine/physics/accelerateShip.js'
 export { unitPointToQuaternion } from './features/engine/physics/latLng.js'

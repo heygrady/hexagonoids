@@ -11,6 +11,7 @@ import {
   ROCK_LARGE_SCALE,
 } from '../../src/components/hexagonoids/constants'
 import { createIsRockOnScreen } from '../../src/components/hexagonoids/rock/createIsRockOnScreen'
+import { toBabylon } from '../helpers/toBabylon'
 
 const PLAYER_ID = 'p1'
 /** The corner of a rock that is farthest from its middle. */
@@ -86,7 +87,7 @@ describe('createIsRockOnScreen', () => {
       // The camera hangs behind the ship by up to 18 degrees, turned any way round.
       const behind = Quaternion.RotationYawPitchRoll(i, (i % 7) * 0.05, 0)
       const turned = Quaternion.RotationAxis(Vector3.Up(), i * 2.4)
-      origin.rotationQuaternion = ship.orientation
+      origin.rotationQuaternion = toBabylon(ship.orientation)
         .multiply(behind)
         .multiply(turned)
 

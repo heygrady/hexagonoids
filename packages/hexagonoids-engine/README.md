@@ -68,6 +68,7 @@ const { state, rng } = createGame()
 | Game time | `advanceGameTime`, `elapsed` |
 | Ship physics | `accelerateShip(ship, thrusting, dtMs, duration)`, `turnShip(ship, direction, dtMs, duration)`, `moveShip(ship, dtMs)`, `getShipAxes(ship)` for which way is forward and right |
 | Bullet/Rock | `moveBullet(bullet, dtMs)`, `moveRock(rock, dtMs)` |
+| Maths | `Vector3` and `Quaternion`, for the places and the movement in the state |
 | Quaternion primitives | `integrateAngularVelocity`, `headingToAngularVelocity`, `applyAngularFriction`, `clampAngularVelocity`, `getPositionFromQuaternion`, `unitPointToQuaternion` |
 | ID generation | `generateId`, `resetIdCounter` |
 | Bullet actions | `spawnBullet`, `destroyBullet`, `expireBullets` |

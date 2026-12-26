@@ -1,4 +1,3 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import type { ShipState } from '../../../src/index.js'
 import {
@@ -6,8 +5,10 @@ import {
   MAX_DURATION,
   MAX_SPEED,
   moveShip,
+  Quaternion,
   RADIUS,
   turnShip,
+  Vector3,
 } from '../../../src/index.js'
 import { pointFromLatLng } from '../../helpers/points.js'
 

@@ -16,6 +16,7 @@ import {
   SHIP_REGENERATION_GRACE_PERIOD,
   type ShipState,
   startArena,
+  Vector3,
 } from '../../src/index.js'
 
 const ME = 'player-1'
@@ -125,7 +126,7 @@ describe('fights', () => {
       verifyCollision: () => false,
     })
     for (const ship of state.ships.values()) {
-      ship.angularVelocity.setAll(0)
+      ship.angularVelocity = Vector3.Zero()
     }
     return { me: shipOf(ME), foe: shipOf('opponent-1') }
   }

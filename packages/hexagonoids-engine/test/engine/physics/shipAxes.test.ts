@@ -1,10 +1,10 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   MAX_DURATION,
   TURN_RATE,
 } from '../../../src/features/engine/constants.js'
 import { createGame } from '../../../src/features/engine/createGame.js'
+import { Vector3 } from '../../../src/features/engine/maths/vectors.js'
 import { getShipAxes } from '../../../src/features/engine/physics/shipAxes.js'
 import { turnShip } from '../../../src/features/engine/physics/turnShip.js'
 import { startPlayer } from '../../../src/features/engine/player/playerActions.js'

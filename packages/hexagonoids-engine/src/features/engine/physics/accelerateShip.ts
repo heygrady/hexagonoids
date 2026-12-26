@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { Quaternion, Vector3 } from '../maths/vectors.js'
 
 import {
   ACCELERATION_RATE,

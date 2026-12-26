@@ -1,4 +1,3 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import type { RNG } from '@neat-evolution/utils'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import {
@@ -7,10 +6,11 @@ import {
   moveRock,
   ROCK_LARGE_SIZE,
   type RockState,
+  spawnRock,
   SPLIT_HEADING_OFFSET,
   SPLIT_ROLL_DISTANCE,
-  spawnRock,
   splitRock,
+  Vector3,
 } from '../../../src/index.js'
 
 const point = ({ x, y, z }: RockState) => new Vector3(x, y, z)
@@ -80,7 +80,7 @@ describe('splitRock', () => {
 
   it('splits a rock that stands still', () => {
     const rock = spawnRock(game, { x: 0, y: 1, z: 0 }, ROCK_LARGE_SIZE, rng)
-    rock.angularVelocity.setAll(0)
+    rock.angularVelocity = Vector3.Zero()
     splitRock(game, rock, rng)
     const pieces = [...game.rocks.values()]
     expect(pieces).toHaveLength(2)

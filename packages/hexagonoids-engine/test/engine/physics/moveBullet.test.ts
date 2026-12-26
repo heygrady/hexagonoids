@@ -1,7 +1,6 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import type { BulletState } from '../../../src/index.js'
-import { moveBullet, RADIUS } from '../../../src/index.js'
+import { moveBullet, Quaternion, RADIUS, Vector3 } from '../../../src/index.js'
 import { pointFromLatLng } from '../../helpers/points.js'
 
 /** Create a fresh bullet state for testing. */

@@ -1,6 +1,6 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import type { RNG } from '@neat-evolution/utils'
 import type { SpatialPoint } from '../../spatial-index/index.js'
+import { Quaternion, Vector3 } from '../maths/vectors.js'
 
 import {
   ROCK_LARGE_SIZE,
