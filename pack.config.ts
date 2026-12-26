@@ -101,6 +101,8 @@ interface PackTask {
   /** What it reads in the `dist` of the workspace packages it depends on. */
   dependencyInput: string
   output: string[]
+  /** Variables that change what the command writes. */
+  env?: string[]
 }
 
 /**
@@ -112,7 +114,7 @@ interface PackTask {
  */
 export function packTasks(
   directory: string,
-  { command, input, dependencyInput, output }: PackTask = {
+  { command, input, dependencyInput, output, env = [] }: PackTask = {
     command: 'vp pack',
     input: ['tsconfig.json', 'vite.config.ts'],
     dependencyInput: 'dist/**/*.d.ts',
@@ -134,6 +136,7 @@ export function packTasks(
           },
         ],
         cache: {
+          env,
           input: [
             'src/**',
             'package.json',
