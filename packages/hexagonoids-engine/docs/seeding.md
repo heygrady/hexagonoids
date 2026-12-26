@@ -20,6 +20,9 @@ Ids such as `rock-12` come from one counter in `src/features/engine/generateId.t
 process share it.** `resetIdCounter()` sets it back to zero, so do not call it while another live game
 still makes ids.
 
+A copy of a game (`copyGame`) remembers how far the counter was. `startFromCopy` moves it at least that far, so no new id is
+one that the copy has.
+
 ## Sums in a fixed order
 
 `(a + b) + c` and `a + (b + c)` can differ in the last bit, and a minute later that is another game. So the vectors

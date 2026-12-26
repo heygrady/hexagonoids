@@ -11,7 +11,7 @@ export type CollisionType =
   | 'ship-rock'
   | 'ship-ship'
 
-export type GameMode = 'single' | 'arena'
+export type GameMode = 'single' | 'arena' | 'overseer'
 
 // ── Entity references ────────────────────────────────────────────────────────
 
@@ -175,6 +175,9 @@ export interface GameState {
 
   /** Large rocks in the first wave of the arena. */
   arenaRocks: number
+
+  /** How much rock the overseer's world holds, counted in large ones: see `supplyGlobe`. */
+  globeRocks: number
 
   /** Timestamp (game time ms) when the game started */
   startedAt: number | null

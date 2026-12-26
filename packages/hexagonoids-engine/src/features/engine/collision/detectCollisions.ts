@@ -9,6 +9,7 @@ import {
 } from '../constants.js'
 import { elapsed } from '../gameTime.js'
 import { dot, type SpatialPoint } from '../maths/points.js'
+import { isUnseen } from '../overseer/isUnseen.js'
 import type {
   CollisionType,
   EntityRef,
@@ -64,10 +65,15 @@ const touchesAt = (distance: number) => 1 - (distance / RADIUS) ** 2 / 2
 const BULLET_TOUCHES_SHIP = touchesAt(BULLET_RADIUS + SHIP_RADIUS)
 const SHIP_TOUCHES_SHIP = touchesAt(SHIP_RADIUS * 2)
 
-/** Whether a ship can be hit. One that has just come back is safe for a moment. */
+/**
+ * Whether a ship can be hit. One that has just come back is safe for a moment, and the overseer always is. Pilots do not
+ * see such a ship either.
+ */
 export function canBeHit(state: GameState, ship: ShipState): boolean {
   if (!ship.alive) return false
-  const returnedAt = state.players.get(ship.playerId)?.regeneratedAt
+  const player = state.players.get(ship.playerId)
+  if (player !== undefined && isUnseen(state, player)) return false
+  const returnedAt = player?.regeneratedAt
   return (
     returnedAt == null ||
     elapsed(state, returnedAt) >= SHIP_REGENERATION_GRACE_PERIOD
@@ -85,8 +91,8 @@ function findRock(
   return undefined
 }
 
-/** Arena only: ships that touch another ship, or a bullet that is not their own. */
-function checkArenaCollisions(state: GameState, pairs: CollisionPair[]): void {
+/** Only with other ships in the game: ships that touch another ship, or a bullet that is not their own. */
+function checkShipCollisions(state: GameState, pairs: CollisionPair[]): void {
   for (const bullet of state.bullets.values()) {
     for (const ship of state.ships.values()) {
       if (dot(bullet, ship) < BULLET_TOUCHES_SHIP) continue
@@ -139,6 +145,6 @@ export function detectCollisions(state: GameState): CollisionPair[] {
       })
     }
   }
-  if (state.mode === 'arena') checkArenaCollisions(state, pairs)
+  if (state.mode !== 'single') checkShipCollisions(state, pairs)
   return pairs
 }

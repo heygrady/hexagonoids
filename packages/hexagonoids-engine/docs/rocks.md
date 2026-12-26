@@ -44,6 +44,8 @@ the ship, and a calm moment is three seconds or more with at most one rock there
 
 It stays that way for 15 minutes, and with 2 or 10 opponents.
 
+The overseer's world has no waves, and nothing is lost there: see [the overseer](overseer.md#the-rocks).
+
 The rules are the same in the browser and in training. Only the hook differs, because an agent has no
 screen.
 

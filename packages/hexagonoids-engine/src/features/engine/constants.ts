@@ -152,3 +152,14 @@ export const ARENA_WAVE_GROWTH = 4
  * count as a large one, and four small ones too. Less is more of a breath between two waves.
  */
 export const ARENA_LEFTOVER = 3 / 8
+
+// ── The overseer's world ─────────────────────────────────────────────────────
+
+/**
+ * How much rock is on the globe, counted in large ones, if nobody asks for another amount. The screen then shows as many as
+ * in Play.
+ */
+export const GLOBE_ROCKS = 32
+
+/** Small pieces make up this share of the rock in the overseer's world at most. More is a world of crumbs. */
+export const GLOBE_SMALL_SHARE = 1 / 3

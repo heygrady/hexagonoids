@@ -45,6 +45,6 @@ Training does count the shots that are still in the air after the last crash. Th
 A ship crashes once in a tick, however many rocks touch it. The rock is not harmed by a crash. It does
 not split, and it stays where it was.
 
-**In the arena** ships also crash into each other, and can shoot each other down. Both go through
-`verifyCollision` too. A bullet never hits the ship of the player who fired it. See [the arena](arena.md). In
-every other game ships pass through each other.
+**In the arena and the overseer's world** ships also crash into each other, and can shoot each other down. Both go through
+`verifyCollision` too. A bullet never hits the ship of the player who fired it. See [the arena](arena.md) and
+[the overseer](overseer.md), whom nothing hits. In a game of Play ships pass through each other.

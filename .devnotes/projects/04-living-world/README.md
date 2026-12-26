@@ -41,6 +41,9 @@ A world full of pilots that live, die and evolve, for as long as one likes. A pe
   them. Ships that the overseer shoots die sooner, so their populations get their turn sooner.
 - It shows the generations and the strength, as the arena does. There is no score and no game over.
 
+**Where it stands:** the world runs without a page ([how it works](../../../packages/hexagonoids-engine/docs/overseer.md),
+[what is left](../../tickets/open/261226-game-overseer.md)). `world.mjs` measures what happens in it, and `tick.mjs` what it costs.
+
 ## 3. Deep generations
 
 A few minutes of play make thousands of generations. Do pilots still learn then, and what helps?

@@ -1,18 +1,16 @@
 import type { RNG } from '@neat-evolution/utils'
 
 import {
-  ARENA_ENTRY_PERIOD,
   ARENA_GUN_RANGE,
   ARENA_RANGE,
-  ARENA_RETURN_PERIOD,
   ARENA_ROCKS,
   MAX_SPEED,
 } from '../constants.js'
-import { defaultPlayerState } from '../defaults.js'
 import type { EngineHooks } from '../hooks.js'
 import { dot, type SpatialPoint } from '../maths/points.js'
 import { unitPointToQuaternion } from '../physics/latLng.js'
 import { headingToAngularVelocity } from '../physics/quaternionPhysics.js'
+import { addOpponents } from '../player/addOpponents.js'
 import { isOpponent } from '../player/isOpponent.js'
 import { restartGame } from '../player/playerActions.js'
 import { headingTowardPoint } from '../rock/rockActions.js'
@@ -114,7 +112,7 @@ export function canShoot(
   player: PlayerState,
   ship: ShipState
 ): boolean {
-  if (!isOpponent(player)) return true
+  if (game.mode !== 'arena' || !isOpponent(player)) return true
   return findPeople(game).some((person) => dot(ship, person) >= GUN_RANGE_DOT)
 }
 
@@ -134,17 +132,5 @@ export function startArena(
   restartGame(game, playerId, rng)
   game.mode = 'arena'
   game.arenaRocks = rocks
-  for (let i = 0; i < opponents; i++) {
-    const id = `opponent-${i + 1}`
-    const wait = ((i + 1) / opponents) * ARENA_ENTRY_PERIOD
-    game.players.set(id, {
-      ...defaultPlayerState,
-      id,
-      alive: false,
-      lives: Number.POSITIVE_INFINITY,
-      startedAt: game.now,
-      // As if it had crashed before the game, so that it comes in the way it comes back.
-      diedAt: game.now + wait - ARENA_RETURN_PERIOD,
-    })
-  }
+  addOpponents(game, opponents)
 }

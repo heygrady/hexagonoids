@@ -17,7 +17,9 @@ import type { EngineHooks } from '../hooks.js'
 import { unitPointToQuaternion } from '../physics/latLng.js'
 import { headingToAngularVelocity } from '../physics/quaternionPhysics.js'
 import type { GameState, RockState, ShipState } from '../types.js'
+import { supplyGlobe } from './globeRocks.js'
 import { headingTowardPoint, spawnRock } from './rockActions.js'
+import { ROCK_WORTH } from './rockHelpers.js'
 
 /** What rocks gather around: a ship, or the middle of the title screen. */
 export type RockCentre = Pick<ShipState, 'x' | 'y' | 'z' | 'angularVelocity'>
@@ -197,7 +199,7 @@ const WAVE_RULES: CountRules = {
  * lost only a little further out, or it would come in again and again.
  */
 const ARENA_RULES: CountRules = {
-  worth: { 0: 0.25, 1: 0.5, 2: 1 },
+  worth: ROCK_WORTH,
   lostDot: Math.cos(ROCK_RANGE * 1.25),
 }
 
@@ -339,7 +341,7 @@ function supplyArena(
  * comes while the world holds a wave's worth for every ship: those that the others have too many of soon
  * come round. So a crowd of ships is not a crowd of rocks.
  *
- * The arena has its own waves, see `supplyArena`.
+ * The arena has its own waves, see `supplyArena`. The overseer's world has none, see `supplyGlobe`.
  */
 export function supplyRocks(
   game: GameState,
@@ -347,8 +349,9 @@ export function supplyRocks(
   isRockOnScreen?: IsRockOnScreen
 ): void {
   if (!game.rockSupply || game.ships.size === 0) return
-  if (game.mode === 'arena') {
-    supplyArena(game, rng, isRockOnScreen)
+  if (game.mode !== 'single') {
+    const supply = game.mode === 'arena' ? supplyArena : supplyGlobe
+    supply(game, rng, isRockOnScreen)
     return
   }
   const ships = [...game.ships.values()]

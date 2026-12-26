@@ -82,7 +82,9 @@ const { state, rng } = createGame()
 | Ship setters | `setShipLocation`, `setShipYaw`, `setShipFiredAt`, `setShipAngularVelocity` |
 | Collision | `detectCollisions(state)`, `handleCollisions(state, pairs, rng, hooks?)`, `greatCircleDistance(lat1, lng1, lat2, lng2, radius)` |
 | Step | `step(state, inputs, dtMs, rng, hooks?)` |
-| Arena | `startArena(state, playerId, opponents, rng)`, `isOpponent(player)` |
+| Arena | `startArena(state, playerId, opponents, rng, rocks?)`, `isOpponent(player)` |
+| Overseer | `startOverseer(state, playerId, pilots, rng, rocks?)` |
+| Copies | `copyGame(state)`, `startFromCopy(state, copy)` |
 | Pilots | `Pilot`, `createRulePilot(rng, habits?)`, `createOpponentPilots(createPilot)`, `rollHabits(rng)`, `PilotHabits` |
 | Constants | `MAX_SPEED`, `FRICTION_COEFFICIENT`, `TURN_RATE`, `ACCELERATION_RATE`, `MAX_DURATION`, `ROCK_LARGE_SIZE`, `ROCK_MEDIUM_SIZE`, `ROCK_SMALL_SIZE`, and more |
 
@@ -93,6 +95,7 @@ The state is a plain object that changes in place on every tick, so no framework
 ### More detail
 
 - [docs/arena.md](docs/arena.md): a game against other ships, and the pilots that fly them
+- [docs/overseer.md](docs/overseer.md): a world of pilots with one ship that nobody sees, and copies of a game
 - [docs/collisions.md](docs/collisions.md): how hits are found and handled, and the order of a tick
 - [docs/rocks.md](docs/rocks.md): where rocks come from, and the five numbers that tune them
 - [docs/seeding.md](docs/seeding.md): seeds, ids and repeatable games

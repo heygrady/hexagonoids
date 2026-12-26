@@ -1,5 +1,6 @@
 import {
   ARENA_ROCKS,
+  GLOBE_ROCKS,
   PLAYER_STARTING_LIVES,
   ROCK_LARGE_SIZE,
   ROCK_LARGE_VALUE,
@@ -81,6 +82,7 @@ export const defaultGameState: GameState = {
   useFastThrust: true,
   rockSupply: true,
   arenaRocks: ARENA_ROCKS,
+  globeRocks: GLOBE_ROCKS,
   startedAt: null,
   endedAt: null,
 }

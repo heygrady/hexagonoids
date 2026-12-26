@@ -10,6 +10,7 @@ import { detectCollisions, handleCollisions } from './collision/index.js'
 import { BULLET_LIFETIME, RADIUS } from './constants.js'
 import { advanceGameTime } from './gameTime.js'
 import type { EngineHooks } from './hooks.js'
+import { bringInPilot } from './overseer/overseerGame.js'
 import { accelerateShip } from './physics/accelerateShip.js'
 import { moveBullet } from './physics/moveBullet.js'
 import { moveRock } from './physics/moveRock.js'
@@ -158,7 +159,9 @@ export function step(
     for (const player of state.players.values()) {
       if (!player.alive && canRegenerate(state, player.id)) {
         if (isOpponent(player)) {
-          bringInOpponent(state, player, rng, hooks?.isRockOnScreen)
+          const bringIn =
+            state.mode === 'overseer' ? bringInPilot : bringInOpponent
+          bringIn(state, player, rng, hooks?.isRockOnScreen)
         } else {
           const pos = hooks?.getRegenerationPosition?.(player.id)
           regeneratePlayer(state, player.id, rng, pos)

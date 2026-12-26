@@ -1,12 +1,16 @@
 import {
+  createGame,
   type EngineInstance,
+  pointAround,
   type ShipState,
   type SpatialPoint,
   spawnShip,
+  startOverseer,
   type Vector3,
 } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
+import { encodeGameState } from '../../src/encoding/encodeGameState.js'
 import {
   along,
   crossingToTheRight,
@@ -15,6 +19,7 @@ import {
   getShip,
   look,
   movementAhead,
+  PLAYER_ID,
   press,
   putRock,
   quarterTurnRight,
@@ -124,5 +129,26 @@ describe('other ships', () => {
     expect(entriesOf(look(engine).ships)).toEqual([])
     state.now += 2000
     expect(entriesOf(look(engine).ships)).toHaveLength(1)
+  })
+
+  it('do not include the overseer, wherever that ship is', () => {
+    const engine = createGame({ seed: 'overseer' })
+    const { state, rng } = engine
+    startOverseer(state, PLAYER_ID, 3, rng)
+    for (let ms = 0; ms < 9000; ms += 33) {
+      engine.tick({}, 33, { verifyCollision: () => false })
+    }
+    const pilot = state.ships.get(state.players.get(OTHER_ID)?.shipId ?? '')
+    const overseer = getShip(engine)
+    if (pilot === undefined) throw new Error('No pilot')
+    const seen = Array.from({ length: 8 }, (_, i) => {
+      Object.assign(overseer, pointAround(pilot, i, 0.1))
+      return encodeGameState(state, OTHER_ID)
+    })
+    for (const inputs of seen) expect(inputs).toEqual(seen[0])
+
+    // Anybody else in that place is seen.
+    state.mode = 'arena'
+    expect(encodeGameState(state, OTHER_ID)).not.toEqual(seen[0])
   })
 })

@@ -11,7 +11,7 @@ A game against other ships. `startArena(state, playerId, opponents, rng)` starts
 2. **Ships can shoot each other and crash into each other.** A ship that is shot down is worth
    `ARENA_KILL_VALUE` to the player who fired, also if that player has crashed since. When two ships crash
    into each other, both are lost and nobody scores. A player's own bullets do no harm to them. These hits
-   count only while `state.mode` is `arena`, so nothing changes in other games or in training.
+   count in the arena and in [the overseer's world](overseer.md), and not in a game of Play.
 3. **Opponents come to the fight.** The globe is large and the screen shows 3% of it, so ships that start
    anywhere would never meet. An opponent comes in the way a rock does: just out of range of a player who is
    not an opponent, off screen, clear of rocks and other ships, and already on its way there. It is safe for

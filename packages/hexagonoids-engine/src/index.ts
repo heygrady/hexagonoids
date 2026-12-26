@@ -33,6 +33,8 @@ export {
   BULLET_TRAVEL_DISTANCE,
   FIRE_COOLDOWN,
   FRICTION_COEFFICIENT,
+  GLOBE_ROCKS,
+  GLOBE_SMALL_SHARE,
   GUN_DISTANCE,
   MAX_DELTA,
   MAX_DURATION,
@@ -74,6 +76,9 @@ export {
 export type { EngineInstance } from './features/engine/createGame.js'
 // Factory
 export { createGame } from './features/engine/createGame.js'
+// Copies — keep a game, or start one from there
+export type { GameCopy } from './features/engine/copyGame.js'
+export { copyGame, startFromCopy } from './features/engine/copyGame.js'
 // Defaults
 export {
   defaultBulletState,
@@ -89,6 +94,8 @@ export type { EngineHooks } from './features/engine/hooks.js'
 // Maths — the places, vectors and rotations in the state
 export type { SpatialPoint } from './features/engine/maths/points.js'
 export { Quaternion, Vector3 } from './features/engine/maths/vectors.js'
+// Overseer — a world of pilots, and one ship that nobody sees
+export { startOverseer } from './features/engine/overseer/overseerGame.js'
 // Physics — quaternion spherical movement
 export { accelerateShip } from './features/engine/physics/accelerateShip.js'
 export { unitPointToQuaternion } from './features/engine/physics/latLng.js'
