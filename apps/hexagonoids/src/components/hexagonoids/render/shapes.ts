@@ -8,24 +8,9 @@ import earcut from 'earcut'
 import { cellToLatLng, cellToVertexes, vertexToLatLng } from 'h3-js'
 
 import fontData from '../hud/AsteroidsFont.json'
-import {
-  type Outline,
-  ROCK_1,
-  ROCK_1_HOLE,
-  ROCK_2,
-  ROCK_2_HOLE,
-  ROCK_3,
-  ROCK_3_HOLE,
-  ROCK_4,
-  ROCK_4_HOLE,
-  SEGMENT_1,
-  SEGMENT_2,
-  SEGMENT_3,
-  SHIP,
-  SHIP_HOLE,
-  TAIL,
-  TAIL_HOLE,
-} from './outlines'
+import { ROCK_SHAPES } from '../rock/rockShapes'
+import { FLAME, SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
+import type { Outline } from '../types'
 
 export interface Shape {
   positions: Float32Array
@@ -115,7 +100,7 @@ export function latLngToPoint(lat: number, lng: number, radius: number): Point {
   ]
 }
 
-/** Points out of the front of a triangle, as Babylon works it out. */
+/** Points out of the front of a triangle, and is 1 long. */
 export function faceNormal(a: Point, b: Point, c: Point): Point {
   const [ux, uy, uz] = [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
   const [vx, vy, vz] = [c[0] - b[0], c[1] - b[1], c[2] - b[2]]
@@ -158,19 +143,29 @@ export function cellMatrices(cell: string, radius: number): Float32Array {
   return out
 }
 
-export const SHAPES = {
-  rock0: flatShape(ROCK_1, [ROCK_1_HOLE]),
-  rock1: flatShape(ROCK_2, [ROCK_2_HOLE]),
-  rock2: flatShape(ROCK_3, [ROCK_3_HOLE]),
-  rock3: flatShape(ROCK_4, [ROCK_4_HOLE]),
-  ship: flatShape(SHIP, [SHIP_HOLE]),
-  tail: flatShape(TAIL, [TAIL_HOLE]),
-  bullet: bulletShape(),
-  segment0: flatShape(SEGMENT_1),
-  segment1: flatShape(SEGMENT_2),
-  segment2: flatShape(SEGMENT_3),
+type Outlined = { outline: Outline; holes: Outline[] }
+const fromOutline = ({ outline, holes }: Outlined) => flatShape(outline, holes)
+
+export const ROCKS: Shape[] = ROCK_SHAPES.map(fromOutline)
+
+/** A ship, and the pieces that it breaks into. */
+export interface ShipParts {
+  whole: Shape
+  pieces: Shape[]
 }
 
-export const DIGITS = Array.from('0123456789', digitShape)
+export const SHIPS = Object.fromEntries(
+  Object.entries(SHIP_SHAPES).map(([look, ship]) => [
+    look,
+    {
+      whole: fromOutline(ship),
+      pieces: ship.pieces.map((piece) => flatShape(piece)),
+    },
+  ])
+) as Record<ShipLook, ShipParts>
 
-export type ShapeName = keyof typeof SHAPES
+export const FLAME_SHAPE = fromOutline(FLAME)
+
+export const BULLET = bulletShape()
+
+export const DIGITS = Array.from('0123456789', digitShape)

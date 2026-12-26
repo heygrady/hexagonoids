@@ -22,10 +22,9 @@ export interface GameSetters {
 
   // Generation entity setters
   setCommitted: OmitFirstArg<typeof setCommitted>
-  setTraining: OmitFirstArg<typeof setTraining>
   setPending: OmitFirstArg<typeof setPending>
   setOpponent: OmitFirstArg<typeof setOpponent>
-  setBest: OmitFirstArg<typeof setBest>
+  setTrainingGeneration: OmitFirstArg<typeof setTrainingGeneration>
 
   // Glicko rating setters
   setPlayerGlickoData: OmitFirstArg<typeof setPlayerGlickoData>
@@ -59,10 +58,9 @@ export const bindGameSetters = ($game: GameStore): GameSetters => ({
 
   // Generation entity setters
   setCommitted: setCommitted.bind(null, $game),
-  setTraining: setTraining.bind(null, $game),
   setPending: setPending.bind(null, $game),
   setOpponent: setOpponent.bind(null, $game),
-  setBest: setBest.bind(null, $game),
+  setTrainingGeneration: setTrainingGeneration.bind(null, $game),
 
   // Glicko rating setters
   setPlayerGlickoData: setPlayerGlickoData.bind(null, $game),
@@ -125,13 +123,6 @@ export const setCommitted = (
   $game.setKey('committed', snapshot)
 }
 
-export const setTraining = (
-  $game: GameStore,
-  snapshot: GenerationSnapshot | undefined
-) => {
-  $game.setKey('training', snapshot)
-}
-
 export const setPending = (
   $game: GameStore,
   snapshot: GenerationSnapshot | undefined
@@ -146,11 +137,11 @@ export const setOpponent = (
   $game.setKey('opponent', snapshot)
 }
 
-export const setBest = (
+export const setTrainingGeneration = (
   $game: GameStore,
-  snapshot: GenerationSnapshot | undefined
+  generation: number | undefined
 ) => {
-  $game.setKey('best', snapshot)
+  $game.setKey('trainingGeneration', generation)
 }
 
 export const setPlayerGlickoData = (

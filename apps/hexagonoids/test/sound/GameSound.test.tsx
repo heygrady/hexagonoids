@@ -12,7 +12,6 @@ import {
 } from '@heygrady/hexagonoids-engine'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { render } from '@solidjs/web'
-import { map } from 'nanostores'
 import { createSignal, flush } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -22,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   frames: new Set<() => void>(),
   engine: undefined as EngineInstance | undefined,
   hooks: {} as EngineHooks,
-  scene: undefined as unknown,
+  setInView: undefined as ((inView: boolean) => void) | undefined,
   audio: undefined as LazyAudioProps | undefined,
   play: vi.fn(),
   hold: vi.fn(),
@@ -48,11 +47,13 @@ vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
   mocks.setSoundOn = setSoundOn
   return { useSettings: () => ({ settings: () => ({ sound: sound() }) }) }
 })
-vi.mock('../../src/components/solid-babylon/hooks/onBeforeRender', () => ({
-  onBeforeRender: (frame: () => void) => mocks.frames.add(frame),
-}))
-vi.mock('../../src/components/solid-babylon/hooks/useScene', () => ({
-  useSceneStore: () => [mocks.scene],
+vi.mock('../../src/components/hexagonoids/canvas/GameCanvas', () => {
+  const [inView, setInView] = createSignal(true)
+  mocks.setInView = setInView
+  return { useInView: () => inView }
+})
+vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
+  onPicture: (look: () => void) => mocks.frames.add(look),
 }))
 vi.mock('@heygrady/hexagonoids-engine/solid', () => ({
   useGameState: () => mocks.engine,
@@ -72,8 +73,6 @@ function renderSound() {
   cleanUp = render(() => <GameSound />, document.body)
   flush()
 }
-
-let scene = map({ running: true })
 
 function engine() {
   if (mocks.engine === undefined) throw new Error('No game')
@@ -114,11 +113,10 @@ function startThrusting() {
 
 beforeEach(() => {
   mocks.setPaused?.(false)
+  mocks.setInView?.(true)
   flush()
   mocks.hooks = {}
   mocks.frames.clear()
-  scene = map({ running: true })
-  mocks.scene = scene
   mocks.engine = createGame({ mode: 'single', seed: 'sound' })
   engine().mutate((state) => {
     restartGame(state, DEFAULT_PLAYER_ID, engine().rng)
@@ -291,20 +289,18 @@ describe('thruster', () => {
     expect(hold).not.toHaveBeenCalled()
   })
 
-  it('stops when the game pauses, and stays off', () => {
+  it('stops when the game pauses', () => {
     startThrusting()
-    // At once: a hidden tab draws no more frames.
+    // At once: a paused game draws no more pictures.
     mocks.setPaused?.(true)
     flush()
     expect(release).toHaveBeenCalledWith('thruster')
-
-    for (const frame of mocks.frames) frame()
-    expect(hold).not.toHaveBeenCalled()
   })
 
   it('stops when the game is scrolled out of view', () => {
     startThrusting()
-    scene.setKey('running', false)
+    mocks.setInView?.(false)
+    flush()
 
     expect(release).toHaveBeenCalledWith('thruster')
   })

@@ -41,26 +41,11 @@ export const ROCK_LARGE_SCALE = 2.4 * (ROCK_SMALL_SCALE / 0.6)
 /** Time in milliseconds to wait between shots */
 export const FIRE_COOLDOWN = 1000 * 0.15
 
-/** Maximum bullet age in milliseconds. The bullet will be released to the pool after this time. */
+/** Maximum bullet age in milliseconds */
 export const BULLET_LIFETIME = FIRE_COOLDOWN * 6
 export const EXPLOSION_LARGE_LIFETIME = BULLET_LIFETIME / 1.5
 export const EXPLOSION_MEDIUM_LIFETIME = BULLET_LIFETIME / 2
 export const EXPLOSION_SMALL_LIFETIME = BULLET_LIFETIME / 3
-
-/** Maximum number of ships to keep in cache pools */
-export const SHIP_CACHE_SIZE = 10 // the most opponents in the arena
-
-/** Maximum number of rocks to keep in cache pools */
-export const ROCK_CACHE_SIZE = 12 // the most large rocks in a wave
-
-/** Maximum number of bullets to keep in cache pools */
-export const BULLET_CACHE_SIZE = SHIP_CACHE_SIZE * 6 + 18 // spare bullets per ship plus three explosions
-
-/** Maximum number of cells to keep in cache pools */
-// res 0 = 122; 1 = 842; 2 = 5882
-// Increased from 30 to reduce disposal/recreation churn for WebGPU stability
-// With ~200+ cells active during gameplay, 30 caused constant evictions
-export const CELL_CACHE_SIZE = 250
 
 export const ROCK_LARGE_SIZE = 2
 export const ROCK_MEDIUM_SIZE = 1

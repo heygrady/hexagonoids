@@ -1206,7 +1206,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/h3-babylon@workspace:^, @heygrady/h3-babylon@workspace:packages/h3-babylon":
+"@heygrady/h3-babylon@workspace:packages/h3-babylon":
   version: 0.0.0-use.local
   resolution: "@heygrady/h3-babylon@workspace:packages/h3-babylon"
   dependencies:
@@ -1224,9 +1224,7 @@ __metadata:
     "@astrojs/check": "npm:^0.9.12"
     "@astrojs/solid-js": "npm:8.0.1"
     "@astrojs/vercel": "npm:^12.0.2"
-    "@babylonjs/core": "npm:^9.40.0"
     "@babylonjs/lite": "npm:1.48.0"
-    "@heygrady/h3-babylon": "workspace:^"
     "@heygrady/hexagonoids-demo": "workspace:^"
     "@heygrady/hexagonoids-engine": "workspace:^"
     "@heygrady/hexagonoids-environment": "workspace:^"
@@ -1237,7 +1235,6 @@ __metadata:
     "@neat-evolution/evolution-session": "npm:^0.4.0"
     "@neat-evolution/executor": "npm:^0.4.2"
     "@neat-evolution/utils": "npm:^0.7.1"
-    "@solid-primitives/intersection-observer": "npm:^3.0.0"
     "@solidjs/diagnostics": "npm:^2.0.5"
     "@solidjs/vite-plugin": "npm:^3.0.1"
     "@solidjs/web": "npm:^2.0.5"
@@ -1250,7 +1247,6 @@ __metadata:
     d3-ease: "npm:^3.0.2"
     daisyui: "npm:^5.8.3"
     earcut: "npm:^3.2.5"
-    events: "npm:^3.3.0"
     glicko2: "npm:^1.2.4"
     h3-js: "npm:^4.5.0"
     idb-keyval: "npm:^6.3.0"
@@ -1260,7 +1256,6 @@ __metadata:
     node-web-audio-api: "npm:2.2.0"
     p-defer: "npm:^4.0.1"
     playwright-core: "npm:^1.66.0"
-    quick-lru: "npm:^8.0.0"
     quickhull3d: "npm:^3.1.2"
     solid-js: "npm:^2.0.5"
     tailwindcss: "npm:^4.3.5"
@@ -1368,6 +1363,8 @@ __metadata:
     "@neat-evolution/core": "npm:^0.7.1"
     "@neat-evolution/evolution-session": "npm:^0.4.0"
     "@neat-evolution/executor": "npm:^0.4.2"
+    "@neat-evolution/utils": "npm:^0.7.1"
+    "@neat-evolution/worker-runtime": "npm:^0.3.0"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
   languageName: unknown
@@ -1380,7 +1377,6 @@ __metadata:
     "@heygrady/tictactoe-game": "workspace:^"
     "@neat-evolution/core": "npm:^0.7.1"
     "@neat-evolution/environment": "npm:^0.6.2"
-    "@neat-evolution/evaluation-runtime": "npm:^0.2.2"
     "@neat-evolution/executor": "npm:^0.4.2"
     "@neat-evolution/neat": "npm:^0.8.1"
     "@neat-evolution/utils": "npm:^0.7.1"
@@ -1417,8 +1413,6 @@ __metadata:
     "@neat-evolution/core": "npm:^0.7.1"
     "@neat-evolution/evaluation-schedule": "npm:^0.2.2"
     "@neat-evolution/utils": "npm:^0.7.1"
-    "@neat-evolution/worker-runtime": "npm:^0.3.0"
-    glicko2: "npm:^1.2.4"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
   languageName: unknown
@@ -2754,28 +2748,6 @@ __metadata:
   version: 2.0.0
   resolution: "@simple-libs/stream-utils@npm:2.0.0"
   checksum: 10/012fddda038a0657e62ae2cbb4f89c9ac56d0d2c611b695695ddaabf70cfc9c5207e6b88a9cb3497b9ff05fc74fbe75296cb70f1d1cf9c015efff197b06ee481
-  languageName: node
-  linkType: hard
-
-"@solid-primitives/intersection-observer@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "@solid-primitives/intersection-observer@npm:3.0.0"
-  dependencies:
-    "@solid-primitives/utils": "npm:^7.0.0"
-  peerDependencies:
-    "@solidjs/web": ^2.0.0
-    solid-js: ^2.0.0
-  checksum: 10/e49b243e3cb2f3fbd7726d8159a269c58e57c9c54f0af9f43dad3835d132a4a32697101c7b6633acd5fb4f75a412874b7ba2e644c7fa47c03253c0f6fc795710
-  languageName: node
-  linkType: hard
-
-"@solid-primitives/utils@npm:^7.0.0":
-  version: 7.1.0
-  resolution: "@solid-primitives/utils@npm:7.1.0"
-  peerDependencies:
-    "@solidjs/web": ^2.0.0
-    solid-js: ^2.0.0
-  checksum: 10/2d2d8cae4e5c9eec94b9f7ced543f7923dc470faa64eafe62260cc2f24bf6c9824111c8a65e84e76e08690c6453b823779a609df3765e6425841033b01f75eb0
   languageName: node
   linkType: hard
 
@@ -4869,13 +4841,6 @@ __metadata:
   dependencies:
     "@types/estree": "npm:^1.0.0"
   checksum: 10/a65728d5727b71de172c5df323385755a16c0fdab8234dc756c3854cfee343261ddfbb72a809a5660fac8c75d960bb3e21aa898c2d7e9b19bb298482ca58a3af
-  languageName: node
-  linkType: hard
-
-"events@npm:^3.3.0":
-  version: 3.3.0
-  resolution: "events@npm:3.3.0"
-  checksum: 10/a3d47e285e28d324d7180f1e493961a2bbb4cad6412090e4dec114f4db1f5b560c7696ee8e758f55e23913ede856e3689cd3aa9ae13c56b5d8314cd3b3ddd1be
   languageName: node
   linkType: hard
 

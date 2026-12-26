@@ -1,4 +1,3 @@
-import type { Vector2 } from '@babylonjs/core/Maths/math.vector'
 import { defaultPlayerState, SHIP_RADIUS } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -8,18 +7,19 @@ import {
   OPPONENT_LOOKS,
   SHIP_SHAPES,
 } from '../src/components/hexagonoids/ship/shipShapes'
+import type { Outline } from '../src/components/hexagonoids/types'
 
-const isInside = ({ x, y }: Vector2, ring: Vector2[]) =>
-  ring.reduce((inside, a, i) => {
-    const b = ring.at(i - 1) ?? a
+const isInside = ([x, y]: Outline[number], ring: Outline) =>
+  ring.reduce((inside, [ax, ay], i) => {
+    const [bx, by] = ring.at(i - 1) ?? [ax, ay]
     const crosses =
-      a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x
+      ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax
     return crosses ? !inside : inside
   }, false)
 
 describe.each(Object.entries(SHIP_SHAPES))('the %s', (_name, shape) => {
   it('fits in the circle in which the engine looks for hits', () => {
-    const reach = Math.max(...shape.outline.map((corner) => corner.length()))
+    const reach = Math.max(...shape.outline.map(([x, y]) => Math.hypot(x, y)))
     // The nose of the player's ship reaches 1 of 56 units further than the circle.
     expect(reach).toBeLessThanOrEqual(SHIP_RADIUS / SHIP_SCALE + 1)
   })
@@ -31,8 +31,8 @@ describe.each(Object.entries(SHIP_SHAPES))('the %s', (_name, shape) => {
   })
 
   it('is the same on both sides', () => {
-    const corners = shape.outline.map(({ x, y }) => `${x} ${Math.abs(y)}`)
-    for (const { x, y } of shape.outline) {
+    const corners = shape.outline.map(([x, y]) => `${x} ${Math.abs(y)}`)
+    for (const [x, y] of shape.outline) {
       const twins = corners.filter((c) => c === `${x} ${Math.abs(y)}`)
       expect(twins).toHaveLength(y === 0 ? 1 : 2)
     }

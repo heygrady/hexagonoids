@@ -103,15 +103,34 @@ function colorAt({ pixels, width }: Picture, x: number, y: number) {
   return { red, green, blue }
 }
 
+const isWhite = (picture: Picture, x: number, y: number) => {
+  const { red, green, blue } = colorAt(picture, x, y)
+  return Math.min(red, green, blue) > 225
+}
+
 function whitePixels(picture: Picture, [left, top, width, height]: Box) {
   let count = 0
   for (let y = top; y < top + height; y++) {
     for (let x = left; x < left + width; x++) {
-      const { red, green, blue } = colorAt(picture, x, y)
-      if (Math.min(red, green, blue) > 225) count++
+      if (isWhite(picture, x, y)) count++
     }
   }
   return count
+}
+
+/** How wide and how high the white things in a picture are, all together. */
+function whiteBox(picture: Picture) {
+  const [across, down]: [number[], number[]] = [[], []]
+  for (let y = 0; y < picture.height; y++) {
+    for (let x = 0; x < picture.width; x++) {
+      if (!isWhite(picture, x, y)) continue
+      across.push(x)
+      down.push(y)
+    }
+  }
+  const extent = (list: number[]) =>
+    list.length === 0 ? 0 : Math.max(...list) - Math.min(...list) + 1
+  return { width: extent(across), height: extent(down) }
 }
 
 function different(a: Picture, b: Picture) {
@@ -157,6 +176,30 @@ it('stops, and can draw a single picture', async () => {
     0, 1,
   ])
   expect(whitePixels(await readPicture(page), PLACES.ship)).toBeGreaterThan(50)
+  expect(problems).toEqual([])
+})
+
+it('draws in the size that the canvas has now, and stretches nothing', async () => {
+  const { page, problems } = await open()
+  await page.evaluate(() => window.tools.start())
+  const before = whiteBox(await show(page, 'digit'))
+  expect(before.width).toBeGreaterThan(30)
+  await page.evaluate(() => window.tools.stopAndDrawOne())
+
+  // The height of the canvas says how large things are. Its width only adds or takes away at the sides.
+  for (const size of [
+    { width: 600, height: HEIGHT },
+    { width: WIDTH, height: HEIGHT / 2 },
+    { width: 150, height: 300 },
+  ]) {
+    await page.evaluate((to) => window.tools.drawAt(to.width, to.height), size)
+    const picture = await readPicture(page)
+    expect(picture).toMatchObject(size)
+    const box = whiteBox(picture)
+    const scale = size.height / HEIGHT
+    expect(Math.abs(box.width - before.width * scale)).toBeLessThan(2)
+    expect(Math.abs(box.height - before.height * scale)).toBeLessThan(2)
+  }
   expect(problems).toEqual([])
 })
 

@@ -1,82 +1,80 @@
-import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
-import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
-import type { Mesh } from '@babylonjs/core/Meshes/mesh'
-import { Scene } from '@babylonjs/core/scene'
 import { cellToBoundary, getRes0Cells, latLngToCell } from 'h3-js'
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 
 import {
   cellMatrices,
   DIGITS,
+  FLAME_SHAPE,
   latLngToPoint,
-  SHAPES,
+  ROCKS,
+  SHIPS,
   type Shape,
 } from '../../src/components/hexagonoids/render/shapes'
-import { createRockPolygon } from '../../src/components/hexagonoids/rock/createRockPolygon'
-import { createSegmentPolygons } from '../../src/components/hexagonoids/ship/createSegmentPolygons'
-import { createShipPolygon } from '../../src/components/hexagonoids/ship/createShipPolygon'
-import { createShipTailPolygon } from '../../src/components/hexagonoids/ship/createShipTailPolygon'
+import { ROCK_SHAPES } from '../../src/components/hexagonoids/rock/rockShapes'
+import {
+  FLAME,
+  SHIP_SHAPES,
+} from '../../src/components/hexagonoids/ship/shipShapes'
+import type { Outline } from '../../src/components/hexagonoids/types'
 
-type Points = Array<[x: number, y: number, z: number]>
-
-function corners(positions: ArrayLike<number>, indices: ArrayLike<number>) {
-  return Array.from(indices, (i): [number, number, number] => [
-    positions[i * 3] ?? NaN,
-    positions[i * 3 + 1] ?? NaN,
-    positions[i * 3 + 2] ?? NaN,
-  ])
-}
-
-/** The triangles as text, in an order that does not depend on how they were made. */
-function triangles(points: Points): string[] {
-  const texts = points.map((p) => p.map((n) => (n + 0).toFixed(3)).join(' '))
-  const all: string[] = []
-  for (let i = 0; i < texts.length; i += 3) {
-    all.push(
-      texts
-        .slice(i, i + 3)
-        .toSorted()
-        .join(' / ')
-    )
+const areaOf = (outline: Outline) => {
+  let sum = 0
+  for (const [i, [x, y]] of outline.entries()) {
+    const [px, py] = outline.at(i - 1) ?? [0, 0]
+    sum += px * y - x * py
   }
-  return all.toSorted()
+  return Math.abs(sum) / 2
 }
 
-const cornersOf = ({ positions, indices }: Shape) => corners(positions, indices)
-const cornersOfMesh = (mesh: Mesh | InstancedMesh) =>
-  corners(mesh.getVerticesData('position') ?? [], mesh.getIndices() ?? [])
+/** What the triangles cover, if none of them overlap. */
+const coveredBy = ({ positions, indices }: Shape) => {
+  let sum = 0
+  for (let i = 0; i < indices.length; i += 3) {
+    const corners = Array.from(indices.subarray(i, i + 3), (corner) => {
+      const [x = NaN, , y = NaN] = positions.subarray(corner * 3)
+      return [x, y] as const
+    })
+    sum += areaOf(corners)
+  }
+  return sum
+}
 
 describe('shapes', () => {
-  it('are the same triangles as the Babylon.js meshes', () => {
-    const engine = new NullEngine()
-    const scene = new Scene(engine)
-    const rock = (shape: number) => {
-      const random = vi.spyOn(Math, 'random').mockReturnValue(shape / 4)
-      const mesh = createRockPolygon(scene, 'rock')
-      random.mockRestore()
-      return mesh
-    }
-    const [segment0, segment1, segment2] = createSegmentPolygons(scene, 'ship')
-    const meshes = {
-      rock0: rock(0),
-      rock1: rock(1),
-      rock2: rock(2),
-      rock3: rock(3),
-      ship: createShipPolygon(scene, 'ship'),
-      tail: createShipTailPolygon(scene, 'ship'),
-      segment0,
-      segment1,
-      segment2,
-    }
-
-    const names = Object.keys(meshes) as Array<keyof typeof meshes>
-    const today = names.map((name) => triangles(cornersOfMesh(meshes[name])))
-    const plain = names.map((name) => triangles(cornersOf(SHAPES[name])))
-    expect(Math.min(...today.map((all) => all.length))).toBeGreaterThan(0)
-    expect(plain).toEqual(today)
-    scene.dispose()
-    engine.dispose()
+  const ships = Object.entries(SHIP_SHAPES).flatMap(([look, ship]) => {
+    const parts = Object.entries(SHIPS).find(([name]) => name === look)?.[1]
+    if (parts === undefined) throw new Error(`No shape for ${look}`)
+    return [
+      { name: look, outlined: ship, shape: parts.whole },
+      ...ship.pieces.map((outline, i) => ({
+        name: `${look}, piece ${i}`,
+        outlined: { outline, holes: [] },
+        shape: parts.pieces[i],
+      })),
+    ]
   })
+  const rocks = ROCK_SHAPES.map((outlined, i) => ({
+    name: `rock ${i}`,
+    outlined,
+    shape: ROCKS[i],
+  }))
+
+  it.each([
+    ...ships,
+    ...rocks,
+    { name: 'the flame', outlined: FLAME, shape: FLAME_SHAPE },
+  ])(
+    'fill the outline and leave out the holes: $name',
+    ({ outlined, shape }) => {
+      if (shape === undefined) throw new Error('No shape')
+      const { outline, holes } = outlined
+      const area = holes.reduce(
+        (rest, hole) => rest - areaOf(hole),
+        areaOf(outline)
+      )
+      expect(area).toBeGreaterThan(0)
+      expect(coveredBy(shape) / area).toBeCloseTo(1, 5)
+    }
+  )
 
   it('has a shape for each digit, wider ones further apart', () => {
     expect(DIGITS).toHaveLength(10)

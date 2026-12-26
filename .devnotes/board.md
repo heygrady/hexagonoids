@@ -6,7 +6,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 **Running:** nothing.
 
-**Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; whether
+**Waiting on the owner:** play [the game with Babylon Lite](tickets/open/261225-game-lite-switch.md) before it goes live;
+play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; whether
 [standing still](tickets/open/261225-game-standing-still.md) should pay less; what else a complete game needs, and where the training gym fits
 ([261225-game-complete-game](tickets/open/261225-game-complete-game.md)); two choices for
 [the move to Babylon Lite](projects/01-babylon-lite/README.md#open-decisions).
@@ -18,8 +19,7 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | [261225-game-arena](tickets/open/261225-game-arena.md)                     | Arena mode, a game against other ships                    |
 | [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
-| [261225-game-plain-frame](tickets/open/261225-game-plain-frame.md)         | Lite, phase 5: each frame as plain data, not used yet     |
-| [261225-game-lite-switch](tickets/open/261225-game-lite-switch.md)         | Lite, phase 6: draw the game with Babylon Lite            |
+| [261225-game-lite-switch](tickets/open/261225-game-lite-switch.md)         | Lite, phase 6: built, and waits for the owner to play it  |
 | [261225-game-no-engine-store](tickets/open/261225-game-no-engine-store.md) | Lite, phase 7: take the game out of the Solid store       |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
 
@@ -29,8 +29,9 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | [261225-agents-learning-pilots](tickets/open/261225-agents-learning-pilots.md) | Opponents that learn while a person plays |
 | [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |
-| [261225-agents-neat-js-defaults](tickets/open/261225-agents-neat-js-defaults.md) | Use neat-js's new defaults, together with the retraining |
-| [261225-agents-tournament-ids](tickets/open/261225-agents-tournament-ids.md)             | Two faults with player ids in tournaments                     |
+| [261225-agents-neat-js-defaults](tickets/open/261225-agents-neat-js-defaults.md)         | Use neat-js's new defaults, together with the retraining      |
+| [261225-agents-time-des-hyperneat](tickets/open/261225-agents-time-des-hyperneat.md)     | Time DES- and ES-HyperNEAT again on the page        |
+| [261225-agents-seed-suffix](tickets/open/261225-agents-seed-suffix.md)                   | Text added to a random seed does nothing                      |
 
 ## repo
 

@@ -1,31 +1,33 @@
 // Plays the same game in two builds, stops both at the same frames, and compares every pixel.
 //
-//   node compare.mjs <folder with both builds> <page A> <page B> <where to put pictures> <frames...>
+//   node compare.mjs <folder A> <page A> <folder B> <page B> <where to put pictures> <frames...>
 //
-// The pages must be built with the experiment's `vite.config.ts`. See browser.mjs for the two settings.
+// A page is one of the experiment's, or one of the built site. GAME says what to play: `play`, `arena` or
+// `observe`. See browser.mjs for the two settings.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { launch, open, serve, settle } from './browser.mjs'
+import { isReady, launch, open, serve, settle } from './browser.mjs'
 
-const [folder, pageA, pageB, out, ...stops] = process.argv.slice(2)
+const [folderA, pageA, folderB, pageB, out, ...stops] = process.argv.slice(2)
+const { GAME: game = 'play' } = process.env
 const frames = stops.map(Number)
 mkdirSync(out, { recursive: true })
 const scale = Number(process.env.SCALE ?? 1)
 
-const server = await serve(folder)
+const servers = [await serve(folderA), await serve(folderB)]
 const browser = await launch()
 try {
   const shots = []
   const cameras = []
   const apart = []
-  for (const path of [pageA, pageB]) {
+  for (const [i, path] of [pageA, pageB].entries()) {
     const { context, page, messages } = await open(
       browser,
-      `${server.url}/${path}`,
-      { scale }
+      `${servers[i].url}/${path}`,
+      { scale, game }
     )
-    await settle(page, () => typeof window.dump === 'function' && window.dump())
+    await settle(page, isReady)
     const pictures = []
     let played = 0
     for (const stop of frames) {
@@ -34,16 +36,20 @@ try {
         stop - played
       )
       played = stop
-      // The two cameras drift apart by a fraction of a pixel once a ship has died. Use one for both,
-      // so that what is left is how the picture is drawn.
-      const camera = await page.evaluate(() => window.dump().camera)
-      if (shots.length === 0) cameras.push(camera)
+      const camera = await page.evaluate(() => window.dump?.().camera)
+      if (i === 0) cameras.push(camera)
       else {
         const wanted = cameras[pictures.length]
         apart.push(
-          Math.hypot(...'xyzw'.split('').map((k) => camera[k] - wanted[k]))
+          camera && wanted
+            ? Math.hypot(...'xyzw'.split('').map((k) => camera[k] - wanted[k]))
+            : Number.NaN
         )
-        await page.evaluate((q) => window.redrawFrom?.(q), wanted)
+      }
+      // A second canvas can be a picture behind the first.
+      for (let k = 0; k < 3; k++) {
+        await page.evaluate(() => window.clock.redraw())
+        await page.waitForTimeout(50)
       }
       await page.waitForTimeout(250)
       pictures.push((await page.screenshot()).toString('base64'))
@@ -68,7 +74,7 @@ try {
   }
 } finally {
   await browser.close()
-  server.close()
+  for (const server of servers) server.close()
 }
 
 async function measure([a, b]) {

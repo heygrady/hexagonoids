@@ -22,6 +22,8 @@ import {
   onBeforeRender,
   onEngineDeviceLost,
   registerScene,
+  renderFrame,
+  resizeEngine,
   type StandardMaterialProps,
   setLightDiffuseColor,
   setLightIntensity,
@@ -47,7 +49,7 @@ import {
   type Lists,
   type Rotation,
 } from './instances'
-import { DIGITS, SHAPES, type Shape, triangleShape } from './shapes'
+import { type Shape, triangleShape } from './shapes'
 
 type Color = [red: number, green: number, blue: number]
 
@@ -73,14 +75,19 @@ export interface Renderer {
   readonly lists: Lists
   /** Send the lists, and put the camera and its light where `rotation` carries them. */
   commit(rotation: Rotation, spot: SpotColor): void
-  /** Draw from now on. Resolves when the first picture is there. */
-  start(frame: Frame): Promise<void>
-  /** Draw no more until the next `start`. When `frame` calls this, its picture is the last one. */
+  /** Draw from now on, as often as the screen can show it. The canvas can change its size at any time. */
+  start(frame: Frame): void
+  /** Draw no more until the next `start`. The last picture stays. */
   stop(): void
+  /**
+   * Draw one picture at once while stopped, in the size that the canvas has now. Without it, the browser
+   * stretches the last picture. Does nothing while the renderer draws anyway.
+   */
+  draw(frame: Frame): void
   dispose(): void
 }
 
-/** Called before each picture, with the time since the last one: 0 for the first after `start`. */
+/** Called before each picture, with the milliseconds since the last one: 0 for the first after `start`. */
 export type Frame = (milliseconds: number) => void
 
 /**
@@ -107,14 +114,11 @@ export async function createRenderer(
     drawing = await createDrawing(canvas, lists)
     if (disposed) return drawing.dispose()
     watch()
-    if (frame !== undefined) return drawing.start(frame)
+    if (frame !== undefined) drawing.start(frame)
     // The game is paused, and the new canvas is empty. The lists still hold the last picture.
-    if (last !== undefined) {
+    else if (last !== undefined) {
       const picture = last
-      await drawing.start(() => {
-        drawing.commit(...picture)
-        drawing.stop()
-      })
+      drawing.draw(() => drawing.commit(...picture))
     }
   }
   const watch = () => {
@@ -134,11 +138,14 @@ export async function createRenderer(
     },
     start(each) {
       frame = each
-      return drawing.start(each)
+      drawing.start(each)
     },
     stop() {
       frame = undefined
       drawing.stop()
+    },
+    draw(each) {
+      drawing.draw(each)
     },
     dispose() {
       disposed = true
@@ -178,7 +185,7 @@ async function createDrawing(
   setLightDiffuseColor(down, TEAL)
   down.specular = TEAL
   const spot = createSpotLight(
-    [0, CAMERA_RADIUS + SPOTLIGHT_HEIGHT, 0],
+    [0, CAMERA_RADIUS + SPOTLIGHT_HEIGHT, NUDGE],
     [0, -1, 0],
     Math.PI / 3.5,
     2,
@@ -234,22 +241,16 @@ async function createDrawing(
 
   // One white material for everything that flies, and for the score.
   const common = createStandardMaterial()
-  for (const [name, list] of Object.entries(lists.shapes)) {
-    addList(name, SHAPES[name as keyof typeof SHAPES], common, list)
-  }
-  for (const [i, { shape }] of DIGITS.entries()) {
-    const list = lists.digits[i]
-    if (list !== undefined) addList(`digit${i}`, shape, common, list)
-  }
+  for (const list of lists.white) addList(list.name, list.shape, common, list)
 
   let sent: SpotColor | undefined
   let frame: Frame | undefined
-  let ready: Promise<void> | undefined
   let running = false
   let disposed = false
   let stopWatching = () => {}
   // Once only: Lite calls these back in the reverse of the order in which they were added.
   onBeforeRender(scene, (milliseconds) => frame?.(milliseconds))
+  await registerScene(scene)
 
   const stop = () => {
     frame = undefined
@@ -271,7 +272,7 @@ async function createDrawing(
       camera.position.set(...turn(rotation, 0, CAMERA_RADIUS, NUDGE))
       camera.upVector.set(...turn(rotation, 0, 0, -1))
       const lamp = CAMERA_RADIUS + SPOTLIGHT_HEIGHT
-      spot.position.set(...turn(rotation, 0, lamp, 0))
+      spot.position.set(...turn(rotation, 0, lamp, NUDGE))
       spot.direction.set(...turn(rotation, 0, -1, 0))
 
       if (spotColor !== sent) {
@@ -281,17 +282,22 @@ async function createDrawing(
         setLightIntensity(spot, spotColor.intensity)
       }
     },
-    async start(each) {
+    start(each) {
       if (disposed) return
       frame = each
-      ready ??= registerScene(scene)
-      await ready
-      // Stopped in the meantime, or drawing already.
-      if (frame === undefined || running) return
+      if (running) return
       running = true
-      await startEngine(engine)
+      // Its promise never settles when the first picture does not come, because of a `stop`.
+      void startEngine(engine)
     },
     stop,
+    draw(each) {
+      if (disposed || running) return
+      frame = each
+      resizeEngine(engine)
+      renderFrame(engine, 0)
+      frame = undefined
+    },
     dispose() {
       if (disposed) return
       disposed = true

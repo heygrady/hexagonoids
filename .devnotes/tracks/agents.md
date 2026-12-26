@@ -21,6 +21,9 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
   measures how well an agent really plays.
 - Next: these pilots learn in the visitor's browser while a person plays
   ([261225-agents-learning-pilots](../tickets/open/261225-agents-learning-pilots.md)).
+- Tic-tac-toe is the place to find a method that trains strong agents
+  ([project](../projects/02-tictactoe-training/README.md)). It is found and built: after about 100
+  generations, the agent on the page usually cannot be beaten.
 - Training runs on the released neat-js, in the browser and in Node
   ([261225-agents-neat-js-release](../tickets/closed/261225-agents-neat-js-release.md)). The older
   `feat/lamarkian` branch will not merge. What to take from it is next
@@ -30,6 +33,7 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 
 ## Backlog
 
-- [261225-agents-tournament-ids](../tickets/open/261225-agents-tournament-ids.md)
+- [261225-agents-time-des-hyperneat](../tickets/open/261225-agents-time-des-hyperneat.md)
+- [261225-agents-seed-suffix](../tickets/open/261225-agents-seed-suffix.md)
 - Parked: a companion pilot
   ([261225-agents-companion-pilot](../tickets/parked/261225-agents-companion-pilot.md)).

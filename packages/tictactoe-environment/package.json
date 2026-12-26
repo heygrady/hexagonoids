@@ -37,13 +37,12 @@
   "dependencies": {
     "@heygrady/tictactoe-game": "workspace:^",
     "@neat-evolution/environment": "^0.6.2",
-    "@neat-evolution/evaluation-runtime": "^0.2.2",
-    "@neat-evolution/executor": "^0.4.2"
+    "@neat-evolution/executor": "^0.4.2",
+    "@neat-evolution/utils": "^0.7.1"
   },
   "devDependencies": {
     "@neat-evolution/core": "^0.7.1",
     "@neat-evolution/neat": "^0.8.1",
-    "@neat-evolution/utils": "^0.7.1",
     "typescript": "~7.1.2",
     "vite-plus": "catalog:"
   },

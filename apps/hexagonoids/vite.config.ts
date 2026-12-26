@@ -17,7 +17,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: [
       './test/helpers/setupTests.ts',
-      './test/helpers/equalsWithEpsilon.ts',
       './test/helpers/noDiagnostics.ts',
     ],
     // Its files import each other without `.js`, which Node does not accept.

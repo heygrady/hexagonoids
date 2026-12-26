@@ -1,20 +1,17 @@
-import { Vector2 } from '@babylonjs/core/Maths/math.vector'
+import type { Outline } from '../types'
 
 export interface ShipShape {
   /** The outer edge. The nose points along x. Hits count when something overlaps it. */
-  outline: Vector2[]
+  outline: Outline
   /** What is cut out, so that only the lines are left. */
-  holes: Vector2[][]
+  holes: Outline[]
   /** What the ship breaks into. */
-  pieces: Vector2[][]
+  pieces: Outline[]
   /** How far the flame moves forward to meet the stern. */
   flameShift: number
 }
 
-type Corner = [x: number, y: number]
-
-const polygon = (...corners: Corner[]): Vector2[] =>
-  corners.map(([x, y]) => new Vector2(x, y))
+type Corner = Outline[number]
 
 /** Both halves of a ring, from the half with y >= 0. */
 const mirrored = (half: Corner[]): Corner[] => [
@@ -65,12 +62,7 @@ const shipFrom = (half: Corner[], flameShift: number): ShipShape => {
     const corners = [corner, outline[next], hole[next], hole[i]]
     return corners.filter((c) => c !== undefined)
   })
-  return {
-    outline: polygon(...outline),
-    holes: [polygon(...hole)],
-    pieces: pieces.map((ring) => polygon(...ring)),
-    flameShift,
-  }
+  return { outline, holes: [hole], pieces, flameShift }
 }
 
 /** What the opponents in the arena fly. All are about as large as the player's ship. */
@@ -158,22 +150,63 @@ export const OPPONENT_LOOKS = Object.keys(OPPONENT_SHAPES) as Array<
 export const SHIP_SHAPES: Record<ShipLook, ShipShape> = {
   /** An arrowhead with a notch in the stern. */
   player: {
-    outline: polygon([-40, 32], [56, 0], [-40, -32], [-24, -16], [-24, 16]),
-    holes: [polygon([-16, 14], [32, 0], [-16, -14])],
+    outline: [
+      [-40, 32],
+      [56, 0],
+      [-40, -32],
+      [-24, -16],
+      [-24, 16],
+    ],
+    holes: [
+      [
+        [-16, 14],
+        [32, 0],
+        [-16, -14],
+      ],
+    ],
     pieces: [
-      polygon(
+      [
         [-40, -32],
         [18, -12],
         [18, -4],
         [-16, -14],
         [-16, -4],
         [-24, -6],
-        [-24, -16]
-      ),
-      polygon([-24, -6], [-16, -4], [-16, 24], [-40, 32], [-24, 16]),
-      polygon([-16, 24], [56, 0], [18, -12], [18, -4], [32, 0], [-16, 14]),
+        [-24, -16],
+      ],
+      [
+        [-24, -6],
+        [-16, -4],
+        [-16, 24],
+        [-40, 32],
+        [-24, 16],
+      ],
+      [
+        [-16, 24],
+        [56, 0],
+        [18, -12],
+        [18, -4],
+        [32, 0],
+        [-16, 14],
+      ],
     ],
     flameShift: 0,
   },
   ...OPPONENT_SHAPES,
+}
+
+/** The flame behind a ship. It fits the stern of the player's, and moves by `flameShift` for the others. */
+export const FLAME: Pick<ShipShape, 'outline' | 'holes'> = {
+  outline: [
+    [-24, -16],
+    [-56, 0],
+    [-24, 16],
+  ],
+  holes: [
+    [
+      [-24, -8],
+      [-40, 0],
+      [-24, 8],
+    ],
+  ],
 }

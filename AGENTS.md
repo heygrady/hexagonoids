@@ -90,9 +90,9 @@ bring with them. Add a row with every new package.
 | `hexagonoids-engine`         | The game without a display: state, physics, collisions | —                                                          |
 | `hexagonoids-environment`    | What an agent sees and does in the game, and its score | hexagonoids-engine                                         |
 | `hexagonoids-demo`           | Training and replay, in Node and in browser workers    | hexagonoids-environment                                    |
-| `tournament-strategy`        | Swiss tournaments and Glicko-2 ratings                 | —                                                          |
+| `tournament-strategy`        | A tournament that scores agents by matches             | —                                                          |
 | `tictactoe-game`             | Tic-tac-toe rules and simple players                   | —                                                          |
-| `tictactoe-environment`      | Tic-tac-toe as a task that scores an agent             | tictactoe-game                                             |
+| `tictactoe-environment`      | Tic-tac-toe matches, and an exact exam of a player     | tictactoe-game                                             |
 | `tictactoe-demo`             | Tic-tac-toe training and play in the terminal          | tictactoe-environment, tictactoe-game, tournament-strategy |
 | `template-ts`                | The starting point for a new package                   | —                                                          |
 | `apps/hexagonoids` (private) | The site: rendering, input, game modes, both demos     | every package except template-ts and tournament-strategy   |

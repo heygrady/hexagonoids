@@ -1,4 +1,4 @@
-import type { InteractiveGame, Rating } from '@heygrady/tictactoe-demo'
+import type { InteractiveGame } from '@heygrady/tictactoe-demo'
 import type { StaticExecutor } from '@neat-evolution/executor'
 import type { Glicko2 } from 'glicko2'
 
@@ -28,6 +28,14 @@ export enum EvolutionStatus {
   Ended = 'ended',
 }
 
+/** A Glicko-2 rating */
+export interface Rating {
+  rating: number
+  /** The uncertainty of the rating */
+  rd: number
+  vol: number
+}
+
 export type GameOutcome = 'win' | 'loss' | 'draw'
 
 /**
@@ -55,12 +63,16 @@ export interface MatchRecord {
 }
 
 /**
- * The champion of a generation, ready to play
+ * A trained opponent, ready to play
  */
 export interface GenerationSnapshot {
+  /** The generation that it comes from */
   generation: number
-  fitness: number
-  glickoData?: Rating
+  /** The generation that the training had reached */
+  trainedTo: number
+  glickoData: Rating
+  /** Its chance to lose to somebody who takes any free square */
+  lossToRandom: number
   executor: StaticExecutor
 }
 
@@ -89,10 +101,10 @@ export interface GameState {
 
   // Generation tracking - cohesive entities
   committed?: GenerationSnapshot
-  training?: GenerationSnapshot
   pending?: GenerationSnapshot
   opponent?: GenerationSnapshot
-  best?: GenerationSnapshot
+  /** The last finished generation of the training that runs now */
+  trainingGeneration?: number
 
   // Glicko-2 rating system
   glicko: Glicko2

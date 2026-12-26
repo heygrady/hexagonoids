@@ -3,7 +3,7 @@ import './observe.css'
 import { Portal } from '@solidjs/web'
 import { type Component, Match, Show, Switch } from 'solid-js'
 
-import { useCanvasContainer } from '../../solid-babylon/hooks/useCanvasContainer'
+import { useCanvasContainer } from '../canvas/GameCanvas'
 import { VectorText } from '../menu/VectorText'
 import { useAppMode } from './AppModeProvider'
 

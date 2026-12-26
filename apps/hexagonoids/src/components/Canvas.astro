@@ -1,11 +1,9 @@
 ---
 export interface Props {
-  enableWebGPU?: boolean
-  debug?: boolean
   initialAppMode?: 'play' | 'observe' | 'spawn-debug'
 }
 
-const { enableWebGPU = false, debug = false, initialAppMode } = Astro.props
+const { initialAppMode } = Astro.props
 
 import { HexagonoidsCanvas } from './hexagonoids/HexagonoidsCanvas'
 ---
@@ -16,8 +14,6 @@ import { HexagonoidsCanvas } from './hexagonoids/HexagonoidsCanvas'
     aria-live="polite"
     class="hexagonoids-canvas"
     client:only="solid-js"
-    debug={debug}
-    enableWebGPU={enableWebGPU}
     initialAppMode={initialAppMode}
     role="application"
     tabindex="0"

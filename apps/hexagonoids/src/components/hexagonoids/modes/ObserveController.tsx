@@ -13,9 +13,8 @@ import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { onCleanup, onSettled } from 'solid-js'
-import { useScene } from '../../solid-babylon/hooks/useScene'
 import { DEFAULT_PLAYER_ID } from '../constants'
-import { moveCameraToShip } from '../ship/moveCameraToShip'
+import { onTick, useFrame } from '../engine/FrameProvider'
 import { useAppMode } from './AppModeProvider'
 import {
   OBSERVE_MAX_GENERATIONS,
@@ -29,7 +28,7 @@ import {
 
 /** Trains agents from nothing, and lets the best one of the newest generation fly. */
 export function ObserveController() {
-  const scene = useScene()
+  const frame = useFrame()
   const engine = useGameState()
   const {
     setObserveTrainingGeneration,
@@ -192,7 +191,7 @@ export function ObserveController() {
     aiContext.rng = createRNG(`${gameSeed}:agent`)
 
     engine.reseed(gameSeed, DEFAULT_PLAYER_ID)
-    moveCameraToShip(scene, engine.state, DEFAULT_PLAYER_ID)
+    frame.startGame()
     setObserveRunningGeneration(generation)
     setObserveRunningFitness(fitness)
     console.log(
@@ -289,7 +288,7 @@ export function ObserveController() {
     })
   })
 
-  const beforeRender = scene.onBeforeRenderObservable.add(() => {
+  onTick((milliseconds) => {
     if (disposed) return
     if (currentExecutor == null) {
       const elapsedSeconds = Math.floor(
@@ -301,7 +300,7 @@ export function ObserveController() {
     }
     if (!shouldTick) return
 
-    const dtMs = Math.min(scene.getEngine().getDeltaTime(), MAX_DELTA)
+    const dtMs = Math.min(milliseconds, MAX_DELTA)
     aiContext.executor = currentExecutor
     const aiInput = observeAgent(engine.state, DEFAULT_PLAYER_ID, aiContext)
     engine.tick({ [DEFAULT_PLAYER_ID]: aiInput }, dtMs)
@@ -341,7 +340,6 @@ export function ObserveController() {
   onCleanup(() => {
     disposed = true
     shouldTick = false
-    scene.onBeforeRenderObservable.remove(beforeRender)
     unbindBest()
     unbindStatus()
     void adapter.stop()

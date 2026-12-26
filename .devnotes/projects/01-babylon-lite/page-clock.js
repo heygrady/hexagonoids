@@ -40,8 +40,9 @@
   const step = (milliseconds) => {
     now += milliseconds
     frames++
-    // Start each frame's random numbers afresh. One extra call then spoils one frame, not the game.
-    random = frames * 7919
+    // Start each frame's random numbers afresh. One extra call then spoils one frame, not the game. Loading takes
+    // a different number of frames each time, so they all get the same numbers.
+    random = playing ? frames * 7919 : 1
     redraw()
   }
 
@@ -60,7 +61,13 @@
       const start = frames
       while (frames - start < count) {
         const wanted = window.keysAt(frames)
-        for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', ' ']) {
+        for (const key of [
+          'ArrowLeft',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowDown',
+          ' ',
+        ]) {
           if (wanted.has(key) === held.has(key)) continue
           const type = wanted.has(key) ? 'keydown' : 'keyup'
           if (wanted.has(key)) held.add(key)
@@ -75,9 +82,12 @@
     },
   }
 
-  // Someone who turns, thrusts and fires. The space bar at frame 40 starts the game.
+  // Someone who turns, thrusts and fires. The space bar at frame 40 starts the game. The arena is the second
+  // row of the menu, and has a menu of its own.
   window.keysAt = (frame) => {
-    if (frame === 40) return new Set([' '])
+    const isArena = window.game === 'arena'
+    if (isArena && frame === 32) return new Set(['ArrowDown'])
+    if (frame === 40 || (isArena && frame === 48)) return new Set([' '])
     if (frame < 60) return new Set()
     let a = Math.imul(Math.floor(frame / 12) + 1, 0x9e3779b1)
     a = Math.imul(a ^ (a >>> 15), 0x85ebca6b)

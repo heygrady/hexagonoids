@@ -1,5 +1,3 @@
-import '@babylonjs/core/Culling/ray'
-import { EngineStore } from '@babylonjs/core/Engines/engineStore'
 import {
   type GameState,
   MAX_DELTA,
@@ -14,20 +12,8 @@ import { vi } from 'vite-plus/test'
 
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
 import type { AppMode } from '../../src/components/hexagonoids/types'
-
-/** jsdom has no layout, so tests say when the canvas is in view. */
-let setInView = (_inView: boolean) => {}
-class FakeIntersectionObserver {
-  constructor(private readonly report: IntersectionObserverCallback) {}
-  observe(target: Element) {
-    setInView = (isIntersecting) => {
-      const entry = { target, isIntersecting } as IntersectionObserverEntry
-      this.report([entry], this as unknown as IntersectionObserver)
-    }
-  }
-  unobserve() {}
-  disconnect() {}
-}
+import { createFakeRenderer, type FakeRenderer } from './fakeRenderer'
+import { stubLayout } from './layout'
 
 let cleanUp = () => {}
 
@@ -45,24 +31,21 @@ export function act<Result>(action: () => Result): Result {
 }
 
 /**
- * The whole game on a page without a graphics card. Frames are drawn by hand.
- * The test file must replace Babylon's `Engine` with its `NullEngine`, and pass
- * on the engine that the game makes. Give that engine a seed, so that every run
- * plays the same game.
+ * Put the whole game on a page without a graphics card. A stand-in takes the place of the renderer.
  *
- * Some meshes and materials live in module variables and belong to the first
- * scene, so every game gets modules of its own.
+ * Every game gets modules of its own, so that nothing is left from the last one.
  */
-export async function renderGame(
-  getEngine: () => ReactiveEngine | undefined,
-  initialAppMode?: AppMode
-) {
-  vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
-  vi.spyOn(console, 'log').mockImplementation(() => {})
+export async function mountGame(fake: FakeRenderer, initialAppMode?: AppMode) {
+  const layout = stubLayout()
   // The shapes of the rocks and the sparks. A crash depends on the shape.
   const shapes = createRNG('shapes')
   vi.spyOn(Math, 'random').mockImplementation(() => shapes.gen())
+  vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.resetModules()
+  vi.doMock('../../src/components/hexagonoids/render/renderer', () => ({
+    createRenderer: fake.createRenderer,
+    NoWebGpuError: fake.NoWebGpuError,
+  }))
   const { render } = await import('@solidjs/web')
   const { HexagonoidsCanvas } =
     await import('../../src/components/hexagonoids/HexagonoidsCanvas')
@@ -75,19 +58,25 @@ export async function renderGame(
     dispose()
     container.remove()
   }
-  await waitFor(() => {
-    if (EngineStore.LastCreatedScene?.activeCamera == null) {
-      throw new Error('The scene is not ready')
-    }
-  })
+  return layout
+}
 
-  const scene = EngineStore.LastCreatedScene
+/**
+ * The whole game, ready to be played. Frames are drawn by hand. The test file must pass on the engine that the
+ * game makes. Give that engine a seed, so that every run plays the same game.
+ */
+export async function renderGame(
+  getEngine: () => ReactiveEngine | undefined,
+  initialAppMode?: AppMode
+) {
+  const fake = createFakeRenderer()
+  const layout = await mountGame(fake, initialAppMode)
+  act(() => layout.setInView(true))
+  await waitFor(() => {
+    if (!fake.isRunning()) throw new Error('The game is not ready')
+  })
   const engine = getEngine()
-  if (scene == null || engine === undefined) throw new Error('No game')
-  const babylon = scene.getEngine()
-  babylon.stopRenderLoop()
-  flush()
-  vi.spyOn(babylon, 'getDeltaTime').mockReturnValue(16)
+  if (engine === undefined) throw new Error('No game')
 
   const state: GameState = engine.state
   const player = (): PlayerState => {
@@ -96,15 +85,23 @@ export async function renderGame(
     return found
   }
 
-  /** Draw frames, 16 ms apart. */
+  /** Let time pass for this many frames, 16 ms apart. The game draws none of them while it stands still. */
   const frames = (count = 1) => {
-    for (let i = 0; i < count; i++) act(() => scene.render())
+    for (let i = 0; i < count; i++) act(() => fake.next(16))
   }
 
   return {
     engine,
     state,
-    scene,
+    /** What the last picture shows. */
+    lists: fake.lists,
+    /** Where its camera is, and the colour of its light. */
+    lastCommit: () => fake.commit.mock.lastCall,
+    /** Give the canvas another size, in CSS pixels. */
+    resize: (width: number, height: number) =>
+      act(() => layout.resize(width, height)),
+    /** The graphics card goes away, and there is no other. */
+    loseGraphics: () => act(() => fake.loseGraphics(new Error('Lost'))),
     player,
     frames,
     /**
@@ -122,11 +119,8 @@ export async function renderGame(
         player().regeneratedAt = null
       })
     },
-    scrollOutOfView: () => act(() => setInView(false)),
-    scrollIntoView: () => {
-      act(() => setInView(true))
-      babylon.stopRenderLoop()
-    },
+    scrollOutOfView: () => act(() => layout.setInView(false)),
+    scrollIntoView: () => act(() => layout.setInView(true)),
     /** Crash the ship into a rock on the player's last life. */
     lastCrash: (score: number) => {
       // Without lives and without a ship, a player would wait for ever.
@@ -147,7 +141,7 @@ export async function renderGame(
       })
       // The ship may sit in a notch of the rock for a moment.
       for (let i = 0; i < 200 && state.endedAt === null; i++) {
-        act(() => scene.render())
+        frames()
       }
     },
   }

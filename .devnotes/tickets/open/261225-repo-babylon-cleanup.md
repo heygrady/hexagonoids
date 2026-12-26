@@ -8,16 +8,17 @@ updated: 2026-12-25
 
 Phase 8 of [the move to Babylon Lite](../../projects/01-babylon-lite/README.md).
 
-After phase 6 nothing uses Babylon.js, but a package, some words and the experiment still name it.
+After phase 6 nothing uses Babylon.js, but a package and some words still name it.
 
 - Delete `packages/h3-babylon`. The engine has the same helpers in `physics/latLng.ts`. Check that the app
   uses those. Versions of the package that are published stay as they are.
-- Delete `apps/hexagonoids/src/experiments/babylon-lite` and `test/experiments/babylonLite.test.ts`.
 - Move what is still of use from the project folder: `compare.mjs`, `measure.mjs`, `browser.mjs` and
-  `page-clock.js` are good for the next upgrade of Lite. Point them at the site, or delete them.
-- Update `README.md`, `AGENTS.md`, both READMEs and the docs in `apps/hexagonoids`. Write down how to
+  `page-clock.js` are good for the next upgrade of Lite. They work with two builds of the site. The app's
+  `docs/testing.md` links to one of them, and `launchWithWebGpu.ts` names `browser-test.md`.
+- Update `README.md` and `AGENTS.md`. Phase 6 did the README and the docs of `apps/hexagonoids`. Write down how to
   upgrade Lite: exact version, at least 7 days old, pictures before and after.
-- Leave the chunk rules in `astro.config.js`. They are for the training workers.
+- The front page of the site still thanks an assistant for help to "tame Babylon.js". The owner wrote that. Ask first.
+- A comment in the engine's `createReactiveEngine.ts` names Babylon. Phase 7 deletes that file.
 
 **After:** phase 6. It does not overlap with phase 7. **Files:** as listed. **Solid:** no Solid code changes.
 
@@ -31,3 +32,4 @@ After phase 6 nothing uses Babylon.js, but a package, some words and the experim
 ## Log
 
 - 2026-12-25: filed.
+- 2026-12-25: phase 6 deleted the experiment and did the app's docs. Took both out of this ticket.

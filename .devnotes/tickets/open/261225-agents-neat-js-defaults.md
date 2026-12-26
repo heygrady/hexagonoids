@@ -58,6 +58,8 @@ generations of tic-tac-toe, the average of two runs of one seed, with four threa
 
 - 2026-12-25: filed and built. No input needed a change: in 200 whole games every number was between -1
   and 1, and tic-tac-toe has only 0 and 1.
+- 2026-12-25: the tic-tac-toe study took it over, and set nothing by hand but the activations
+  ([project](../../projects/02-tictactoe-training/README.md)). Hexagonoids is left.
 - 2026-12-25: moved on to the next release of neat-js. The same seed gives the same champions as before.
 - 2026-12-25: hexagonoids has taken it over, on `feat/learning-pilots`, and settled its settings for NEAT.
 - 2026-12-25: the larger link weights are gone again.

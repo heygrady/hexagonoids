@@ -11,7 +11,6 @@ in each place, with their line counts:
 
 - **`packages/hexagonoids-engine`:** `src/features/spatial-index/index.ts` (553),
   `test/nanostores.bench.ts` (483)
-- **`packages/tournament-strategy`:** `src/GlickoStrategy.ts` (678), `src/SwissTournamentStrategy.ts` (483)
 - **`apps/hexagonoids/src/components`:** `tictactoe/SettingsPanel.tsx` (479)
 
 Split by subject, not by length. A file about one thing can stay long.
@@ -28,3 +27,4 @@ Split by subject, not by length. A file about one thing can stay long.
   `EvolutionManager.ts`, and halved `shared.ts`. No branch is in the way of the other files now.
 - 2026-12-25: seven more files of the list are gone or short, because the training score got much simpler. The last one of
   `hexagonoids-environment` went with the new inputs.
+- 2026-12-25: the new tournament replaced both long files of `packages/tournament-strategy`.
