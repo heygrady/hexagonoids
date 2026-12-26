@@ -44,5 +44,5 @@ const network = championExecutor(NEATAlgorithm, champion)
 An hour in the arena with 10 opponents is about 1.8 MB of events, and an hour with 30 ships of the overseer 2.3 MB. On the disk that is at
 most 1 MB while it runs, and about 100 kB when it is compressed. A champion takes 7 kB at generation 50, and more later.
 
-Looking at the game takes 0.4 µs for a picture, and 50 µs for each fifteenth, when it counts what is on the screen. That is the same with 10
+Looking at the game takes 0.3 µs for a picture, and 4 to 9 µs for each fifteenth, when it counts what is on the screen. That is the same with 10
 opponents and with 30 ships. Measured in Node, on an M4 Pro. The page sends every five seconds.
