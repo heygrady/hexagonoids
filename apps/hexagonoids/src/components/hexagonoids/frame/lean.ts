@@ -14,7 +14,7 @@ import { FIELD_OF_VIEW } from '../render/camera'
  * How far the camera leans at most. At 0 it always looks straight down. At 1 the edge of the screen gets as far as the
  * horizon.
  */
-export const LEAN_STRENGTH = 0.75
+export const LEAN_STRENGTH = 0.5
 
 /** How far the camera leans to the right and to the top of the screen, from -1 to 1, and how fast that changes. */
 export interface Lean {
