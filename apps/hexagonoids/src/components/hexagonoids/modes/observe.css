@@ -1,0 +1,47 @@
+/*
+ * Observe mode's words lie over the canvas and scale with it. All sizes are a
+ * part of its height. A font size is the height of a capital letter, and
+ * `bottom` is where a letter like `g` ends.
+ */
+.observe {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  color: #fff;
+  pointer-events: none;
+}
+
+.observe p {
+  position: absolute;
+  inset-inline: 0;
+}
+
+.observe .vector-text svg {
+  margin-inline: auto;
+}
+
+/* Thinner than the words of the menus, which have a line around each letter. */
+.observe .vector-text path {
+  stroke: none;
+}
+
+.observe-training {
+  bottom: 32.66%;
+  font-size: 4.11cqh;
+}
+
+.observe-running {
+  bottom: 22.06%;
+  font-size: 4.11cqh;
+}
+
+.observe-summary {
+  bottom: 32.66%;
+  font-size: 3.45cqh;
+}
+
+.observe-hint {
+  bottom: 25.36%;
+  font-size: 2.96cqh;
+}
