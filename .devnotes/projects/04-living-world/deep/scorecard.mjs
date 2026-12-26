@@ -1,7 +1,8 @@
-// node scorecard.mjs [--flights 60] [--among rule|own|both] <run> <generation> ...
-// How good are the pilots of a population, and is it for the right reasons? The newest three champions at each of those
+// node scorecard.mjs [--flights 60] [--champions 3] [--among rule|own|both] <run> <generation> ...
+// How good are the pilots of a population, and is it for the right reasons? The newest champions at each of those
 // generations fly a full turn of four ships each, as on the scoreboard, in worlds that no training saw. Eight of the ten ships there are
-// rule-based pilots (`rule`), or all are networks of this run (`own`). The rule-based pilot flies the same for comparison.
+// rule-based pilots (`rule`), or all are networks of this run (`own`). For comparison, the same worlds have a
+// rule-based pilot and two that see nothing: they hold thrust and fire, or only fire, with the gun of the networks.
 import { championExecutor } from '@neat-evolution/evolution-session'
 import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 
@@ -14,6 +15,7 @@ const option = (name, value) => {
   return i < 0 ? value : words.splice(i, 2)[1]
 }
 const count = Number(option('flights', 60))
+const champions = Number(option('champions', 3))
 const among = option('among', 'both')
 const [run, ...generations] = words
 const [, goal] = run.split('-')
@@ -46,6 +48,8 @@ const COLUMNS = {
   'a minute': (f, _, minutes) => n(mean(f.map((x) => x.points)) / minutes),
   'ship lives': (f, _, minutes) =>
     `${n((60 * minutes) / Math.max(1 / count, mean(f.map((x) => x.crashes))))} s`,
+  'into rocks/min': (f, _, minutes) =>
+    n(mean(f.map((x) => x.intoRocks)) / minutes, 2),
   'rocks/min': (f, _, minutes) => n(mean(f.map((x) => x.rocks)) / minutes, 1),
   'ships/min': (f, _, minutes) => n(mean(f.map((x) => x.kills)) / minutes, 2),
   'shots/min': (f, _, minutes) =>
@@ -79,10 +83,16 @@ const row = (name, said, flights) => {
   ])
 }
 
+/** Presses the same keys all the time, with the hands of a network. */
+const holds = (thrust) => {
+  const executor = { forward: () => [thrust, 1, 0, 0] }
+  return (game) => env.createNetworkPilot(executor, game)
+}
+
 const pilotsAt = (generation) =>
   championsOf(run)
     .filter((x) => x.champion.generation <= Number(generation))
-    .slice(-3)
+    .slice(-champions)
 const exam = (creates, own) => {
   const world = own
     ? { seats: 10 }
@@ -108,7 +118,12 @@ for (const own of among === 'both' ? [false, true] : [among === 'own']) {
     `\n${run}, ${own ? 'among themselves' : 'among rule-based pilots'}`
   )
   line(['', ...titles.map((title) => title.slice(0, 8))])
-  row('rule-based', undefined, exam([rule], false))
+  for (const [name, create] of [
+    ['rule-based', rule],
+    ['thrust and fire', holds(1)],
+    ['fire, standing', holds(0)],
+  ])
+    row(name, undefined, exam([create], false))
   for (const generation of generations) {
     const last = pilotsAt(generation)
     if (last.length === 0) continue

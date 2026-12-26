@@ -97,6 +97,33 @@ about a quarter lower. The rule-based pilot made 3,692 there.
 - **Hunger brings nothing** once time does not pay any more. What it does is make them die sooner.
 - **Each network alone among rule-based pilots** took about 30 s of one core for a generation, and together it takes about 1 s.
 
+**Why rocks kill them** (2026-12-26). `deaths.mjs` looked at 1,120 crashes into a rock, of five runs at 500 generations:
+
+- **They see it.** The danger numbers show the rock in 96% of the cases one second before.
+- **They react too seldom.** 37% of them turn in that second, against 54% at any other time.
+- **Nearly all could get away.** A rule-based pilot in the same place, 1.5 seconds before, crashes in 7% of the cases.
+- **Speed is not the reason**, and pieces of their own shots are only a third of it.
+- **They can learn it.** `drill.mjs` trains nothing but this. After 40 to 60 generations 6 to 9% still hit a rock, in the exam of
+  `dodge.mjs`, where a ship that nobody flies hits one in 50% and a rule-based pilot in 3 to 4%.
+
+**Two ways to teach it**, for hunter and generalist with two seeds each, 500 generations, 200 full turns for the newest ten champions
+of each run. This exam is wider than the one of the first table, so compare only inside this one.
+
+| Training | Points | Into a rock, a minute | Ships a minute | Hit a rock in `dodge.mjs` | Computing for a generation |
+| --- | --- | --- | --- | --- | --- |
+| Points only, as in the game | 4,317 | 1.54 | 3.14 | 25% | 0.61 s |
+| Half of the flights start two seconds before a crash of another ship | 4,201 | 1.73 | 3.38 | 23% | 0.77 s |
+| Close calls: eight in each world, and the share that a network survives multiplies its points | 4,466 | 1.26 | 2.85 | 17% | 1.10 s |
+| Four close calls, and the square of that share | 5,151 | 1.00 | 3.26 | 15% | 0.90 s |
+
+- **A start in danger teaches nothing**, because the score hardly shows who got away. **Close calls do**: all networks of a world get the
+  same ones, moments from that world with the rocks and ships that were there.
+- **They cost time**: about half more for a generation, and part of that is that pilots live longer. With the same computing time (300
+  generations) the last form makes about the same points, 4,414, and hits a rock 1.19 times a minute. The game does not have
+  them yet: that is decided together with the next inputs.
+- **A miner hides with them.** It lives 46 seconds in place of 16, but breaks 7 rocks a minute in place of 16. It never gets them.
+- **Holding thrust and fire** makes 638 points with a pilot's gun, and fire alone 728. So pilots do more than spray.
+
 The scripts are in `deep/`. They need the packages packed, and frozen with `freeze.sh`.
 
 | Script          | What it does                                                                                          |
@@ -107,6 +134,9 @@ The scripts are in `deep/`. They need the packages packed, and frozen with `free
 | `scorecard.mjs` | how good the pilots of a run are in new worlds, and whether that is for the right reasons             |
 | `average.mjs`   | how honest "AI average" is, and what each limit of a goal takes away                                  |
 | `arena.mjs`     | what a person meets, and what the opponents die of                                                    |
+| `deaths.mjs`    | why pilots hit rocks: what they saw, what they did, and who would have got away                       |
+| `dodge.mjs`     | who gets away from a rock, in the same moments for all. `drill.mjs` trains only that                  |
+| `recorded.mjs`  | how good the champions are that a game recorded while somebody played it                              |
 | `population.mjs` | how large the networks of a population are, and how different they still are                          |
 
 **What pilots see** is part of it. They look all around, see rocks 29° away and ships 90° away. A person sees 12° up and down and 21° to

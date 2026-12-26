@@ -19,6 +19,8 @@ const newFlight = () => ({
   timeMoving: 0,
   timeNearShips: 0,
   crashes: 0,
+  /** How many of them were into a rock. */
+  intoRocks: 0,
   /** Why it ended: 'crashed', 'starved' or 'time'. */
   end: undefined,
 })
@@ -93,6 +95,12 @@ export const live = (
       seat.flight.hits.push({ what, points, speed })
       seat.fedAt = seat.flight.timeAlive
       onHit?.(id, what)
+    },
+    onCollision: (a, b, type) => {
+      if (type !== 'ship-rock') return
+      const ship = state.ships.get(a.type === 'ship' ? a.id : b.id)
+      const seat = byId.get(ship?.playerId)
+      if (seat?.flight !== undefined && !seat.ended) seat.flight.intoRocks++
     },
     onPlayerDied: (id) => {
       const seat = byId.get(id)
