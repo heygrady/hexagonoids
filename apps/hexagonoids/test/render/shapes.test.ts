@@ -1,6 +1,5 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
-import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { Scene } from '@babylonjs/core/scene'
 import { cellToBoundary, getRes0Cells, latLngToCell } from 'h3-js'
 import { describe, expect, it, vi } from 'vite-plus/test'
@@ -8,14 +7,17 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import {
   cellMatrices,
   DIGITS,
+  FLAME_SHAPE,
   latLngToPoint,
-  SHAPES,
+  ROCKS,
+  SHIPS,
   type Shape,
 } from '../../src/components/hexagonoids/render/shapes'
 import { createRockPolygon } from '../../src/components/hexagonoids/rock/createRockPolygon'
 import { createSegmentPolygons } from '../../src/components/hexagonoids/ship/createSegmentPolygons'
 import { createShipPolygon } from '../../src/components/hexagonoids/ship/createShipPolygon'
 import { createShipTailPolygon } from '../../src/components/hexagonoids/ship/createShipTailPolygon'
+import type { ShipLook } from '../../src/components/hexagonoids/ship/shipShapes'
 
 type Points = Array<[x: number, y: number, z: number]>
 
@@ -43,36 +45,45 @@ function triangles(points: Points): string[] {
 }
 
 const cornersOf = ({ positions, indices }: Shape) => corners(positions, indices)
-const cornersOfMesh = (mesh: Mesh | InstancedMesh) =>
-  corners(mesh.getVerticesData('position') ?? [], mesh.getIndices() ?? [])
+/** In 32 bits, as the graphics card gets them. */
+const cornersOfMesh = (mesh: InstancedMesh) =>
+  corners(
+    Float32Array.from(mesh.getVerticesData('position') ?? []),
+    mesh.getIndices() ?? []
+  )
 
 describe('shapes', () => {
   it('are the same triangles as the Babylon.js meshes', () => {
     const engine = new NullEngine()
     const scene = new Scene(engine)
-    const rock = (shape: number) => {
-      const random = vi.spyOn(Math, 'random').mockReturnValue(shape / 4)
-      const mesh = createRockPolygon(scene, 'rock')
-      random.mockRestore()
-      return mesh
-    }
-    const [segment0, segment1, segment2] = createSegmentPolygons(scene, 'ship')
-    const meshes = {
-      rock0: rock(0),
-      rock1: rock(1),
-      rock2: rock(2),
-      rock3: rock(3),
-      ship: createShipPolygon(scene, 'ship'),
-      tail: createShipTailPolygon(scene, 'ship'),
-      segment0,
-      segment1,
-      segment2,
+    const today: Record<string, string[]> = {}
+    const plain: Record<string, string[]> = {}
+    const add = (name: string, mesh: InstancedMesh, shape?: Shape) => {
+      today[name] = triangles(cornersOfMesh(mesh))
+      if (shape !== undefined) plain[name] = triangles(cornersOf(shape))
     }
 
-    const names = Object.keys(meshes) as Array<keyof typeof meshes>
-    const today = names.map((name) => triangles(cornersOfMesh(meshes[name])))
-    const plain = names.map((name) => triangles(cornersOf(SHAPES[name])))
-    expect(Math.min(...today.map((all) => all.length))).toBeGreaterThan(0)
+    add('flame', createShipTailPolygon(scene, 'ship'), FLAME_SHAPE)
+    for (const [i, rock] of ROCKS.entries()) {
+      const random = vi.spyOn(Math, 'random').mockReturnValue(i / ROCKS.length)
+      add(`rock ${i}`, createRockPolygon(scene, 'rock'), rock)
+      random.mockRestore()
+    }
+    for (const look of Object.keys(SHIPS) as ShipLook[]) {
+      const { whole, pieces } = SHIPS[look]
+      add(look, createShipPolygon(scene, 'ship', look), whole)
+      for (const [i, segment] of createSegmentPolygons(
+        scene,
+        'ship',
+        look
+      ).entries()) {
+        add(`${look} ${i}`, segment, pieces[i])
+      }
+    }
+
+    // The flame, the rocks, the ships and their pieces.
+    expect(Object.keys(today)).toHaveLength(1 + 4 + 8 + 55)
+    expect(Object.values(today).every((all) => all.length > 0)).toBe(true)
     expect(plain).toEqual(today)
     scene.dispose()
     engine.dispose()

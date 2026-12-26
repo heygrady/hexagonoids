@@ -7,6 +7,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import earcut from 'earcut'
 
 import { getCommonMaterial } from '../common/commonMaterial'
+import { toVectors } from '../common/toVectors'
 import { SHIP_SHAPES, type ShipLook } from './shipShapes'
 
 // Module-level singletons: InstancedMesh requires its source (master) mesh to
@@ -23,11 +24,11 @@ const getShipMaster = (scene: Scene, look: ShipLook): Mesh => {
   const { outline, holes } = SHIP_SHAPES[look]
   const builder = new PolygonMeshBuilder(
     `shipMaster_${look}`,
-    outline,
+    toVectors(outline),
     scene,
     earcut
   )
-  for (const hole of holes) builder.addHole(hole)
+  for (const hole of holes) builder.addHole(toVectors(hole))
 
   const master = builder.build()
   master.isVisible = false // Hide the master mesh

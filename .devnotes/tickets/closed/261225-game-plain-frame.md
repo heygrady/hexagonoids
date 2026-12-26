@@ -1,6 +1,6 @@
 ---
 title: Work out each frame as plain data, not used yet
-status: open
+status: closed
 track: game
 created: 2026-12-25
 updated: 2026-12-25
@@ -69,15 +69,29 @@ reads or writes a signal.
 
 ## Done when
 
-- [ ] No file in `frame/` imports `solid-js`, `@babylonjs/core` or `@babylonjs/lite`.
-- [ ] A test plays 20 seconds in Node and fills every list with sound numbers. Another does so in an arena with
+- [x] No file in `frame/` imports `solid-js`, `@babylonjs/core` or `@babylonjs/lite`.
+- [x] A test plays 20 seconds in Node and fills every list with sound numbers. Another does so in an arena with
       10 opponents, and no list runs full.
-- [ ] The crash check gives the same answer as today's in at least 6,000 places near a rock, for the player's
+- [x] The crash check gives the same answer as today's in at least 6,000 places near a rock, for the player's
       ship. It also does for every opponent's ship, near a rock, another ship and a bullet.
-- [ ] Each ship breaks into its own pieces, and its flame starts at its stern.
-- [ ] Tests cover the edge of the screen, the camera after a new ship, cells that fade, and a pause.
+- [x] Each ship breaks into its own pieces, and its flame starts at its stern.
+- [x] Tests cover the edge of the screen, the camera after a new ship, cells that fade, and a pause.
 
 ## Log
 
 - 2026-12-25: filed.
 - 2026-12-25: added the arena's ships, after a trial with the renderer.
+- 2026-12-25: built `frame/`. Ran it inside today's game and compared every picture: 6,030 of Play, 6,030 of an arena
+  with 10 opponents and 5,299 of observe mode. All 196,491 things are in the same place, the 394,512 lit cells have the
+  same opacity, the light has the same colour, and all 152 crash checks give the same answer. The largest
+  difference in a number is 0.0000005, and the camera is at most 0.0004 degrees off.
+- 2026-12-25: what is left. In 3 pictures of Play and 3 of the arena, a thing right at the edge of what is drawn goes
+  one picture earlier. In a tall, narrow window that is about 100 in 6,000, and the camera can take a step of up to 0.5
+  degrees more or less when the ship is exactly under it.
+- 2026-12-25: this ticket said that a new ship is at the top of the globe for its first frame. It is not. The last
+  picture's camera and light explain the first frame of a game, and the frame keeps those.
+- 2026-12-25: 30,000 random places give the same crash checks as today, for all 8 ships.
+- 2026-12-25: the shapes have one source now. The built site draws the same pictures as before, to the pixel: 3 of
+  Play, 4 of an arena and 3 of observe mode. A frame takes as long as before, in Play and in an arena.
+- 2026-12-25: closed. The site does not use the frame until
+  [phase 6](../open/261225-game-lite-switch.md).

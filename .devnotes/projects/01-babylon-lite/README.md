@@ -38,6 +38,14 @@ The times are from the experiment. The sizes, draw calls and buffers are from th
 more runs with that renderer, on a busier computer, were slower for both pages: 1.91 ms (0.79–2.36) and
 1.09 ms (0.36–1.19) for each frame of the whole page.
 
+Phase 5 measured whole games again, six runs each. Its page with Babylon Lite works out each picture with the new
+frame. An arena has 10 opponents.
+
+| Processor time for each frame, whole page | Babylon.js 9        | Babylon Lite        |
+| ----------------------------------------- | ------------------- | ------------------- |
+| Play                                      | 1.09 ms (0.95–1.10) | 0.39 ms (0.38–0.41) |
+| Arena                                     | 1.11 ms (1.06–1.16) | 0.52 ms (0.50–0.54) |
+
 Two things flatter Lite a little. Today's page also holds observe mode and the start and end screens, and
 it keeps the game in a Solid store. The Lite page has neither. Time on the graphics card was not measured.
 
@@ -60,12 +68,19 @@ pictures were compared pixel by pixel at five moments of one game, on a normal a
    colour of the ship's latitude. It was tinted for 46% and 60% of two games. This was a fault: many calls
    to `dispose(false, true)` threw away the material that everything shares. Ships and rocks were tinted
    until the first game started, and white from then on. Fixed on 2026-12-25, with a white material for all.
-3. **The camera can be about 0.1 degrees off** after a ship has died. It does not show.
+
+Phase 5 took this further. It ran the new frame inside today's game, and compared every number of 17,000 pictures of
+Play, an arena with 10 opponents and observe mode. Places, cells, the light and all crash checks are the same. The
+camera is at most 0.0004 degrees off; in the experiment it was 0.1 degrees. In 3 pictures of each 6,000, a thing
+right at the edge of what is drawn goes one picture earlier. A tall, narrow window has about 100 such pictures.
 
 Facts about today's picture that a port has to keep:
 
-- The camera follows where the ship was one frame ago. A new ship counts as at the top of the globe for
-  one frame, so the camera starts about 7 pixels off the ship. New things appear one frame late.
+- The last picture decides much of the next one: where the ship was for the camera, what is too far from the
+  screen, the colour of the light, and which cells light up. At the start of a game the last picture is the
+  title's, so the camera starts about 7 pixels off the ship.
+- Not a fact, though it was in this list before: new things do not appear one frame late. Only the first picture
+  of a page and the first of a game have that, because today's pools of nodes are one picture behind.
 - The game draws one pixel for each CSS pixel, also on a sharp screen. Lite needs
   `maxDevicePixelRatio: 1` to do the same.
 - The camera and the score share a shift of 0.001 along z.
@@ -76,11 +91,11 @@ Facts about today's picture that a port has to keep:
 | Today                                                       | With Lite                                             | Work     |
 | ----------------------------------------------------------- | ----------------------------------------------------- | -------- |
 | `Vector3`, `Quaternion` in the engine                       | the engine's own small maths module                   | done     |
-| `scene.pick` and a bounding box, to hide what is off screen | plain maths (`view.ts`)                               | **real** |
-| `TransformNode` trees for each ship, rock, bullet, camera   | matrices written from engine state                    | **real** |
+| `scene.pick` and a bounding box, to hide what is off screen | plain maths (`frame/view.ts`)                         | done     |
+| `TransformNode` trees for each ship, rock, bullet, camera   | matrices written from engine state                    | done     |
 | `CreatePolyhedron`, a mesh and a material for each cell     | one mesh of one triangle, copied for every cell       | **real** |
-| Sparks and wreckage as nodes with callbacks                 | plain records that the frame moves                    | **real** |
-| The crash check on mesh matrices                            | the same check from engine state                      | **real** |
+| Sparks and wreckage as nodes with callbacks                 | plain records that the frame moves                    | done     |
+| The crash check on mesh matrices                            | the same check from engine state                      | done     |
 | `onBeforeRenderObservable`, many listeners                  | one callback for each frame                           | **real** |
 | Observe mode's words, with `CreateText`                     | words on the page, drawn like the menus               | done     |
 | `InstancedMesh` for ships, rocks, bullets                   | thin instances: one matrix each                       | small    |
@@ -121,7 +136,7 @@ nothing to do with Babylon. They keep the training workers apart from the page, 
   and most of its cost, and every file would change twice.
 - **No WebGPU, no game: show a message.** See below.
 - **Tests run without a graphics card.** The frame, the view, the cells and the crash check are plain
-  functions, so they run in Node as in `test/experiments/babylonLite.test.ts`. Lite's own null engine
+  functions, so they run in Node, in `test/frame/`. Lite's own null engine
   only calls the frame callback; it cannot make a mesh. One test in a real browser covers the renderer.
   Chromium draws the game in software, so CI needs no graphics card. It passes on a Mac and on the Linux
   machines that CI uses ([what to try if it stops](browser-test.md)).
@@ -164,7 +179,7 @@ These are for the owner. Each phase below assumes the recommendation.
 | Do not load training data on the home page              | 483 kB of 1073 kB (gzip)                      | measured on the built site    | one rule for the build                      | done     |
 | Lite in place of Babylon.js                             | 426 kB (gzip), 91 ms to the first picture     | table above                   | this project                                | 3, 5, 6  |
 | One draw for all cells, no mesh or material for each    | no new graphics buffers (54 a second today)   | table above                   | done in the experiment                      | phase 3  |
-| No node tree: write matrices from engine state          | most of 0.4 ms a frame                        | table above                   | done in the experiment                      | phase 5  |
+| No node tree: write matrices from engine state          | most of 0.4 ms a frame                        | table above                   | done, used from phase 6 on                  | phase 5  |
 | Leave out the two invisible layers                      | two blends of the whole screen                | read in the code, not timed   | none                                        | phase 3  |
 | Skip lists with nothing in them                         | 22 draw calls became 9.9                      | counted                       | done                                        | phase 3  |
 | Take the game out of the Solid store                    | 5 µs a tick (7.8 against 2.4)                 | seven runs in Node            | small; the reason is less code, not speed   | phase 7  |
@@ -189,16 +204,16 @@ engine needs it to know the cells.
 | 3   | [Lite renderer](../../tickets/closed/261225-game-lite-renderer.md)                  | done                                                 | new files in `render/`                          |
 | 4a  | [unused files](../../tickets/closed/261225-repo-unused-files.md)                    | done                                                 | files that nothing imports                      |
 | 4b  | [observe mode's words](../../tickets/closed/261225-game-observe-text.md)            | done                                                 | `modes/ObserveOverlay.tsx`, `menu/`             |
-| 5   | [plain frame](../../tickets/open/261225-game-plain-frame.md)                        | 2                                                    | new files in `frame/`, `ship/shipShapes.ts`     |
-| 6   | [the switch](../../tickets/open/261225-game-lite-switch.md)                         | 5                                                    | most of `components/hexagonoids`                |
+| 5   | [plain frame](../../tickets/closed/261225-game-plain-frame.md)                      | done                                                 | new files in `frame/`, `ship/shipShapes.ts`     |
+| 6   | [the switch](../../tickets/open/261225-game-lite-switch.md)                         | 5, so it can start                                   | most of `components/hexagonoids`                |
 | 7   | [no store around the engine](../../tickets/open/261225-game-no-engine-store.md)     | 6                                                    | `engine/`, `hexagonoids-engine/features/solid`  |
 | 8   | [last of Babylon.js](../../tickets/open/261225-repo-babylon-cleanup.md)             | 6                                                    | `packages/h3-babylon`, docs, the experiment     |
 
-- **At the same time:** 2, 5 and 6 come one after another. 7 and 8 can run together at the end.
+- **At the same time:** 6 comes next, alone. 7 and 8 can run together at the end.
 - Phases 3 and 5 add code that the site does not use yet. The game stays on Babylon.js until phase 6,
   which is the only large step. It can be undone as one commit.
-- The arena came after the experiment. Its seven other ships are in the tickets of phases 5 and 6. The renderer
-  can draw them as it is.
+- Until phase 6, a change to how the game looks has to go into both the old code and `frame/`. A test plays the two
+  side by side and fails when they differ.
 - Phases 6 and 7 must pass the linter for Solid. Every ticket has a line that says how it keeps to the rules of
   Solid 2.
 
@@ -214,25 +229,26 @@ cannot share a canvas, so half a port does not run.
 - **A graphics card can drop its connection.** Lite's own recovery crashes the page in 1.48.0, because it
   forgets the matrices of thin instances. The renderer makes the whole scene again instead, and a browser
   test crashes the graphics process to prove it.
-- **Work in flight moves the ground.** The arena and the physics fixes changed the crash check since the
-  experiment was made. Phase 5 takes it from `main`, not from the experiment.
+- **Work in flight moves the ground.** Other branches change the game while the parts wait for the switch. The test
+  that plays both side by side shows when they drift apart.
 
 ## In this folder
 
 | File                                          | What                                                                    |
 | --------------------------------------------- | ----------------------------------------------------------------------- |
 | `check-maths.mjs`                             | plays whole games with two builds of the engine, compares every bit     |
-| `compare.mjs`                                 | plays one game on two pages and compares the pictures                   |
+| `compare.mjs`                                 | plays Play, an arena or observe mode on two pages, compares the pictures |
 | `measure.mjs`                                 | downloads, first picture, time for each frame, memory, draw calls       |
 | `browser-test.md`                             | what to try when the browser test finds no WebGPU in CI                 |
 | `browser.mjs`, `page-clock.js`                | shared: the browser, and a clock and random numbers that always repeat  |
 
-The experiment is in `apps/hexagonoids/src/experiments/babylon-lite`. Its README lists the files. The two
+The experiment is in `apps/hexagonoids/src/experiments/babylon-lite`. Its README lists the files. The three
 pages are built into `apps/hexagonoids/dist/babylon-lite`.
 
 ## Not checked
 
 - Spawn debug's red markers against today's. They have the same colours, but no picture compares them.
 - Real iPhones, Android phones, Windows and Linux. Everything ran on one Apple computer.
-- The menus, sound and observe mode on Lite. The experiment leaves them out.
+- The menus and sound on Lite. The experiment leaves them out.
+- A window that changes its size during a game, on both. See the ticket of phase 6.
 - What a player feels. Nobody has played the experiment by hand.

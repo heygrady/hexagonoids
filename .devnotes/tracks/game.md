@@ -34,8 +34,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 ## Proven, not yet integrated
 
-- The game drawn with Babylon Lite: a renderer in `components/hexagonoids/render`, and an experiment around it
-  that plays the game. The site uses neither. Phase 6 brings them in
+- The game drawn with Babylon Lite: a renderer in `components/hexagonoids/render`, and in
+  `components/hexagonoids/frame` what works out each picture. The site uses neither. Phase 6 brings them in
   ([261225-game-lite-switch](../tickets/open/261225-game-lite-switch.md)).
 
 ## Backlog
@@ -43,7 +43,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 - The phases of the move, in order: [engine maths](../tickets/closed/261225-game-engine-maths.md),
   [Lite renderer](../tickets/closed/261225-game-lite-renderer.md),
   [observe mode's words](../tickets/closed/261225-game-observe-text.md),
-  [plain frame](../tickets/open/261225-game-plain-frame.md),
+  [plain frame](../tickets/closed/261225-game-plain-frame.md),
   [the switch](../tickets/open/261225-game-lite-switch.md) and
   [no store around the engine](../tickets/open/261225-game-no-engine-store.md).
 - Improve the sound effects ([261225-game-better-sounds](../tickets/open/261225-game-better-sounds.md)).

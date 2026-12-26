@@ -1,6 +1,6 @@
 /**
- * EXPERIMENT, to be removed. Builds the two pages outside the site. From the root of the repo, after
- * `yarn build:packages`, once with PAGE=today and once with PAGE=lite:
+ * EXPERIMENT, to be removed. Builds the three pages outside the site. From the root of the repo, after
+ * `yarn build:packages`, once each with PAGE=today, PAGE=lite and PAGE=both:
  *
  *   PAGE=lite node node_modules/vite/bin/vite.js build apps/hexagonoids/src/experiments/babylon-lite
  */
@@ -24,12 +24,24 @@ const ownIds: Plugin = {
       : undefined,
 }
 
-const page = process.env.PAGE === 'today' ? 'today' : 'lite'
+const { PAGE: page = 'lite' } = process.env
+
+/** On the page with both, `Shadow.tsx` stands in for the sounds of the game. */
+const shadow: Plugin = {
+  name: 'shadow',
+  enforce: 'pre',
+  resolveId: (source, importer) =>
+    page === 'both' &&
+    source === './sound' &&
+    importer?.endsWith('/HexagonoidsCanvas.tsx')
+      ? `${here}Shadow.tsx`
+      : undefined,
+}
 
 export default defineConfig({
   root: here,
   base: './',
-  plugins: [solid(), ownIds],
+  plugins: [shadow, solid(), ownIds],
   build: {
     outDir: `${here}../../../dist/babylon-lite/${page}`,
     emptyOutDir: true,

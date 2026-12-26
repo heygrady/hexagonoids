@@ -61,11 +61,12 @@ function draw(made: Renderer) {
   emptyLists(lists)
   const has = (thing: Thing) => shown.includes(thing)
   if (has('ship')) {
-    addInstance(lists.shapes.ship, right(-0.25), 0, RADIUS, 0, 0, SHIP_SCALE)
+    const { whole } = lists.ships.player
+    addInstance(whole, right(-0.25), 0, RADIUS, 0, 0, SHIP_SCALE)
   }
-  if (has('rock')) {
-    const { rock0 } = lists.shapes
-    addInstance(rock0, right(0.25), 0, RADIUS, 0, 0, ROCK_LARGE_SCALE)
+  const [rock] = lists.rocks
+  if (has('rock') && rock !== undefined) {
+    addInstance(rock, right(0.25), 0, RADIUS, 0, 0, ROCK_LARGE_SCALE)
   }
   const [zero] = lists.digits
   if (has('digit') && zero !== undefined) {

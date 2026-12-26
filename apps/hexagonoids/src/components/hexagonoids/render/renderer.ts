@@ -47,7 +47,7 @@ import {
   type Lists,
   type Rotation,
 } from './instances'
-import { DIGITS, SHAPES, type Shape, triangleShape } from './shapes'
+import { type Shape, triangleShape } from './shapes'
 
 type Color = [red: number, green: number, blue: number]
 
@@ -178,7 +178,7 @@ async function createDrawing(
   setLightDiffuseColor(down, TEAL)
   down.specular = TEAL
   const spot = createSpotLight(
-    [0, CAMERA_RADIUS + SPOTLIGHT_HEIGHT, 0],
+    [0, CAMERA_RADIUS + SPOTLIGHT_HEIGHT, NUDGE],
     [0, -1, 0],
     Math.PI / 3.5,
     2,
@@ -234,13 +234,7 @@ async function createDrawing(
 
   // One white material for everything that flies, and for the score.
   const common = createStandardMaterial()
-  for (const [name, list] of Object.entries(lists.shapes)) {
-    addList(name, SHAPES[name as keyof typeof SHAPES], common, list)
-  }
-  for (const [i, { shape }] of DIGITS.entries()) {
-    const list = lists.digits[i]
-    if (list !== undefined) addList(`digit${i}`, shape, common, list)
-  }
+  for (const list of lists.white) addList(list.name, list.shape, common, list)
 
   let sent: SpotColor | undefined
   let frame: Frame | undefined
@@ -271,7 +265,7 @@ async function createDrawing(
       camera.position.set(...turn(rotation, 0, CAMERA_RADIUS, NUDGE))
       camera.upVector.set(...turn(rotation, 0, 0, -1))
       const lamp = CAMERA_RADIUS + SPOTLIGHT_HEIGHT
-      spot.position.set(...turn(rotation, 0, lamp, 0))
+      spot.position.set(...turn(rotation, 0, lamp, NUDGE))
       spot.direction.set(...turn(rotation, 0, -1, 0))
 
       if (spotColor !== sent) {

@@ -1,4 +1,3 @@
-import { Vector2 } from '@babylonjs/core/Maths/math.vector'
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { PolygonMeshBuilder } from '@babylonjs/core/Meshes/polygonMesh'
@@ -6,6 +5,8 @@ import type { Scene } from '@babylonjs/core/scene'
 import earcut from 'earcut'
 
 import { getCommonMaterial } from '../common/commonMaterial'
+import { toVectors } from '../common/toVectors'
+import { FLAME } from './shipShapes'
 
 let shipTailMaster: Mesh | null = null
 
@@ -21,15 +22,11 @@ export const initializeShipTailMaster = (scene: Scene): void => {
 
   const builder = new PolygonMeshBuilder(
     'shipTailMaster',
-    [new Vector2(-24, -16), new Vector2(-56, 0), new Vector2(-24, 16)],
+    toVectors(FLAME.outline),
     scene,
     earcut
   )
-  builder.addHole([
-    new Vector2(-24, -8),
-    new Vector2(-40, 0),
-    new Vector2(-24, 8),
-  ])
+  for (const hole of FLAME.holes) builder.addHole(toVectors(hole))
 
   shipTailMaster = builder.build()
   shipTailMaster.isVisible = false // Hide the master mesh

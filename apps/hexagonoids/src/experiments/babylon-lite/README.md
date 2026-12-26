@@ -4,14 +4,16 @@
 picture as the game does today, and it is where the phases of the
 [Babylon Lite project](../../../../../.devnotes/projects/01-babylon-lite/README.md) start from.
 
-| File                                                                                    | What                                                            |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| [`components/hexagonoids/render`](../../components/hexagonoids/render)                  | the renderer. **Not part of the experiment: it stays**          |
-| `game.ts`                                                                               | one frame: move the game on, then fill the lists that are drawn |
-| `view.ts`, `cells.ts`, `effects.ts`, `collision.ts`                                     | the parts of a frame, as plain data                             |
-| `LiteGame.tsx`                                                                          | the Solid component around it                                   |
-| `today.*`, `lite.*`, `vite.config.ts`                                                   | two pages, to compare today's game with this one                |
-| [`test/experiments/babylonLite.test.ts`](../../../test/experiments/babylonLite.test.ts) | tests that need no graphics card                                |
+| File                                                                                      | What                                                                 |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [`components/hexagonoids/render`](../../components/hexagonoids/render)                    | the renderer. **Not part of the experiment: it stays**               |
+| [`components/hexagonoids/frame`](../../components/hexagonoids/frame)                      | works out each picture. **Not part of the experiment: it stays**     |
+| `LiteGame.tsx`, `lite.*`                                                                  | a page with Play, or with an arena (`?opponents=10`), on Babylon Lite |
+| `today.*`                                                                                 | a page with today's game, to measure against                         |
+| `Shadow.tsx`                                                                              | runs the new frame inside today's game, and compares the two         |
+| `both.*`                                                                                  | today's game and the new picture of the same moment, on two canvases |
+| `vite.config.ts`                                                                          | builds the three pages, outside the site                             |
+| [`test/experiments/babylonLite.test.tsx`](../../../test/experiments/babylonLite.test.tsx) | plays Play, an arena and observe mode with `Shadow.tsx`              |
 
-It leaves out the menus, sound, observe mode and spawn debug. `collision.ts` is the crash check that the game
-had when the experiment was made. The game's own has been corrected since, so do not copy this one.
+`lite.html` leaves out the menus, sound, observe mode and spawn debug. `both.html` has them, because it is
+today's game: `both.html#new` shows the new canvas in place of today's, and `?mode=observe` starts observe mode.

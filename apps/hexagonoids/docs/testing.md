@@ -50,6 +50,18 @@ must still not count on luck, because a change to the rocks or the pilots makes 
   differently.
 - Put things on the other side of the globe when they must be out of sight.
 
+## The next picture
+
+`test/frame/` tests how each picture is worked out, without a page or a graphics card. `frame.test.ts` plays games
+with `createGame` and looks at the lists that come out. Until the game draws with Babylon Lite, two tests compare
+the new code with the code that it will replace:
+
+- `test/frame/sameCrashesAsToday.test.ts` asks both crash checks about 30,000 places.
+- `test/experiments/babylonLite.test.tsx` runs the new frame inside today's game, through Play, an arena and observe
+  mode. Each picture has to have the same things in the same places, the same cells, light and camera.
+
+If the second one fails after a change to the look of the game, make the same change in `frame/`.
+
 ## Sound
 
 `test/sound/sounds.test.tsx` plays the real sounds into memory and measures them: how loud, how long, and

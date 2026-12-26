@@ -205,6 +205,35 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
 - **Scene store.** `store/scene/` holds the Babylon scene, the globe and the camera. It is not game
   state; that is in the engine.
 
+- **Shapes.** The outlines are plain pairs of numbers in `ship/shipShapes.ts` and `rock/rockShapes.ts`. The meshes,
+  the crash check and the menu's ship all come from them.
+
+## The next picture: `render/` and `frame/`
+
+The game is moving from Babylon.js to Babylon Lite
+([the project](../../../.devnotes/projects/01-babylon-lite/README.md)). Two folders are ready for that. The site
+does not use them yet, and the rest of this page describes what it does use.
+
+- **`render/`** draws. `renderer.ts` is the only file that knows Babylon Lite. It takes lists of matrices and
+  colours (`instances.ts`), one list for each shape (`shapes.ts`).
+- **`frame/`** works out what to draw. `createFrame` in `frame.ts` reads the engine's state and fills those lists,
+  once for each picture. It also has the four engine hooks from the table above. It knows no Babylon and no Solid, so
+  its tests run in Node.
+
+| File              | What it works out                                                           |
+| ----------------- | --------------------------------------------------------------------------- |
+| `frame.ts`        | one picture: ships, flames, rocks and bullets, and what the parts below add |
+| `view.ts`         | where the camera is, what it sees, and how it follows the ship              |
+| `cells.ts`        | which hexagons are lit, and how they fade                                   |
+| `debris.ts`       | sparks, and the pieces of a broken ship                                     |
+| `light.ts`        | the colour of the light over the camera                                     |
+| `score.ts`        | the score and the lives                                                     |
+| `crashCheck.ts`   | whether two outlines touch                                                  |
+| `spawnMarkers.ts` | the red cells of spawn debug                                                |
+
+A change to how the game looks has to go into both until the switch. `test/experiments/babylonLite.test.tsx` plays
+the two side by side and fails when they differ.
+
 ## Cells
 
 The hexagons that light up under ships, rocks and bullets are decoration. `Cells.tsx` finds the H3
