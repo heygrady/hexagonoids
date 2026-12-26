@@ -31,7 +31,6 @@ export function watchPopulations(
 ): void {
   for (const [name, session] of sessions) {
     let elapsed = 0
-    let trial: { trial?: number } = {}
 
     const evolve = session.evolve.bind(session)
     session.evolve = (limits) => {
@@ -42,12 +41,9 @@ export function watchPopulations(
     const { onGeneration } = session
     session.onGeneration = async (report: GenerationReport) => {
       await onGeneration?.(report)
-      const { number, champion, species, elapsedMs, averages } = report
+      const { number, champion, species, elapsedMs } = report
       const ms = Math.round(elapsedMs - elapsed)
       elapsed = elapsedMs
-      if (averages?.[0] !== undefined) {
-        trial = { trial: Math.round(averages[0]) }
-      }
 
       const best = Math.round(champion.fitness)
       const pilot = { ...describePopulation(name), generation: number, best }
@@ -59,7 +55,6 @@ export function watchPopulations(
         record(generationDone, {
           ...pilot,
           ...(average !== undefined && { average }),
-          ...trial,
           species,
           links: links?.length ?? 0,
           ms,

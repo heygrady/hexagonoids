@@ -26,8 +26,6 @@ export const generationDone = defineEvent<{
   /** What the best network got in training, and what all of them got on average. */
   best: number
   average?: number
-  /** The points of a pilot in games that had no part in its training, on average. See `tryOut` in the app. */
-  trial?: number
   species: number
   /** Of the best network. */
   links: number
@@ -35,6 +33,16 @@ export const generationDone = defineEvent<{
   ms: number
   workers: number
 }>('hexagonoids.generation')
+
+/** A champion has flown in games that had no part in its training. See `tryOut` in the app. */
+export const trialDone = defineEvent<{
+  goal: string
+  fresh: boolean
+  /** The one that it is the champion of. */
+  generation: number
+  /** What a pilot made there, on average. */
+  points: number
+}>('hexagonoids.trial')
 
 /** A population has learned while one of its ships was away. */
 export const lessonDone = defineEvent<{

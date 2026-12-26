@@ -7,6 +7,7 @@ here. All names begin with `hexagonoids.`.
 | ------------ | ------------------------------------------------------------- | --------------------------------------------------------------- |
 | `game`       | a game or a world begins                                      | what was played, with which settings, and how far the pilots were |
 | `generation` | each of the first 50 of a population, then every tenth        | do the pilots get better, and how fast?                         |
+| `trial`      | a champion has flown in games that had no part in its training | the same, in points that can be compared                       |
 | `lesson`     | a population has learned while its ships were away            | does the computer keep up with the deaths?                      |
 | `champion`   | every 50 generations; the network is the attachment           | what does such a pilot do in a test?                            |
 | `death`      | a ship is lost                                                | what do they die of, what did they do before, and did the player see it? |
@@ -19,7 +20,9 @@ here. All names begin with `hexagonoids.`.
 ## Reading them
 
 - **Trials, not training.** `best` and `average` of a `generation` are what training paid, and training changes from generation to generation. Only
-  `trial` can be compared: the points of a pilot in games that had no part in its training. It is one pilot in four worlds, so look at several.
+  `trial` can be compared: the points of a pilot in games that had no part in its training. There is one for each lesson. It is one pilot in four
+  worlds, and off by 340 to 540 points, so look at several. The first builds repeated the last trial in each `generation`, and the report leaves
+  that out.
 - **Owed.** Each lost ship is worth a generation. A lesson with more `owed` than `generations` means that the computer is behind. At the start
   of a game nothing is owed, but the pilots learn until their ships have come in.
 - **A life** goes from when a ship comes in until it is lost. `points`, `shots` and the hits are of that life only.

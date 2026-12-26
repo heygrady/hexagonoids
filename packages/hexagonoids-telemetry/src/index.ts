@@ -7,5 +7,6 @@ export {
   lessonDone,
   roundDone,
   shipLost,
+  trialDone,
   worldSeen,
 } from './events.js'

@@ -10,6 +10,7 @@ import {
   lessonDone,
   roundDone,
   shipLost,
+  trialDone,
   worldSeen,
 } from '../src/index.js'
 import { list, report } from '../src/report.js'
@@ -51,18 +52,19 @@ const lost = (fields: Partial<FieldsOf<typeof shipLost>>) =>
     speed: 0.5,
     ...fields,
   })
-const generation = (number: number, trial: number) =>
+const generation = (number: number) =>
   event(generationDone, {
     goal: 'hunter',
     fresh: false,
     generation: number,
     best: 1,
-    trial,
     species: 5,
     links: 100 + number,
     ms: 100,
     workers: 6,
   })
+const trial = (points: number) =>
+  event(trialDone, { goal: 'hunter', fresh: false, generation: 1, points })
 const world = { version: 2 as const, seconds: 10, zoom: 1 }
 const frames = { pictures: 600, median: 16.7, slowest: 20, dropped: 0 }
 
@@ -75,8 +77,9 @@ const cells = (page: string, start: string) => {
 const page = report(
   session(
     event(gameStarted, { game: 'arena', opponents: 8, rocks: 'high' }),
-    ...[100, 200, 300, 400, 500, 900, 1000, 1100, 1200, 1300].map((trial, i) =>
-      generation(i + 1, trial)
+    ...Array.from({ length: 10 }, (_, i) => generation(i + 1)),
+    ...[100, 200, 300, 400, 500, 0, 900, 1000, 1100, 1200, 1300].map((points) =>
+      trial(points)
     ),
     event(lessonDone, {
       goal: 'hunter',
@@ -142,7 +145,7 @@ const page = report(
 
 it('says which session it was', () => {
   expect(page).toMatch(
-    /^2026-12-26 14:03, 0 minutes\nCommit abc1234 \(build\), 8 cores, window 1280x720\n/
+    /^2026-12-26 14:03, 1 minute\nCommit abc1234 \(build\), 8 cores, window 1280x720\n/
   )
 })
 
@@ -150,6 +153,7 @@ it('compares the first trials of the pilots with the last ones', () => {
   expect(cells(page, 'hunter')).toEqual([
     'hunter',
     '1 to 10',
+    '11',
     '300',
     '1,100',
     '110',
@@ -159,6 +163,17 @@ it('compares the first trials of the pilots with the last ones', () => {
     '400',
   ])
   expect(page).toContain('The computer was behind after 1 of 2 lessons.')
+})
+
+it('compares no trial with itself', () => {
+  const learningOf = (...points: number[]) =>
+    cells(
+      report(session(generation(1), ...points.map((each) => trial(each)))),
+      'hunter'
+    )?.slice(2, 5)
+  expect(learningOf()).toEqual(['0', '-', '-'])
+  expect(learningOf(100)).toEqual(['1', '-', '-'])
+  expect(learningOf(100, 700, 300)).toEqual(['3', '100', '300'])
 })
 
 it('says what everybody dies of', () => {

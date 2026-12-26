@@ -9,6 +9,7 @@ import {
   lessonDone,
   roundDone,
   shipLost,
+  trialDone,
   worldSeen,
 } from './events.js'
 
@@ -86,18 +87,21 @@ function describeLearning(session: StoredSession): string {
   const key = ({ goal, fresh }: { goal: string; fresh: boolean }) =>
     fresh ? `${goal} (fresh)` : goal
   const lessons = new Map(groupBy(read(session, lessonDone), key))
+  const trials = new Map(groupBy(read(session, trialDone), key))
   const rows = groupBy(read(session, generationDone), key).map(
     ([goal, generations]) => {
-      const trials = generations.flatMap(({ trial }) => trial ?? [])
-      const points = (some: number[]) =>
-        some.length === 0 ? '-' : round(mean(some))
+      const points = (trials.get(goal) ?? []).map((trial) => trial.points)
+      // The first ones and the last ones never share a trial.
+      const few = Math.min(5, Math.floor(points.length / 2))
+      const meanOf = (some: number[]) => (few === 0 ? '-' : round(mean(some)))
       const taught = lessons.get(goal) ?? []
       const made = sum(taught.map((lesson) => lesson.generations))
       return [
         goal,
         `${generations[0]?.generation} to ${generations.at(-1)?.generation}`,
-        points(trials.slice(0, 5)),
-        points(trials.slice(-5)),
+        round(points.length),
+        meanOf(points.slice(0, few)),
+        meanOf(points.slice(-few)),
         round(generations.at(-1)?.links ?? 0),
         round(generations.at(-1)?.species ?? 0),
         round(taught.length),
@@ -119,6 +123,7 @@ function describeLearning(session: StoredSession): string {
   const head = [
     'goal',
     'generations',
+    'trials',
     'points at first',
     'at last',
     'links',
@@ -128,7 +133,8 @@ function describeLearning(session: StoredSession): string {
     'ms each',
   ]
   return `${table([head, ...rows])}
-  Points: what a pilot makes in games that had no part in its training. The mean of five trials.${all.length === 0 ? '' : `\n  ${debt}`}`
+  Points: what a pilot makes in games that had no part in its training. The mean of the first five trials, and of the last five.
+  With fewer than ten, it is each half of them. One trial is off by 340 to 540 points, so a mean of five still is by 150 to 240.${all.length === 0 ? '' : `\n  ${debt}`}`
 }
 
 /** What everybody dies of, and what they do before that. */

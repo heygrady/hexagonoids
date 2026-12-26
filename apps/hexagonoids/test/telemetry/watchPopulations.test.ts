@@ -2,6 +2,7 @@ import {
   championKept,
   generationDone,
   lessonDone,
+  trialDone,
 } from '@heygrady/hexagonoids-telemetry'
 import {
   type EventType,
@@ -11,7 +12,10 @@ import {
 import type { EvolutionSession } from '@neat-evolution/evolution-session'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
-import { recordLesson } from '../../src/components/hexagonoids/telemetry/recordLesson'
+import {
+  recordLesson,
+  recordTrial,
+} from '../../src/components/hexagonoids/telemetry/recordLesson'
 import { watchPopulations } from '../../src/components/hexagonoids/telemetry/watchPopulations'
 
 afterEach(() => setSink(undefined))
@@ -50,9 +54,7 @@ function watch(name: string, number = 0) {
   const events: RecordedEvent[] = []
   setSink((event) => events.push(event))
   const session = populationAt(number)
-  const heard = vi.fn((generation: object) => {
-    Object.assign(generation, { averages: [1234.5, 1000] })
-  })
+  const heard = vi.fn()
   session.onGeneration = heard
   watchPopulations([[name, session as unknown as EvolutionSession]], 6)
   const recorded = <Fields extends object>({ name: type }: EventType<Fields>) =>
@@ -73,7 +75,6 @@ it('records a generation, and leaves the population as it was', async () => {
     generation: 2,
     best: 201,
     average: 151,
-    trial: 1235,
     species: 4,
     links: 3,
     ms: 20,
@@ -100,6 +101,14 @@ it('records a lesson', () => {
   })
   expect(fieldsOf(lessonDone)).toEqual([
     { goal: 'hunter', fresh: true, owed: 3, generations: 1, ms: 6000 },
+  ])
+})
+
+it('records a trial', () => {
+  const { fieldsOf } = watch('miner')
+  recordTrial('miner', 12, 1234.5)
+  expect(fieldsOf(trialDone)).toEqual([
+    { goal: 'miner', fresh: false, generation: 12, points: 1235 },
   ])
 })
 

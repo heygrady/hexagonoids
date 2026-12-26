@@ -1,4 +1,4 @@
-import { lessonDone } from '@heygrady/hexagonoids-telemetry'
+import { lessonDone, trialDone } from '@heygrady/hexagonoids-telemetry'
 import { record } from '@heygrady/telemetry'
 
 import type { LessonReport } from '../training/learnOnDeath'
@@ -16,4 +16,14 @@ export function recordLesson(
 ): void {
   const ms = Math.round(milliseconds)
   record(lessonDone, { ...describePopulation(name), owed, generations, ms })
+}
+
+/** Records what the champion of a generation made in games that had no part in its training. */
+export function recordTrial(
+  name: string,
+  generation: number,
+  average: number
+): void {
+  const points = Math.round(average)
+  record(trialDone, { ...describePopulation(name), generation, points })
 }
