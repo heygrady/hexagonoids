@@ -18,8 +18,8 @@ A game against other ships. `startArena(state, playerId, opponents, rng)` starts
    `SHIP_REGENERATION_GRACE_PERIOD`, as every new ship is.
 4. **They stay near.** An opponent that is further than `ARENA_RANGE` from every such player, off screen, and
    flies away comes in again, like a new one.
-5. **They only shoot where a player sees them.** An opponent's gun works within `ARENA_GUN_RANGE` of a player who
-   is not an opponent. That player can shoot anywhere.
+5. **Nobody is shot from off screen.** Opponents shoot rocks and each other wherever they are. But what an opponent
+   fires further than `ARENA_GUN_RANGE` from every such player goes through those players' ships.
 6. **They come one after another,** the last after `ARENA_ENTRY_PERIOD`. After a crash an opponent is back
    in `ARENA_RETURN_PERIOD`. It waits while no such player has a ship.
 
@@ -67,7 +67,7 @@ that no two fly alike.
 | `ARENA_RETURN_PERIOD` | 4 s        | more of a breath after a kill                                 |
 | `ARENA_ENTRY_PERIOD`  | 5 s        | a slower start                                                |
 | `ARENA_RANGE`         | 26°        | opponents wander further, and are on the screen less          |
-| `ARENA_GUN_RANGE`     | 11°        | more shots from ships that are not on the screen              |
+| `ARENA_GUN_RANGE`     | 11°        | more harm from ships that are not on the screen               |
 | `aimError`            | 25° to 45° | opponents miss more. The first one to turn if they are too good |
 | `trigger`             | 12% to 30% | opponents shoot more                                          |
 | `nerve`               | 1.6 to 2.2 s | they dodge earlier, and live longer among rocks             |

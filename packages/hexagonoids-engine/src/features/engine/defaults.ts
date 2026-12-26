@@ -55,6 +55,7 @@ export const defaultBulletState: Omit<
   y: 1,
   z: 0,
   firedAt: null,
+  isFromAfar: false,
 }
 
 export const defaultPlayerState: Omit<PlayerState, 'id'> = {

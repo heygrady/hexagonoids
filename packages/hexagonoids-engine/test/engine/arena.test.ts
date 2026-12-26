@@ -202,18 +202,17 @@ describe('near a person', () => {
     expect(angleBetween(foe, me)).toBeLessThan(ARENA_RANGE * 2)
   })
 
-  it('an opponent shoots only near a person, who shoots anywhere', () => {
+  it.each([
+    ['an opponent far from every person', 'opponent-1', 0.02, true],
+    ['an opponent near a person', 'opponent-1', -0.02, false],
+    ['a person, wherever the others are', ME, 0.02, false],
+  ])('%s shoots', (_, shooter, further, isFromAfar) => {
     const fire = { left: false, right: false, thrust: false, fire: true }
-    meetAt(ARENA_GUN_RANGE + 0.02, 'rests')
-    engine.tick({ 'opponent-1': fire }, TICK)
-    expect(state.bullets.size).toBe(0)
-    engine.tick({ [ME]: fire }, TICK)
-    expect(state.bullets.size).toBe(1)
-
-    state.bullets.clear()
-    meetAt(ARENA_GUN_RANGE - 0.02, 'rests')
-    engine.tick({ 'opponent-1': fire }, TICK)
-    expect(state.bullets.size).toBe(1)
+    meetAt(ARENA_GUN_RANGE + further, 'rests')
+    engine.tick({ [shooter]: fire }, TICK)
+    expect([...state.bullets.values()]).toEqual([
+      expect.objectContaining({ playerId: shooter, isFromAfar }),
+    ])
   })
 })
 
@@ -240,6 +239,27 @@ describe('fights', () => {
       target.z = bullet.z
     }
   }
+
+  it('a shot from afar goes through a person, and hits an opponent', () => {
+    const { me, foe } = startFight()
+    const shootFromAfar = (target: ShipState) => {
+      const bullet = fireBullet(state, shipOf('opponent-2'), engine.rng)
+      if (bullet === null) throw new Error('The gun is not ready')
+      bullet.isFromAfar = true
+      bullet.orientation = target.orientation.clone()
+      Object.assign(bullet, { x: target.x, y: target.y, z: target.z })
+      engine.tick({}, 0)
+    }
+    shootFromAfar(me)
+    expect(state.ships.has(me.id)).toBe(true)
+    expect(state.bullets.size).toBe(1)
+
+    state.bullets.clear()
+    play(1000, { verifyCollision: () => false })
+    shootFromAfar(foe)
+    expect(state.ships.has(foe.id)).toBe(false)
+    expect(state.players.get('opponent-2')?.score).toBe(ARENA_KILL_VALUE)
+  })
 
   it('a shot destroys a ship and scores for the player who fired it', () => {
     const { me, foe } = startFight()

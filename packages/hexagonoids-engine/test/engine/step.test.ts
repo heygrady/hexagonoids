@@ -157,6 +157,7 @@ describe('step function', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
+        isFromAfar: false,
         playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
@@ -291,6 +292,7 @@ describe('step function', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
+        isFromAfar: false,
         playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)

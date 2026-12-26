@@ -2,7 +2,7 @@ import type { RNG } from '@neat-evolution/utils'
 
 import {
   bringInOpponent,
-  canShoot,
+  isAfar,
   returnLostOpponents,
 } from './arena/arenaGame.js'
 import { expireBullets } from './bullet/bulletActions.js'
@@ -87,8 +87,9 @@ function applyInputs(
     }
     const thrustDuration = input.thrust ? now - player.thrustPressedAt! : 0
     accelerateShip(ship, input.thrust, dtMs, thrustDuration, useFastThrust)
-    if (input.fire && canShoot(state, player, ship)) {
-      fireBullet(state, ship, rng)
+    if (input.fire) {
+      const bullet = fireBullet(state, ship, rng)
+      if (bullet !== null) bullet.isFromAfar = isAfar(state, player, ship)
     }
   }
 }

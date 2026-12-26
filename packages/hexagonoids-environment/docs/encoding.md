@@ -106,8 +106,8 @@ and the next generation plays others. The code is `src/evaluation/goals.ts`.
 | **generalist** | the arena, with 2 others | its points | 1000 points | 60 points           | 30 seconds          |
 
 The others in the arena are rule-based pilots, and one of them has the place of the person. All rules of
-[the arena](../../hexagonoids-engine/docs/arena.md) hold in training too: the agent's gun works only near that one, and it
-comes in again when it wanders off.
+[the arena](../../hexagonoids-engine/docs/arena.md) hold in training too: what the agent fires far from that one does it no
+harm, and the agent comes in again when it wanders off.
 
 A second pays when the ship moves and another ship is within 14°. If every second paid, agents would learn to stay
 away from the others, where they live longest.
