@@ -12,6 +12,8 @@ import {
   fireBullet,
   type GameState,
   isOpponent,
+  killPlayer,
+  PLAYER_STARTING_LIVES,
   pointAround,
   resetIdCounter,
   restartGame,
@@ -331,7 +333,7 @@ describe('fights', () => {
 
   it('an opponent comes back after a while, as often as it takes', () => {
     startFight()
-    for (let times = 0; times < 5; times++) {
+    for (let times = 0; times < PLAYER_STARTING_LIVES + 2; times++) {
       const opponent = state.players.get('opponent-1')
       if (opponent === undefined) throw new Error('No opponent')
       if (state.players.get('opponent-2')?.alive !== true) {
@@ -350,6 +352,29 @@ describe('fights', () => {
       play(SHIP_REGENERATION_GRACE_PERIOD, hooks)
     }
     expect(state.endedAt).toBeNull()
+  })
+
+  it('an opponent starts again with no points when its last ship is gone', () => {
+    const { me } = startFight()
+    const opponent = state.players.get('opponent-1')
+    if (opponent === undefined) throw new Error('No opponent')
+    const crash = () => {
+      killPlayer(state, 'opponent-1')
+      return [opponent.score, opponent.lives]
+    }
+    opponent.score = 500
+
+    // As many ships as a person: the first, and one for each life.
+    for (let left = PLAYER_STARTING_LIVES - 1; left >= 0; left--) {
+      expect(crash()).toEqual([500, left])
+      play(ARENA_RETURN_PERIOD + TICK, { verifyCollision: () => false })
+      expect(opponent.alive).toBe(true)
+    }
+    expect(crash()).toEqual([0, PLAYER_STARTING_LIVES])
+    play(ARENA_RETURN_PERIOD + TICK, { verifyCollision: () => false })
+    expect(opponent.alive).toBe(true)
+    expect(state.endedAt).toBeNull()
+    expect(shipOf(ME)).toBe(me)
   })
 
   it('only the last ship of the player ends the game', () => {

@@ -22,7 +22,7 @@ function scoreForBullet(
   hooks?.onScoreChanged?.(player.id, player.score, points)
 }
 
-/** Destroy a ship. If its player has no lives left, that ends the game. */
+/** Destroy a ship. The last one of a person ends the game. */
 function crash(state: GameState, ship: ShipState, hooks?: EngineHooks): void {
   const wasOver = state.endedAt != null
   killPlayer(state, ship.playerId)

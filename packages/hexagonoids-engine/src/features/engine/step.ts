@@ -118,7 +118,7 @@ function moveEntities(state: GameState, dtMs: number): void {
  * 4. Expire bullets past max lifetime
  * 5. Detect collisions
  * 6. Handle collisions (split rocks, kill players, score points)
- * 7. Regenerate dead players (if respawn delay elapsed and lives > 0)
+ * 7. Regenerate dead players, when they have waited and a ship is left
  * 8. Bring in rocks, and opponents that have wandered off
  * 9. Game over — endedAt set by killPlayer; onGameOver hook fired by handleCollisions
  */

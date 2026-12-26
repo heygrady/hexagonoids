@@ -180,7 +180,7 @@ describe('other ships', () => {
         ...defaultPlayerState,
         id: 'opponent-1',
         shipId: ship.id,
-        lives: Number.POSITIVE_INFINITY,
+        opponent: true,
       })
     })
   }

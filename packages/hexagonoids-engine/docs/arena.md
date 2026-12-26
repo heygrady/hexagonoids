@@ -5,9 +5,10 @@ A game against other ships. `startArena(state, playerId, opponents, rng)` starts
 
 ## The rules
 
-1. **Opponents are players.** They have the same ship, speed, gun and rocks. Their ids are `opponent-1`,
-   `opponent-2` and so on. The only difference is that they have endless lives; `isOpponent(player)` looks
-   at that. So only a player who runs out of lives ends the game, and from then on nothing scores.
+1. **Opponents are players.** They have the same ship, speed, gun and rocks, and as many lives. Their ids are
+   `opponent-1`, `opponent-2` and so on, and `isOpponent(player)` tells them from people. The only difference is
+   what happens after the last ship: an opponent starts again, with no points and all of its lives. A person who
+   loses the last ship ends the game, and from then on nothing scores.
 2. **Ships can shoot each other and crash into each other.** A ship that is shot down is worth
    `ARENA_KILL_VALUE` to the player who fired, also if that player has crashed since. When two ships crash
    into each other, both are lost and nobody scores. A player's own bullets do no harm to them. These hits

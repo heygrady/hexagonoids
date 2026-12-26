@@ -111,8 +111,11 @@ export interface BulletState {
 
 export interface PlayerState {
   id: string
+  /** Whether it is an opponent in the arena, and not a person. Somebody else presses its keys. */
+  opponent: boolean
   alive: boolean
   score: number
+  /** How many ships are left after the one that flies, or after the next one while an opponent is away. */
   lives: number
 
   /** ID of the player's ship */

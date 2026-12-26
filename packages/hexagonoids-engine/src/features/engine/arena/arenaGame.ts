@@ -140,8 +140,8 @@ export function startArena(
     game.players.set(id, {
       ...defaultPlayerState,
       id,
+      opponent: true,
       alive: false,
-      lives: Number.POSITIVE_INFINITY,
       startedAt: game.now,
       // As if it had crashed before the game, so that it comes in the way it comes back.
       diedAt: game.now + wait - ARENA_RETURN_PERIOD,
