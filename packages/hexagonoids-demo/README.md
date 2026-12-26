@@ -78,5 +78,5 @@ const training = createTraining({
 await training.evolve({ generations: 3 })
 ```
 
-In a browser, give it a worker file, or the page stands still while it trains. The site's Observe mode does
-that in `apps/hexagonoids/src/components/hexagonoids/modes/training/`.
+In a browser, give it a worker file, or the page stands still while it trains. The site does that in
+`apps/hexagonoids/src/components/hexagonoids/training/`, for observe mode and for the pilots of the arena.

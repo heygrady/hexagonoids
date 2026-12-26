@@ -143,8 +143,9 @@ These are two games in the same `play` mode of the page. `restartGame` starts Pl
 the arena, where other ships fly. The rules of the arena, its pilots and the numbers that tune it are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
 
-- **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. To let trained agents fly,
-  give `createOpponentPilots` another pilot there.
+- **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. The pilots are networks that
+  [learn while the arena is open](#pilots-that-learn), and each new ship gets one of the newest. Until there is one,
+  the ship flies by the engine's fixed rules.
 - **Looks.** Opponents fly several kinds of ship, another mix in each game (`ship/lookOf.ts`). No ship has a line in
   front of a pointed stern: that looks like a flame. All ships are in `ship/shipShapes.ts`: the outline that
   counts for hits, the pieces they break into, and where the flame goes.
@@ -259,17 +260,32 @@ ampersand.
 
 ## Training in the browser
 
-Observe mode and tic-tac-toe train in web workers. Each has one worker file, `train.worker.ts`, that says
-which methods and which game its workers know:
+The arena, observe mode and tic-tac-toe train in web workers. Nothing is trained before, and only tic-tac-toe saves
+anything. Each page has a file `train.worker.ts` that says which methods and which game its workers know:
 
-- `src/components/hexagonoids/modes/training/`, started in `createObserveTrainingAdapter.ts`
+- `src/components/hexagonoids/training/`, for the arena and observe mode
 - `src/components/tictactoe/`, started in `stores/game/actions/training.ts`
 
 Vite makes a bundle of its own for each worker file. It finds them by the text
 `new Worker(new URL('./train.worker.ts', import.meta.url), { type: 'module' })`, so write that in one piece.
 Nothing about workers or their packages belongs in `astro.config.js`. The `yarn test:browser` command
-checks that both pages train, in the dev server from a cold start and in the production build, and that no
-code of the page ends up in a worker.
+checks that all three train, in the dev server from a cold start and in the production build, that the arena leaves no
+worker behind, and that no code of the page ends up in a worker.
+
+### Pilots that learn
+
+The page only plays. `startPopulations()` in `training/startPopulations.ts` starts one more worker, `population.worker.ts`.
+It holds a population for each goal and method, such as `hunter:NEAT`, and starts one worker fewer than the computer
+has cores. Those do the work for all populations that run, and share their time about equally. A population begins
+when the page asks for it. Observe mode runs one of them, and the arena three:
+
+- **When.** `useArenaPilots` trains a hunter, a miner and a generalist from the moment the arena's screen opens. It goes on
+  in a pause and between two games. While the page is hidden it rests, and keeps what it has learned. Back in the main
+  menu, all workers end.
+- **Heroes.** `training/fleet.ts` keeps the best networks of the last three generations of each population, nine in all. A
+  ship that comes back gets the next one, and the populations take turns. A ship in flight keeps its pilot.
+- **Memory.** A busy worker holds about 100 MB in Chromium, nearly all of it waste that the browser has not cleaned up
+  yet. That is why they end with the arena.
 
 **What it costs.** A bundle shares nothing with the page, so what both use is downloaded twice
 ([vitejs/vite#16719](https://github.com/vitejs/vite/issues/16719)): at most the

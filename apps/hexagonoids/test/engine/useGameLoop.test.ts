@@ -1,4 +1,4 @@
-import { createGame, MAX_DELTA } from '@heygrady/hexagonoids-engine'
+import { createGame, MAX_DELTA, startArena } from '@heygrady/hexagonoids-engine'
 import { expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
@@ -28,4 +28,23 @@ it.each([
 
   mocks.move(passed)
   expect(tick).toHaveBeenCalledExactlyOnceWith({ 'player-1': inputs }, expected)
+})
+
+it('gives each new ship of the arena the network that is picked then', () => {
+  const engine = createGame({ seed: 'loop' })
+  mocks.engine = engine
+  const forward = vi.fn(() => [0, 0, 0, 0])
+  const pickHero = vi.fn(() => ({ forward, forwardBatch: () => [] }))
+  const inputs = { left: false, right: false, thrust: false, fire: false }
+  useGameLoop(inputs, 'player-1', pickHero)
+  startArena(engine.state, 'player-1', 3, engine.rng)
+
+  const opponents = [...engine.state.players.values()].filter(
+    ({ id }) => id !== 'player-1'
+  )
+  // They fly in within five seconds, and one step later they have a pilot.
+  for (let time = 0; time < 5100; time += MAX_DELTA) mocks.move(MAX_DELTA)
+  expect(opponents.every(({ alive }) => alive)).toBe(true)
+  expect(pickHero.mock.calls.length).toBeGreaterThanOrEqual(3)
+  expect(forward).toHaveBeenCalled()
 })

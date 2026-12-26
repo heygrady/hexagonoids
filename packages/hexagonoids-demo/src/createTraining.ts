@@ -16,7 +16,12 @@ import {
 
 export interface TrainingOptions extends Pick<
   EvolutionSessionOptions,
-  'checkpoint' | 'createWorker' | 'onGeneration' | 'seed' | 'threads'
+  | 'checkpoint'
+  | 'createWorker'
+  | 'onGeneration'
+  | 'seed'
+  | 'threads'
+  | 'workers'
 > {
   method?: AlgorithmName | undefined
   populationSize?: number | undefined

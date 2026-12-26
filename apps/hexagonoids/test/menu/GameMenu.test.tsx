@@ -12,6 +12,9 @@ const mocks = vi.hoisted(() => ({
   engine: undefined as EngineInstance | undefined,
   reportBest: (_event: unknown) => {},
   reportStatus: (_event: unknown) => {},
+  /** Stands for the workers in which the pilots of the arena learn. */
+  startPopulations: vi.fn(),
+  closePopulations: vi.fn(async () => {}),
   hold: vi.fn(),
   release: vi.fn(),
   /** Mount the real audio. Without Web Audio in jsdom, it fails. */
@@ -41,7 +44,7 @@ vi.mock('@heygrady/solid-tone', async (importOriginal) => {
 // Training needs web workers. The tests report its progress by hand, and the agent
 // never presses a key.
 vi.mock(
-  '../../src/components/hexagonoids/modes/training/createObserveTrainingAdapter',
+  '../../src/components/hexagonoids/training/createObserveTrainingAdapter',
   () => ({
     createObserveTrainingAdapter: () => ({
       start: async () => {},
@@ -58,6 +61,17 @@ vi.mock(
     organismToExecutor: () => ({ forward: () => [0, 0, 0, 0] }),
   })
 )
+
+vi.mock('../../src/components/hexagonoids/training/startPopulations', () => ({
+  startPopulations: () => {
+    mocks.startPopulations()
+    return {
+      evolve: () => new Promise(() => {}),
+      stop: async () => {},
+      close: mocks.closePopulations,
+    }
+  },
+}))
 
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
 import type { AppMode } from '../../src/components/hexagonoids/types'
@@ -630,6 +644,36 @@ describe('arena', () => {
     frames(2)
     expect(state.mode).toBe('arena')
     expect(state.players.size).toBe(5)
+  })
+
+  it('trains its pilots until the player leaves', async () => {
+    const { startPopulations, closePopulations } = mocks
+    await start()
+    expect(startPopulations).not.toHaveBeenCalled()
+    openArena()
+    press(' ')
+    press('Escape')
+    click('End game')
+    press(' ')
+    press('Escape')
+    click('End game')
+    expect(startPopulations).toHaveBeenCalledOnce()
+    expect(closePopulations).not.toHaveBeenCalled()
+
+    press('Escape')
+    expect(closePopulations).toHaveBeenCalledOnce()
+    click('Play')
+    expect(startPopulations).toHaveBeenCalledOnce()
+  })
+
+  it('trains no more when the game goes', async () => {
+    const { startPopulations, closePopulations } = mocks
+    const { loseGraphics } = await start()
+    openArena()
+    press(' ')
+    loseGraphics()
+    expect(startPopulations).toHaveBeenCalledOnce()
+    expect(closePopulations).toHaveBeenCalledOnce()
   })
 
   it('has scores of its own, and one key plays again', async () => {
