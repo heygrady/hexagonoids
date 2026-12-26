@@ -8,13 +8,14 @@
   vertical-align: top;
 }
 
-.game-result :is(td, th):not(:first-child) {
-  text-align: right;
-}
-
 .game-result .vector-text,
 .game-result .ship-outline {
-  display: inline-block;
+  display: block;
+}
+
+.game-result .vector-text svg,
+.game-result th .ship-outline {
+  margin-left: auto;
 }
 
 /* The ships of the best pilots stand below each other. */
