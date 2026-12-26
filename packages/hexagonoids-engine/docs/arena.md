@@ -14,9 +14,21 @@ A game against other ships. `startArena(state, playerId, opponents, rng)` starts
    count only while `state.mode` is `arena`, so nothing changes in other games or in training.
 3. **Opponents come to the fight.** The globe is large and the screen shows 3% of it, so ships that start
    anywhere would never meet. An opponent comes in the way a rock does: just out of range of a player who is
-   not an opponent, off screen, clear of rocks and other ships, and already on its way there.
-4. **They come one after another,** the last after `ARENA_ENTRY_PERIOD`. After a crash an opponent is back
+   not an opponent, off screen, clear of rocks and other ships, and already on its way there. It is safe for
+   `SHIP_REGENERATION_GRACE_PERIOD`, as every new ship is.
+4. **They stay near.** An opponent that is further than `ARENA_RANGE` from every such player, off screen, and
+   flies away comes in again, like a new one.
+5. **They only shoot where a player sees them.** An opponent's gun works within `ARENA_GUN_RANGE` of a player who
+   is not an opponent. That player can shoot anywhere.
+6. **They come one after another,** the last after `ARENA_ENTRY_PERIOD`. After a crash an opponent is back
    in `ARENA_RETURN_PERIOD`. It waits while no such player has a ship.
+
+"A player who is not an opponent" is a person in the game. In training nobody is there: a rule-based pilot flies that
+ship, and the network that learns flies an opponent's. So it learns with the same rules that it meets in the game.
+
+Rules 4 and 5 and the safe start are there for the person. Without them, learned pilots were on the screen 28% of the time,
+and more than half of the shots that hit a person came from off screen. Rocks come in off screen too, so many wait
+just outside of it, where the opponents come in. Without the safe start, one ship in six crashed within two seconds.
 
 ## Pilots
 
@@ -45,7 +57,7 @@ away than a player can see.
 
 ## The numbers that tune it
 
-The first three are in the "Arena" part of `src/features/engine/constants.ts`. The rest are in
+The first five are in the "Arena" part of `src/features/engine/constants.ts`. The rest are in
 `rollHabits` in `src/features/pilot/createRulePilot.ts`. Each pilot rolls its own habits from a range, so
 that no two fly alike.
 
@@ -54,6 +66,8 @@ that no two fly alike.
 | `ARENA_KILL_VALUE`    | 1000       | hunting ships pays better than shooting rocks                 |
 | `ARENA_RETURN_PERIOD` | 4 s        | more of a breath after a kill                                 |
 | `ARENA_ENTRY_PERIOD`  | 5 s        | a slower start                                                |
+| `ARENA_RANGE`         | 26°        | opponents wander further, and are on the screen less          |
+| `ARENA_GUN_RANGE`     | 11°        | more shots from ships that are not on the screen              |
 | `aimError`            | 25° to 45° | opponents miss more. The first one to turn if they are too good |
 | `trigger`             | 12% to 30% | opponents shoot more                                          |
 | `nerve`               | 1.6 to 2.2 s | they dodge earlier, and live longer among rocks             |

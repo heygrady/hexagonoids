@@ -689,10 +689,12 @@ describe('arena', () => {
     // Both numbers would jump when the other two come in.
     expect(progress()).toEqual([undefined, undefined])
     learn(7)
-    expect(progress()).toEqual(['21 generations', 'AI strength -2.5'])
+    // Without a single point they are far below the rule-based pilot, which is at 0.
+    const strength = expect.stringMatching(/^AI strength -\d\.\d$/)
+    expect(progress()).toEqual(['21 generations', strength])
     press(' ')
     learn(8)
-    expect(progress()).toEqual(['24 generations', 'AI strength -2.5'])
+    expect(progress()).toEqual(['24 generations', strength])
 
     press('Escape')
     click('End game')

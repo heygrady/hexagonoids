@@ -111,6 +111,15 @@ export const ARENA_RETURN_PERIOD = 1000 * 4
 /** Opponents come in one after another in the first milliseconds of a game. */
 export const ARENA_ENTRY_PERIOD = 1000 * 5
 
+/** An opponent comes in again when it is further than this from every person, in radians, and flies away. */
+export const ARENA_RANGE = 26 * DEG_TO_RAD
+
+/**
+ * An opponent's gun works only this close to a person, in radians. It is a little less than what a wide window shows
+ * up and down, so a person sees who shoots.
+ */
+export const ARENA_GUN_RANGE = 11 * DEG_TO_RAD
+
 // ── Rocks that come in ───────────────────────────────────────────────────────
 
 /**
@@ -136,4 +145,4 @@ export const WAVE_LEFTOVER_ROCKS = 2
  * The arena has no waves. New large rocks come in one at a time to keep this many around each ship, where two medium
  * rocks count as a large one, and four small ones too.
  */
-export const ARENA_ROCKS = 8
+export const ARENA_ROCKS = 7

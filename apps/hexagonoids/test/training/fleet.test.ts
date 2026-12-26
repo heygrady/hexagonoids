@@ -8,7 +8,7 @@ vi.mock('@neat-evolution/evolution-session', () => ({
 
 import {
   createFleet,
-  RULE_BASED,
+  SCALES,
 } from '../../src/components/hexagonoids/training/fleet'
 
 const champion = (generation: number) =>
@@ -86,10 +86,11 @@ describe('the strength of the heroes', () => {
   })
 
   it('is below zero until they score like the rule-based pilot', () => {
-    // The rule-based pilot is at 0 for each goal, and luck doubles a champion's score.
+    // The rule-based pilot is at 0 for each goal, and luck adds to a champion's score.
     const fleet = createFleet()
     for (const goal of ['hunter', 'miner', 'generalist'] as const) {
-      const fitness = 2 * RULE_BASED[goal].average
+      const { average, withoutLuck } = SCALES[goal]
+      const fitness = average / withoutLuck
       fleet.add(goal, { generation: 1, fitness } as Champion)
     }
     expect(fleet.strength()).toBeCloseTo(0)

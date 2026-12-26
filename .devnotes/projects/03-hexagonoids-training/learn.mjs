@@ -1,5 +1,5 @@
-// node learn.mjs <seed> [seconds] [goals] [change]
-// Trains the populations of the arena with four shared workers, and goes on from where the last call for this seed
+// node learn.mjs <seed> [seconds | g<generation>] [goals] [change]
+// Trains the populations of the arena with three shared workers, and goes on from where the last call for this seed
 // stopped. It keeps the champion of every generation in out/learn/, with the seconds of training until then. More
 // workers make the same champions, only sooner: see `heroes.mjs`. `change` tries other numbers for the goals of the call: '{"second":30}'.
 import {
@@ -25,7 +25,7 @@ const folder = new URL('out/learn/', import.meta.url)
 mkdirSync(folder, { recursive: true })
 
 const workers = new SharedWorkers({
-  threads: 4,
+  threads: 3,
   createWorker: () =>
     new Worker(new URL('./learn.worker.mjs', import.meta.url), {
       workerData: { change: change && JSON.parse(change) },
@@ -52,7 +52,12 @@ await Promise.all(
         )
       },
     })
-    await session.evolve({ secondsLimit: Number(seconds) })
+    const left = Number(seconds.slice(1)) - (before.checkpoint?.generation ?? 0)
+    await session.evolve(
+      seconds.startsWith('g')
+        ? { generations: Math.max(0, left) }
+        : { secondsLimit: Number(seconds) }
+    )
     const { checkpoint } = session
     writeFileSync(state, JSON.stringify({ trained, checkpoint }))
     console.log(

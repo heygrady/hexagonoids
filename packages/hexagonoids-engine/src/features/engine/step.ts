@@ -1,6 +1,10 @@
 import type { RNG } from '@neat-evolution/utils'
 
-import { bringInOpponent } from './arena/arenaGame.js'
+import {
+  bringInOpponent,
+  canShoot,
+  returnLostOpponents,
+} from './arena/arenaGame.js'
 import { expireBullets } from './bullet/bulletActions.js'
 import { detectCollisions, handleCollisions } from './collision/index.js'
 import { BULLET_LIFETIME, RADIUS } from './constants.js'
@@ -83,7 +87,9 @@ function applyInputs(
     }
     const thrustDuration = input.thrust ? now - player.thrustPressedAt! : 0
     accelerateShip(ship, input.thrust, dtMs, thrustDuration, useFastThrust)
-    if (input.fire) fireBullet(state, ship, rng)
+    if (input.fire && canShoot(state, player, ship)) {
+      fireBullet(state, ship, rng)
+    }
   }
 }
 
@@ -113,7 +119,7 @@ function moveEntities(state: GameState, dtMs: number): void {
  * 5. Detect collisions
  * 6. Handle collisions (split rocks, kill players, score points)
  * 7. Regenerate dead players (if respawn delay elapsed and lives > 0)
- * 8. Bring in rocks
+ * 8. Bring in rocks, and opponents that have wandered off
  * 9. Game over — endedAt set by killPlayer; onGameOver hook fired by handleCollisions
  */
 /**
@@ -162,8 +168,9 @@ export function step(
     }
   }
 
-  // 8. Bring in rocks
+  // 8. Bring in rocks, and opponents that have wandered off
   if (!gameOver) {
+    returnLostOpponents(state, rng, hooks?.isRockOnScreen)
     supplyRocks(state, rng, hooks?.isRockOnScreen)
   }
 }

@@ -1,12 +1,12 @@
 import type { GoalName } from '@heygrady/hexagonoids-environment'
 import type { EvolutionCheckpoint } from '@neat-evolution/evolution-session'
-import { clear, createStore, get, set } from 'idb-keyval'
+import { clear, createStore, delMany, get, keys, set } from 'idb-keyval'
 
 /**
  * Raise this when a saved population should not go on, because the pilots now see, press or score something else.
  * The arena then starts with a new one. A new neat-js needs nothing here: it refuses what it cannot read.
  */
-const VERSION = 1
+const VERSION = 2
 
 /** Made at the first use, because a browser can block it. */
 let store: ReturnType<typeof createStore> | undefined
@@ -14,6 +14,13 @@ const pilots = () =>
   (store ??= createStore('hexagonoids-pilots', 'populations'))
 
 const keyOf = (goal: GoalName) => `${goal}-${VERSION}`
+
+/** Forget the populations of other versions, which nothing reads any more. */
+async function dropOldOnes(): Promise<void> {
+  const all = await keys<string>(pilots())
+  const old = all.filter((key) => !key.endsWith(`-${VERSION}`))
+  if (old.length > 0) await delMany(old, pilots())
+}
 
 /** A population is 650 kB of text, and 130 kB like this. */
 const pack = (text: string): Promise<ArrayBuffer> =>
@@ -29,6 +36,7 @@ const unpack = (bytes: ArrayBuffer): Promise<string> =>
 /** What was saved, for a session to check. Undefined when there is nothing, or nothing that can be read. */
 export async function loadPopulation(goal: GoalName): Promise<unknown> {
   try {
+    await dropOldOnes()
     const bytes = await get<ArrayBuffer>(keyOf(goal), pilots())
     return bytes && JSON.parse(await unpack(bytes))
   } catch {

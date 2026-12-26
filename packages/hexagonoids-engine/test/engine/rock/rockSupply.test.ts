@@ -393,6 +393,26 @@ describe('the arena', () => {
     expect(state.rocks.has(far.id)).toBe(false)
   })
 
+  it('keeps new rocks for a while, also when ships fly away from them', () => {
+    const game = startArena('steady', 'p2', 'p3', 'p4')
+    const { state } = game
+    const keys = { left: false, right: false, thrust: true, fire: false }
+    const inputs = { p1: keys, p2: keys, p3: keys, p4: keys }
+    for (const [i, ship] of [...state.ships.values()].entries()) ship.yaw = i
+    const known = new Set<string>()
+    let newest: string[] = []
+    let gone = 0
+    for (let i = 0; i < 20 * 30; i++) {
+      keepSafe(game)
+      game.tick(inputs, STEP)
+      gone += newest.filter((id) => !state.rocks.has(id)).length
+      newest = [...state.rocks.keys()].filter((id) => !known.has(id))
+      for (const id of newest) known.add(id)
+    }
+    expect(known.size).toBeGreaterThan(40)
+    expect(gone / known.size).toBeLessThan(0.05)
+  })
+
   it('keeps a rock that the player sees', () => {
     const game = createGame({ seed: 'seen', mode: 'arena' })
     startPlayer(game.state, 'p1', game.rng)
