@@ -67,8 +67,12 @@ export function useGameSounds(paused: () => boolean): void {
   // Shots and thrust have no engine event. Read them from the state before each picture, so that they are
   // heard when they are seen.
   const lastShots = new WeakMap<ShipState, number>()
+  let lastNow = 0
   onPicture(() => {
-    const { players, ships } = engine.state
+    const { now, players, ships } = engine.state
+    // The clock goes back when the overseer returns to the world. The shots in the air are old then.
+    const isBack = now < lastNow
+    lastNow = now
     const shipId = players.get(DEFAULT_PLAYER_ID)?.shipId
     const ownShip = shipId == null ? undefined : ships.get(shipId)
     if (ownShip !== undefined) ear = { ...ownShip }
@@ -79,13 +83,14 @@ export function useGameSounds(paused: () => boolean): void {
       const { firedAt } = ship
       const hasFired = firedAt !== null && lastShots.get(ship) !== firedAt
       if (hasFired) lastShots.set(ship, firedAt)
+      const isShot = hasFired && !isBack
       const thrusts = players.get(ship.playerId)?.thrustPressedAt != null
 
       if (isOwn(ship)) {
-        if (hasFired) play('shot')
+        if (isShot) play('shot')
         isThrusting = thrusts
       } else if (ear !== undefined) {
-        if (hasFired) playFrom('other-shot', ship)
+        if (isShot) playFrom('other-shot', ship)
         isOtherThrusting ||= thrusts && isEngineNear(ear, ship)
       }
     }

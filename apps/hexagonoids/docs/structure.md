@@ -14,13 +14,13 @@ EngineProvider                 the game engine and its hooks
   FrameProvider                works out each picture, and calls who moves the game on
     AppModeProvider            play, observe or spawn-debug, from the URL
       InputBridgeProvider      which flight keys are down
-        SettingsProvider       sound on or off, and the choices for the arena
+        SettingsProvider       sound on or off, and the choices for the games
           GameScreenProvider   which screen is open, and the high scores
             GameCanvas         the canvas and the renderer; decides when a picture is drawn
               ModeGameLoop     moves the game on, one way per mode
               GameSound        plays sounds as things happen
               ObserveOverlay   what observe mode is doing, in words
-              ArenaProgress    how far the pilots of the arena are by now
+              ArenaProgress    how far the pilots are by now
               GameMenu         every menu, and the keyboard
 ```
 
@@ -127,7 +127,7 @@ and the 180-degree line.
 
 | Path                | Mode          | What advances the game                                                  |
 | ------------------- | ------------- | ----------------------------------------------------------------------- |
-| `/`                 | `play`        | `PlayModeGameLoop`, from the player's keys, and pilots in the arena     |
+| `/`                 | `play`        | `PlayModeGameLoop`, from the player's keys, and pilots for the others   |
 | `/mode/observe`     | `observe`     | `modes/ObserveController.tsx`, from an agent that is training right now |
 | `/mode/spawn-debug` | `spawn-debug` | `modes/SpawnDebugController.tsx`, to look at how rocks appear           |
 
@@ -158,7 +158,7 @@ before a newer one can take over.
 
 ## Play and Arena
 
-These are two games in the same `play` mode of the page. `restartGame` starts Play, and `startArena` starts
+These are two of the games in the `play` mode of the page. `restartGame` starts Play, and `startArena` starts
 the arena, where other ships fly. The rules of the arena, its pilots and the numbers that tune it are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
 
@@ -174,6 +174,21 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
   looks white where the spotlight is strong.
 - **Sound.** Other ships are quiet when they are near, and silent when they are far. See [Sound](#sound).
 
+## Overseer
+
+The third game: a world of pilots, and a player whom nobody sees or hits
+([how it works](../../../packages/hexagonoids-engine/docs/overseer.md)). It flies with the same keys, camera and pilots as the
+arena. This is different:
+
+- **One world.** `overseer/livingWorld.ts` keeps a copy of it while the player is somewhere else, and goes on from there. It
+  lasts until the page closes. While nobody looks, it stands still.
+- **Choices** on `menu/OverseerScreen.tsx`: 10, 20 or 30 ships, and rocks from Low to High. They change the world that is there.
+  Its ships leave or come in, and rocks come in or are not replaced.
+- **No result.** There are no points, lives or high scores. In the pause, "Leave" takes the place of "End game", and leads
+  back to the main menu.
+- **Pilots** are always those that go on from visit to visit (*Current*). With 30 ships somebody is nearly always away, so they
+  learn nearly all the time.
+
 ## Screens and menus
 
 The menus are HTML, drawn over the canvas by `menu/GameMenu.tsx`. The rows are real buttons, so the
@@ -182,19 +197,19 @@ the menu is not on the page at all.
 
 **One menu.** The main menu is the only one. Nothing is more than one step from it, and no other screen
 offers a choice that it already has. During a pause it is the same menu, with Resume and End game in place
-of Play and Arena. High scores, Settings, the arena's screen and the initials screen hold only their own
+of the games. High scores, Settings, the screens of the arena and the overseer, and the initials screen hold only their own
 content and lead back to it. If a new screen needs a menu of its own, look for a simpler way first.
 
 **One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
-(`title`, `playing`, `paused`, or `tool` for a developer tool), the game (`play` or `arena`) and the open
-sub-screen (`arena`, `high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
+(`title`, `playing`, `paused`, or `tool` for a developer tool), the game (`play`, `arena` or `overseer`) and the open
+sub-screen (`arena`, `overseer`, `high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
 makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
 starts, pauses or ends a game, and it lets go of every key on the way. Another mode always starts from its
 own first screen: the title, or the tool.
 
 **Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
 entry. It starts at once, like Play, or opens a screen if there is something to choose first, like Arena.
-Add it to `GameType`, and it gets high scores of its own.
+Add it to `GameType`. For high scores of its own, it also needs a list in `menu/highScores.ts`.
 
 **Pause.** While a game is paused, nothing is drawn and nothing calls `engine.tick()`, so `engine.state.now`
 stands still. Sparks, explosions and the camera run on that clock, so they stop
@@ -240,7 +255,7 @@ Two small keys in `localStorage`. The pilots of the arena are in IndexedDB: see 
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
-| `hexagonoids:settings`   | sound on or off, and the choices for the arena                                | about 80 bytes |
+| `hexagonoids:settings`   | sound on or off, and the choices for the arena and the overseer               | about 120 bytes |
 | `hexagonoids:high-scores` | the last initials used, and the best 10 scores of each game with their initials and date | under 2 KB    |
 
 A list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
@@ -282,10 +297,10 @@ ampersand.
 
 ## Training in the browser
 
-The arena, observe mode and tic-tac-toe train in web workers. Nothing is trained before, and only tic-tac-toe saves
+The arena, the overseer's world, observe mode and tic-tac-toe train in web workers. Nothing is trained before, and only tic-tac-toe saves
 anything. Each page has a file `train.worker.ts` that says which methods and which game its workers know:
 
-- `src/components/hexagonoids/training/`, for the arena and observe mode
+- `src/components/hexagonoids/training/`, for the arena, the overseer's world and observe mode
 - `src/components/tictactoe/`, started in `stores/game/actions/training.ts`
 
 Vite makes a bundle of its own for each worker file. It finds them by the text
@@ -316,6 +331,7 @@ for each method, always a new one.
     time that was left. After a game and in the menus nobody learns either.
 - **Which population.** The arena's menu has three choices, and `createArenaPilots` in `training/arenaPilots.ts` is where they differ:
   - *Current* goes on from the last visit. Its workers start when the arena's screen opens, and end when the player leaves.
+    The overseer has the same pilots.
   - *Fresh* starts from nothing in each game, and nothing of it is saved. At the end of a game, the workers start again at once,
     so that they are warm for the next one.
   - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A goal that has no heroes yet

@@ -20,7 +20,7 @@ export const MainMenu: Component = () => {
     <MenuScreen title="Hexagonoids" large>
       <LastScore game="play" />
       <div class="game-menu-rows">
-        <For each={mainMenuEntries(paused())}>
+        <For each={mainMenuEntries(paused() ? screen().game : undefined)}>
           {({ label, event }) => (
             <MenuRow
               label={label}

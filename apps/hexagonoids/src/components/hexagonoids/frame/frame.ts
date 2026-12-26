@@ -275,9 +275,9 @@ export function createFrame(
       marked = triangles
     },
     fill(lists) {
-      const { bullets, now, players, rocks, ships } = engine.state
+      const { bullets, mode, now, players, rocks, ships } = engine.state
       const before = lastNow ?? now
-      // Observe mode starts each game with a clock of its own.
+      // Observe mode starts each game with a clock of its own, and the overseer's world goes on where it stood still.
       if (now < before) {
         cells.clear()
         debris.resetClock(before, now)
@@ -335,7 +335,8 @@ export function createFrame(
       debris.fill(lists, now)
 
       const player = players.get(DEFAULT_PLAYER_ID)
-      if (player?.startedAt != null)
+      // The overseer plays for no points, and has endless lives.
+      if (player?.startedAt != null && mode !== 'overseer')
         addScore(lists, player, { ...view, tilt: tiltAt(view) })
       cells.fill(lists.cells, now, isDrawn, createHorizonFade(view))
       for (const triangles of marked) addTriangles(lists.markers, triangles)

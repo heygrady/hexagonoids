@@ -17,11 +17,11 @@ the world works is in [the engine's docs](../../../packages/hexagonoids-engine/d
 - [x] Rocks are on the whole globe: busy in places, calm in others, never a swarm, and the same after an hour.
 - [x] Pilots that learned in the arena fly sensibly here, and a step with 30 of them takes well under 2 ms.
 - [x] A game can be copied, and started from a copy, also in a worker.
-- [ ] The main menu has "Overseer", with one short screen: Play, Ships, Rocks and Back.
-- [ ] The world goes on when one comes back from the menu.
-- [ ] Pilots learn when they die, with the code of the arena's [learning on
+- [x] The main menu has "Overseer", with one short screen: Play, Ships, Rocks and Back.
+- [x] The world goes on when one comes back from the menu.
+- [x] Pilots learn when they die, with the code of the arena's [learning on
   death](../../projects/04-living-world/README.md#1-the-arena-options-and-learning-on-death).
-- [ ] The screen shows the generations and the strength, and no score or lives.
+- [x] The screen shows the generations and the strength, and no score or lives.
 - [ ] The owner has played it.
 
 ## Choices
@@ -35,6 +35,20 @@ the world works is in [the engine's docs](../../../packages/hexagonoids-engine/d
   ships, and 0.2, 0.8 or 1.3 explosions a minute. In the arena with 4 it is 71%, because it keeps them near the
   person. More ships help, and so does the V key, which shows all of the globe up to the horizon. So the app should
   start with 30.
+
+- **Leaving opens the main menu,** on the row of the overseer, and not its own screen. There is no result to look at, and
+  who leaves wants something else. To go on, there is Resume.
+- **Other choices change the world that is there.** A new world for each choice would throw away what one has watched.
+- **The world stands still while one is away.** It could go on without a picture, but then half of the cores would be busy
+  behind the menu.
+- **Always the current population.** With Fresh, a world of learned ships would get beginners, and Heroes learn nothing.
+
+## Left out
+
+- **Moments before a death** as training. `copyGame` and `startFromCopy` are ready for that.
+- **Rocks have another shape after one comes back.** The place, size and course are the same. The picture picks the shapes, and
+  does not keep them.
+- **The world is gone when the page closes.** The pilots are saved.
 
 ## What it means for the learning
 
@@ -61,3 +75,5 @@ After 150 generations (one run) it is much the same: 15 s with 30 ships, and 18 
 
 - 2026-12-26: filed. The world is built and measured, without a page. The numbers come from `world.mjs` and `tick.mjs`
   in the project.
+- 2026-12-26: the mode is in the app. In Chromium it runs at 60 frames a second with 30 ships, also with the whole globe on
+  the screen, while six workers learn: 110 generations in a minute, on a busy machine.

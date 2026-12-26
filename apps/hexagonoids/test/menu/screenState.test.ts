@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
-  isInArena,
+  gameWithPilots,
   nextScreen,
   QUIET_MS,
   type ScreenEvent,
@@ -15,6 +15,8 @@ const after = (state: ScreenState, ...events: ScreenEvent[]) =>
 const start: ScreenEvent = { type: 'start', game: 'play' }
 const startArena: ScreenEvent = { type: 'start', game: 'arena' }
 const openArena: ScreenEvent = { type: 'open', sub: 'arena' }
+const startOverseer: ScreenEvent = { type: 'start', game: 'overseer' }
+const openOverseer: ScreenEvent = { type: 'open', sub: 'overseer' }
 
 const end = (madeTheList: boolean): ScreenEvent => ({
   type: 'end',
@@ -130,6 +132,29 @@ describe('a game in the arena', () => {
   })
 })
 
+describe("the overseer's world", () => {
+  it('starts from its own screen only', () => {
+    const title = screenAt('title')
+    expect(nextScreen(title, startOverseer)).toBe(title)
+    const overseer = after(title, openOverseer)
+    expect(nextScreen(overseer, startArena)).toBe(overseer)
+    expect(after(overseer, startOverseer)).toEqual(
+      screenAt('playing', 'overseer')
+    )
+  })
+
+  it('leads back to its row of the main menu, without a result', () => {
+    const paused = screenAt('paused', 'overseer')
+    expect(nextScreen(paused, openOverseer)).toBe(paused)
+    for (const madeTheList of [true, false]) {
+      expect(after(paused, end(madeTheList))).toEqual({
+        ...screenAt('title', 'overseer'),
+        from: 'overseer',
+      })
+    }
+  })
+})
+
 describe('screens over the main menu', () => {
   it.each(['title', 'paused'] as const)(
     'open and close from %s, and remember which one it was',
@@ -157,8 +182,10 @@ it('is never more than one step from the main menu', () => {
   const events: ScreenEvent[] = [
     start,
     startArena,
+    startOverseer,
     { type: 'pause' },
     openArena,
+    openOverseer,
     { type: 'open', sub: 'high-scores' },
     { type: 'open', sub: 'settings' },
     end(true),
@@ -182,6 +209,7 @@ it('is never more than one step from the main menu', () => {
     'title high-scores',
     'title initials',
     'title null',
+    'title overseer',
     'title settings',
   ])
   for (const state of open.values()) {
@@ -193,15 +221,16 @@ it('is never more than one step from the main menu', () => {
   }
 })
 
-it('knows when the player is in the arena', () => {
-  const inArena = (...events: ScreenEvent[]) =>
-    isInArena(after(screenAt('title'), ...events))
+it('knows when other pilots fly', () => {
+  const pilots = (...events: ScreenEvent[]) =>
+    gameWithPilots(after(screenAt('title'), ...events))
+  const inArena = (...events: ScreenEvent[]) => pilots(...events) === 'arena'
   const pause: ScreenEvent = { type: 'pause' }
   const scores: ScreenEvent = { type: 'open', sub: 'high-scores' }
 
-  expect(inArena()).toBe(false)
-  expect(inArena(start)).toBe(false)
-  expect(inArena(start, end(true))).toBe(false)
+  expect(pilots()).toBeNull()
+  expect(pilots(start)).toBeNull()
+  expect(pilots(start, end(true))).toBeNull()
 
   expect(inArena(openArena)).toBe(true)
   expect(inArena(openArena, startArena)).toBe(true)
@@ -213,6 +242,10 @@ it('knows when the player is in the arena', () => {
   expect(inArena(openArena, back)).toBe(false)
   expect(inArena(openArena, startArena, end(false), back)).toBe(false)
   expect(inArena(openArena, startArena, end(false), back, scores)).toBe(false)
+
+  expect(pilots(openOverseer)).toBe('overseer')
+  expect(pilots(openOverseer, startOverseer, pause)).toBe('overseer')
+  expect(pilots(openOverseer, startOverseer, pause, end(false))).toBeNull()
 })
 
 describe('Escape', () => {

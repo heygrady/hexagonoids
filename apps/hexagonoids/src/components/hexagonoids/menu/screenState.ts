@@ -1,11 +1,19 @@
 /** What the player is doing. `tool` is observe mode or spawn debug. */
 export type Phase = 'title' | 'playing' | 'paused' | 'tool'
 
-/** The games that a player can start. Each has its own high scores. */
-export type GameType = 'play' | 'arena'
+/** The games that a player can start. */
+export type GameType = 'play' | 'arena' | 'overseer'
+
+/** The games with a score. Each has its own high scores. */
+export type ScoredGame = Exclude<GameType, 'overseer'>
 
 /** A screen on top of the main menu. It always leads back there. */
-export type SubScreen = 'arena' | 'high-scores' | 'settings' | 'initials'
+export type SubScreen =
+  | 'arena'
+  | 'overseer'
+  | 'high-scores'
+  | 'settings'
+  | 'initials'
 
 export interface LastGame {
   score: number
@@ -30,7 +38,7 @@ export interface ScreenState {
 export type ScreenEvent =
   | { type: 'start'; game: GameType }
   | { type: 'pause' | 'resume' | 'back' }
-  | { type: 'open'; sub: 'arena' | 'high-scores' | 'settings' }
+  | { type: 'open'; sub: Exclude<SubScreen, 'initials'> }
   | { type: 'end'; score: number; madeTheList: boolean; at: number }
   | { type: 'initials-saved'; row: number | null }
   | { type: 'close-tool' }
@@ -43,9 +51,12 @@ export function screenAt(phase: Phase, game: GameType = 'play'): ScreenState {
 }
 
 /** The screen that starts a game: the main menu, or a screen of its own. */
-function startScreen(game: GameType): 'arena' | null {
-  return game === 'arena' ? 'arena' : null
+function startScreen(game: GameType): 'arena' | 'overseer' | null {
+  return game === 'play' ? null : game
 }
+
+const isStartScreen = (sub: SubScreen | null): sub is 'arena' | 'overseer' =>
+  sub === 'arena' || sub === 'overseer'
 
 /**
  * The screen after an event. An event that makes no sense now, such as a pause
@@ -73,6 +84,10 @@ export function nextScreen(
       if (phase !== 'playing' && !(atMainMenu && phase === 'paused')) {
         return state
       }
+      // There is no result to look at. The world waits, and any other game is one step away.
+      if (game === 'overseer') {
+        return { ...screenAt('title', game), from: 'overseer' }
+      }
       return {
         ...screenAt('title', game),
         sub: event.madeTheList ? 'initials' : startScreen(game),
@@ -90,9 +105,9 @@ export function nextScreen(
           }
         : state
     case 'open':
-      if (!atMainMenu || (event.sub === 'arena' && phase === 'paused')) {
-        return state
-      }
+      if (!atMainMenu) return state
+      // Its games start from these two, so they wait until the paused one is over.
+      if (phase === 'paused' && isStartScreen(event.sub)) return state
       return { ...state, sub: event.sub }
     case 'back':
       return sub === null || sub === 'initials'
@@ -122,10 +137,14 @@ export function stepBack({ phase, sub }: ScreenState): ScreenEvent | null {
   }
 }
 
-/** Whether the player is in the arena: before a game there, in one, in its pause and after it. */
-export function isInArena({ phase, game, sub }: ScreenState): boolean {
-  if (sub === 'arena') return true
-  return game === 'arena' && (phase !== 'title' || sub === 'initials')
+/** The game with other pilots that the player is in: before it starts, in it, in its pause and after it. */
+export function gameWithPilots({
+  phase,
+  game,
+  sub,
+}: ScreenState): 'arena' | 'overseer' | null {
+  if (isStartScreen(sub)) return sub
+  return phase !== 'title' || sub === 'initials' ? startScreen(game) : null
 }
 
 /** Whether the keys fly the ship. Otherwise a menu is open and gets them. */

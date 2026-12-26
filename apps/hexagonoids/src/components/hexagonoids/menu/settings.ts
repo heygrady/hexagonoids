@@ -7,7 +7,11 @@ export const SETTINGS_KEY = 'hexagonoids:settings'
 export const FEWEST_OPPONENTS = 1
 export const MOST_OPPONENTS = 10
 
-/** How much rock there is on the globe of the arena, counted in large ones. */
+/** How many ships the overseer's world can have. With 30, each has about a screen of the globe for itself. */
+export const SHIP_COUNTS = ['10', '20', '30'] as const
+export type ShipCount = (typeof SHIP_COUNTS)[number]
+
+/** How much rock there is on the globe, in the arena and in the overseer's world, counted in large ones. */
 export const ROCKS = { low: 20, medium: GLOBE_ROCKS, high: 48 }
 export type RockLevel = keyof typeof ROCKS
 export const ROCK_LEVELS = Object.keys(ROCKS) as RockLevel[]
@@ -28,6 +32,10 @@ export interface GameSettings {
   /** How full of rocks the arena is. */
   rocks: RockLevel
   population: PopulationChoice
+  /** How many ships live in the overseer's world. */
+  ships: ShipCount
+  /** How full of rocks that world is. */
+  overseerRocks: RockLevel
 }
 
 const DEFAULT_SETTINGS: GameSettings = {
@@ -35,6 +43,8 @@ const DEFAULT_SETTINGS: GameSettings = {
   opponents: 8,
   rocks: 'medium',
   population: 'current',
+  ships: '30',
+  overseerRocks: 'medium',
 }
 
 const isNumberOfOpponents = (value: unknown): value is number =>
@@ -49,17 +59,24 @@ const isRockLevel = (value: unknown): value is RockLevel =>
 const isPopulation = (value: unknown): value is PopulationChoice =>
   POPULATIONS.some((choice) => choice === value)
 
+const isShipCount = (value: unknown): value is ShipCount =>
+  SHIP_COUNTS.some((count) => count === value)
+
 /** What was saved. Anything that makes no sense is as it was at first. */
 export function loadSettings(): GameSettings {
   const stored = readStored(SETTINGS_KEY)
   const saved = isRecord(stored) ? stored : {}
-  const { sound, opponents, rocks, population } = saved
+  const { sound, opponents, rocks, population, ships, overseerRocks } = saved
   const other = DEFAULT_SETTINGS
   return {
     sound: typeof sound === 'boolean' ? sound : other.sound,
     opponents: isNumberOfOpponents(opponents) ? opponents : other.opponents,
     rocks: isRockLevel(rocks) ? rocks : other.rocks,
     population: isPopulation(population) ? population : other.population,
+    ships: isShipCount(ships) ? ships : other.ships,
+    overseerRocks: isRockLevel(overseerRocks)
+      ? overseerRocks
+      : other.overseerRocks,
   }
 }
 

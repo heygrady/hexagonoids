@@ -14,6 +14,8 @@ const FIRST: GameSettings = {
   opponents: 8,
   rocks: 'medium',
   population: 'current',
+  ships: '30',
+  overseerRocks: 'medium',
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -26,6 +28,8 @@ it('remembers what the player changes', () => {
     opponents: 1,
     rocks: 'high',
     population: 'fresh',
+    ships: '10',
+    overseerRocks: 'low',
   }
   saveSettings(changed)
   expect(loadSettings()).toEqual(changed)
@@ -42,6 +46,9 @@ it.each([
   '{"rocks":12}',
   '{"rocks":"toString"}',
   '{"population":"old"}',
+  '{"ships":30}',
+  '{"ships":"40"}',
+  '{"overseerRocks":"none"}',
 ])('reads %j as if nothing was saved', (text) => {
   stubStorage(new Map([[SETTINGS_KEY, text]]))
   expect(loadSettings()).toEqual(FIRST)

@@ -17,6 +17,7 @@ import {
   type ShipState,
   type SpatialPoint,
   spawnRock,
+  setOpponents,
   startOverseer,
   unitPointToQuaternion,
   Vector3,
@@ -181,4 +182,20 @@ it('leaves nothing behind for other games', () => {
   spawnRock(state, shipOf(ME), ROCK_LARGE_SIZE, engine.rng)
   engine.tick({}, 0)
   expect(state.players.get(ME)?.alive).toBe(false)
+})
+
+it('gets more and fewer pilots while it goes on', () => {
+  startCalm(5)
+  const five = [...state.ships.values()]
+  setOpponents(state, 8)
+  expect([...state.ships.values()]).toEqual(five)
+  expect(state.players.size).toBe(9)
+  play(ARENA_ENTRY_PERIOD + TICK)
+  expect(state.ships.size).toBe(9)
+
+  setOpponents(state, 2)
+  expect([...state.players.keys()]).toEqual([ME, 'opponent-1', 'opponent-2'])
+  expect([...state.ships.values()]).toEqual(five.slice(0, 3))
+  setOpponents(state, 2)
+  expect(state.ships.size).toBe(3)
 })

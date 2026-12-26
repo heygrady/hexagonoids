@@ -23,7 +23,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261226-game-arena-options](../tickets/open/261226-game-arena-options.md)).
 - The whole globe is the arena, and nothing in it is moved
   ([261226-game-arena-globe](../tickets/open/261226-game-arena-globe.md)).
-- The overseer, a mode to watch over a world of pilots: the world is built and measured, and the page comes next
+- The overseer, a mode to watch over a world of pilots, is built, and waits for the owner to play it
   ([261226-game-overseer](../tickets/open/261226-game-overseer.md)).
 - The sound effects are done
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).

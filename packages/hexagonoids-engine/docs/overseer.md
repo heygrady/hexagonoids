@@ -15,6 +15,9 @@ Everything else goes through `step()`, as in any game.
    come in one after another, the last after `ARENA_ENTRY_PERIOD`.
 3. **A new ship comes in anywhere on the globe,** because there is no person who should meet it.
 
+`setOpponents(state, pilots)` changes how many there are while the world goes on, and `state.globeRocks` how much rock
+there is. New ships and rocks come in, the last pilots leave, and rocks that are too many are not replaced.
+
 Everything else is as in the arena: nothing that lives is ever moved, and [the
 rocks](rocks.md#the-rocks-of-the-globe) are the same.
 
