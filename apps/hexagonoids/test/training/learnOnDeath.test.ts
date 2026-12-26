@@ -91,11 +91,11 @@ describe('who learns', () => {
     expect(learningUntil(state, populationOf).size).toBe(0)
   })
 
-  it('is nobody after the game', () => {
+  it('is the same between two rounds, because the world goes on', () => {
     const state = arena()
-    crash(state, 'opponent-1')
     state.endedAt = state.now
-    expect(learningUntil(state, populationOf).size).toBe(0)
+    crash(state, 'opponent-1')
+    expect([...learningUntil(state, populationOf).keys()]).toEqual(['red'])
   })
 })
 

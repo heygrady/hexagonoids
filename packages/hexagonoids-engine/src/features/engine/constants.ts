@@ -120,6 +120,12 @@ export const ARENA_COMPANY_RANGE = 60 * DEG_TO_RAD
  */
 export const ARENA_GUN_RANGE = 11 * DEG_TO_RAD
 
+/** A game in the arena always has this many rounds, whoever wins them. */
+export const ARENA_ROUNDS = 3
+
+/** Time in milliseconds that the player's new ship waits before a round begins. */
+export const ROUND_COUNTDOWN = 1000 * 3
+
 // ── Rocks that come in ───────────────────────────────────────────────────────
 
 /**

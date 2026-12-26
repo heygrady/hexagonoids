@@ -18,11 +18,16 @@ const openArena: ScreenEvent = { type: 'open', sub: 'arena' }
 const startOverseer: ScreenEvent = { type: 'start', game: 'overseer' }
 const openOverseer: ScreenEvent = { type: 'open', sub: 'overseer' }
 
-const end = (madeTheList: boolean): ScreenEvent => ({
+const end = (row: number | null = null): ScreenEvent => ({
   type: 'end',
   score: 1200,
-  madeTheList,
+  row,
   at: 5000,
+})
+const save = (next: 'again' | 'back', row: number | null = 3): ScreenEvent => ({
+  type: 'initials-saved',
+  row,
+  next,
 })
 
 /** Press Escape once. */
@@ -41,7 +46,7 @@ describe('a game', () => {
   })
 
   it('ends at the main menu, with its score, until the next one', () => {
-    const over = after(screenAt('playing'), end(false))
+    const over = after(screenAt('playing'), end())
     expect(over).toEqual({
       ...screenAt('title'),
       lastGame: { score: 1200, row: null },
@@ -53,25 +58,27 @@ describe('a game', () => {
   })
 
   it('asks for initials first when the score made the list', () => {
-    const over = after(screenAt('playing'), end(true))
+    const over = after(screenAt('playing'), end(3))
     expect(over.sub).toBe('initials')
+    expect(over.lastGame).toEqual({ score: 1200, row: 3 })
     // Nothing skips the initials.
     expect(after(over, start, { type: 'back' })).toBe(over)
     expect(escape(over)).toBe(over)
 
-    const saved = after(over, { type: 'initials-saved', row: 3 })
-    expect(saved).toMatchObject({
+    // Another tab has saved a better one since.
+    expect(after(over, save('back', 4))).toMatchObject({
       phase: 'title',
       sub: null,
-      lastGame: { score: 1200, row: 3 },
+      lastGame: { score: 1200, row: 4 },
     })
+    expect(after(over, save('again'))).toEqual(screenAt('playing'))
   })
 
   it('can be ended from the pause, but not thrown away', () => {
     const paused = screenAt('paused')
     expect(nextScreen(paused, start)).toBe(paused)
     // The player is not flying, so the menu listens at once.
-    expect(after(paused, end(true))).toMatchObject({
+    expect(after(paused, end(0))).toMatchObject({
       phase: 'title',
       sub: 'initials',
       quietUntil: 0,
@@ -79,18 +86,13 @@ describe('a game', () => {
   })
 
   it('leaves no line on the menu when nothing was scored', () => {
-    const event: ScreenEvent = {
-      type: 'end',
-      score: 0,
-      madeTheList: false,
-      at: 0,
-    }
+    const event: ScreenEvent = { type: 'end', score: 0, row: null, at: 0 }
     expect(nextScreen(screenAt('paused'), event)).toEqual(screenAt('title'))
   })
 
   it.each(['title', 'tool'] as const)('does not end from %s', (phase) => {
     const state = screenAt(phase)
-    expect(nextScreen(state, end(true))).toBe(state)
+    expect(nextScreen(state, end(0))).toBe(state)
   })
 })
 
@@ -111,24 +113,46 @@ describe('a game in the arena', () => {
     expect(escape(paused)).toEqual(screenAt('playing', 'arena'))
   })
 
-  it.each(['playing', 'paused'] as const)(
-    'ends from %s on its own screen, one step from the main menu',
-    (phase) => {
-      const over = after(screenAt(phase, 'arena'), end(false))
-      expect(over).toMatchObject({
-        phase: 'title',
-        sub: 'arena',
-        lastGame: { score: 1200, row: null },
-      })
-      expect(after(over, startArena).phase).toBe('playing')
-      expect(escape(over)).toMatchObject({ sub: null, from: 'arena' })
-    }
-  )
+  it('ends with a result, from which the next one starts', () => {
+    const over = after(screenAt('playing', 'arena'), end())
+    expect(over).toEqual({
+      ...screenAt('over', 'arena'),
+      lastGame: { score: 1200, row: null },
+      quietUntil: 5000 + QUIET_MS,
+    })
+    expect(after(over, startArena)).toEqual(screenAt('playing', 'arena'))
+    // Nothing else opens from there.
+    expect(after(over, start, openArena, { type: 'pause' })).toBe(over)
 
-  it('goes there after the initials too', () => {
-    const over = after(screenAt('playing', 'arena'), end(true))
-    expect(over.sub).toBe('initials')
-    expect(after(over, { type: 'initials-saved', row: 0 }).sub).toBe('arena')
+    const arena = escape(over)
+    expect(arena).toMatchObject({
+      phase: 'title',
+      sub: 'arena',
+      lastGame: over.lastGame,
+    })
+    expect(escape(arena)).toMatchObject({ sub: null, from: 'arena' })
+  })
+
+  it('takes the initials next to its result', () => {
+    const over = after(screenAt('playing', 'arena'), end(3))
+    expect(over).toMatchObject({ phase: 'over', sub: 'initials' })
+    expect(after(over, startArena)).toBe(over)
+    expect(escape(over)).toBe(over)
+    expect(after(over, save('back'))).toMatchObject({
+      phase: 'title',
+      sub: 'arena',
+      lastGame: { score: 1200, row: 3 },
+    })
+    expect(after(over, save('again'))).toEqual(screenAt('playing', 'arena'))
+  })
+
+  it('ends without a result when the player has ended it in a pause', () => {
+    const paused = screenAt('paused', 'arena')
+    expect(after(paused, end())).toMatchObject({ phase: 'title', sub: 'arena' })
+    const initials = after(paused, end(3))
+    expect(initials).toMatchObject({ phase: 'title', sub: 'initials' })
+    expect(after(initials, save('back')).sub).toBe('arena')
+    expect(after(initials, save('again')).phase).toBe('playing')
   })
 })
 
@@ -146,8 +170,8 @@ describe("the overseer's world", () => {
   it('leads back to its row of the main menu, without a result', () => {
     const paused = screenAt('paused', 'overseer')
     expect(nextScreen(paused, openOverseer)).toBe(paused)
-    for (const madeTheList of [true, false]) {
-      expect(after(paused, end(madeTheList))).toEqual({
+    for (const row of [0, null]) {
+      expect(after(paused, end(row))).toEqual({
         ...screenAt('title', 'overseer'),
         from: 'overseer',
       })
@@ -178,7 +202,7 @@ describe('screens over the main menu', () => {
   })
 })
 
-it('is never more than one step from the main menu', () => {
+it('is never more than two steps from the main menu', () => {
   const events: ScreenEvent[] = [
     start,
     startArena,
@@ -188,8 +212,10 @@ it('is never more than one step from the main menu', () => {
     openOverseer,
     { type: 'open', sub: 'high-scores' },
     { type: 'open', sub: 'settings' },
-    end(true),
-    end(false),
+    end(0),
+    end(),
+    save('back'),
+    { type: 'back' },
   ]
   // Every screen that a player can reach in five steps.
   let reached = [screenAt('title')]
@@ -201,6 +227,8 @@ it('is never more than one step from the main menu', () => {
   }
   const open = new Map(reached.map((s) => [`${s.phase} ${s.sub}`, s]))
   expect([...open.keys()].toSorted()).toEqual([
+    'over initials',
+    'over null',
     'paused high-scores',
     'paused null',
     'paused settings',
@@ -213,11 +241,14 @@ it('is never more than one step from the main menu', () => {
     'title settings',
   ])
   for (const state of open.values()) {
-    if (state.sub === null) continue
+    if (state.sub === null && state.phase !== 'over') continue
     // The initials have no way back. Saving them leads on.
-    const saved = after(state, { type: 'initials-saved', row: 0 })
-    const back = saved.sub === null ? saved : escape(saved)
-    expect(back).toMatchObject({ phase: state.phase, sub: null })
+    const saved = after(state, save('back'))
+    const isThere = saved.sub === null && saved.phase !== 'over'
+    const back = isThere ? saved : escape(saved)
+    const phase = state.phase === 'over' ? 'title' : state.phase
+    expect(back.phase).toBe(phase)
+    expect(escape(back).sub).toBeNull()
   }
 })
 
@@ -230,22 +261,23 @@ it('knows when other pilots fly', () => {
 
   expect(pilots()).toBeNull()
   expect(pilots(start)).toBeNull()
-  expect(pilots(start, end(true))).toBeNull()
+  expect(pilots(start, end(0))).toBeNull()
 
   expect(inArena(openArena)).toBe(true)
   expect(inArena(openArena, startArena)).toBe(true)
   expect(inArena(openArena, startArena, pause, scores)).toBe(true)
-  expect(inArena(openArena, startArena, end(true))).toBe(true)
-  expect(inArena(openArena, startArena, end(false))).toBe(true)
+  expect(inArena(openArena, startArena, pause, end(0))).toBe(true)
+  expect(inArena(openArena, startArena, end())).toBe(true)
 
   const back: ScreenEvent = { type: 'back' }
   expect(inArena(openArena, back)).toBe(false)
-  expect(inArena(openArena, startArena, end(false), back)).toBe(false)
-  expect(inArena(openArena, startArena, end(false), back, scores)).toBe(false)
+  expect(inArena(openArena, startArena, end(), back)).toBe(true)
+  expect(inArena(openArena, startArena, end(), back, back)).toBe(false)
+  expect(inArena(openArena, startArena, end(), back, back, scores)).toBe(false)
 
   expect(pilots(openOverseer)).toBe('overseer')
   expect(pilots(openOverseer, startOverseer, pause)).toBe('overseer')
-  expect(pilots(openOverseer, startOverseer, pause, end(false))).toBeNull()
+  expect(pilots(openOverseer, startOverseer, pause, end())).toBeNull()
 })
 
 describe('Escape', () => {

@@ -45,7 +45,7 @@ describe('lookOf', () => {
       lookOf({
         ...defaultPlayerState,
         id: `opponent-${i + 1}`,
-        lives: Number.POSITIVE_INFINITY,
+        opponent: true,
         startedAt,
       })
     )

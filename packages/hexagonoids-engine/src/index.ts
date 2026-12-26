@@ -2,7 +2,14 @@
 
 // Arena — a game against other ships
 export { startArena, startOverseer } from './features/engine/arena/arenaGame.js'
+export { findFreePlace } from './features/engine/arena/findFreePlace.js'
 export { findRoom, type RoomRules } from './features/engine/arena/findRoom.js'
+export {
+  hasNextRound,
+  pointsOf,
+  startNextRound,
+  winnerOf,
+} from './features/engine/arena/rounds.js'
 // Bullet — actions & setters
 export {
   destroyBullet,
@@ -28,6 +35,7 @@ export {
   ARENA_GUN_RANGE,
   ARENA_KILL_VALUE,
   ARENA_RETURN_PERIOD,
+  ARENA_ROUNDS,
   BULLET_LIFETIME,
   BULLET_RADIUS,
   BULLET_SPEED,
@@ -57,6 +65,7 @@ export {
   ROCK_SMALL_SPEED,
   ROCK_SMALL_VALUE,
   ROCK_TOTAL_VALUE,
+  ROUND_COUNTDOWN,
   SHIP_RADIUS,
   SHIP_REGENERATION_GRACE_PERIOD,
   SHIP_REGENERATION_WAIT_PERIOD,
@@ -174,6 +183,8 @@ export type {
   PlayerInputs,
   PlayerState,
   RockState,
+  Round,
+  RoundScore,
   ShipState,
 } from './features/engine/types.js'
 // Pilots — who presses the keys of a ship

@@ -255,7 +255,7 @@ Two small keys in `localStorage`. The pilots of the arena are in IndexedDB: see 
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
-| `hexagonoids:settings`   | sound on or off, and the choices for the arena and the overseer               | about 120 bytes |
+| `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
 | `hexagonoids:high-scores` | the last initials used, and the best 10 scores of each game with their initials and date | under 2 KB    |
 
 A list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  AGAIN_PLACE,
+  BACK_PLACE,
   type InitialsEntry,
   pressInitialsKey,
-  SAVE_PLACE,
   startEntry,
 } from '../../src/components/hexagonoids/menu/initials'
 import type { MenuKey } from '../../src/components/hexagonoids/menu/routeKey'
@@ -13,7 +14,7 @@ const type = (word: string): MenuKey[] =>
 function press(start: InitialsEntry, ...keys: MenuKey[]): InitialsEntry {
   return keys.reduce<InitialsEntry>((entry, key) => {
     const next = pressInitialsKey(entry, key)
-    if (next === 'save') throw new Error('Saved too early')
+    if (typeof next === 'string') throw new Error('Saved too early')
     return next
   }, start)
 }
@@ -21,14 +22,17 @@ function press(start: InitialsEntry, ...keys: MenuKey[]): InitialsEntry {
 const fresh = startEntry(null)
 
 describe('typing', () => {
-  it('fills the letters and then waits to be saved', () => {
+  it('fills the letters, and then one press plays again', () => {
     const entry = press(fresh, ...type('ZAP'))
-    expect(entry).toEqual({ letters: 'ZAP', place: SAVE_PLACE })
-    expect(pressInitialsKey(entry, 'choose')).toBe('save')
+    expect(entry).toMatchObject({ letters: 'ZAP', place: AGAIN_PLACE })
+    expect(pressInitialsKey(entry, 'choose')).toBe('again')
   })
 
   it('starts over when it goes on after the last letter', () => {
-    expect(press(fresh, ...type('ZAPQ'))).toEqual({ letters: 'QAP', place: 1 })
+    expect(press(fresh, ...type('ZAPQ'))).toMatchObject({
+      letters: 'QAP',
+      place: 1,
+    })
   })
 
   it('goes back with Backspace', () => {
@@ -47,24 +51,31 @@ describe('up and down', () => {
 
   it('changes one letter after another', () => {
     const entry = press(fresh, 'up', 'choose', 'down', 'right', 'up', 'right')
-    expect(entry).toEqual({ letters: 'BZB', place: SAVE_PLACE })
+    expect(entry).toMatchObject({ letters: 'BZB', place: AGAIN_PLACE })
   })
 })
 
-describe('the initials from last time', () => {
+it.each([null, 'MAX'])('one press plays again, with %s from last time', (l) => {
+  expect(pressInitialsKey(startEntry(l), 'choose')).toBe('again')
+})
+
+it('lets the initials from last time be changed or typed over', () => {
   const again = startEntry('MAX')
-
-  it('take one press to save', () => {
-    expect(pressInitialsKey(again, 'choose')).toBe('save')
-  })
-
-  it('can be changed or typed over', () => {
-    expect(press(again, 'up', 'up').letters).toBe('NAX')
-    expect(press(again, ...type('ZAP')).letters).toBe('ZAP')
-  })
+  expect(press(again, 'up', 'up').letters).toBe('NAX')
+  expect(press(again, ...type('ZAP')).letters).toBe('ZAP')
 })
 
-it('stays between the first letter and Save', () => {
+it('goes back from the last row, and with Escape from everywhere', () => {
+  const start = startEntry('MAX')
+  expect(pressInitialsKey(press(start, 'down'), 'choose')).toBe('back')
+  expect(pressInitialsKey(press(start, 'down', 'up'), 'choose')).toBe('again')
+  expect(pressInitialsKey(start, 'leave')).toBe('back')
+  expect(pressInitialsKey(fresh, 'leave')).toBe('back')
+})
+
+it('stays between the first letter and the last row', () => {
   expect(press(fresh, 'left', 'left').place).toBe(0)
-  expect(press(startEntry('MAX'), 'right').place).toBe(SAVE_PLACE)
+  const last = press(startEntry('MAX'), 'right', 'right', 'down')
+  expect(last.place).toBe(BACK_PLACE)
+  expect(press(last, 'left').place).toBe(2)
 })

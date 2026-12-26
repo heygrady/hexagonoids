@@ -75,8 +75,8 @@ function startWorld(
 }
 
 /**
- * Start a game against other ships on the whole globe. The opponents have endless lives and come in one after another, soon
- * after the start. Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there is on the
+ * Start a game against other ships on the whole globe. The opponents come in one after another, soon after the start, and they
+ * always come back. Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there is on the
  * globe, counted in large ones.
  */
 export function startArena(

@@ -36,6 +36,14 @@ describe('during a game', () => {
     }
   })
 
+  it('goes on to the next round with Enter in the arena, once for each press', () => {
+    const arena = screenAt('playing', 'arena')
+    expect(route(arena, 'Enter')).toEqual({ to: 'next-round' })
+    expect(route(arena, 'Enter', { repeat: true })).toEqual({ to: 'nobody' })
+    expect(route(arena, ' ')).toEqual({ to: 'ship' })
+    expect(route(arena, 'Escape')).toEqual({ to: 'back' })
+  })
+
   it('ignores a key that has been down since the menu', () => {
     expect(route(playing, ' ', { repeat: true })).toEqual({ to: 'nobody' })
   })
@@ -99,6 +107,6 @@ describe('on the initials screen', () => {
   })
 
   it('saves with Escape, so the score is never lost', () => {
-    expect(route(initials, 'Escape')).toEqual({ to: 'menu', key: 'save' })
+    expect(route(initials, 'Escape')).toEqual({ to: 'menu', key: 'leave' })
   })
 })

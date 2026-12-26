@@ -9,6 +9,8 @@ export interface MenuScreenProps {
   title: string
   /** The name of the game is drawn larger than other titles. */
   large?: boolean
+  /** It stands at the right, and leaves the middle to the game. */
+  aside?: boolean
   children: JSX.Element
 }
 
@@ -25,7 +27,7 @@ export const MenuScreen: Component<MenuScreenProps> = (props) => {
       ref={(element) => {
         section = element
       }}
-      class="game-menu-screen"
+      class={['game-menu-screen', { 'game-menu-aside': props.aside }]}
       aria-label={props.title}
     >
       <h2 class={['game-menu-title', { 'game-menu-title-large': props.large }]}>

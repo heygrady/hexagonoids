@@ -8,8 +8,9 @@ import { defaultPlayerState } from '../defaults.js'
 import { elapsed } from '../gameTime.js'
 import { randomUnitPoint, type SpatialPoint } from '../maths/points.js'
 import { destroyShip, spawnShip } from '../ship/shipActions.js'
-import type { GameState } from '../types.js'
+import type { GameState, PlayerState } from '../types.js'
 
+import { endGame } from '../arena/rounds.js'
 import { isOpponent } from './isOpponent.js'
 import { decrementLives, incrementScore } from './playerSetters.js'
 
@@ -52,16 +53,26 @@ export function restartGame(game: GameState, playerId: string, rng: RNG): void {
   // Reset game-level state
   game.mode = 'single'
   game.endedAt = null
+  game.rounds = []
+  game.nextRoundAt = null
   game.startedAt = game.now
 
   // Start a fresh player
   startPlayer(game, playerId, rng)
 }
 
+/** An opponent never runs out of lives. After its last ship it starts again, with no points and all of its lives. */
+function takeLife(opponent: PlayerState): void {
+  if (decrementLives(opponent)) return
+  opponent.score = 0
+  opponent.lives = PLAYER_STARTING_LIVES
+}
+
 /**
  * Handle player death (set alive=false, diedAt, clear shipId).
- * Lives are decremented by regeneratePlayer, not here — killPlayer only marks
- * the death event. Game-over fires when lives reach 0 before regeneration.
+ *
+ * A person pays with a life when the next ship comes, in `regeneratePlayer`. Without any left, the game is over.
+ * An opponent pays here, so that its points are gone at the moment that its last ship is.
  */
 export function killPlayer(game: GameState, playerId: string): void {
   const player = game.players.get(playerId)
@@ -79,10 +90,10 @@ export function killPlayer(game: GameState, playerId: string): void {
     player.shipId = null
   }
 
-  // If no lives left, game over
-  if (player.lives <= 0) {
-    game.endedAt = game.now
-  }
+  // Between two rounds, points and lives stay as they are.
+  if (game.endedAt !== null) return
+  if (isOpponent(player)) takeLife(player)
+  else if (player.lives <= 0) endGame(game)
 }
 
 /**
@@ -128,16 +139,15 @@ export function scorePlayer(
   incrementScore(player, points)
 }
 
-/**
- * Check if player can regenerate (enough time has passed since death).
- */
+/** Whether it is time for a new ship. */
 export function canRegenerate(game: GameState, playerId: string): boolean {
   const player = game.players.get(playerId)
-  if (player == null) return false
-  if (player.alive) return false
-  if (player.lives <= 0) return false
-  const wait = isOpponent(player)
-    ? ARENA_RETURN_PERIOD
-    : SHIP_REGENERATION_WAIT_PERIOD
-  return elapsed(game, player.diedAt) >= wait
+  if (player == null || player.alive) return false
+  if (isOpponent(player)) {
+    return elapsed(game, player.diedAt) >= ARENA_RETURN_PERIOD
+  }
+  return (
+    player.lives > 0 &&
+    elapsed(game, player.diedAt) >= SHIP_REGENERATION_WAIT_PERIOD
+  )
 }

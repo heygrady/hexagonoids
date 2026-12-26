@@ -10,7 +10,7 @@ Everything else goes through `step()`, as in any game.
    `canBeHit(state, ship)` says no for that ship, and both kinds of pilot look only at what can be hit. So neither the
    rule-based pilot nor a network gets a number that depends on where the overseer is. The overseer's own shots hit
    rocks and ships like any other.
-2. **The pilots are opponents,** as in [the arena](arena.md): endless lives, the same ship and gun, and they can shoot
+2. **The pilots are opponents,** as in [the arena](arena.md): they always come back, with the same ship and gun, and they can shoot
    each other and crash into each other. After a crash a pilot is back in `ARENA_RETURN_PERIOD`. At the start they
    come in one after another, the last after `ARENA_ENTRY_PERIOD`.
 3. **A new ship comes in anywhere on the globe,** because there is no person who should meet it.

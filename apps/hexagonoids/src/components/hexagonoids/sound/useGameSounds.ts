@@ -10,7 +10,8 @@ import { createEffect, onCleanup } from 'solid-js'
 import { useInView } from '../canvas/GameCanvas'
 import { DEFAULT_PLAYER_ID } from '../constants'
 import { useEngine, useEngineEvent } from '../engine/EngineProvider'
-import { onPicture } from '../engine/FrameProvider'
+import { onPicture, useFrame } from '../engine/FrameProvider'
+import { pointUnderCamera } from '../frame/view'
 import { hold, play, playSoftly, release, type SoundId } from './gameAudio'
 import { isEngineNear, loudnessAt } from './loudness'
 
@@ -34,7 +35,11 @@ const releaseEngines = () => {
  */
 export function useGameSounds(paused: () => boolean): void {
   const engine = useEngine()
-  /** Where the player's ship is, or was until it crashed. */
+  const { view } = useFrame()
+  /**
+   * Where the player's ship is, or was until it crashed. After a round of the arena it is where the camera is, on its way to
+   * the best pilot.
+   */
   let ear: SpatialPoint | undefined
 
   const playFrom = (id: SoundId, place: SpatialPoint) => {
@@ -69,13 +74,14 @@ export function useGameSounds(paused: () => boolean): void {
   const lastShots = new WeakMap<ShipState, number>()
   let lastNow = 0
   onPicture(() => {
-    const { now, players, ships } = engine.state
+    const { endedAt, mode, now, players, ships } = engine.state
     // The clock goes back when the overseer returns to the world. The shots in the air are old then.
     const isBack = now < lastNow
     lastNow = now
     const shipId = players.get(DEFAULT_PLAYER_ID)?.shipId
     const ownShip = shipId == null ? undefined : ships.get(shipId)
     if (ownShip !== undefined) ear = { ...ownShip }
+    else if (endedAt !== null && mode === 'arena') ear = pointUnderCamera(view)
 
     let isThrusting = false
     let isOtherThrusting = false

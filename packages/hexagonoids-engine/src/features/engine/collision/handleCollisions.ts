@@ -9,20 +9,24 @@ import type { BulletState, GameState, ShipState } from '../types.js'
 
 import type { CollisionPair } from './detectCollisions.js'
 
-/** Give points to the player who fired a bullet, also when the ship that fired it is gone. */
+/**
+ * Give points to the player who fired a bullet, also when the ship that fired it is gone. Between two rounds of the arena
+ * nobody gets any.
+ */
 function scoreForBullet(
   state: GameState,
   bullet: BulletState,
   points: number,
   hooks?: EngineHooks
 ): void {
+  if (state.mode === 'arena' && state.endedAt !== null) return
   const player = state.players.get(bullet.playerId)
   if (player == null) return
   scorePlayer(state, player.id, points)
   hooks?.onScoreChanged?.(player.id, player.score, points)
 }
 
-/** Destroy a ship. If its player has no lives left, that ends the game. */
+/** Destroy a ship. The last one of a person ends the game. */
 function crash(state: GameState, ship: ShipState, hooks?: EngineHooks): void {
   const wasOver = state.endedAt != null
   killPlayer(state, ship.playerId)

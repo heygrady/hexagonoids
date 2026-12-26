@@ -29,7 +29,7 @@ export function useArenaPilots(): (
   playerId: string
 ) => StaticExecutor | undefined {
   const engine = useEngine()
-  const { screen } = useGameScreen()
+  const { screen, paused, gameNumber } = useGameScreen()
   const { settings } = useSettings()
   let pilots: ArenaPilots | undefined
 
@@ -56,21 +56,23 @@ export function useArenaPilots(): (
     }
   })
 
-  /** Whether fresh pilots are in a game now. Each game gets its own. */
-  const isFreshGame = createMemo(
-    () => population() === 'fresh' && screen().phase !== 'title'
+  /** The number of the game that fresh pilots are in, with all of its rounds. Each game gets its own. */
+  const freshGame = createMemo(() =>
+    population() === 'fresh' && screen().phase !== 'title'
+      ? gameNumber()
+      : undefined
   )
-  createEffect(isFreshGame, (isIt, was) => {
-    if (isIt) setFleetProgress({})
-    else if (was === true && pilots !== undefined) {
-      // At once, so that the workers are warm for the next game. How far these came stays on the screen.
+  createEffect(freshGame, (game, last) => {
+    if (last !== undefined && pilots !== undefined) {
+      // At once, so that the workers are warm for the next game. How far these came stays on the screen until then.
       end()
       begin('fresh')
     }
+    if (game !== undefined) setFleetProgress({})
   })
 
-  const isFlying = createMemo(() => screen().phase === 'playing')
-  createEffect(isFlying, (isIt) => (isIt ? () => pilots?.rest() : undefined))
+  const isAlive = createMemo(() => screen().phase !== 'title' && !paused())
+  createEffect(isAlive, (isIt) => (isIt ? () => pilots?.rest() : undefined))
   onTick(() => pilots?.look(engine.state))
 
   return (playerId) => pilots?.pick(playerId)

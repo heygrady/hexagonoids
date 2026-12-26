@@ -1,4 +1,11 @@
-import { restartGame, startArena } from '@heygrady/hexagonoids-engine'
+import {
+  findFreePlace,
+  pointsOf,
+  restartGame,
+  ROUND_COUNTDOWN,
+  startArena,
+  startNextRound,
+} from '@heygrady/hexagonoids-engine'
 import type { JSX } from '@solidjs/web'
 import {
   type Accessor,
@@ -7,10 +14,16 @@ import {
   useContext,
 } from 'solid-js'
 
+import {
+  canSkipToNextRound,
+  isGameOver,
+  isTimeForNextRound,
+} from '../arena/roundFlow'
 import { BULLET_LIFETIME, DEFAULT_PLAYER_ID } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
+import { pointUnderCamera } from '../frame/view'
 import { useAppMode } from '../modes/AppModeProvider'
 import { createLivingWorld } from '../overseer/livingWorld'
 import type { AppMode } from '../types'
@@ -28,13 +41,23 @@ import { useSettings } from './SettingsProvider'
 /** The pieces of a ship fly for as long as a bullet, at most. */
 const LAST_CRASH_MS = BULLET_LIFETIME + 100
 
+/** The player's ship in a new round has room around it until this long after the countdown. */
+const ROOM_MS = 1000
+
 export interface GameScreenContextValue {
   screen: Accessor<ScreenState>
+  /** Whether the game stands still. */
   paused: Accessor<boolean>
+  /** Counts the games that were started. */
+  gameNumber: Accessor<number>
   /** Move to another screen, and start or clear the game to match. */
   send: (event: ScreenEvent) => void
   /** End a paused game. Its score counts. */
   endGame: () => void
+  /** After a round of the arena: go on to the next one now. At any other time it does nothing. */
+  goToNextRound: () => void
+  /** The player looks at another window, or is back. */
+  setAway: (away: boolean) => void
   openTool: (mode: Exclude<AppMode, 'play'>) => void
   highScores: HighScores
 }
@@ -55,7 +78,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const frame = useFrame()
   const inputs = useInputs()
   const { appMode, setAppMode, onAppModeChange } = useAppMode()
-  const { settings } = useSettings()
+  const { settings, change } = useSettings()
   const highScores = createHighScores()
   const world = createLivingWorld()
   // A change of mode starts again from its first screen.
@@ -63,7 +86,12 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     screenAt(appMode() === 'play' ? 'title' : 'tool')
   )
 
+  const [gameNumber, setGameNumber] = createSignal(0)
+  const [away, setAway] = createSignal(false)
+
   const startGame = (game: GameType) => {
+    setGameNumber((number) => number + 1)
+    if (settings().lastGame !== game) change({ lastGame: game })
     engine.mutate((state) => {
       if (game === 'arena') {
         const { opponents, rocks } = settings()
@@ -86,19 +114,31 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       state.ships.clear()
       state.bullets.clear()
       state.endedAt = null
+      state.rounds = []
+      state.nextRoundAt = null
       state.mode = 'single'
     })
   }
 
+  const beginNextRound = () => {
+    const camera = pointUnderCamera(frame.view)
+    engine.mutate((state) => {
+      const place = findFreePlace(state, camera, ROUND_COUNTDOWN + ROOM_MS)
+      startNextRound(state, DEFAULT_PLAYER_ID, place, engine.rng)
+    })
+  }
+
   const result = (): ScreenEvent => {
-    const score = engine.state.players.get(DEFAULT_PLAYER_ID)?.score ?? 0
-    const madeTheList = highScores.madeTheList(screen().game, score)
-    return { type: 'end', score, madeTheList, at: performance.now() }
+    const score = pointsOf(engine.state, DEFAULT_PLAYER_ID)
+    const row = highScores.rowOf(screen().game, score)
+    return { type: 'end', score, row, at: performance.now() }
   }
 
   const send = (request: ScreenEvent) => {
-    // After the last crash there is nothing left to pause.
-    const isOver = request.type === 'pause' && engine.state.endedAt !== null
+    // After the last crash there is nothing left to pause, but the world of the arena goes on.
+    const { endedAt, mode } = engine.state
+    const isOver =
+      request.type === 'pause' && endedAt !== null && mode !== 'arena'
     const event = isOver ? result() : request
     const next = nextScreen(screen(), event)
     if (next === screen()) return
@@ -109,8 +149,9 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     }
 
     inputs.reset()
-    if (event.type === 'start') startGame(event.game)
-    if (event.type === 'end') clearGame()
+    const { phase } = screen()
+    if (next.phase === 'playing' && phase !== 'paused') startGame(next.game)
+    if (next.phase === 'title' && phase !== 'title') clearGame()
     setScreen(next)
   }
 
@@ -119,18 +160,32 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     clearGame()
   })
 
-  // Let the last explosion finish before the menu opens.
   onTick(() => {
-    const { endedAt, now } = engine.state
-    if (endedAt === null || now - endedAt < LAST_CRASH_MS) return
-    if (screen().phase === 'playing') send(result())
+    const { state } = engine
+    if (state.endedAt === null || screen().phase !== 'playing') return
+    if (isTimeForNextRound(state)) beginNextRound()
+    // Let the last explosion finish before the menu opens.
+    const isOver =
+      state.mode === 'arena'
+        ? isGameOver(state)
+        : state.now - state.endedAt >= LAST_CRASH_MS
+    if (isOver) send(result())
   })
 
   const value: GameScreenContextValue = {
     screen,
-    paused: () => screen().phase === 'paused',
+    paused: () => {
+      const { phase } = screen()
+      return phase === 'paused' || (phase === 'over' && away())
+    },
+    gameNumber,
     send,
     endGame: () => send(result()),
+    goToNextRound: () => {
+      const isPlaying = screen().phase === 'playing'
+      if (isPlaying && canSkipToNextRound(engine.state)) beginNextRound()
+    },
+    setAway,
     openTool: setAppMode,
     highScores,
   }

@@ -59,6 +59,7 @@ export const defaultBulletState: Omit<
 }
 
 export const defaultPlayerState: Omit<PlayerState, 'id'> = {
+  opponent: false,
   alive: true,
   score: 0,
   lives: PLAYER_STARTING_LIVES,
@@ -84,4 +85,6 @@ export const defaultGameState: GameState = {
   globeRocks: GLOBE_ROCKS,
   startedAt: null,
   endedAt: null,
+  rounds: [],
+  nextRoundAt: null,
 }

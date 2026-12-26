@@ -2,9 +2,15 @@ import { type Component, createMemo } from 'solid-js'
 
 import { TEXT_HEIGHT, textToPath } from '../hud/textPath'
 
+export interface VectorTextProps {
+  text: string
+  /** All digits are equally wide. */
+  tabular?: boolean
+}
+
 /** Words drawn as white lines, with the same words for screen readers. */
-export const VectorText: Component<{ text: string }> = (props) => {
-  const path = createMemo(() => textToPath(props.text))
+export const VectorText: Component<VectorTextProps> = (props) => {
+  const path = createMemo(() => textToPath(props.text, props.tabular))
 
   return (
     <span class="vector-text">

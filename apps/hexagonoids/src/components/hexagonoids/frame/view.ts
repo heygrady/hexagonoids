@@ -112,8 +112,15 @@ const PADDING_Y = 100
 /** The furthest that the camera turns in a millisecond, in radians. It is a little faster than a ship. */
 const TURN_PER_MS = (MAX_SPEED * 1.25) / 1000
 
+/** On its way to a ship somewhere else, the camera could be there in this many milliseconds, if it did not slow down. */
+const TRAVEL_MS = 2000
+
+/** A ship that is further from the middle than this, in radians, is on no screen. */
+const FAR_AWAY = Math.PI / 3
+
 /**
- * Turn the camera towards a ship that is near an edge of the screen. The nearer, the faster.
+ * Turn the camera towards a ship that is near an edge of the screen. The nearer, the faster. To a ship that is further away
+ * it travels faster.
  *
  * `seen` is the last picture. It says how near the ship is to an edge.
  */
@@ -124,6 +131,9 @@ export function follow(
   milliseconds: number
 ): void {
   const { width, height } = seen
+  const distance = Math.acos(
+    Math.max(-1, Math.min(1, toCameraSpace(seen, ship).y / RADIUS))
+  )
   const { across, upward } = placeOnScreen(seen, ship)
   const screenX = ((1 + across) / 2) * width
   const screenY = ((1 - upward) / 2) * height
@@ -135,13 +145,15 @@ export function follow(
     screenY - PADDING_Y,
     height - screenY - PADDING_Y
   )
-  const ease = easeQuadIn(Math.max(0, Math.min(1, (margin - closest) / margin)))
+  const isFar = distance > FAR_AWAY
+  const near = Math.max(0, Math.min(1, (margin - closest) / margin))
+  const ease = isFar ? 1 : easeQuadIn(near)
   if (ease === 0 || milliseconds === 0) return
 
   // Move towards the ship, and do not turn round the line to the globe: that keeps the picture upright.
   const { x, z } = toCameraSpace(view, ship)
   const yaw = Math.atan2(x, z - (NUDGE * RADIUS) / CAMERA_RADIUS)
-  const turn = TURN_PER_MS * milliseconds
+  const turn = Math.max(TURN_PER_MS, distance / TRAVEL_MS) * milliseconds
   const pitch = Math.atan2(Math.cos(yaw) * Math.sin(turn), Math.cos(turn))
   const roll = -Math.atan2(Math.sin(yaw) * Math.sin(turn), Math.cos(turn))
   view.rotation = view.rotation

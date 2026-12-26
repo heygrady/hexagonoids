@@ -68,7 +68,8 @@ const isScored = (game: GameType): game is ScoredGame =>
 export interface HighScores {
   list: (game: ScoredGame) => readonly HighScore[]
   lastInitials: () => string | null
-  madeTheList: (game: GameType, score: number) => boolean
+  /** The row that a score would get, or null when it is not good enough. */
+  rowOf: (game: GameType, score: number) => number | null
   /** Returns the row of the new score, or null when it is not on the list. */
   add: (game: GameType, initials: string, score: number) => number | null
 }
@@ -102,10 +103,10 @@ export function createHighScores(today = () => new Date()): HighScores {
       load()
       return lastInitials
     },
-    madeTheList: (game, score) => {
-      if (!isScored(game)) return false
+    rowOf: (game, score) => {
+      if (!isScored(game)) return null
       load()
-      return rowFor(lists[game], score) !== null
+      return rowFor(lists[game], score)
     },
     add: (game, initials, score) => {
       if (!isScored(game)) return null

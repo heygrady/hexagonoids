@@ -5,9 +5,10 @@ of `restartGame`. Everything else goes through `step()`, as in any game.
 
 ## The rules
 
-1. **Opponents are players.** They have the same ship, speed, gun and rocks. Their ids are `opponent-1`,
-   `opponent-2` and so on. The only difference is that they have endless lives; `isOpponent(player)` looks
-   at that. So only a player who runs out of lives ends the game, and from then on nothing scores.
+1. **Opponents are players.** They have the same ship, speed, gun and rocks, and as many lives. Their ids are
+   `opponent-1`, `opponent-2` and so on, and `isOpponent(player)` tells them from people. The only difference is
+   what happens after the last ship: an opponent starts again, with no points and all of its lives. A person who
+   loses the last ship ends [the round](#rounds).
 2. **Ships can shoot each other and crash into each other.** A ship that is shot down is worth
    `ARENA_KILL_VALUE` to the player who fired, also if that player has crashed since. When two ships crash
    into each other, both are lost and nobody scores. A player's own bullets do no harm to them. These hits
@@ -43,6 +44,24 @@ the ship:
 
 About half of them die of rocks, a third are shot down, and a tenth crash into each other. With 10 opponents that came in
 anywhere on the globe, it was 18% and 32% (in shorter games).
+
+## Rounds
+
+A game in the arena has `ARENA_ROUNDS` rounds. A round ends when the person has lost the last ship, and only then. The
+world never stops for it: rocks and opponents fly on, and opponents who are lost come back.
+
+- **The points of a round** are those of the moment it ended. They are in `state.rounds`, the person first. From then on
+  until the next round begins nobody scores and nobody pays with a life. `endedAt` says when it ended.
+- **`winnerOf(round)`** is who has the most points. If it is equal, the person is the winner.
+- **`startNextRound(state, playerId, place, rng)`** gives everybody 0 points and all lives, and puts the person's new
+  ship at a place. The round begins `ROUND_COUNTDOWN` later, at `nextRoundAt`. Until then nothing hits that ship and its
+  keys do nothing. As with any new ship, it is safe for a moment after that, too.
+- **`findFreePlace(state, near, milliseconds)`** finds a place for it, as near as can be, where no rock comes close
+  in that time.
+- **`pointsOf(state, playerId)`** adds up all rounds and the one that is on.
+
+Whoever shows the game decides when to go on. `hasNextRound(state)` says whether there is anything to go on to. Play and
+training have no rounds: they end with the last ship.
 
 ## Pilots
 

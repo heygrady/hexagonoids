@@ -1,6 +1,7 @@
 import { GLOBE_ROCKS } from '@heygrady/hexagonoids-engine'
 
 import { isRecord, readStored, writeStored } from '../utils/storage'
+import type { GameType } from './screenState'
 
 export const SETTINGS_KEY = 'hexagonoids:settings'
 
@@ -36,6 +37,8 @@ export interface GameSettings {
   ships: ShipCount
   /** How full of rocks that world is. */
   overseerRocks: RockLevel
+  /** The game that was played last. The main menu starts there. */
+  lastGame: GameType
 }
 
 const DEFAULT_SETTINGS: GameSettings = {
@@ -45,6 +48,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   population: 'current',
   ships: '30',
   overseerRocks: 'medium',
+  lastGame: 'play',
 }
 
 const isNumberOfOpponents = (value: unknown): value is number =>
@@ -62,11 +66,15 @@ const isPopulation = (value: unknown): value is PopulationChoice =>
 const isShipCount = (value: unknown): value is ShipCount =>
   SHIP_COUNTS.some((count) => count === value)
 
+const isGame = (value: unknown): value is GameType =>
+  value === 'play' || value === 'arena' || value === 'overseer'
+
 /** What was saved. Anything that makes no sense is as it was at first. */
 export function loadSettings(): GameSettings {
   const stored = readStored(SETTINGS_KEY)
   const saved = isRecord(stored) ? stored : {}
-  const { sound, opponents, rocks, population, ships, overseerRocks } = saved
+  const { sound, opponents, rocks, population } = saved
+  const { ships, overseerRocks, lastGame } = saved
   const other = DEFAULT_SETTINGS
   return {
     sound: typeof sound === 'boolean' ? sound : other.sound,
@@ -77,6 +85,7 @@ export function loadSettings(): GameSettings {
     overseerRocks: isRockLevel(overseerRocks)
       ? overseerRocks
       : other.overseerRocks,
+    lastGame: isGame(lastGame) ? lastGame : other.lastGame,
   }
 }
 

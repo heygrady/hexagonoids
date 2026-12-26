@@ -1,5 +1,6 @@
 import { type Component, Match, omit, Switch } from 'solid-js'
 
+import { Scoreboard } from './arena/Scoreboard'
 import { GameCanvas, type GameCanvasProps } from './canvas/GameCanvas'
 import { DEFAULT_PLAYER_ID } from './constants'
 import { EngineProvider } from './engine/EngineProvider'
@@ -65,6 +66,7 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
                   <ModeGameLoop />
                   <GameSound />
                   <ObserveOverlay />
+                  <Scoreboard />
                   <ArenaProgress />
                   <GameMenu />
                 </GameCanvas>

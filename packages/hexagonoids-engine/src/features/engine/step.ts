@@ -1,6 +1,7 @@
 import type { RNG } from '@neat-evolution/utils'
 
 import { bringInOpponent, isAfar } from './arena/arenaGame.js'
+import { beginRound } from './arena/rounds.js'
 import { expireBullets } from './bullet/bulletActions.js'
 import { detectCollisions, handleCollisions } from './collision/index.js'
 import { BULLET_LIFETIME, RADIUS } from './constants.js'
@@ -49,6 +50,8 @@ function applyInputs(
     if (input == null) continue
     const player = state.players.get(playerId)
     if (player == null || !player.alive || player.shipId == null) continue
+    // It waits for the next round.
+    if (state.nextRoundAt !== null && !isOpponent(player)) continue
     const ship = state.ships.get(player.shipId)
     if (ship == null) continue
 
@@ -115,9 +118,11 @@ function moveEntities(state: GameState, dtMs: number): void {
  * 4. Expire bullets past max lifetime
  * 5. Detect collisions
  * 6. Handle collisions (split rocks, kill players, score points)
- * 7. Regenerate dead players (if respawn delay elapsed and lives > 0)
+ * 7. Regenerate dead players, when they have waited and a ship is left
  * 8. Bring in rocks
  * 9. Game over — endedAt set by killPlayer; onGameOver hook fired by handleCollisions
+ *
+ * In the arena everything goes on after that, except points and lives: see `arena/rounds.ts`.
  */
 /**
  * @param dtMs - Time delta in milliseconds
@@ -129,10 +134,12 @@ export function step(
   rng: RNG,
   hooks?: EngineHooks
 ): void {
-  const gameOver = state.endedAt != null
+  // The world of the arena goes on after a round, and after the last one.
+  const gameOver = state.endedAt != null && state.mode !== 'arena'
 
   // 1. Advance game time
   advanceGameTime(state, dtMs)
+  beginRound(state)
 
   // 2. Apply inputs
   if (!gameOver) {

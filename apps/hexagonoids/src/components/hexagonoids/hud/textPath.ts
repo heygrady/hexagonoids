@@ -24,13 +24,20 @@ export interface TextPath {
   width: number
 }
 
-/** Draw words as one SVG path, in the game's own letters. */
-export function textToPath(text: string): TextPath {
+/** A 1 is narrower than the other digits. This much is missing. */
+const NARROW_ONE = (GLYPHS['0']?.ha ?? 0) - (GLYPHS['1']?.ha ?? 0)
+
+/**
+ * Draw words as one SVG path, in the game's own letters. With `tabular` all digits are equally wide, for numbers that stand
+ * below each other or that change.
+ */
+export function textToPath(text: string, tabular = false): TextPath {
   let d = ''
   let x = 0
   for (const character of text) {
     const glyph = GLYPHS[character] ?? GLYPHS['?']
     if (glyph === undefined) continue
+    if (tabular && character === '1') x += NARROW_ONE
 
     const parts = glyph.o.split(' ')
     for (let i = 0; i < parts.length; i++) {

@@ -79,7 +79,7 @@ function hasCompany({ ships }: GameState, ship: ShipState): boolean {
 
 /** What a pilot did in one game. */
 export interface GameMetrics {
-  /** Points. */
+  /** All points together, also those that an opponent of the arena loses with its last ship. */
   score: number
   deaths: number
   shotsFired: number
@@ -185,6 +185,7 @@ export function simulateGame(
   const hooks: EngineHooks = {
     onScoreChanged: (playerId, _score, points) => {
       if (playerId !== player.id) return
+      metrics.score += points
       metrics.hits.push({
         what: points === ARENA_KILL_VALUE ? 'ship' : 'rock',
         points,
@@ -244,7 +245,6 @@ export function simulateGame(
 
   // A shot that is still in the air counts, although the pilot crashed.
   if (!player.alive) engine.landShots(dtMs, hooks)
-  metrics.score = player.score
   return metrics
 }
 
