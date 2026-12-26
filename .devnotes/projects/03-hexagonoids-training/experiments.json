@@ -4,7 +4,10 @@
     "runs": 12,
     "common": {
       "budget": 30000000,
-      "at": [5000000, 15000000]
+      "at": [
+        5000000,
+        15000000
+      ]
     },
     "conditions": {
       "defaults of neat-js: links 0.5, steps 0.5": {},
@@ -28,7 +31,10 @@
     "runs": 12,
     "common": {
       "budget": 30000000,
-      "at": [5000000, 15000000]
+      "at": [
+        5000000,
+        15000000
+      ]
     },
     "conditions": {
       "links 4, steps 1.5, bias 1 in 8 of 10": {
@@ -63,10 +69,15 @@
     "runs": 10,
     "common": {
       "budget": 30000000,
-      "at": [5000000, 15000000],
+      "at": [
+        5000000,
+        15000000
+      ],
       "neat": {
         "initialLinkWeightSize": 4,
-        "mutateLinkWeightSize": 1.5
+        "mutateLinkWeightSize": 1.5,
+        "mutateBiasProbability": 0.8,
+        "mutateBiasSize": 3
       }
     },
     "conditions": {
@@ -104,7 +115,10 @@
     "runs": 12,
     "common": {
       "seconds": 90,
-      "at": [15, 45]
+      "at": [
+        15,
+        45
+      ]
     },
     "conditions": {
       "NEAT": {},
@@ -122,7 +136,9 @@
     "runs": 1,
     "common": {
       "seconds": 4,
-      "at": [2]
+      "at": [
+        2
+      ]
     },
     "conditions": {
       "NEAT": {},

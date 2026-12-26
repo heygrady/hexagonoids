@@ -19,8 +19,8 @@ const quick = {
 
 const names = Object.keys(algorithms) as AlgorithmName[]
 
-// DES-HyperNEAT can grow large networks within two generations, and then takes many seconds.
-describe('createTraining', { timeout: 60_000 }, () => {
+// DES-HyperNEAT takes two or three seconds, so the usual five are tight on a busy machine.
+describe('createTraining', { timeout: 10_000 }, () => {
   it.each(names)('trains %s to a network that plays', async (algorithm) => {
     const onGeneration = vi.fn()
     const training = createTraining({ ...quick, algorithm, onGeneration })

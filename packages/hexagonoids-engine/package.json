@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@babylonjs/core": "^9.40.0",
-    "@neat-evolution/utils": "^0.7.0",
+    "@neat-evolution/utils": "^0.7.1",
     "quick-lru": "^8.0.0"
   },
   "devDependencies": {
