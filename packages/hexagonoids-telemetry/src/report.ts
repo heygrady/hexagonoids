@@ -182,10 +182,15 @@ function describeLosses(losses: Loss[]): string {
   return table([head, ...rows])
 }
 
-/** What was around the player, for each kind of game. */
+const NOT_COMPARABLE =
+  '  Not comparable: this session counted much that was outside of the picture.'
+
+/** What the player saw, for each kind of game. */
 function describeWorld(session: StoredSession): string {
+  const seen = read(session, worldSeen)
+  if (seen.some(({ version }) => version !== 2)) return NOT_COMPARABLE
   const games = read(session, gameStarted)
-  const rows = groupBy(read(session, worldSeen), ({ at }) => {
+  const rows = groupBy(seen, ({ at }) => {
     const game = games.findLast((each) => each.at <= at)
     return game === undefined ? 'unknown' : nameOfGame(game)
   }).map(([game, worlds]) => {
@@ -206,6 +211,7 @@ function describeWorld(session: StoredSession): string {
       ),
       round(average('ships'), 1),
       percent(average('company')),
+      ...describeNear(worlds.flatMap(({ near }) => near ?? [])),
     ]
   })
   if (rows.length === 0) return '  Nobody has played for ten seconds.'
@@ -217,19 +223,34 @@ function describeWorld(session: StoredSession): string {
     'moments without',
     'ships',
     'time with a ship',
+    'rocks near',
+    'time with a ship near',
   ]
   return `${table([head, ...rows])}
-  When many: one in ten times of ten seconds had a moment with at least so many. Moments without: these had one with none.`
+  When many: one in ten times of ten seconds had a moment with at least so many. Moments without: these had one with none.
+  Near: within 16 degrees of the player's ship. The simulations count like this.`
 }
+
+const describeNear = (near: Array<{ rocks: number; company: number }>) =>
+  near.length === 0
+    ? ['-', '-']
+    : [
+        round(mean(near.map(({ rocks }) => rocks)), 1),
+        percent(mean(near.map(({ company }) => company))),
+      ]
 
 function describeMeetings(losses: Loss[]): string {
   const others = losses.filter(({ who }) => who !== 'me')
   if (others.length === 0) return '  No opponent was lost.'
   const seen = others.filter((loss) => (loss.seen ?? 0) > 0)
+  const isOld = others.some(({ version }) => version !== 2)
   const byPlayer = others.filter(({ by }) => by === 'me')
   const player = losses.filter(({ who }) => who === 'me')
   const byOthers = player.filter(({ cause }) => cause === 'shot')
-  return `  Of ${count(others.length, 'lost opponent')}, the player had seen ${seen.length} at some time, and ${others.filter(({ seenLast }) => seenLast).length} at the end.
+  const sightings = isOld
+    ? NOT_COMPARABLE
+    : `  Of ${count(others.length, 'lost opponent')}, the player had seen ${seen.length} at some time, and ${others.filter(({ seenLast }) => seenLast).length} at the end.`
+  return `${sightings}
   The player shot or rammed ${byPlayer.length}. Opponents shot the player ${count(byOthers.length, 'time')}.`
 }
 

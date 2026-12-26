@@ -38,6 +38,7 @@ const event = <Fields extends object>(
 
 const lost = (fields: Partial<FieldsOf<typeof shipLost>>) =>
   event(shipLost, {
+    version: 2,
     who: 'opponent-1',
     goal: 'hunter',
     generation: 1,
@@ -62,7 +63,7 @@ const generation = (number: number, trial: number) =>
     ms: 100,
     workers: 6,
   })
-const world = { seconds: 10, zoom: 1 }
+const world = { version: 2 as const, seconds: 10, zoom: 1 }
 const frames = { pictures: 600, median: 16.7, slowest: 20, dropped: 0 }
 
 /** The cells of the line that begins with a word. */
@@ -94,6 +95,7 @@ const page = report(
     lost({ seen: 0.5, seenLast: true, cause: 'shot', by: 'me' }),
     lost({ seen: 0, seenLast: false, seconds: 30, points: 300 }),
     event(shipLost, {
+      version: 2,
       who: 'me',
       cause: 'shot',
       by: 'opponent-1',
@@ -110,6 +112,7 @@ const page = report(
       most: 9,
       ships: 1,
       company: 0.5,
+      near: { rocks: 2, ships: 0.2, company: 0.2 },
     }),
     event(worldSeen, {
       ...world,
@@ -118,6 +121,7 @@ const page = report(
       most: 14,
       ships: 0,
       company: 0,
+      near: { rocks: 3, ships: 0, company: 0 },
     }),
     event(framesDrawn, { ...frames, ships: 9, memory: 50 }),
     event(framesDrawn, {
@@ -203,7 +207,27 @@ it('says how much was on the screen, for each kind of game', () => {
     '50%',
     '0.5',
     '25%',
+    '2.5',
+    '10%',
   ])
+})
+
+it('does not mix in what the first version took for seen', () => {
+  const { version: _, ...old } = { ...world, rocks: 8, fewest: 2, most: 15 }
+  const { fields } = lost({ seen: 0.9, seenLast: true, by: 'me' })
+  const { version: __, ...death } = fields
+  const first = report(
+    session(
+      { name: worldSeen.name, fields: { ...old, ships: 2, company: 0.8 } },
+      { name: shipLost.name, fields: death }
+    )
+  )
+  expect(first.match(/Not comparable/g)).toHaveLength(2)
+  expect(first).not.toContain('had seen')
+  expect(first).not.toContain('80%')
+  // The rest of it is as good as before.
+  expect(first).toContain('The player shot or rammed 1.')
+  expect(cells(first, 'hunter')?.[2]).toBe('100%')
 })
 
 it('says how smoothly it ran, the rounds and the errors', () => {

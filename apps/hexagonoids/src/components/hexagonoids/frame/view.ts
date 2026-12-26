@@ -285,6 +285,12 @@ export function createHorizonFade(view: View): (point: SpatialPoint) => number {
 export const wouldSeeRock = (view: View, point: SpatialPoint): boolean =>
   createSight({ ...view, distance: CAMERA_RADIUS })(point, ROCK_LARGE_RADIUS)
 
+/** A test for what the player sees now: the middle of it is in the picture, from the distance that the camera really has. */
+export function createSeenTest(view: View): (point: SpatialPoint) => boolean {
+  const isInSight = createSight(view)
+  return (point) => isInSight(point, 0)
+}
+
 /** The camera in its own space at its normal distance, and the way it looks from any. */
 const EYE = new Vector3(0, CAMERA_RADIUS, NUDGE)
 const AHEAD = EYE.scale(-1 / EYE.length())

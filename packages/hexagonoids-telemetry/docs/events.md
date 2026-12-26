@@ -23,7 +23,11 @@ here. All names begin with `hexagonoids.`.
 - **Owed.** Each lost ship is worth a generation. A lesson with more `owed` than `generations` means that the computer is behind. At the start
   of a game nothing is owed, but the pilots learn until their ships have come in.
 - **A life** goes from when a ship comes in until it is lost. `points`, `shots` and the hits are of that life only.
-- **Seen** means in the picture, also far away. Rocks and ships of `world` are counted four times a second.
+- **Seen** means that the middle of it is in the picture, with the camera as it is at that moment. Rocks and ships of `world` are counted four
+  times a second.
+- **Near** means within 16 degrees of the player's ship. The simulations of the study count like that, so compare only `near` with them.
+- **Versions.** `death` and `world` say `version: 2`. Those without a number counted much that was outside of the picture, and the report
+  leaves out what they say about that. Whoever changes the meaning of a field raises the number.
 - **Dropped** pictures are guessed: a picture that took twice the median counts as one left out.
 
 ## Flying a champion

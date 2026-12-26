@@ -20,6 +20,7 @@ import { NO_LEAN } from '../../src/components/hexagonoids/frame/lean'
 import {
   createDrawnTest,
   createHorizonFade,
+  createSeenTest,
   createView,
   follow,
   leanAhead,
@@ -152,6 +153,41 @@ describe.each(windows)('in %s', (_name, width, height) => {
       const all = new Set(seen.map((point) => cellAt(point)))
       const triangles = [...all].map((cell) => cellToVertexes(cell).length)
       expect(list.count).toBe(triangles.reduce((sum, n) => sum + n, 0))
+    }
+  })
+
+  it.each(zooms)('sees what is inside the edges from %i away', (distance) => {
+    const view = { ...createView(width, height), distance }
+    const leans = distance === CAMERA_RADIUS ? [-1, 0, 1] : [0]
+    for (const place of places) {
+      for (const lean of leans) {
+        lookAt(view, place)
+        view.lean = { ...NO_LEAN, across: lean, upward: lean }
+        const isSeen = createSeenTest(view)
+        const answers = (all: Array<readonly [x: number, y: number]>) => {
+          const points = all.map(([x, y]) => pointOnScreen(view, x, y))
+          return points.filter(({ x }) => !Number.isNaN(x)).map(isSeen)
+        }
+        expect(answers([...onScreen])).not.toContain(false)
+        // Just past an edge there is nothing, however large it is.
+        const outside = edge.flatMap((at) => [
+          [1.01, at] as const,
+          [-1.01, at] as const,
+          [at, 1.01] as const,
+          [at, -1.01] as const,
+        ])
+        expect(answers(outside)).not.toContain(true)
+      }
+      view.lean = NO_LEAN
+      // In front of the horizon and not behind it, where that is on the screen.
+      if (distance !== zooms[2]) continue
+      const isSeen = createSeenTest(view)
+      const horizon = Math.acos(RADIUS / distance)
+      for (let bearing = 0; bearing < 2 * Math.PI; bearing += 0.3) {
+        const at = (angle: number) => pointAround(place, bearing, angle)
+        expect(isSeen(at(horizon - 0.01))).toBe(true)
+        expect(isSeen(at(horizon + 0.01))).toBe(false)
+      }
     }
   })
 

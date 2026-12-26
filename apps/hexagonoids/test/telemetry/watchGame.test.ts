@@ -2,6 +2,7 @@ import {
   createGame,
   type EngineInstance,
   fireBullet,
+  pointAround,
   restartGame,
   type ShipState,
   spawnRock,
@@ -74,7 +75,7 @@ beforeEach(() => {
   isOnScreen = true
   watcher = watchGame({
     state: engine.state,
-    isOnScreen: () => isOnScreen,
+    createSeenTest: () => () => isOnScreen,
     zoom: () => 1,
     pilotOf: (playerId) =>
       playerId === DEFAULT_PLAYER_ID ? {} : { goal: 'hunter', generation: 7 },
@@ -108,6 +109,7 @@ describe('a lost ship', () => {
     const [death] = recorded(shipLost)
     // The person always sees the own ship, and no network flies it.
     expect(death).toEqual({
+      version: 2,
       who: 'me',
       cause: 'rock',
       by: 1,
@@ -211,12 +213,18 @@ it('sums up what was around the player every ten seconds', () => {
   play(200)
   expect(recorded(worldSeen)).toEqual([
     {
+      version: 2,
       seconds: 10,
       rocks: 0,
       fewest: 0,
       most: 0,
       ships: expect.any(Number),
       company: expect.any(Number),
+      near: {
+        rocks: 0,
+        ships: expect.any(Number),
+        company: expect.any(Number),
+      },
       zoom: 1,
     },
   ])
@@ -225,6 +233,27 @@ it('sums up what was around the player every ten seconds', () => {
   spawnRock(state, { x: 0, y: -1, z: 0 }, 0, rng)
   play(10_000)
   expect(recorded(worldSeen)[1]).toMatchObject({ rocks: 2, fewest: 2, most: 2 })
+})
+
+it('counts what is within 16 degrees of the ship besides what is seen', () => {
+  const { state, rng } = engine
+  restartGame(state, DEFAULT_PLAYER_ID, rng)
+  play(100)
+  isOnScreen = false
+  const ship = shipOf(DEFAULT_PLAYER_ID)
+  const degrees = (angle: number) => {
+    const point = pointAround(ship, 1, (angle * Math.PI) / 180)
+    const { value: rock } = spawnRock(state, point, 0, rng)
+    return rock
+  }
+  degrees(15)
+  degrees(17)
+  // Nothing moves, so that they stay there.
+  for (let i = 0; i < 10_000 / TICK; i++) watcher.look(TICK)
+  expect(recorded(worldSeen)[0]).toMatchObject({
+    rocks: 0,
+    near: { rocks: 1, ships: 0, company: 0 },
+  })
 })
 
 it('sums up the pictures, and not the pause before one', () => {

@@ -20,6 +20,8 @@ import { DEFAULT_PLAYER_ID } from '../constants'
 const SUM_UP_EVERY = 10_000
 /** How often to look at what is on the screen, in milliseconds. */
 const LOOK_EVERY = 250
+/** What is nearer to a ship than 16 degrees is on its screen for the simulations, which have no camera. This is the cosine. */
+const NEAR = Math.cos((16 * Math.PI) / 180)
 
 type Death = FieldsOf<typeof shipLost>
 
@@ -40,8 +42,8 @@ interface Life {
 
 export interface GameWatcherOptions {
   state: GameState
-  /** Whether a point of the globe is in the picture. */
-  isOnScreen: (point: SpatialPoint) => boolean
+  /** Makes a test for what is in the picture now. */
+  createSeenTest: () => (point: SpatialPoint) => boolean
   /** How far away the camera is. */
   zoom: () => number
   /** Which network flies this player's ship now. */
@@ -69,7 +71,11 @@ const emptySums = () => ({
   most: 0,
   ships: 0,
   company: 0,
+  near: { looks: 0, rocks: 0, ships: 0, company: 0 },
 })
+
+const isNear = (a: SpatialPoint, b: SpatialPoint) =>
+  a.x * b.x + a.y * b.y + a.z * b.z > NEAR
 
 /**
  * Watches a game and records it: each ship that is lost, each round, and every ten seconds what was around the player and how
@@ -77,7 +83,7 @@ const emptySums = () => ({
  */
 export function watchGame({
   state,
-  isOnScreen,
+  createSeenTest,
   zoom,
   pilotOf,
   describeGame,
@@ -150,10 +156,11 @@ export function watchGame({
   const lookAround = () => {
     let rocks = 0
     let ships = 0
-    for (const rock of state.rocks.values()) if (isOnScreen(rock)) rocks++
+    const isInPicture = createSeenTest()
+    for (const rock of state.rocks.values()) if (isInPicture(rock)) rocks++
     for (const ship of state.ships.values()) {
       if (isPerson(ship.playerId)) continue
-      const isSeen = isOnScreen(ship)
+      const isSeen = isInPicture(ship)
       if (isSeen) ships++
       const life = lives.get(ship.playerId)
       if (life === undefined) continue
@@ -166,19 +173,44 @@ export function watchGame({
     sums.most = Math.max(sums.most, rocks)
     sums.ships += ships
     if (ships > 0) sums.company++
+    lookNear()
+  }
+
+  /** The same around the person's ship, while there is one. */
+  const lookNear = () => {
+    const { shipId } = state.players.get(DEFAULT_PLAYER_ID) ?? {}
+    const own = state.ships.get(shipId ?? '')
+    if (own === undefined) return
+    const { near } = sums
+    let ships = 0
+    for (const rock of state.rocks.values()) if (isNear(own, rock)) near.rocks++
+    for (const ship of state.ships.values()) {
+      if (ship !== own && isNear(own, ship)) ships++
+    }
+    near.looks++
+    near.ships += ships
+    if (ships > 0) near.company++
   }
 
   const recordWorld = () => {
-    const { looks, rocks, fewest, most, ships, company } = sums
+    const { looks, rocks, fewest, most, ships, company, near } = sums
     sums = emptySums()
     if (looks === 0 || state.players.size === 0) return
     record(worldSeen, {
+      version: 2,
       seconds: round(played / 1000),
       rocks: round(rocks / looks, 1),
       fewest,
       most,
       ships: round(ships / looks, 1),
       company: round(company / looks, 2),
+      ...(near.looks > 0 && {
+        near: {
+          rocks: round(near.rocks / near.looks, 1),
+          ships: round(near.ships / near.looks, 1),
+          company: round(near.company / near.looks, 2),
+        },
+      }),
       zoom: round(zoom(), 1),
     })
   }
@@ -224,7 +256,9 @@ export function watchGame({
             ...(by !== undefined && { by }),
             speed: round(ship.angularVelocity.length() / MAX_SPEED, 2),
             thrust: thrustPressedAt != null,
-            ...(!isPerson(ship.playerId) && { seenLast: isOnScreen(ship) }),
+            ...(!isPerson(ship.playerId) && {
+              seenLast: createSeenTest()(ship),
+            }),
           })
         }
         const ownerOf = (id: string) => nameOf(state.ships.get(id)?.playerId)
@@ -250,6 +284,7 @@ export function watchGame({
         const crash = crashes.get(shipId) ?? { cause: 'unknown' as const }
         crashes.delete(shipId)
         record(shipLost, {
+          version: 2,
           who: nameOf(playerId),
           ...pilot,
           ...crash,

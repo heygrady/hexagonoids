@@ -58,6 +58,8 @@ export const championKept = defineEvent<{
 /** A ship was lost. */
 export const shipLost = defineEvent<
   {
+    /** The first version, which had no number, took much for seen that was outside of the picture. */
+    version: 2
     /** `me` or the name of an opponent. */
     who: string
     cause: 'rock' | 'shot' | 'ship' | 'unknown'
@@ -72,7 +74,7 @@ export const shipLost = defineEvent<
     shots: number
     rocksHit: number
     shipsHit: number
-    /** The part of that time that it was on the person's screen, from 0 to 1. Missing for the person. */
+    /** The part of that time that the person saw it, from 0 to 1. Missing for the person. */
     seen?: number
     /** Whether the person saw the crash. */
     seenLast?: boolean
@@ -88,8 +90,10 @@ export const roundDone = defineEvent<{
   points: Record<string, number>
 }>('hexagonoids.round')
 
-/** What was around the person in the last ten seconds. */
+/** What the person saw in the last ten seconds: what has its middle in the picture, also from further away. */
 export const worldSeen = defineEvent<{
+  /** The first version, which had no number, counted much that was outside of the picture. */
+  version: 2
   seconds: number
   /** Rocks on the screen: on average, and the fewest and the most at one moment. */
   rocks: number
@@ -99,6 +103,11 @@ export const worldSeen = defineEvent<{
   ships: number
   /** The part of the time with at least one of them, from 0 to 1. */
   company: number
+  /**
+   * The same within 16 degrees of the person's ship, for the time that there was one. The simulations count like this. They
+   * have no camera.
+   */
+  near?: { rocks: number; ships: number; company: number }
   /** How far away the camera is. 1 is the normal distance. */
   zoom: number
 }>('hexagonoids.world')

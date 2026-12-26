@@ -1,12 +1,9 @@
 import type { Component } from 'solid-js'
 
 import { CAMERA_RADIUS } from '../constants'
-import {
-  useEngine,
-  useEngineEvent,
-  useEngineHooks,
-} from '../engine/EngineProvider'
+import { useEngine, useEngineEvent } from '../engine/EngineProvider'
 import { onPicture, onTick, useFrame } from '../engine/FrameProvider'
+import { createSeenTest } from '../frame/view'
 import { useSettings } from '../menu/SettingsProvider'
 import { useAppMode } from '../modes/AppModeProvider'
 import { goalOf } from '../training/arenaPilots'
@@ -15,14 +12,13 @@ import { watchGame } from './watchGame'
 
 const Watcher: Component = () => {
   const { state } = useEngine()
-  const hooks = useEngineHooks()
   const { view } = useFrame()
   const { settings } = useSettings()
   const { appMode } = useAppMode()
 
   const { hooks: listeners, look } = watchGame({
     state,
-    isOnScreen: (point) => hooks.isRockOnScreen?.(point) ?? false,
+    createSeenTest: () => createSeenTest(view),
     zoom: () => view.distance / CAMERA_RADIUS,
     pilotOf: (playerId) => {
       const goal = goalOf(playerId)
