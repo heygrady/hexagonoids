@@ -9,8 +9,7 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 **Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; who flies in
 the first seconds of its [training](tickets/open/261225-agents-learning-pilots.md#the-first-seconds); how many explosions are
 [too many](tickets/open/261225-agents-learning-pilots.md#open-questions); whether
-[standing still](tickets/open/261225-game-standing-still.md) should pay less; how far the
-[camera should lean](tickets/open/261226-game-camera-lean.md); what else a complete game needs, and where the training gym fits
+[standing still](tickets/open/261225-game-standing-still.md) should pay less; what else a complete game needs, and where the training gym fits
 ([261225-game-complete-game](tickets/open/261225-game-complete-game.md)); two choices for
 [the move to Babylon Lite](projects/01-babylon-lite/README.md#open-decisions).
 

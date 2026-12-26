@@ -313,7 +313,7 @@ for each method, always a new one.
   ship that comes back gets the next one, and the populations take turns. A ship in flight keeps its pilot.
 - **Progress.** `ArenaProgress` shows how many generations the three populations have evolved, all together, and how
   good the heroes are. That is a z-score: 0 is as good as the rule-based pilot. `strength` in
-  `training/fleet.ts` works it out from what the champions of the last ten generations scored in training, less the part
+  `training/fleet.ts` works it out from what the champions of the last 30 generations scored in training, less the part
   that is luck. A change of a goal, of the games or of the population size needs new numbers there.
 - **Memory.** A worker holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot
   make that smaller, and a worker that only waits holds it too. That is why they end with the arena.
