@@ -128,14 +128,11 @@ production build opens them by their address only. Escape in either goes to the 
 Training starts when the mode opens, in browser workers. No saved agent is loaded. The URL can change
 the run:
 
-| Parameter    | Values                                                                      | Default       |
-| ------------ | --------------------------------------------------------------------------- | ------------- |
-| `method`     | the algorithm, such as `NEAT`                                               | the profile's |
-| `profile`    | a training profile, from `packages/hexagonoids-demo/src/features/profiles/` | `default`     |
-| `agent`      | `hero`: the best of the newest generation. `best`: the best so far          | `hero`        |
-| `playback`   | what the agent plays: `full-game`, `scenario` or `curriculum`               | `full-game`   |
-| `curriculum` | with `playback=curriculum`: always play this exercise, `0` to `31`          | all in turn   |
-| `iterations` | how many generations to train                                               | the profile's |
+| Parameter    | Values                                                             | Default |
+| ------------ | ------------------------------------------------------------------ | ------- |
+| `method`     | the algorithm, such as `HyperNEAT`                                 | `NEAT`  |
+| `agent`      | `hero`: the best of the newest generation. `best`: the best so far | `hero`  |
+| `iterations` | how many generations to train                                      | `500`   |
 
 The fixed settings are in `modes/constants.ts`. An agent plays for ten seconds, or until its game ends,
 before a newer one can take over.

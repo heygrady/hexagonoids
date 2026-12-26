@@ -6,10 +6,10 @@ import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms
 export interface GenerationLogEntry {
   generation: number
   method: AlgorithmName
+  /** Points until the first crash. */
   bestFitness: number
-  seeds: string[]
-  seedsPerOrganism: number
-  baseSeed: string
+  meanFitness: number
+  seed: string
   elapsedMs: number
   timestamp: string
 }

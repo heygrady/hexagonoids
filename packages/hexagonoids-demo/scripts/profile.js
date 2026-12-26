@@ -67,8 +67,7 @@ function main() {
     targetScript,
     '--profileOutput',
     profilePath,
-    '--workerCpuProfiles',
-    '--workerCpuProfileDir',
+    '--cpuProfileDir',
     workerProfileDir,
     ...trainArgs,
   ])

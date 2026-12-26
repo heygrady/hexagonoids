@@ -37,7 +37,7 @@ export const ObserveOverlay: Component = () => {
                 <>
                   <p class="observe-summary">
                     <VectorText
-                      text={`Trained ${summary().generations} generations. Best fitness ${summary().bestFitness.toFixed(2)} at generation ${summary().bestGeneration}.`}
+                      text={`Trained ${summary().generations} generations. Best score: ${summary().bestFitness.toFixed(0)}, in generation ${summary().bestGeneration}.`}
                     />
                   </p>
                   <p class="observe-hint">
@@ -49,7 +49,7 @@ export const ObserveOverlay: Component = () => {
             <Match when={observeRunningGeneration() !== null}>
               <p class="observe-running">
                 <VectorText
-                  text={`Generation ${observeRunningGeneration()}, Fitness ${(observeRunningFitness() ?? 0).toFixed(2)}`}
+                  text={`Generation ${observeRunningGeneration()}, score ${(observeRunningFitness() ?? 0).toFixed(0)}`}
                 />
               </p>
             </Match>

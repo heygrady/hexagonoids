@@ -1,12 +1,11 @@
+import { canBeHit } from '../engine/collision/detectCollisions.js'
 import {
   RADIUS,
   ROCK_LARGE_RADIUS,
   ROCK_MEDIUM_RADIUS,
   ROCK_SMALL_RADIUS,
   SHIP_RADIUS,
-  SHIP_REGENERATION_GRACE_PERIOD,
 } from '../engine/constants.js'
-import { elapsed } from '../engine/gameTime.js'
 import { getShipAxes, type ShipAxes } from '../engine/physics/shipAxes.js'
 import type { GameState, RockState, ShipState } from '../engine/types.js'
 
@@ -84,11 +83,9 @@ export function lookAround(state: GameState, ship: ShipState): Sighting[] {
   }
   for (const other of state.ships.values()) {
     if (other === ship || other.id === ship.id) continue
-    const returnedAt = state.players.get(other.playerId)?.regeneratedAt
-    const isSafe =
-      returnedAt != null &&
-      elapsed(state, returnedAt) < SHIP_REGENERATION_GRACE_PERIOD
-    if (!isSafe) sightings.push(look(ship, axes, other, 'ship', SHIP_ANGLE))
+    if (canBeHit(state, other)) {
+      sightings.push(look(ship, axes, other, 'ship', SHIP_ANGLE))
+    }
   }
   return sightings
 }

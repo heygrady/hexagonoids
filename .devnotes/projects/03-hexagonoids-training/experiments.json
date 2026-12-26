@@ -1,0 +1,385 @@
+{
+  "algorithms": {
+    "from": 3001,
+    "runs": 12,
+    "common": {
+      "goal": "miner",
+      "seconds": 90,
+      "at": [15, 45]
+    },
+    "conditions": {
+      "NEAT": {},
+      "CPPN": {
+        "algorithm": "CPPN"
+      },
+      "HyperNEAT, inputs on a map": {
+        "algorithm": "HyperNEAT",
+        "map": true
+      }
+    }
+  },
+  "hands": {
+    "from": 6601,
+    "runs": 3,
+    "common": {
+      "seconds": 200,
+      "at": [100],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      },
+      "button": 0.75
+    },
+    "conditions": {
+      "1 s, off 40": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "rock": 0.1,
+          "live": 30,
+          "second": 30
+        },
+        "hands": {
+          "shotPause": 940,
+          "aimError": 0.6981
+        }
+      },
+      "0.6 s, off 80": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "rock": 0.1,
+          "live": 30,
+          "second": 30
+        },
+        "hands": {
+          "shotPause": 560,
+          "aimError": 1.3963
+        }
+      },
+      "1 s, off 80": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "rock": 0.1,
+          "live": 30,
+          "second": 30
+        },
+        "hands": {
+          "shotPause": 940,
+          "aimError": 1.3963
+        }
+      },
+      "1 s, off 40, live 60, second 60": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "rock": 0.1,
+          "live": 60,
+          "second": 60
+        },
+        "hands": {
+          "shotPause": 940,
+          "aimError": 0.6981
+        }
+      }
+    }
+  },
+  "travel": {
+    "from": 7501,
+    "runs": 6,
+    "common": {
+      "seconds": 100,
+      "at": [],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      },
+      "button": 0.75
+    },
+    "conditions": {
+      "miner, travels 0.6": {
+        "goal": {
+          "aim": 1,
+          "aimAt": 0.3,
+          "kill": 0,
+          "live": 60,
+          "travel": 0.6
+        }
+      },
+      "miner, travels 0.6, hits in motion": {
+        "goal": {
+          "aim": 1,
+          "aimAt": 0.3,
+          "motion": 1,
+          "kill": 0,
+          "live": 60,
+          "travel": 0.6
+        }
+      },
+      "miner, hits in motion": {
+        "goal": {
+          "aim": 1,
+          "aimAt": 0.3,
+          "motion": 1,
+          "kill": 0,
+          "live": 60
+        }
+      }
+    }
+  },
+  "mild": {
+    "from": 7301,
+    "runs": 4,
+    "common": {
+      "seconds": 200,
+      "at": [60],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      },
+      "button": 0.75
+    },
+    "conditions": {
+      "hunter, second 60": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "live": 30,
+          "rock": 0.1,
+          "second": 60
+        }
+      },
+      "hunter, second 100": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "live": 30,
+          "rock": 0.1,
+          "second": 100
+        }
+      },
+      "generalist, second 60": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "live": 30,
+          "second": 60
+        }
+      },
+      "generalist, second 100": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "others": 2,
+          "live": 30,
+          "second": 100
+        }
+      }
+    }
+  },
+  "button": {
+    "from": 7101,
+    "runs": 6,
+    "common": {
+      "seconds": 60,
+      "at": [30],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      }
+    },
+    "conditions": {
+      "0.75": {
+        "goal": "miner",
+        "button": 0.75
+      },
+      "0.5": {
+        "goal": "miner"
+      },
+      "0.6": {
+        "goal": "miner",
+        "button": 0.6
+      }
+    }
+  },
+  "button-2": {
+    "from": 7701,
+    "runs": 8,
+    "common": {
+      "seconds": 60,
+      "at": [],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      }
+    },
+    "conditions": {
+      "miner, 0.75": {
+        "goal": "miner",
+        "button": 0.75
+      },
+      "miner, 0.5": {
+        "goal": "miner"
+      },
+      "hunter, 0.75": {
+        "goal": "hunter",
+        "button": 0.75
+      },
+      "hunter, 0.5": {
+        "goal": "hunter"
+      }
+    }
+  },
+  "weights-30": {
+    "from": 7901,
+    "runs": 6,
+    "common": {
+      "seconds": 60,
+      "at": [30]
+    },
+    "conditions": {
+      "miner, up to 4, steps 1.5": {
+        "goal": "miner",
+        "neat": {
+          "initialLinkWeightSize": 4,
+          "mutateLinkWeightSize": 1.5
+        }
+      },
+      "miner, the defaults": {
+        "goal": "miner"
+      },
+      "hunter, up to 4, steps 1.5": {
+        "goal": "hunter",
+        "neat": {
+          "initialLinkWeightSize": 4,
+          "mutateLinkWeightSize": 1.5
+        }
+      },
+      "hunter, the defaults": {
+        "goal": "hunter"
+      }
+    }
+  },
+  "hunt": {
+    "from": 8001,
+    "runs": 4,
+    "common": {
+      "seconds": 200,
+      "at": [30, 100]
+    },
+    "conditions": {
+      "hunter, second 20": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "travel": 0.6,
+          "others": 2,
+          "live": 30,
+          "rock": 0.1,
+          "second": 20
+        }
+      },
+      "hunter, second 35": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "travel": 0.6,
+          "others": 2,
+          "live": 30,
+          "rock": 0.1,
+          "second": 35
+        }
+      },
+      "generalist, second 20": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "travel": 0.6,
+          "others": 2,
+          "live": 30,
+          "second": 20
+        }
+      },
+      "generalist, second 35": {
+        "goal": {
+          "motion": 1,
+          "aim": 1,
+          "aimAt": 0.3,
+          "travel": 0.6,
+          "others": 2,
+          "live": 30,
+          "second": 35
+        }
+      }
+    }
+  },
+  "networks": {
+    "from": 8201,
+    "runs": 4,
+    "common": {
+      "seconds": 60,
+      "at": [10, 20, 40]
+    },
+    "conditions": {
+      "hunter, 100": {
+        "goal": "hunter"
+      },
+      "miner, 100": {
+        "goal": "miner"
+      },
+      "generalist, 100": {
+        "goal": "generalist"
+      },
+      "hunter, 25": {
+        "goal": "hunter",
+        "population": 25
+      },
+      "miner, 25": {
+        "goal": "miner",
+        "population": 25
+      },
+      "generalist, 25": {
+        "goal": "generalist",
+        "population": 25
+      }
+    }
+  },
+  "final": {
+    "from": 8101,
+    "runs": 4,
+    "common": {
+      "seconds": 300,
+      "at": [15, 30, 60, 120]
+    },
+    "conditions": {
+      "hunter": {
+        "goal": "hunter"
+      },
+      "miner": {
+        "goal": "miner"
+      },
+      "generalist": {
+        "goal": "generalist"
+      }
+    }
+  }
+}

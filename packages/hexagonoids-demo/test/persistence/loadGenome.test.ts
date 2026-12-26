@@ -2,6 +2,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { INPUT_COUNT } from '@heygrady/hexagonoids-environment'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { loadGenome, readChampion } from '../../src/persistence/loadGenome.js'
@@ -36,14 +37,14 @@ describe('loadGenome', () => {
     )
   })
 
-  it('refuses a network that was trained before inputs were read as they are', async () => {
+  it('refuses a network that was trained on other inputs', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'hexagonoids-load-genome-'))
-    const pathname = join(directory, 'bent-inputs.json')
-    const load = async (neat: object) => {
+    const pathname = join(directory, 'inputs.json')
+    const load = async (inputs: number) => {
       const genome = {
-        config: { neat },
+        config: {},
         genomeOptions: {},
-        initConfig: { inputs: 90, outputs: 4 },
+        initConfig: { inputs, outputs: 4 },
         factoryOptions: { hiddenNodes: [], links: [] },
       }
       const champion = { algorithm: 'neat', generation: 1, fitness: 0, genome }
@@ -51,9 +52,9 @@ describe('loadGenome', () => {
       return readChampion(pathname)
     }
 
-    await expect(load({ mutateOnlyOneLink: true })).rejects.toThrowError(
+    await expect(load(90)).rejects.toThrowError(
       'is not a genome that this version can read'
     )
-    expect(await load({ mutateLinkWeightShare: 0.1 })).toHaveProperty('genome')
+    expect(await load(INPUT_COUNT)).toHaveProperty('genome')
   })
 })

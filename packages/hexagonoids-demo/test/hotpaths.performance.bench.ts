@@ -7,7 +7,6 @@ import {
   unitPointToQuaternion,
 } from '@heygrady/hexagonoids-engine'
 import {
-  collectObservations,
   doNothingAgent,
   encodeGameState,
   INPUT_COUNT,
@@ -156,49 +155,12 @@ describe('hotpath performance', () => {
     })
   })
 
-  test('collectObservations dense scene', async ({ bench }) => {
-    await bench('collectObservations dense scene', () => {
-      const { engine, state } = createDenseScenario()
-      for (let i = 0; i < 240; i++) {
-        collectObservations(state, PLAYER_ID, undefined, undefined, engine)
-      }
-    }).run({
-      iterations: BENCH_ITERATIONS,
-      warmupIterations: BENCH_WARMUP,
-      time: 0,
-      warmupTime: 0,
-    })
-  })
-
-  test('collectObservations in-vision ring scene (bearingOffset hot path)', async ({
-    bench,
-  }) => {
-    await bench('collectObservations in-vision ring scene (bearingOffset hot path)', () => {
-      const { engine, state } = createInVisionRingScenario()
-      for (let i = 0; i < 240; i++) {
-        collectObservations(state, PLAYER_ID, undefined, undefined, engine)
-      }
-    }).run({
-      iterations: BENCH_ITERATIONS,
-      warmupIterations: BENCH_WARMUP,
-      time: 0,
-      warmupTime: 0,
-    })
-  })
-
   test('encodeGameState dense scene', async ({ bench }) => {
     await bench('encodeGameState dense scene', () => {
       const { engine, state } = createDenseScenario()
       const inputBuffer = new Array<number>(INPUT_COUNT)
       for (let i = 0; i < 240; i++) {
-        encodeGameState(
-          state,
-          PLAYER_ID,
-          inputBuffer,
-          undefined,
-          undefined,
-          engine
-        )
+        encodeGameState(state, PLAYER_ID, engine, inputBuffer)
       }
     }).run({
       iterations: BENCH_ITERATIONS,
@@ -213,14 +175,7 @@ describe('hotpath performance', () => {
       const { engine, state } = createInVisionRingScenario()
       const inputBuffer = new Array<number>(INPUT_COUNT)
       for (let i = 0; i < 240; i++) {
-        encodeGameState(
-          state,
-          PLAYER_ID,
-          inputBuffer,
-          undefined,
-          undefined,
-          engine
-        )
+        encodeGameState(state, PLAYER_ID, engine, inputBuffer)
       }
     }).run({
       iterations: BENCH_ITERATIONS,

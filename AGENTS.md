@@ -144,7 +144,6 @@ Three rules catch most mistakes:
   [rocks and waves](packages/hexagonoids-engine/docs/rocks.md),
   [seeding](packages/hexagonoids-engine/docs/seeding.md),
   [testing](packages/hexagonoids-engine/docs/testing.md)
-- What agents see and score: [encoding](packages/hexagonoids-environment/docs/encoding.md),
-  [scenarios](packages/hexagonoids-environment/docs/scenarios.md)
-- Training: [the scenario bank](packages/hexagonoids-demo/docs/scenario-bank.md),
+- What agents see, do and score: [encoding](packages/hexagonoids-environment/docs/encoding.md)
+- Training: [the commands](packages/hexagonoids-demo/README.md),
   [profiling](packages/hexagonoids-demo/docs/profiling.md)

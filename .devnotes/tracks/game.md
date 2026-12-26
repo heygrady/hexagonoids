@@ -24,6 +24,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261225-game-menus](../tickets/closed/261225-game-menus.md)).
 - Rocks stay near the ship now, and waves grow by one
   ([261225-game-rock-population](../tickets/closed/261225-game-rock-population.md)).
+- Standing still pays better than flying. The owner decides if that should change
+  ([261225-game-standing-still](../tickets/open/261225-game-standing-still.md)).
 - The owner decides what else a complete game needs
   ([261225-game-complete-game](../tickets/open/261225-game-complete-game.md)).
 - Turning, split rocks and new rocks behave as the code always said they should

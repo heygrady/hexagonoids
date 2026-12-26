@@ -2,12 +2,13 @@
 
 Open work, one row for each ticket. The details are in the ticket. The tracks are in [`tracks/`](tracks/).
 
-**Now:** nothing.
+**Now:** opponents that learn while a person plays. The three pilots fly, and next they learn in the browser ([ticket](tickets/open/261225-agents-learning-pilots.md), [project](projects/03-hexagonoids-training/README.md)).
 
 **Running:** nothing.
 
 **Waiting on the owner:** play [the game with Babylon Lite](tickets/open/261225-game-lite-switch.md) before it goes live;
-play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; what else a complete game needs, and where the training gym fits
+play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; whether
+[standing still](tickets/open/261225-game-standing-still.md) should pay less; what else a complete game needs, and where the training gym fits
 ([261225-game-complete-game](tickets/open/261225-game-complete-game.md)); two choices for
 [the move to Babylon Lite](projects/01-babylon-lite/README.md#open-decisions).
 
@@ -16,6 +17,7 @@ play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are 
 | Ticket                                                                     | Summary                                                   |
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
 | [261225-game-arena](tickets/open/261225-game-arena.md)                     | Arena mode, a game against other ships                    |
+| [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-lite-switch](tickets/open/261225-game-lite-switch.md)         | Lite, phase 6: built, and waits for the owner to play it  |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
@@ -24,12 +26,9 @@ play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are 
 
 | Ticket                                                                                   | Summary                                                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [261225-agents-observe-beats-random](tickets/open/261225-agents-observe-beats-random.md) | Agents in observe mode play no better than random             |
-| [261225-agents-far-rocks-hidden](tickets/open/261225-agents-far-rocks-hidden.md)         | Agents do not see rocks beyond the range of a bullet          |
+| [261225-agents-learning-pilots](tickets/open/261225-agents-learning-pilots.md) | Opponents that learn while a person plays |
 | [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |
 | [261225-agents-neat-js-defaults](tickets/open/261225-agents-neat-js-defaults.md)         | Use neat-js's new defaults, together with the retraining      |
-| [261225-agents-retrain](tickets/open/261225-agents-retrain.md)                           | Train the hexagonoids agents again, under the new rules       |
-| [261225-agents-training-tools-drift](tickets/open/261225-agents-training-tools-drift.md) | Help text, scripts and comments that no longer match the code |
 | [261225-agents-time-des-hyperneat](tickets/open/261225-agents-time-des-hyperneat.md)     | Time DES- and ES-HyperNEAT again on the page        |
 | [261225-agents-seed-suffix](tickets/open/261225-agents-seed-suffix.md)                   | Text added to a random seed does nothing                      |
 

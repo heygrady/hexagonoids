@@ -1,192 +1,207 @@
 import {
+  ARENA_KILL_VALUE,
   createGame,
+  createRulePilot,
+  type EngineHooks,
+  type EngineInstance,
+  MAX_SPEED,
+  PLAYER_STARTING_LIVES,
   type PlayerInputs,
+  type PlayerState,
   RADIUS,
+  startArena,
   startPlayer,
-  waveSize,
 } from '@heygrady/hexagonoids-engine'
 
+import { createNeatAgent } from '../agents/neatAgent.js'
 import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
-import { MEMORY_ROCK_PERCEPTION } from '../agents/types.js'
-import { buildRockPerceptionPrecompute } from '../encoding/collectObservations.js'
-import {
-  DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
-  type SimulationConfig,
-} from '../HexagonoidsEnvironmentConfig.js'
-import { findBucketXYZ } from './icosahedralBuckets.js'
-import type { RawMetrics } from './RawMetrics.js'
-import { createMetricsCollector } from './RawMetrics.js'
+import { type Goal, scoreFlight } from './goals.js'
 
-const PLAYER_ID = 'player-1'
-/**
- * Run a full headless game with any AgentFn and return RawMetrics.
- *
- * Loop: createGame -> startPlayer -> loop(agent -> step) -> collect metrics.
- * Ends when tick >= maxTicks or state.endedAt !== null.
- */
+export interface SimulationConfig {
+  /** The game stops after this many steps, if a ship still flies then. */
+  maxTicks: number
+  /** Length of a step in milliseconds. */
+  dtMs: number
+  useFastThrust: boolean
+  /** How many ships follow the agent's first one. With 0 the game ends at its first crash. */
+  spareShips: number
+  /**
+   * How many other ships there are. With 0 it is a game of Play. With more it is the arena, and the agent comes in
+   * and comes back like any opponent there. Rule-based pilots fly the others, one of them in the place of the
+   * person.
+   */
+  others: number
+}
+
+/** A whole game, or ten minutes of it: a good pilot can fly for longer. */
+export const DEFAULT_SIMULATION: SimulationConfig = {
+  maxTicks: 18_000,
+  dtMs: 33,
+  useFastThrust: true,
+  spareShips: PLAYER_STARTING_LIVES,
+  others: 0,
+}
+
+/** Something that a pilot's bullet destroyed. */
+export interface Hit {
+  what: 'rock' | 'ship'
+  points: number
+  /** How fast the pilot's ship flew at that moment, as a share of the top speed. */
+  speed: number
+}
+
+/** A ship that flies at least this share of the top speed counts as moving. */
+export const MOVING_SPEED = 0.2
+
+/** What a pilot did in one game. */
+export interface GameMetrics {
+  /** Points. */
+  score: number
+  deaths: number
+  shotsFired: number
+  /** Every hit, in order. */
+  hits: Hit[]
+  /** How far the ships flew, in world units. */
+  distanceTraveled: number
+  /** Milliseconds of the game: until the last crash, or until time ran out. */
+  timeAlive: number
+  elapsedTicks: number
+  /** Steps in which a ship was flying. */
+  aliveFrames: number
+  /** Milliseconds in which it moved, see `MOVING_SPEED`. */
+  timeMoving: number
+  /** Steps of those in which the button was down. */
+  thrustFrames: number
+  fireFrames: number
+  leftFrames: number
+  rightFrames: number
+}
+
+const PERSON_ID = 'player-1'
+const OPPONENT_ID = 'opponent-1'
+
+/** Starts the game, and returns the player that the agent flies for. */
+function join(
+  { state, rng }: EngineInstance,
+  others: number,
+  spareShips: number
+): PlayerState {
+  if (others === 0) {
+    startPlayer(state, PERSON_ID, rng)
+  } else {
+    startArena(state, PERSON_ID, others, rng)
+    // The arena is over when the person has no ship left. This one never runs out.
+    const person = state.players.get(PERSON_ID)
+    if (person != null) person.lives = Number.MAX_SAFE_INTEGER
+  }
+  const player = state.players.get(others === 0 ? PERSON_ID : OPPONENT_ID)
+  if (player == null) throw new Error('The player did not join')
+  if (others === 0) player.lives = spareShips
+  return player
+}
+
+/** Lets an agent play one game without drawing it. The same seed gives the same game. */
 export function simulateGame(
   agent: AgentFn,
   config: Partial<SimulationConfig>,
   seed: string,
   executor?: StaticExecutor
-): RawMetrics {
-  const { maxTicks, dtMs, useFastThrust } = {
-    ...DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation,
+): GameMetrics {
+  const { maxTicks, dtMs, useFastThrust, spareShips, others } = {
+    ...DEFAULT_SIMULATION,
     ...config,
   }
 
-  // 1. Create game
   const engine = createGame({ seed, useFastThrust })
   const { state, rng } = engine
+  const player = join(engine, others, spareShips)
+  const otherPilots = [...state.players.keys()]
+    .filter((id) => id !== player.id)
+    .map((id) => ({ id, pilot: createRulePilot(rng) }))
 
-  // 2. Start player
-  startPlayer(state, PLAYER_ID, rng)
-  const trackedPlayer = state.players.get(PLAYER_ID)
-
-  // 3. Create metrics collector
-  const collector = createMetricsCollector(PLAYER_ID)
-
-  // Agent context (persists across ticks)
+  const metrics: GameMetrics = {
+    score: 0,
+    deaths: 0,
+    shotsFired: 0,
+    hits: [],
+    distanceTraveled: 0,
+    timeAlive: 0,
+    elapsedTicks: 0,
+    aliveFrames: 0,
+    timeMoving: 0,
+    thrustFrames: 0,
+    fireFrames: 0,
+    leftFrames: 0,
+    rightFrames: 0,
+  }
+  let speed = 0
+  const hooks: EngineHooks = {
+    onScoreChanged: (playerId, _score, points) => {
+      if (playerId !== player.id) return
+      metrics.hits.push({
+        what: points === ARENA_KILL_VALUE ? 'ship' : 'rock',
+        points,
+        speed,
+      })
+    },
+    onPlayerDied: (playerId) => {
+      if (playerId === player.id) metrics.deaths++
+    },
+  }
   const context: AgentContext = {
     rng,
     memory: {},
     executor,
     spatialQueries: engine,
   }
-  const stepInputs: PlayerInputs = {
-    [PLAYER_ID]: {
-      left: false,
-      right: false,
-      thrust: false,
-      fire: false,
-    },
-  }
+  const inputs: PlayerInputs = {}
+  let firedAt: number | null = null
 
-  let distanceTraveled = 0
-  let prevX = 0
-  let prevY = 0
-  let prevZ = 0
-  let hasPrev = false
-  let lastBucketX = 0
-  let lastBucketY = 0
-  let lastBucketZ = 0
-  let lastBucketIdx = -1
-  const visitedBuckets = new Set<number>()
+  while (metrics.deaths <= spareShips && metrics.elapsedTicks < maxTicks) {
+    const pressed = agent(state, player.id, context)
+    const flying = player.shipId == null ? null : state.ships.get(player.shipId)
+    if (flying != null) {
+      speed = flying.angularVelocity.length() / MAX_SPEED
+      metrics.aliveFrames++
+      if (speed >= MOVING_SPEED) metrics.timeMoving += dtMs
+      if (pressed.thrust) metrics.thrustFrames++
+      if (pressed.fire) metrics.fireFrames++
+      if (pressed.left) metrics.leftFrames++
+      if (pressed.right) metrics.rightFrames++
+    }
+    inputs[player.id] = pressed
+    for (const { id, pilot } of otherPilots) inputs[id] = pilot.fly(state, id)
+    engine.tick(inputs, dtMs, hooks)
+    metrics.elapsedTicks++
 
-  // 4. Game loop
-  let tick = 0
-  for (; tick < maxTicks; tick++) {
-    if (state.endedAt != null) break
-
-    // Track ship position before step for distance + spatial coverage
-    const player = trackedPlayer ?? state.players.get(PLAYER_ID)
     const ship =
-      player?.shipId != null ? state.ships.get(player.shipId) : undefined
-    if (ship?.alive) {
-      const cx = ship.x
-      const cy = ship.y
-      const cz = ship.z
-
-      // Chord distance on unit sphere (accurate for small deltas between ticks)
-      if (hasPrev) {
-        const dx = cx - prevX
-        const dy = cy - prevY
-        const dz = cz - prevZ
-        distanceTraveled += Math.sqrt(dx * dx + dy * dy + dz * dz) * RADIUS
-      }
-      prevX = cx
-      prevY = cy
-      prevZ = cz
-      hasPrev = true
-
-      // Spatial coverage bucket tracking — skip scan when ship hasn't moved far
-      const bdx = cx - lastBucketX
-      const bdy = cy - lastBucketY
-      const bdz = cz - lastBucketZ
-      if (lastBucketIdx < 0 || bdx * bdx + bdy * bdy + bdz * bdz > 0.04) {
-        lastBucketIdx = findBucketXYZ(cx, cy, cz)
-        lastBucketX = cx
-        lastBucketY = cy
-        lastBucketZ = cz
-      }
-      visitedBuckets.add(lastBucketIdx)
-    } else {
-      // Ship dead or missing — reset tracking
-      hasPrev = false
-    }
-
-    // Track bullet count before step to detect new shots
-    const bulletsBefore = state.bullets.size
-
-    const rockPerception =
-      ship?.alive === true
-        ? buildRockPerceptionPrecompute(ship, engine)
-        : undefined
-    context.memory[MEMORY_ROCK_PERCEPTION] = rockPerception
-
-    // Get agent inputs
-    const inputs = agent(state, PLAYER_ID, context)
-
-    // Track action usage per live frame
-    collector.addActionFrame(inputs, ship?.alive === true)
-
-    // Track rocks in SOI and unique rocks seen
-    if (rockPerception != null && rockPerception.rocks.length > 0) {
-      const visibleIds: string[] = []
-      for (const entry of rockPerception.rocks) {
-        if (entry.inVisionRange) {
-          visibleIds.push(entry.id)
-        }
-      }
-      if (visibleIds.length > 0) {
-        collector.addRocksSeen(visibleIds)
-        collector.addFrameWithRocksInSOI()
-      }
-    }
-
-    // Record wave before step for transition detection
-    const waveBefore = player?.wave ?? 0
-
-    // Step the simulation
-    stepInputs[PLAYER_ID] = inputs
-    engine.tick(stepInputs, dtMs, collector.hooks)
-
-    // Detect wave transition and track large rocks spawned
-    if (player != null && player.wave > waveBefore) {
-      collector.addLargeRocksSpawned(waveSize(player.wave))
-    }
-
-    // Track new bullets fired
-    const newBullets = state.bullets.size - bulletsBefore
-    if (newBullets > 0) {
-      collector.addShotsFired(newBullets)
+      player.shipId == null ? undefined : state.ships.get(player.shipId)
+    if (ship == null) continue
+    metrics.distanceTraveled +=
+      ship.angularVelocity.length() * RADIUS * (dtMs / 1000)
+    if (ship.firedAt !== firedAt) {
+      firedAt = ship.firedAt
+      if (firedAt != null) metrics.shotsFired++
     }
   }
+  metrics.timeAlive = state.now
 
-  // Final distance update
-  const player = trackedPlayer ?? state.players.get(PLAYER_ID)
-  const ship =
-    player?.shipId != null ? state.ships.get(player.shipId) : undefined
-  if (ship?.alive && hasPrev) {
-    const dx = ship.x - prevX
-    const dy = ship.y - prevY
-    const dz = ship.z - prevZ
-    distanceTraveled += Math.sqrt(dx * dx + dy * dy + dz * dz) * RADIUS
-  }
+  // A shot that is still in the air counts, although the pilot crashed.
+  if (!player.alive) engine.landShots(dtMs, hooks)
+  metrics.score = player.score
+  return metrics
+}
 
-  // 7. Return collected metrics
-  collector.setUniqueCellsVisited(visitedBuckets.size)
-
-  // The game ends here. A shot that is still in the air counts, although the pilot crashed.
-  const endedAt = state.now
-  if (player?.alive === false) engine.landShots(dtMs, collector.hooks)
-
-  return collector.getMetrics({
-    score: player?.score ?? 0,
-    livesRemaining: player?.lives ?? 0,
-    timeAlive: endedAt,
-    distanceTraveled,
-    wavesSpawned: player?.wave ?? 0,
-    elapsedTicks: tick,
-  })
+/** What a network's flight in one game is worth for a goal. It ends at the first crash. */
+export function flyForGoal(
+  executor: StaticExecutor,
+  goal: Goal,
+  seed: string,
+  maxTicks = DEFAULT_SIMULATION.maxTicks
+): number {
+  const config = { others: goal.others, spareShips: 0, maxTicks }
+  return scoreFlight(
+    goal,
+    simulateGame(createNeatAgent(), config, seed, executor)
+  )
 }

@@ -2,8 +2,7 @@ import { argv, exitCode } from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 import {
-  DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG,
-  evaluateFullGameFitness,
+  DEFAULT_SIMULATION,
   neatAgent,
   simulateGame,
 } from '@heygrady/hexagonoids-environment'
@@ -41,10 +40,9 @@ const parseReplayOptions = (args: string[]): ReplayCliOptions => {
     useFastThrust: boolean
   } = {
     seed: DEFAULT_SEED,
-    maxTicks: DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.maxTicks,
-    dtMs: DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.dtMs,
-    useFastThrust:
-      DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG.simulation.useFastThrust,
+    maxTicks: DEFAULT_SIMULATION.maxTicks,
+    dtMs: DEFAULT_SIMULATION.dtMs,
+    useFastThrust: DEFAULT_SIMULATION.useFastThrust,
   }
   let pathname: string | undefined
 
@@ -141,16 +139,15 @@ export function replayGenome(options: ReplayCliOptions): void {
     useFastThrust: options.useFastThrust,
   }
   const metrics = simulateGame(neatAgent, simulation, options.seed, executor)
-  const fitness = evaluateFullGameFitness(metrics)
 
   console.log(`Replay completed for ${champion.algorithm}`)
   console.log(`Genome: ${options.pathname}`)
   console.log(`Seed: ${options.seed}`)
-  console.log(`Fitness: ${fitness.toFixed(3)}`)
-  console.log(`Score: ${metrics.score.toFixed(3)}`)
-  console.log(`Rocks Destroyed: ${metrics.rocksDestroyed.toFixed(3)}`)
-  console.log(`Accuracy: ${metrics.accuracy.toFixed(3)}`)
-  console.log(`Time Alive: ${metrics.timeAlive.toFixed(3)}`)
+  console.log(`Points: ${metrics.score}`)
+  console.log(
+    `Shots: ${metrics.shotsFired}, and ${metrics.hits.length} hit something`
+  )
+  console.log(`Seconds alive: ${(metrics.timeAlive / 1000).toFixed(1)}`)
 }
 
 export async function runCli(args = argv.slice(2)): Promise<number> {

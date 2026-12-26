@@ -1,30 +1,22 @@
 import {
   DEFAULT_TRAINING_METHOD,
   SUPPORTED_ALGORITHMS,
-  type TrainOptions,
 } from '@heygrady/hexagonoids-demo'
 import { MAX_DELTA } from '@heygrady/hexagonoids-engine'
 import {
   type AgentContext,
-  buildCurriculumParams,
-  CURRICULUM_SCENARIO_COUNT,
   createNeatAgent,
-  generateCurriculumSnapshot,
-  restoreSnapshot,
-  type ScenarioSnapshot,
 } from '@heygrady/hexagonoids-environment'
 import type { Champion } from '@neat-evolution/evolution-session'
 import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
-import { onCleanup } from 'solid-js'
+import { onCleanup, onSettled } from 'solid-js'
 import { DEFAULT_PLAYER_ID } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
 import { useAppMode } from './AppModeProvider'
 import {
-  OBSERVE_CURRICULUM_STEP_MS,
-  OBSERVE_EVALUATION_SEEDS_PER_ORGANISM,
   OBSERVE_MAX_GENERATIONS,
   OBSERVE_SEED,
   OBSERVE_WINDOW_MS,
@@ -33,12 +25,8 @@ import {
   createObserveTrainingAdapter,
   organismToExecutor,
 } from './training/createObserveTrainingAdapter'
-import { getObserveProfile } from './training/profiles'
 
-/**
- * Observe-mode shell. Session 01 wires mode entry/exit and HUD ownership.
- * Training/playback runtime is implemented in later sessions.
- */
+/** Trains agents from nothing, and lets the best one of the newest generation fly. */
 export function ObserveController() {
   const frame = useFrame()
   const engine = useEngine()
@@ -84,31 +72,15 @@ export function ObserveController() {
 
   const adapter = createObserveTrainingAdapter()
 
-  // ── Resolve config: profile defaults → URL param overrides ──
   const searchParams = new URLSearchParams(window.location.search)
 
-  const profileName = searchParams.get('profile') ?? 'default'
-  const profileOptions: Partial<TrainOptions> =
-    getObserveProfile(profileName) ?? {}
-  if (Object.keys(profileOptions).length > 0) {
-    console.log(`[OBSERVE] profile=${profileName}`, profileOptions)
-  } else if (profileName !== 'default') {
-    console.log(`[OBSERVE] profile=${profileName} (not found)`)
-  }
-
-  // URL param overrides
-  const urlOverrides: Partial<TrainOptions> = {}
-
-  // Method: profile → URL override
-  let observeMethod: AlgorithmName =
-    profileOptions.method ?? DEFAULT_TRAINING_METHOD
+  let observeMethod: AlgorithmName = DEFAULT_TRAINING_METHOD
   const requestedMethod = searchParams.get('method')
   if (
     requestedMethod != null &&
     SUPPORTED_ALGORITHMS.includes(requestedMethod as AlgorithmName)
   ) {
     observeMethod = requestedMethod as AlgorithmName
-    urlOverrides.method = observeMethod
   } else if (requestedMethod != null) {
     console.warn(
       `[OBSERVE] Unsupported method "${requestedMethod}", using ${observeMethod}`
@@ -119,20 +91,6 @@ export function ObserveController() {
 
   const agentMode = searchParams.get('agent') === 'best' ? 'best' : 'hero'
 
-  // Parse playback mode with backward compat for ?scenario=true
-  type PlaybackMode = 'full-game' | 'scenario' | 'curriculum'
-  let playbackMode: PlaybackMode = 'full-game'
-  const playbackParam = searchParams.get('playback')
-  if (
-    playbackParam === 'scenario' ||
-    playbackParam === 'curriculum' ||
-    playbackParam === 'full-game'
-  ) {
-    playbackMode = playbackParam
-  } else if (searchParams.get('scenario') === 'true') {
-    playbackMode = 'scenario'
-  }
-
   // Parse iterations override from URL
   const iterationsParam = searchParams.get('iterations')
   const iterationsOverride =
@@ -140,40 +98,11 @@ export function ObserveController() {
   const observeMaxGenerations =
     !Number.isNaN(iterationsOverride) && iterationsOverride > 0
       ? iterationsOverride
-      : (profileOptions.iterations ?? OBSERVE_MAX_GENERATIONS)
-
-  let playbackScenarioBank: ScenarioSnapshot[] | null = null
-  if (playbackMode === 'scenario') {
-    void import('@heygrady/hexagonoids-demo/data/scenarios')
-      .then(({ loadScenarioBank }) => loadScenarioBank())
-      .then((bank) => {
-        playbackScenarioBank = bank
-        console.log(
-          `[OBSERVE] Loaded ${playbackScenarioBank.length} scenarios for playback`
-        )
-      })
-      .catch(() => {
-        console.warn('[OBSERVE] Failed to load scenarios for playback')
-      })
-  }
-
-  // Parse curriculum index override — pin to a single scenario or start cycling from it
-  const curriculumParam = searchParams.get('curriculum')
-  const curriculumParsed =
-    curriculumParam != null ? parseInt(curriculumParam, 10) : NaN
-  const curriculumPinIndex =
-    !Number.isNaN(curriculumParsed) &&
-    curriculumParsed >= 0 &&
-    curriculumParsed < CURRICULUM_SCENARIO_COUNT
-      ? curriculumParsed
-      : null
-  let curriculumIndex = curriculumPinIndex ?? 0
-  // Game time when the exercise is over
-  let curriculumEndsAt = 0
+      : OBSERVE_MAX_GENERATIONS
 
   console.log(
     `[OBSERVE] method=${observeMethod}, ` +
-      `agent=${agentMode}, playback=${playbackMode}, maxGenerations=${observeMaxGenerations}`
+      `agent=${agentMode}, maxGenerations=${observeMaxGenerations}`
   )
 
   const startWaiting = (generationTarget: number, forceReset = false) => {
@@ -207,7 +136,7 @@ export function ObserveController() {
       waitCount > 0 ? Math.round(totalWaitMs / waitCount) : 0
     console.log(
       `[OBSERVE] completed generations=${observeMaxGenerations} bestGen=${bestGeneration} ` +
-        `bestFitness=${Number.isFinite(bestFitness) ? bestFitness.toFixed(2) : '0.00'} ` +
+        `bestFitness=${Number.isFinite(bestFitness) ? bestFitness.toFixed(0) : '0'} ` +
         `events=${generationEvents} switches=${generationSwitches} skipped=${skippedGenerations} ` +
         `avgWaitMs=${averageWaitMs}`
     )
@@ -261,76 +190,12 @@ export function ObserveController() {
     const gameSeed = `${OBSERVE_SEED}:g${generation}:r${replayCounter}`
     aiContext.rng = createRNG(`${gameSeed}:agent`)
 
-    const applySnapshotToEngine = (
-      snapshot: ScenarioSnapshot,
-      snapshotSeed: string
-    ) => {
-      const { state: snapState } = restoreSnapshot(snapshot, snapshotSeed)
-      engine.mutate((draft) => {
-        draft.ships.clear()
-        draft.rocks.clear()
-        draft.bullets.clear()
-        draft.players.clear()
-        draft.now = snapState.now
-        draft.startedAt = snapState.startedAt
-        draft.endedAt = null
-        for (const [id, ship] of snapState.ships) draft.ships.set(id, ship)
-        for (const [id, rock] of snapState.rocks) draft.rocks.set(id, rock)
-        for (const [id, player] of snapState.players)
-          draft.players.set(id, player)
-      })
-    }
-
     engine.reseed(gameSeed, DEFAULT_PLAYER_ID)
-    engine.mutate((draft) => {
-      // A curriculum exercise has one rock, and no others come in.
-      draft.rockSupply = playbackMode !== 'curriculum'
-    })
-
-    switch (playbackMode) {
-      case 'scenario':
-        if (playbackScenarioBank != null && playbackScenarioBank.length > 0) {
-          const pickRng = createRNG(`${gameSeed}:scenario-pick`)
-          const idx = Math.floor(pickRng.gen() * playbackScenarioBank.length)
-          applySnapshotToEngine(playbackScenarioBank[idx], gameSeed)
-        }
-        break
-
-      case 'curriculum': {
-        const params = buildCurriculumParams(curriculumIndex, gameSeed)
-        const { snapshot, maxTicks } = generateCurriculumSnapshot(
-          params,
-          gameSeed,
-          OBSERVE_CURRICULUM_STEP_MS
-        )
-        const prevIndex = curriculumIndex
-        // When pinned, replay the same index; otherwise cycle
-        if (curriculumPinIndex == null) {
-          curriculumIndex = (curriculumIndex + 1) % CURRICULUM_SCENARIO_COUNT
-        }
-        applySnapshotToEngine(snapshot, gameSeed)
-        // Training gives the agent this many steps. A frame here is shorter, so count time.
-        curriculumEndsAt =
-          engine.state.now + maxTicks * OBSERVE_CURRICULUM_STEP_MS
-        console.log(
-          `[OBSERVE] curriculum index=${prevIndex} cone=${params.coneIndex} ` +
-            `variant=${params.variant} rockSize=${params.rockSize} maxTicks=${maxTicks}` +
-            (curriculumPinIndex != null ? ' (pinned)' : '')
-        )
-        break
-      }
-
-      case 'full-game':
-      default:
-        // engine.reseed already handled above
-        break
-    }
-
     frame.startGame()
     setObserveRunningGeneration(generation)
     setObserveRunningFitness(fitness)
     console.log(
-      `[OBSERVE] switch generation=${generation} fitness=${fitness.toFixed(4)} ` +
+      `[OBSERVE] switch generation=${generation} fitness=${fitness.toFixed(0)} ` +
         `switches=${generationSwitches} skipped=${skippedGenerations}`
     )
   }
@@ -414,15 +279,13 @@ export function ObserveController() {
     }
   })
 
-  void adapter.start({
-    ...profileOptions,
-    ...urlOverrides,
-    iterations: observeMaxGenerations,
-    evaluationSeedsPerOrganism:
-      profileOptions.evaluationSeedsPerOrganism ??
-      OBSERVE_EVALUATION_SEEDS_PER_ORGANISM,
-    baseSeed: OBSERVE_SEED,
-    scenarioMode: true,
+  // The training reports its state as soon as it starts, and no signal may change while the component is being made.
+  onSettled(() => {
+    void adapter.start({
+      method: observeMethod,
+      generations: observeMaxGenerations,
+      seed: OBSERVE_SEED,
+    })
   })
 
   onTick((milliseconds) => {
@@ -441,20 +304,6 @@ export function ObserveController() {
     aiContext.executor = currentExecutor
     const aiInput = observeAgent(engine.state, DEFAULT_PLAYER_ID, aiContext)
     engine.tick({ [DEFAULT_PLAYER_ID]: aiInput }, dtMs)
-
-    // Treat the end of an exercise like gameover
-    if (playbackMode === 'curriculum') {
-      if (
-        engine.state.now >= curriculumEndsAt &&
-        engine.state.endedAt == null
-      ) {
-        console.log(`[OBSERVE] curriculum time is up, advancing`)
-        // Treat as gameover — fall through to gameover handling below
-        engine.mutate((draft) => {
-          draft.endedAt = draft.now
-        })
-      }
-    }
 
     if (
       !currentRunBoundaryPassed &&

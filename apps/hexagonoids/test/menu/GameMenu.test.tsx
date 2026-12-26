@@ -766,7 +766,7 @@ describe('developer tools', () => {
 
     act(() => mocks.reportBest({ generation: 1, fitness: 2, organism: {} }))
     frames(10)
-    expect(words()).toEqual(['Generation 1, Fitness 2.00'])
+    expect(words()).toEqual(['Generation 1, score 2'])
     expect(player().alive).toBe(true)
 
     act(() => mocks.reportStatus({ phase: 'completed', generationTarget: 1 }))
@@ -774,7 +774,7 @@ describe('developer tools', () => {
     frames(2)
     expect(words()).toEqual([
       expect.stringMatching(
-        /^Trained \d+ generations\. Best fitness 2\.00 at generation 1\.$/
+        /^Trained \d+ generations\. Best score: 2, in generation 1\.$/
       ),
       'Press Esc for the main menu',
     ])

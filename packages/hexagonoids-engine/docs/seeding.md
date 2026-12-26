@@ -29,15 +29,12 @@ in `src/features/engine/maths/vectors.ts` keep the order of their sums. They beg
 For a change that must not change the game, `scripts/check-same-game.mjs` plays whole games with the old and the new
 build and compares every number.
 
-## Reset, restart or restore
+## Reset or restart
 
-| Function          | What it does                            | Clock    | Id counter | Used by                       |
-| ----------------- | --------------------------------------- | -------- | ---------- | ----------------------------- |
-| `reseedGame`      | clears everything and starts a player   | to zero  | to zero    | `game.reseed`, observe mode   |
-| `restartGame`     | clears the board and starts a player    | runs on  | runs on    | the menus                     |
-| `restoreSnapshot` | makes a new game from a saved situation | as saved | to zero    | training and observe mode     |
-
-`restoreSnapshot` is in `@heygrady/hexagonoids-environment`. The other two are here.
+| Function      | What it does                          | Clock   | Id counter | Used by                       |
+| ------------- | ------------------------------------- | ------- | ---------- | ----------------------------- |
+| `reseedGame`  | clears everything and starts a player | to zero | to zero    | `game.reseed`, observe mode   |
+| `restartGame` | clears the board and starts a player  | runs on | runs on    | the menus                     |
 
 Use `reseedGame` when the run must repeat exactly. A player who presses a key to play again does not
 need that.

@@ -1,96 +1,63 @@
 # @heygrady/hexagonoids-demo
 
-Headless training and replay tooling for NEAT on hexagonoids.
+Trains agents for hexagonoids without drawing the game, and measures how well they play. What an agent sees
+and what gives points is in
+[the environment's docs](../hexagonoids-environment/docs/encoding.md).
 
-## Commands
-
-Run all commands from repo root:
+Run all commands from the root of the repo. Build once first:
 
 ```bash
 yarn workspace @heygrady/hexagonoids-demo build
 ```
 
-### Baseline mode (no evolution)
+`demo --help` lists every option.
 
-Scores `doNothingAgent` and `randomAgent` over a shared seed pack.
-
-```bash
-yarn workspace @heygrady/hexagonoids-demo demo baseline
-```
-
-Example with options:
+## Train
 
 ```bash
-yarn workspace @heygrady/hexagonoids-demo demo baseline \
-  --evaluationSeedsPerOrganism 4 \
-  --baseSeed session04-eval-v1 \
-  --maxTicks 1500 \
-  --dtMs 33
+yarn workspace @heygrady/hexagonoids-demo demo train --seconds 120 --outputDir .artifacts/manual
 ```
 
-### Train mode
+Starts from nothing, with a worker for each core but one. It writes `best-<method>.json`, the best network of
+the last generation, the best one of every generation in `genomes/`, and `generations-log.jsonl`. The same
+options and the same `--seed` give the same networks again.
 
-Runs evolution and writes files: `best-<method>.json`, the best network of each generation in `genomes/`,
-and `generations-log.jsonl`. The first generation is number 1. The same options and the same `--baseSeed`
-give the same networks again.
+`--goal` says what the agents are trained for: `miner` (the default) shoots rocks, `hunter` shoots down ships in
+the arena, and `generalist` plays for the score of the arena. The score of a network is what its flight is worth for that
+goal until the first crash, on average over `--games` flights. All networks of a generation fly in the same games, and
+the next generation gets others. One flight is mostly luck, so the best score of a generation is too high. Use the exam to
+say how good a network is.
 
-The default method is HyperNEAT, because it starts learning in the first
-generation or two. DES-HyperNEAT scored about the same on average, but it often
-needs 5 to 30 generations before fitness rises above zero, and an occasional run
-stops early without learning. If that happens, try another `--baseSeed` or raise
-`--earlyStopPatience`.
+## Exam
 
 ```bash
-yarn workspace @heygrady/hexagonoids-demo demo train
+yarn workspace @heygrady/hexagonoids-demo demo exam .artifacts/manual/best-NEAT.json
 ```
 
-Example with options:
+Plays whole games, with all ships, that no training run has seen. Three pilots play the same games, to compare
+with: one does nothing, one presses random buttons, and one is the rule-based pilot of the arena. The number
+after ± is the margin of error: with 100 games it is 4 to 10% of the points. A game stops after ten minutes, because
+a good pilot can fly for longer.
+
+`--games <int>` sets the number of games (default 100, a few seconds for each network), and `--seed <name>` gives
+other games. With `--others 4` the games are in the arena, against four rule-based pilots.
+
+## Replay
+
+Plays one game with a saved network. The file says which method made it. A file that an older version of this
+package wrote cannot be read: train a new one.
 
 ```bash
-yarn workspace @heygrady/hexagonoids-demo demo train \
-  --method NEAT \
-  --populationSize 64 \
-  --iterations 90 \
-  --earlyStopPatience 18 \
-  --evaluationSeedsPerOrganism 4 \
-  --baseSeed session04-train-v1 \
-  --maxTicks 1500 \
-  --dtMs 33 \
-  --outputDir .artifacts/manual
+yarn workspace @heygrady/hexagonoids-demo demo replay .artifacts/manual/best-NEAT.json --seed replay-1
 ```
 
-### Replay mode
-
-Loads a saved network and runs one simulation. The file says which method made it. A file that an older
-version of this package wrote cannot be read: train a new one.
-
-```bash
-yarn workspace @heygrady/hexagonoids-demo demo replay \
-  --path packages/hexagonoids-demo/.artifacts/session04/neat/best-NEAT.json \
-  --seed replay-1 \
-  --maxTicks 1500 \
-  --dtMs 33
-```
-
-### Help
-
-```bash
-yarn workspace @heygrady/hexagonoids-demo demo --help
-```
-
-### Benchmarking
+## Benchmarks
 
 ```bash
 yarn workspace @heygrady/hexagonoids-demo bench test/training.performance.bench.ts
 ```
 
 For a CPU profile of a training run, see [docs/profiling.md](docs/profiling.md).
-
-### Scenario bank
-
-`demo scenarios` rebuilds the saved moments that agents train on, from the games of agents that
-`demo lab` trained. See [docs/scenario-bank.md](docs/scenario-bank.md) first: the default size would
-shrink the bank.
 
 ## In code
 
@@ -101,12 +68,11 @@ in the thread that calls it.
 
 ```ts
 // train.ts
-import { createTraining, defaultProfile } from '@heygrady/hexagonoids-demo'
+import { createTraining } from '@heygrady/hexagonoids-demo'
 
 const training = createTraining({
-  profile: { ...defaultProfile.config, populationSize: 32, maxTicks: 256 },
   onGeneration: ({ number, champion }) => {
-    console.log(number, champion.fitness.toFixed(3))
+    console.log(number, champion.fitness.toFixed(0))
   },
 })
 await training.evolve({ generations: 3 })
@@ -114,13 +80,3 @@ await training.evolve({ generations: 3 })
 
 In a browser, give it a worker file, or the page stands still while it trains. The site's Observe mode does
 that in `apps/hexagonoids/src/components/hexagonoids/modes/training/`.
-
-## Notes
-
-- `baseline` and `train` share core numeric options (`--maxTicks`, `--dtMs`,
-  `--evaluationSeedsPerOrganism`, `--baseSeed`, `--method`).
-- `train` additionally accepts evolution options (`--populationSize`,
-  `--iterations`, `--secondsLimit`, `--earlyStopPatience`, `--threadCount`,
-  `--logInterval`, `--outputDir`).
-- `replay` uses replay-specific options (`--path`, `--seed`, `--maxTicks`,
-  `--dtMs`).

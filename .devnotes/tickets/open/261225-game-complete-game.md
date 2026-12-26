@@ -16,15 +16,14 @@ What is there today:
   ([261225-game-sound-effects](../closed/261225-game-sound-effects.md)). The controls are the keyboard only, so the game cannot be played on a phone.
 - **Watch:** observe mode shows an agent while it trains. It is for developers. The main menu lists it in
   development builds alone, and it opens at `/mode/observe`.
-- **Scenarios:** observe mode can also play saved moments and short exercises, through options in the
-  URL. Spawn debug, a tool for developers, is open to everyone at `/mode/spawn-debug`.
+- **Spawn debug,** a tool for developers, is open to everyone at `/mode/spawn-debug`.
 - **Recording:** there was a mode to record and play back games. It was removed on 2026-12-24.
 
 ## Done when
 
 - [ ] The owner has listed what a complete game needs, and what it does not.
 - [ ] The owner has decided where the training gym goes: in the game, on a page of its own, or for
-      developers only. That covers watching, scenarios and recording.
+      developers only. That covers watching and recording.
 - [ ] Each thing on the list has a ticket.
 
 ## Log

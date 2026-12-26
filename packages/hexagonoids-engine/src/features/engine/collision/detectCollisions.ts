@@ -62,7 +62,7 @@ function chordDistanceFromDot(dotValue: number, radius: number): number {
 }
 
 /** Whether a ship can be hit. One that has just come back is safe for a moment. */
-function canBeHit(state: GameState, ship: ShipState): boolean {
+export function canBeHit(state: GameState, ship: ShipState): boolean {
   if (!ship.alive) return false
   const returnedAt = state.players.get(ship.playerId)?.regeneratedAt
   return (

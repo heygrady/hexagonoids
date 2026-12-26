@@ -46,34 +46,32 @@ let dispose = () => {}
 afterEach(() => {
   dispose()
   vi.restoreAllMocks()
-  window.history.replaceState({}, '', '/')
 })
 
-/** Plays one curriculum exercise, and gives back how much game time it took. */
-const playExercise = (framesPerSecond: number) => {
-  frameMs = 1000 / framesPerSecond
-  window.history.replaceState({}, '', '/?playback=curriculum&curriculum=0')
-  vi.spyOn(console, 'log').mockImplementation(() => {})
-  createRoot((disposeRoot) => {
-    dispose = disposeRoot
-    game = createGame()
-    ObserveController()
-  })
-  onGenerationBest({ generation: 1, fitness: 1, organism: {} })
-  const startedAt = game.state.now
-  for (let i = 0; i < 100_000 && game.state.endedAt == null; i++) onFrame()
-  return (game.state.endedAt ?? Number.NaN) - startedAt
-}
-
 describe('ObserveController', () => {
-  it('gives an exercise the same time at every frame rate', () => {
-    const atTrainingSpeed = playExercise(1000 / 33)
-    expect(atTrainingSpeed).toBeGreaterThan(1000)
-    for (const framesPerSecond of [30, 60, 144]) {
-      const time = playExercise(framesPerSecond)
-      expect(Math.abs(time - atTrainingSpeed)).toBeLessThanOrEqual(
-        1000 / framesPerSecond
-      )
-    }
+  it('lets the newest agent fly when the game of the last one is over', () => {
+    frameMs = 1000 / 30
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const flying = () =>
+      log.mock.calls
+        .map(([line]) => /switch generation=(\d+)/.exec(String(line))?.[1])
+        .findLast((generation) => generation != null)
+    createRoot((disposeRoot) => {
+      dispose = disposeRoot
+      game = createGame()
+      ObserveController()
+    })
+    onFrame()
+    expect(flying()).toBeUndefined()
+
+    onGenerationBest({ generation: 1, fitness: 1, organism: {} })
+    expect(flying()).toBe('1')
+    onGenerationBest({ generation: 2, fitness: 1, organism: {} })
+    onGenerationBest({ generation: 3, fitness: 1, organism: {} })
+    onFrame()
+    expect(flying()).toBe('1')
+
+    for (let i = 0; i < 100_000 && flying() === '1'; i++) onFrame()
+    expect(flying()).toBe('3')
   })
 })

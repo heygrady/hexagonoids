@@ -1,10 +1,7 @@
 import type { PlayerInputState } from '@heygrady/hexagonoids-engine'
 
-/**
- * Activation threshold for button presses. Above 0.5 biases the agent
- * toward inaction with random weights, reducing hard-pegged buttons.
- */
-const ACTIVATION_THRESHOLD = 0.75
+/** A button is pressed above this. It is the middle of the range, so a link is as likely to press as to let go. */
+const ACTIVATION_THRESHOLD = 0.5
 
 /**
  * Map 4 network output floats to PlayerInputState.

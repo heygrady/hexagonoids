@@ -185,17 +185,4 @@ describe('the files of the production build', () => {
       expect(page).toEqual([expect.stringMatching(/\/train\.worker\.ts$/)])
     }
   })
-
-  it('leave the scenarios for training out of the home page', async () => {
-    const site = await serveBuild()
-    const page = await browser.newPage()
-    const requests: string[] = []
-    page.on('request', (request) => requests.push(request.url()))
-    await page.goto(site.url, { waitUntil: 'networkidle' })
-    await page.close()
-    await site.close()
-
-    expect(requests.join()).toContain('HexagonoidsCanvas')
-    expect(requests.join()).not.toContain('scenarioBank')
-  })
 })

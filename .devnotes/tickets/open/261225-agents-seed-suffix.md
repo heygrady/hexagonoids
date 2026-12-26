@@ -11,15 +11,13 @@ updated: 2026-12-25
 `phase03:game:0`, work.
 
 It made four tic-tac-toe populations on the page the same population, and no measurement with typed seeds showed
-it. That is fixed. In hexagonoids these add text to a seed that they are given: `HexagonoidsEnvironment`,
-`runCurriculum`, `curriculumSnapshot`, `simulateScenario`, and `generationSeedPack` in the training. Today they only
-get typed seeds.
+it. In hexagonoids all eight games of an agent were the same game. Both are fixed: use `rng.derive('text').toSeed()`.
 
 ## Done when
 
 - [ ] In neat-js, `createRNG` reads `__rng:` only when nothing but a number follows it, and mixes everything else like
       any other text. `scoreIndependentBatch` in its evaluator adds text to a seed as well.
-- [ ] A test here passes a seed from `toSeed()` to `HexagonoidsEnvironment` and gets different games.
+- [x] A test here passes a seed from `toSeed()` to `HexagonoidsEnvironment` and gets different games.
 
 ## Log
 

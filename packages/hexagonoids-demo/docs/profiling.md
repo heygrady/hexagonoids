@@ -18,11 +18,12 @@ This:
 - immediately runs the analyzer and prints both summaries
 
 Defaults (focused train run, not Vitest):
-- method: `HyperNEAT`
+- method: `NEAT`
 - population: `32`
-- iterations: `1`
+- generations: `1`
+- games: `8`
 - maxTicks: `400`
-- threadCount: `1`
+- threads: `1`
 - output dir: `packages/hexagonoids-demo/.artifacts/cpuprofiles`
 - output file: timestamped `*.cpuprofile`
 - worker CPU profiles: matching `*.workers/*.cpuprofile`
