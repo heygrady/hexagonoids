@@ -1,21 +1,11 @@
 # @heygrady/tournament-strategy
 
-Tournament and rating system implementations for evaluating NEAT genomes through competitive play. This package provides two evaluation strategies: a Swiss-style tournament system with Buchholz tiebreakers, and a Glicko-2 rating system that tracks skill uncertainty over generations.
+Scores a population of neural networks by matches. It works for every game that can be played again
+exactly from a seed, and where you can say how well each player did. It needs no expert, no built-in
+players and no weights to tune.
 
-Both are an `EvaluationSchedule` of `@neat-evolution/evaluation-schedule`: they decide which genomes play each other, and turn the results into a fitness. Give one to an `EvolutionSession` as its `schedule`.
-
-## Purpose
-
-- **Swiss Tournaments**: Pair genomes by performance bracket to ensure competitive matches
-- **Glicko-2 Ratings**: Track skill and uncertainty with a proven chess rating system
-- **Multi-Component Fitness**: Combine environment scores, tournament results, and rating data
-- **Generational Heroes**: Maintain a pool of historical best performers for benchmarking
-
-## How it Fits into the Ecosystem
-
-- **@neat-evolution/evolution-session**: Runs the evolution, and calls the strategy once in each generation
-- **@heygrady/tictactoe-environment**: Plays the matches
-- **@heygrady/tictactoe-demo**: Configures and runs training with these tournament strategies
+`ReplayTournament` is an `EvaluationSchedule` of `@neat-evolution/evaluation-schedule`. Give it to an
+`EvolutionSession` as its `schedule`.
 
 ## Installation
 
@@ -52,146 +42,79 @@ Then install:
 npm install @heygrady/tournament-strategy
 ```
 
-## Key Components
+## How it works
 
-### Strategy Classes
+In each generation:
 
-- **`SwissTournamentStrategy`**: Runs multiple rounds of Swiss-paired matches with Buchholz scoring for strength-of-schedule adjustments
-- **`GlickoStrategy`**: Uses Glicko-2 rating system with optional seed tournaments against built-in AI opponents
+1. **Everybody plays the same matches.** The opponents are champions of earlier generations, and players
+   who act at random. So a better result means a better player, and not an easier match.
+2. **Each match is worth the same, divided among those who did well in it.** A win that only two players
+   have is worth much more than one that everybody has. This keeps a player that can do what nobody else
+   can, until its skill has spread.
+3. **The matches that most of the best players lost come back** in the next generation. They are up to half
+   of all matches. One that nobody can win is not brought back.
 
-### Types
-
-- **`ScoreComponents`**: Components for Swiss fitness calculation (environmentScore, tournamentScore, seedScore, buchholzScore)
-- **`GlickoScoreComponents`**: Components for Glicko fitness (environmentScore, seedScore, glickoScore, conservativeScore)
-- **`SwissTournamentStrategyOptions`**: Configuration for Swiss tournaments
-- **`GlickoStrategyOptions`**: Configuration for Glicko strategy including hero management
-- **`HeroGenome`**: Tuple of genome entry and Glicko rating data for historical best performers
-
-### Utilities
-
-- **`defaultFitnessCalculator`**: Default weighted combination for Swiss tournament scores
-- **`defaultGlickoStrategyOptions`**: Sensible defaults for Glicko-2 configuration
-- **`toId(entry)`**: Convert genome entry to unique numeric ID for tracking
+The last two belong together. Matches that come back show the hole, and shared credit keeps the few that
+can close it. Without shared credit, 13 of 48 tic-tac-toe trainings ended with a hole in the champion's
+game. With it, 2 of 48 did.
 
 ## Usage
 
-### Swiss tournament
-
 ```ts
-// swiss.ts
-import { createEnvironment } from '@heygrady/tictactoe-environment'
-import { SwissTournamentStrategy } from '@heygrady/tournament-strategy'
+// train.ts
+import { ReplayTournament } from '@heygrady/tournament-strategy'
 import { EvolutionSession } from '@neat-evolution/evolution-session'
 import { NEATAlgorithm } from '@neat-evolution/neat'
 
+import { environment, playMatch } from './myGame.js'
+
 const session = new EvolutionSession({
   algorithm: NEATAlgorithm,
-  environment: createEnvironment({}),
-  schedule: new SwissTournamentStrategy({
-    matchPlayerSize: 2,
-    rounds: 5,
-    minScore: -0.25, // the lowest and the highest score of the environment
-    maxScore: 3,
-    individualSeeding: true, // also play the built-in players first
+  environment,
+  schedule: new ReplayTournament({
+    seats: 2,
+    matches: 1600,
+    play: (players, matches) =>
+      matches.map((match) => players.map((player) => playMatch(player, match))),
   }),
-  onGeneration: ({ number, champion }) => console.log(number, champion.fitness),
 })
-await session.evolve({ generations: 3 })
+await session.evolve({ generations: 100 })
+const champion = session.checkpoint?.champion
 ```
 
-### Glicko-2 ratings with heroes
+| Option    | What it does                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------- |
+| `play`    | plays every match with every player, and gives `results[match][player]`, from 0 (lost) to 1 (won)  |
+| `seats`   | how many players a match has. It can be 1, for a game without opponents, or more than 2           |
+| `matches` | how many matches each player plays in a generation. More is steadier, and takes longer            |
 
-```ts
-// glicko.ts
-import { createEnvironment } from '@heygrady/tictactoe-environment'
-import { GlickoStrategy } from '@heygrady/tournament-strategy'
-import { EvolutionSession } from '@neat-evolution/evolution-session'
-import { NEATAlgorithm } from '@neat-evolution/neat'
+A `Match` has:
 
-const schedule = new GlickoStrategy({
-  matchPlayerSize: 2,
-  rounds: 5,
-  individualSeeding: true, // rate everyone against the built-in players first
-  numSeedTournaments: 5,
-  heroPoolRatio: 0.2, // for 100 genomes, 20 earlier champions play too
-  // The weights must sum to 1.
-  fitnessWeights: {
-    seedWeight: 0.2, // the games against the built-in players
-    envWeight: 0.3, // the scores of the matches
-    glickoWeight: 0.25, // the rating
-    conservativeWeight: 0.25, // the rating minus twice its uncertainty
-  },
-  onBestExecutorUpdate: ({ fitness, rating }) => console.log(fitness, rating),
-})
+| Field       | What it is                                                                                    |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| `seed`      | decides all the luck. **The same seed must always give the same match**                       |
+| `seat`      | where the scored player sits, from 0                                                          |
+| `opponents` | who sits in the other seats, in order. `undefined` is somebody who acts at random             |
 
-const session = new EvolutionSession({
-  algorithm: NEATAlgorithm,
-  environment: createEnvironment({}),
-  schedule,
-})
-await session.evolve({ generations: 3 })
-```
+`play` also gets the context of the schedule. With `context.evaluateIndependentBatch` it can play in
+workers, for games that take longer.
 
-After each generation, its best genome becomes a hero. Later generations play a sample of the heroes, so
-a genome cannot win only by beating its own generation. The heroes are part of `session.checkpoint`.
+When the opponents are networks that always answer the same, give them some luck too. In tic-tac-toe they
+make a random move a quarter of the time. Otherwise every match between two networks is the same one.
 
-### Custom Fitness Calculator
+## Which network to use
 
-```ts
-// calculator.ts
-import {
-  type FitnessCalculator,
-  SwissTournamentStrategy,
-} from '@heygrady/tournament-strategy'
-import type { AnyGenome } from '@neat-evolution/core'
+- **Do not use `session.checkpoint.best`, and do not set `patience`.** The fitness says how a network did
+  among the others of its generation. The best number of all generations is usually an early one, when
+  everybody else was still bad.
+- Use `session.checkpoint.champion`, the best of the last generation.
+- Better, train several populations and let their champions play the same new matches.
+  `pickChampion(results)` gives the one that lost the fewest. One population may keep a hole. It is rare
+  that all of them do.
 
-// 1. Define custom fitness calculation logic
-const customFitnessCalculator: FitnessCalculator<AnyGenome> = ({
-  environmentScore,
-  tournamentScore,
-  buchholzScore,
-  seedScore,
-}) => {
-
-  // 2. Weight components according to your priorities
-  // Example: Heavily favor tournament wins over raw environment scores
-  let fitness = tournamentScore * 0.5 + (buchholzScore ?? 0) * 0.3
-
-  // 3. Add seed score if available (from individual seeding)
-  if (seedScore != null) {
-    fitness += seedScore * 0.1
-  }
-
-  // 4. Environment score as minor factor
-  fitness += environmentScore * 0.1
-
-  return fitness
-}
-
-// 5. Use with SwissTournamentStrategy
-const strategy = new SwissTournamentStrategy({
-  individualSeeding: true,
-  fitnessCalculator: customFitnessCalculator,
-})
-```
-
-## How Tournament Scoring Works
-
-### Swiss Tournament Flow
-
-1. **Round 1**: Random pairing of all genomes
-2. **Subsequent Rounds**: Pair by score bracket (winners play winners)
-3. **Buchholz Calculation**: Sum opponents' scores for strength-of-schedule
-4. **Final Fitness**: Weighted combination of environment, tournament, and Buchholz scores
-
-### Glicko-2 Flow
-
-1. **Seed Tournaments** (optional): Each genome plays against AI opponents (minimax, heuristic, random)
-2. **Rating Initialization**: Genomes start at seeded rating based on AI performance
-3. **Head-to-Head Matches**: Swiss-paired matches update Glicko ratings
-4. **Hero Selection**: Generation's best performer added to hero pool
-5. **Final Fitness**: Weighted combination of seed, environment, Glicko, and conservative ratings
+[@heygrady/tictactoe-demo](../tictactoe-demo/README.md) does this. The measurements behind the choices are
+in [the notes of the project](../../.devnotes/projects/02-tictactoe-training/README.md).
 
 ## License
 
-MIT License - see [LICENSE](../../LICENSE) for details.
+MIT. See [LICENSE](../../LICENSE).

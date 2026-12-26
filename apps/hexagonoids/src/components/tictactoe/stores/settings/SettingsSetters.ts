@@ -1,7 +1,11 @@
 import type { Activation } from '@neat-evolution/core'
 import type { OmitFirstArg } from '../../../../types/nanostores.js'
 
-import type { AlgorithmType, SettingsStore } from './SettingsStore.js'
+import {
+  type AlgorithmType,
+  defaultActivation,
+  type SettingsStore,
+} from './SettingsStore.js'
 
 export interface SettingsSetters {
   // Draft setters (for manual-apply settings)
@@ -11,7 +15,6 @@ export interface SettingsSetters {
   setPlayer1Emoji: OmitFirstArg<typeof setPlayer1Emoji>
   setPlayer2Emoji: OmitFirstArg<typeof setPlayer2Emoji>
   setGenerationsPerMatch: OmitFirstArg<typeof setGenerationsPerMatch>
-  setUseBestOpponent: OmitFirstArg<typeof setUseBestOpponent>
   // Other setters
   setIsOpen: OmitFirstArg<typeof setIsOpen>
   applyDraftSettings: OmitFirstArg<typeof applyDraftSettings>
@@ -26,7 +29,6 @@ export const bindSettingsSetters = (
   setPlayer1Emoji: setPlayer1Emoji.bind(null, $settings),
   setPlayer2Emoji: setPlayer2Emoji.bind(null, $settings),
   setGenerationsPerMatch: setGenerationsPerMatch.bind(null, $settings),
-  setUseBestOpponent: setUseBestOpponent.bind(null, $settings),
   setIsOpen: setIsOpen.bind(null, $settings),
   applyDraftSettings: applyDraftSettings.bind(null, $settings),
   cancelDraftSettings: cancelDraftSettings.bind(null, $settings),
@@ -40,7 +42,7 @@ export const setDraftAlgorithm = (
   const current = $settings.get()
   $settings.set({
     ...current,
-    draft: { ...current.draft, algorithm },
+    draft: { algorithm, activation: defaultActivation(algorithm) },
   })
 }
 
@@ -80,17 +82,6 @@ export const setGenerationsPerMatch = (
   $settings.set({
     ...current,
     committed: { ...current.committed, generationsPerMatch: generations },
-  })
-}
-
-export const setUseBestOpponent = (
-  $settings: SettingsStore,
-  useBestOpponent: boolean
-) => {
-  const current = $settings.get()
-  $settings.set({
-    ...current,
-    committed: { ...current.committed, useBestOpponent },
   })
 }
 

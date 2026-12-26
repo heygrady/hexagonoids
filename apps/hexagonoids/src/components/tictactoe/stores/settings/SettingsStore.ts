@@ -1,4 +1,5 @@
 import { Activation } from '@neat-evolution/core'
+import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 import { type MapStore, map } from 'nanostores'
 
 import {
@@ -19,7 +20,6 @@ export interface AutoApplySettings {
   player1Emoji: string
   player2Emoji: string
   generationsPerMatch: number
-  useBestOpponent: boolean
 }
 
 // Settings that require manual apply (destructive - reset evolution)
@@ -36,16 +36,28 @@ export interface SettingsState {
   isOpen: boolean
 }
 
+/**
+ * The activation that neat-js uses for the hidden neurons of a method.
+ * @param {AlgorithmType} algorithm - The method
+ * @returns {Activation} The activation. CPPN chooses its own, so there it means nothing.
+ */
+export const defaultActivation = (algorithm: AlgorithmType): Activation => {
+  const { hiddenActivation } = {
+    hiddenActivation: Activation.Tanh,
+    ...algorithms[algorithm].defaultOptions,
+  }
+  return hiddenActivation
+}
+
 const defaultManualApplySettings: ManualApplySettings = {
   algorithm: AlgorithmType.NEAT,
-  activation: Activation.GELU,
+  activation: defaultActivation(AlgorithmType.NEAT),
 }
 
 const defaultAutoApplySettings: AutoApplySettings = {
   player1Emoji: '🦄',
   player2Emoji: '🌈',
   generationsPerMatch: 10,
-  useBestOpponent: true,
 }
 
 export const defaultSettingsState: SettingsState = {

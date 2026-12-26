@@ -1,6 +1,5 @@
 /**
- * Shared Glicko-2 rating system constants.
- * These settings match the GlickoStrategy configuration in tournament-strategy package.
+ * The Glicko-2 rating of the person who plays.
  */
 
 export const GLICKO_TAU = 0.5
