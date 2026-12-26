@@ -1,6 +1,10 @@
 /** The score and the lives that are left. They hang under the camera and move with it. */
 
-import type { PlayerState } from '@heygrady/hexagonoids-engine'
+import {
+  type PlayerState,
+  Quaternion,
+  Vector3,
+} from '@heygrady/hexagonoids-engine'
 
 import { PLAYER_STARTING_LIVES, SHIP_SCALE } from '../constants'
 import { type CameraPlace, nudgeAt } from '../render/camera'
@@ -26,24 +30,32 @@ const LIFE = {
 export function addScore(
   { digits, ships }: Lists,
   { score, lives }: Pick<PlayerState, 'score' | 'lives'>,
-  { rotation, distance }: CameraPlace
+  { rotation, distance, tilt }: CameraPlace
 ): void {
-  const height = distance - BELOW_CAMERA
-  const nudge = nudgeAt(distance)
-  let { x } = SCORE
-  const scoreZ = nudge + SCORE.z
+  // Where the camera is, for something that is turned just like it.
+  const back = new Quaternion(-tilt.x, -tilt.y, -tilt.z, tilt.w)
+  const eye = new Vector3(
+    0,
+    distance,
+    nudgeAt(distance)
+  ).applyRotationQuaternion(back)
+  const turned = rotation.multiply(tilt)
+  const height = eye.y - BELOW_CAMERA
+
+  let x = eye.x + SCORE.x
+  const scoreZ = eye.z + SCORE.z
   for (const digit of String(score)) {
     const [list, glyph] = [digits[Number(digit)], DIGITS[Number(digit)]]
     if (list === undefined || glyph === undefined) continue
-    addInstance(list, rotation, x, height, scoreZ, 0, SCORE.scale)
+    addInstance(list, turned, x, height, scoreZ, 0, SCORE.scale)
     x -= glyph.advance * SCORE.scale
   }
 
   const { width, gap } = LIFE
-  const z = nudge + LIFE.z
+  const z = eye.z + LIFE.z
   for (let i = 0; i < Math.min(lives, PLAYER_STARTING_LIVES); i++) {
-    const left = LIFE.x - width / 2 - (width + gap) * i
+    const left = eye.x + LIFE.x - width / 2 - (width + gap) * i
     const ship = ships.player.whole
-    addInstance(ship, rotation, left, height, z, Math.PI / 2, LIFE_SCALE)
+    addInstance(ship, turned, left, height, z, Math.PI / 2, LIFE_SCALE)
   }
 }

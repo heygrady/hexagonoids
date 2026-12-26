@@ -55,10 +55,13 @@ import { colorOfLatitude, createLight } from './light'
 import { addScore } from './score'
 import {
   createDrawnTest,
+  createHorizonFade,
   createView,
   follow,
+  leanAhead,
   lookAt,
   pointUnderCamera,
+  tiltAt,
   type View,
   wouldSeeRock,
 } from './view'
@@ -292,6 +295,7 @@ export function createFrame(
       if (ship !== undefined) {
         follow(view, seen, shown.get(ship.id) ?? ship, milliseconds)
       }
+      leanAhead(view, ship, milliseconds)
       lastRotation = view.rotation
 
       const nextShown = new Map<string, SpatialPoint>()
@@ -331,8 +335,9 @@ export function createFrame(
       debris.fill(lists, now)
 
       const player = players.get(DEFAULT_PLAYER_ID)
-      if (player?.startedAt != null) addScore(lists, player, view)
-      cells.fill(lists.cells, now, isDrawn)
+      if (player?.startedAt != null)
+        addScore(lists, player, { ...view, tilt: tiltAt(view) })
+      cells.fill(lists.cells, now, isDrawn, createHorizonFade(view))
       for (const triangles of marked) addTriangles(lists.markers, triangles)
     },
   }

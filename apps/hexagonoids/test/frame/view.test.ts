@@ -9,19 +9,24 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import {
   CAMERA_RADIUS,
+  MAX_SPEED,
   RADIUS,
 } from '../../src/components/hexagonoids/constants'
 import {
   cellAt,
   createCells,
 } from '../../src/components/hexagonoids/frame/cells'
+import { NO_LEAN } from '../../src/components/hexagonoids/frame/lean'
 import {
   createDrawnTest,
+  createHorizonFade,
   createView,
   follow,
+  leanAhead,
   lookAt,
   pointUnderCamera,
   resize,
+  tiltAt,
   type View,
   wouldSeeRock,
 } from '../../src/components/hexagonoids/frame/view'
@@ -44,19 +49,18 @@ const allZooms = (width: number, height: number) => {
  * A point of the globe that is `across` and `upward` of the middle of the screen, as shares of the way out. It
  * is not a number where the screen shows the sky.
  */
-const pointOnScreen = (
-  { rotation, distance, width, height }: View,
-  across: number,
-  upward: number
-): Vector3 => {
+const pointOnScreen = (view: View, across: number, upward: number): Vector3 => {
+  const { rotation, distance, width, height } = view
   const slope = Math.tan(FIELD_OF_VIEW / 2)
   const [dx, dz] = [-across * slope * (width / height), -upward * slope]
+  const line = new Vector3(dx, -1, dz).applyRotationQuaternion(tiltAt(view))
   // Walk down the line from the camera until it meets the globe.
-  const a = dx * dx + dz * dz + 1
-  const along =
-    (distance - Math.sqrt(distance ** 2 - a * (distance ** 2 - RADIUS ** 2))) /
-    a
-  return new Vector3(dx * along, distance - along, dz * along)
+  const a = line.lengthSquared()
+  const b = -distance * line.y
+  const along = (b - Math.sqrt(b * b - a * (distance ** 2 - RADIUS ** 2))) / a
+  return line
+    .scale(along)
+    .addInPlace(new Vector3(0, distance, 0))
     .scale(1 / RADIUS)
     .applyRotationQuaternion(rotation)
 }
@@ -143,7 +147,7 @@ describe.each(windows)('in %s', (_name, width, height) => {
       const cells = createCells()
       for (const point of seen) cells.visit(point, 0)
       const { cells: list } = createLists()
-      cells.fill(list, 0, createDrawnTest(view))
+      cells.fill(list, 0, createDrawnTest(view), () => 1)
 
       const all = new Set(seen.map((point) => cellAt(point)))
       const triangles = [...all].map((cell) => cellToVertexes(cell).length)
@@ -168,6 +172,26 @@ describe.each(windows)('in %s', (_name, width, height) => {
         const behind = [at(horizon + 0.5), ROCK_LARGE_RADIUS] as const
         expect(isDrawn(...behind)).toBe(isDrawnNormally(...behind))
       }
+    }
+  })
+
+  const leans = [-1, 0, 1].flatMap((x) =>
+    [-1, 0, 1].map((y) => [x, y] as const)
+  )
+
+  it.each(leans)('draws and sees all in view when it leans %i, %i', (x, y) => {
+    const view = createView(width, height)
+    for (const place of places) {
+      lookAt(view, place)
+      view.lean = { ...NO_LEAN, across: x, upward: y }
+      const isDrawn = createDrawnTest(view)
+      const seen = onScreen
+        .map(([a, b]) => pointOnScreen(view, a, b))
+        .filter((point) => !Number.isNaN(point.x))
+      expect(seen.length).toBeGreaterThan(9)
+      expect(seen.every((point) => isDrawn(point, 0))).toBe(true)
+      expect(seen.every((point) => wouldSeeRock(view, point))).toBe(true)
+      expect(wouldSeeRock(view, place.scale(-1))).toBe(false)
     }
   })
 
@@ -257,5 +281,80 @@ describe('follow', () => {
 
   it('stands still when no time passes', () => {
     expect(turn(0.95, 0, 0).angle).toBeLessThan(1e-9)
+  })
+})
+
+it('lets lit cells fade towards the horizon, and not where it looks', () => {
+  const view = createView(1280, 720)
+  const [place = Vector3.Up()] = places
+  lookAt(view, place)
+  const fadeAt = createHorizonFade(view)
+  const horizon = Math.acos(RADIUS / CAMERA_RADIUS)
+  const [corner, near, edge] = [0.55, 0.75, horizon].map((angle) =>
+    fadeAt(pointAround(place, 1, angle))
+  )
+  expect(corner).toBe(1)
+  expect(near).toBeGreaterThan(0.1)
+  expect(near).toBeLessThan(0.9)
+  expect(edge).toBeCloseTo(0)
+})
+
+describe('leanAhead', () => {
+  /** The lean after a while, for a ship at a place on the screen that flies at a share of its top speed. */
+  const leanOf = (
+    at: [across: number, upward: number],
+    way: [across: number, upward: number],
+    speed: number
+  ) => {
+    const view = createView(1280, 720)
+    const ship = pointOnScreen(view, ...at)
+    const flight = new Vector3(-way[0], 0, -way[1]).applyRotationQuaternion(
+      view.rotation
+    )
+    const axis = Vector3.Cross(ship, flight).normalize()
+    const angularVelocity = axis.scale(speed * MAX_SPEED)
+    const { x, y, z } = ship
+    for (let i = 0; i < 300; i++) {
+      leanAhead(view, { x, y, z, angularVelocity }, 1000 / 60)
+    }
+    return view.lean
+  }
+
+  it.each([
+    [0, 1],
+    [0, -1],
+    [1, 0],
+    [-1, 0],
+  ] as const)('leans to the edge that a ship flies at: %i, %i', (x, y) => {
+    const { across, upward } = leanOf([x * 0.7, y * 0.7], [x, y], 1)
+    expect(across).toBeCloseTo(x, 1)
+    expect(upward).toBeCloseTo(y, 1)
+  })
+
+  it('leans more for a faster ship, and for one that is nearer to the edge', () => {
+    const upward = (at: number, speed: number) =>
+      leanOf([0, at], [0, 1], speed).upward
+    expect(upward(0.7, 0.6)).toBeLessThan(upward(0.7, 0.9))
+    expect(upward(0.3, 1)).toBeLessThan(upward(0.5, 1))
+  })
+
+  it('looks straight down on a slow ship, and on one that leaves the edge', () => {
+    for (const { across, upward } of [
+      leanOf([0, 0.7], [0, 1], 0),
+      leanOf([0, 0.7], [0, 1], 0.29),
+      leanOf([0, 0.7], [0, -1], 1),
+    ]) {
+      expect(Math.hypot(across, upward)).toBeLessThan(0.01)
+    }
+  })
+
+  it('goes back when the ship is gone, and at once in a new game', () => {
+    const view = createView(1280, 720)
+    view.lean = { ...NO_LEAN, upward: 1 }
+    leanAhead(view, undefined, 1000 / 60)
+    expect(view.lean.upward).toBeLessThan(1)
+    expect(view.lean.upward).toBeGreaterThan(0.99)
+    lookAt(view, { x: 0, y: 0, z: 1 })
+    expect(view.lean).toEqual(NO_LEAN)
   })
 })

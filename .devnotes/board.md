@@ -8,7 +8,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 **Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; who flies in
 the first seconds of its [training](tickets/open/261225-agents-learning-pilots.md#the-first-seconds); whether
-[standing still](tickets/open/261225-game-standing-still.md) should pay less; what else a complete game needs, and where the training gym fits
+[standing still](tickets/open/261225-game-standing-still.md) should pay less; how far the
+[camera should lean](tickets/open/261226-game-camera-lean.md); what else a complete game needs, and where the training gym fits
 ([261225-game-complete-game](tickets/open/261225-game-complete-game.md)); two choices for
 [the move to Babylon Lite](projects/01-babylon-lite/README.md#open-decisions).
 
@@ -18,6 +19,7 @@ the first seconds of its [training](tickets/open/261225-agents-learning-pilots.m
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
 | [261225-game-arena](tickets/open/261225-game-arena.md)                     | Arena mode, a game against other ships                    |
 | [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
+| [261226-game-camera-lean](tickets/open/261226-game-camera-lean.md)         | The camera leans to show what a fast ship flies into      |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
 
