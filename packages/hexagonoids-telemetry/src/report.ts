@@ -106,12 +106,15 @@ function describeLearning(session: StoredSession): string {
       ]
     }
   )
-  if (rows.length === 0) return 'No pilots have learned.'
-  const all = [...lessons.values()].flat()
+  if (rows.length === 0) return '  No pilots have learned.'
+  // The first builds that recorded lessons did not say what was owed.
+  const all = [...lessons.values()]
+    .flat()
+    .filter(({ owed }) => owed !== undefined)
   const behind = all.filter(({ owed, generations }) => owed > generations)
   const debt =
     behind.length === 0
-      ? 'Every lost ship had its generation in time.'
+      ? 'The computer was never behind.'
       : `The computer was behind after ${behind.length} of ${count(all.length, 'lesson')}.`
   const head = [
     'goal',
@@ -125,13 +128,12 @@ function describeLearning(session: StoredSession): string {
     'ms each',
   ]
   return `${table([head, ...rows])}
-  Points: what a pilot makes in games that had no part in its training. The mean of five trials.
-  ${debt}`
+  Points: what a pilot makes in games that had no part in its training. The mean of five trials.${all.length === 0 ? '' : `\n  ${debt}`}`
 }
 
 /** What everybody dies of, and what they do before that. */
 function describeLosses(losses: Loss[]): string {
-  if (losses.length === 0) return 'Nobody has died.'
+  if (losses.length === 0) return '  Nobody has died.'
   const groups = groupBy(losses, ({ who, goal }) =>
     who === 'me' ? 'the player' : (goal ?? 'rule-based')
   )
@@ -206,7 +208,7 @@ function describeWorld(session: StoredSession): string {
       percent(average('company')),
     ]
   })
-  if (rows.length === 0) return 'Nobody has played for ten seconds.'
+  if (rows.length === 0) return '  Nobody has played for ten seconds.'
   const head = [
     'on the screen',
     'minutes',
@@ -222,7 +224,7 @@ function describeWorld(session: StoredSession): string {
 
 function describeMeetings(losses: Loss[]): string {
   const others = losses.filter(({ who }) => who !== 'me')
-  if (others.length === 0) return 'There were no opponents.'
+  if (others.length === 0) return '  No opponent was lost.'
   const seen = others.filter((loss) => (loss.seen ?? 0) > 0)
   const byPlayer = others.filter(({ by }) => by === 'me')
   const player = losses.filter(({ who }) => who === 'me')
