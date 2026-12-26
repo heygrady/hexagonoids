@@ -11,12 +11,14 @@ inputs as they are, every node has a bias, and the first networks have all links
 the old defaults in their settings, so those had to go too.
 
 The work is on `chore/neat-js-defaults`. It does not go to `main` alone: the two training studies take it
-over, and the agents are trained again with it.
+over.
 
 ## What is still set here
 
 - The output activation of both games: `Sigmoid` for four buttons, `Softmax` for the choice of a square.
-- For plain NEAT in hexagonoids, larger link weights. A button needs an output above 0.75.
+- For plain NEAT in hexagonoids, larger link weights. A button needs an output above 0.75. With
+  them, agents get 14,343 points after 30 million ticks of the game, and with the library's
+  defaults 9,857 ([the training project](../../projects/03-hexagonoids-training/README.md)).
 
 ## Before and after
 
@@ -33,7 +35,7 @@ score 2,861 there, over 240 games.
 | hexagonoids, NEAT      | points                           |  2,100 | 4,670 |
 | hexagonoids, NEAT      | points, without the larger links |      - | 2,800 |
 
-The change for HyperNEAT, which observe mode uses, is within chance. It still plays about as well as random
+The change for HyperNEAT, which observe mode used at the time, is within chance. It still plays about as well as random
 buttons.
 
 ES-HyperNEAT and DES-HyperNEAT grow larger networks now, and those take longer to build. The next release of
@@ -49,10 +51,12 @@ generations of tic-tac-toe, the average of two runs of one seed, with four threa
 
 - [x] Both games use the new versions, and set only what the game needs.
 - [x] A network or opponent from before is refused or dropped, without a crash.
-- [ ] The training studies have taken it over, and it is on `main` with agents that are trained again.
+- [ ] The training studies have taken it over, and it is on `main`. No agents have to be trained for it: the game
+      ships none.
 
 ## Log
 
 - 2026-12-25: filed and built. No input needed a change: in 200 whole games every number was between -1
   and 1, and tic-tac-toe has only 0 and 1.
 - 2026-12-25: moved on to the next release of neat-js. The same seed gives the same champions as before.
+- 2026-12-25: hexagonoids has taken it over, on `feat/learning-pilots`, and settled its settings for NEAT.

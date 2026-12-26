@@ -31,6 +31,8 @@ person plays. What is known about training them is in
 - [ ] The three populations train, and the arena takes its pilots from them.
 - [ ] Points after 1, 2, 5 and 10 minutes from nothing are measured in a browser, with frames per second and the
       longest pause on the page.
+- [ ] NEAT, CPPN and HyperNEAT are compared for the same computing time, once HyperNEAT and CPPN have settings of
+      their own. Until then all three populations use NEAT.
 - [ ] It is decided what a player meets in the first minute.
 
 ## Open question

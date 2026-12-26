@@ -1,6 +1,6 @@
 ---
 title: Agents in observe mode play no better than random
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -54,7 +54,7 @@ good score is there to be learned, and training does not find it.
 2. **The training score rejects the best pilot.** It gives the 9,014-point pilot 0.09, because it never
    thrusts, and random buttons 0.42. The same pilot with some thrust gets 0.65 and scores 6,399.
 3. **Agents do not see rocks beyond the range of a bullet**
-   ([261225-agents-far-rocks-hidden](261225-agents-far-rocks-hidden.md)).
+   ([261225-agents-far-rocks-hidden](../open/261225-agents-far-rocks-hidden.md)).
 4. **Try NEAT as the default of observe mode.** It is the better of the two, though not by enough to close
    this ticket.
 5. When observe mode plays a saved scenario, it leaves out the bullets that were in the air
@@ -62,7 +62,7 @@ good score is there to be learned, and training does not find it.
 
 ## Done when
 
-- [ ] Over at least five runs, agents from observe mode's default settings clearly beat random play in
+- [x] Over at least five runs, agents from observe mode's default settings clearly beat random play in
       games they did not train on.
 - [x] The numbers, and how to repeat them, are in this ticket.
 
@@ -76,3 +76,7 @@ good score is there to be learned, and training does not find it.
   numbers above were not measured again.
 - 2026-12-25: [the training project](../../projects/03-hexagonoids-training/README.md) found the causes: the
   training score, and HyperNEAT itself, which stays far below NEAT, also with the inputs on a map of directions.
+- 2026-12-25: done. Observe mode trains with NEAT and a new score. Six runs with its settings, 40 generations each,
+  got 8,935 to 31,228 points in 100 whole games, on average 20,597. Random buttons get 3,016 and the rule-based
+  pilot 15,575. The runs were in Node, with the same code that the page uses. How fast it goes on the page is measured
+  in [261225-agents-learning-pilots](../open/261225-agents-learning-pilots.md).

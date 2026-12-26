@@ -36,7 +36,7 @@ straight ahead of the nose, and the `bearing` input was read. It should be 0°.
   before a hit may no longer be aimed at the rock.
 
 How much this costs the agents has not been measured. It may be a large part of
-[261225-agents-observe-beats-random](../open/261225-agents-observe-beats-random.md). The `feat/lamarkian` branch
+[261225-agents-observe-beats-random](261225-agents-observe-beats-random.md). The `feat/lamarkian` branch
 has the same code, so plan the fix together with
 [261225-agents-neat-js-release](261225-agents-neat-js-release.md).
 
@@ -67,6 +67,6 @@ bank must be built again, because its groups and its ship directions come from t
   form, `compact-v6`, that keeps the ship's frame, and older forms are refused. How:
   the bank's docs.
 - 2026-12-25: done. What it did for the agents is in
-  [261225-agents-observe-beats-random](../open/261225-agents-observe-beats-random.md). The same fix is
+  [261225-agents-observe-beats-random](261225-agents-observe-beats-random.md). The same fix is
   still to do on the `feat/lamarkian` branch, and
   [261225-agents-neat-js-release](261225-agents-neat-js-release.md) says so.

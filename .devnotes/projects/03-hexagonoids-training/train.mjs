@@ -66,15 +66,28 @@ const flight = (o, network, seed, use) => {
 }
 /**
  * Average of `games` flights, the same ones for every network of a generation. With `again`, the
- * best `again.best` then fly `again.games` more, and all of a network's flights count.
+ * best `again.best` then fly `again.games` more, and all of a network's flights count. With `share`, a
+ * game is worth one point, for all networks with at least half of its best result together.
  */
 export const score = (o, networks, g, seed, use) => {
   const games = o.games ?? 8,
     seeds = (n, from = 0) =>
       Array.from({ length: n }, (_, i) => `${seed}:g${g}:${from + i}`),
-    sums = networks.map((x) =>
-      seeds(games).reduce((s, name) => s + flight(o, x, name, use), 0)
+    results = networks.map((x) =>
+      seeds(games).map((name) => flight(o, x, name, use))
     ),
+    sum = (a) => a.reduce((s, x) => s + x, 0)
+  if (o.share) {
+    const did = seeds(games).map((_, k) => {
+      const bar = Math.max(1, ...results.map((r) => r[k])) / 2,
+        well = results.map((r) => r[k] >= bar)
+      return { well, many: Math.max(1, well.filter(Boolean).length) }
+    })
+    return results.map((_, i) =>
+      sum(did.map((d) => (d.well[i] ? 1 / d.many : 0)))
+    )
+  }
+  const sums = results.map(sum),
     fitness = sums.map((x) => x / games)
   if (o.again)
     for (const i of ranked(fitness).slice(0, o.again.best))
@@ -164,6 +177,8 @@ export const train = async (o, seed, keep) => {
       ...e,
       heroes: mean(heroes),
       weakest: Math.min(...heroes),
+      // Games to choose between populations, that the exam does not have.
+      chosenBy: exam(o, networks[order[0]], 20, 300000).points,
       fitness: fitness[order[0]],
       generations: g + 1,
       trainTicks: ticks,

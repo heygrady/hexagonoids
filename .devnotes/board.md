@@ -30,8 +30,6 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | Ticket                                                                                   | Summary                                                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | [261225-agents-learning-pilots](tickets/open/261225-agents-learning-pilots.md) | Opponents that learn while a person plays |
-| [261225-agents-hex-limits](tickets/open/261225-agents-hex-limits.md) | What limits hexagonoids training |
-| [261225-agents-observe-beats-random](tickets/open/261225-agents-observe-beats-random.md) | Agents in observe mode play no better than random             |
 | [261225-agents-far-rocks-hidden](tickets/open/261225-agents-far-rocks-hidden.md)         | Agents do not see rocks beyond the range of a bullet          |
 | [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |
 | [261225-agents-neat-js-defaults](tickets/open/261225-agents-neat-js-defaults.md) | Use neat-js's new defaults, together with the retraining |

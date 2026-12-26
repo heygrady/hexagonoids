@@ -16,7 +16,7 @@ Known limits:
 - The score rewards odd-looking play, and agents have found strategies that no person would use. A
   companion has to look like a pilot, so it needs a measure of natural play first.
 - Agents do not beat random play yet
-  ([261225-agents-observe-beats-random](../open/261225-agents-observe-beats-random.md)).
+  ([261225-agents-observe-beats-random](../closed/261225-agents-observe-beats-random.md)).
 - The engine keeps players, ships and input by player, so it can hold two. Outside
   [the arena](../../../packages/hexagonoids-engine/docs/arena.md) ships pass through each other.
 

@@ -1,16 +1,15 @@
 # Hexagonoids agents that fly well
 
-**Question:** why do agents never learn to play hexagonoids well, and what would make them?
-**Answer:** the training score is wrong, and the search is slow. Today's score gives random buttons as much as a
-pilot with five times the points. With plain points as the score, networks that start with all their links, and
-a search that changes only the weights, agents pass the rule-based pilot after 7 million ticks of the game,
-about 5 seconds of work for three browser workers, and reach more than twice its points. They do it in an
-unnatural way, by turning and firing without a break. The score can change that. Nothing here is built into the
-game yet.
+**Question:** why did agents never learn to play hexagonoids well, and what makes them?
+**Answer:** the training score was wrong. It gave random buttons as much as a pilot with five times the points. Now
+an agent scores the points that it makes until its first crash, and nothing else. With that, NEAT gets
+past the rule-based pilot in 11 of 12 runs. A search that changes only the weights gets more than twice as far with the
+same work. Both do it in an unnatural way, by turning and firing without a break.
 
 ## Done means
 
-- Trained agents beat the simple rule-based pilot in whole games. **In the study they do.**
+- Trained agents beat the simple rule-based pilot in whole games. **They do**, after 90
+  million ticks in 11 of 12 runs.
 - They fly in a way that looks natural, so that they can take its place in the arena.
 - The opponents in the arena learn while a person plays.
 
@@ -35,97 +34,101 @@ always shoot when it could.
 Two of them see only the 90 numbers that an agent sees, so those numbers are enough. The best is a gun that never
 moves. Points alone do not make a pilot worth watching.
 
-## The training score is wrong
+## What was wrong
 
-Today's score for the same pilots, 20 times each. "Without the gates" leaves out four factors that punish a pilot
-for how it uses its buttons:
+Measured with neat 0.7 and the old score. The scripts for this part are in the git history, in commit `e6a13ec8`.
 
-| Pilot                       | Points | Today's score | Without the gates |
-| --------------------------- | ------ | ------------- | ----------------- |
-| Random buttons              | 3,004  | 0.467         | 0.467             |
-| Turns and fires, thrusts    | 12,770 | 0.637         | 0.637             |
-| Rule-based pilot            | 15,633 | 0.475         | 0.490             |
-| Turns and fires, no thrust  | 34,914 | **0.078**     | 0.648             |
+The old score had parts for hits, survival and movement, four factors that punished a pilot for how it used its buttons
+("gates"), and two-second exercises that started from saved moments:
 
-- **The gates punish good pilots.** One that never thrusts keeps a fifth of its score, and then loses 40% of that
-  again.
-- **It counts rocks for the time that a game lasted**, so a short game can score as well as a long one. A crash
-  costs little: three in 68 seconds take off 13%.
-- **The saved moments mislead.** They are the largest part after the games, last two seconds each, and give the
-  rule-based pilot 0.08 and random buttons 0.35.
+| Pilot                      | Points | Old score | Without the gates |
+| -------------------------- | ------ | --------- | ----------------- |
+| Random buttons             | 3,004  | 0.467     | 0.467             |
+| Turns and fires, thrusts   | 12,770 | 0.637     | 0.637             |
+| Rule-based pilot           | 15,633 | 0.475     | 0.490             |
+| Turns and fires, no thrust | 34,914 | **0.078** | 0.648             |
 
-96 half-trained networks were ranked by each score and by 60 whole games. 1 means the same order, 0 no relation:
+96 half-trained networks were ranked by each score and by 60 whole games. 1 means the same order, 0 no relation. Then
+12 training runs with each score, 30 million ticks of the game each:
 
-| Score                                          | Agrees with real strength | Ticks for each network |
-| ---------------------------------------------- | ------------------------- | ---------------------- |
-| Today's                                        | 0.42                      | 22,400                 |
-| Today's, without the gates                     | 0.80                      | 22,400                 |
-| Points in 8 games of 68 seconds                | 0.74                      | 13,700                 |
-| Points in 4 whole games                        | 0.88                      | 10,000                 |
-| Points of the first ship only, in 16 games     | 0.87                      | 9,100                  |
-| Points of the first ship only, in 8 games      | 0.81                      | 4,650                  |
-| Seconds alive in 4 whole games                 | 0.33                      | 10,000                 |
+| Score                               | Agrees with real strength | Points after training   |
+| ----------------------------------- | ------------------------- | ----------------------- |
+| The old one                         | 0.42                      | 2,398 (1,146 to 4,249)  |
+| The old one, without the gates      | 0.80                      | 2,948 (1,339 to 6,319)  |
+| Points, whole games                 | 0.88                      | 4,983 (2,319 to 10,798) |
+| **Points until the crash, 8 games** | 0.81                      | 6,089 (1,857 to 13,716) |
 
-So plain points of whole games, or of one ship until it crashes, are the best score and the cheapest. Training with
-them, and nothing else changed (12 runs each, 30 million ticks):
+**With the old score, agents ended up below random buttons.** Points until the first crash are cheaper than whole games
+and train at least as well.
 
-| Training score                    | Points in the exam       | Against today's |
-| --------------------------------- | ------------------------ | --------------- |
-| Today's                           | 2,398 (1,146 to 4,249)   |                 |
-| Today's, without the gates        | 2,948 (1,339 to 6,319)   | p = 0.27        |
-| Points, 4 games of 68 seconds     | 4,284 (2,968 to 5,899)   | p < 0.001       |
-| Points, 3 whole games             | 4,983 (2,319 to 10,798)  | p = 0.002       |
-| Points of the first ship, 8 games | 6,089 (1,857 to 13,716)  | p = 0.001       |
+What else mattered, from thirteen comparisons with 12 runs each: all links from the start, a bias on the buttons, and
+moving every weight a little in each child. Each of the three was worth a quarter to a half of the points. What did not
+help: exercises and the curriculum (they cost 40%), games that good agents lost coming back, moments before crashes
+coming back, sight of far rocks, and eight species.
 
-**With today's score, agents end up below random buttons.**
+**One game is mostly luck.** Among good networks, 80% of the differences in points are luck, 18% the network and 2% the
+seed of the game. So there are no games that are hard for everybody. This study took that for the reason why NEAT stays
+behind: it breeds from lucky winners. The next part shows that this was wrong.
 
-## What else limits training
+## What NEAT gets now
 
-The base is NEAT with the last score above, all links from the start, a bias on the buttons, every weight moved a
-little in each child, and one species. Each row changes one thing. 12 runs each, 20 million ticks. The p of
-thirteen comparisons counts as clear below 0.004.
+Everything from here to "How they fly" is measured with neat 0.8, which has all links from the start, a bias on every node
+and one species by default. Each run is 30 million ticks and has its own seed. The number is the average of the runs,
+with the lowest and the highest.
 
-| Setting                                           | Points in the exam        | Against the base |
-| ------------------------------------------------- | ------------------------- | ---------------- |
-| **Weights only, by CMA-ES in place of NEAT**      | 35,121 (29,495 to 41,105) | p < 0.001        |
-| Moments before crashes of good agents come back   | 16,745 (9,284 to 26,347)  | p = 0.54         |
-| Games that good agents lost come back             | 16,462 (10,970 to 23,628) | p = 0.60         |
-| Base                                              | 15,540 (7,147 to 21,281)  |                  |
-| Inputs go through the hidden activation, as NEAT did before 0.8 | 15,238 (8,162 to 22,541) | p = 0.86 |
-| Far rocks shown, closeness from 1 to 0            | 13,814 (7,316 to 21,863)  | p = 0.32         |
-| Far rocks shown, closeness below 0                | 12,527 (7,905 to 18,305)  | p = 0.06         |
-| Eight species                                     | 12,512 (6,456 to 19,062)  | p = 0.08         |
-| Few links at the start                            | 11,513 (8,354 to 14,683)  | p = 0.009        |
-| Today's scenarios and curriculum next to the games | 8,758 (6,378 to 14,139)  | p < 0.001        |
-| One weight changes for each child                 | 8,410 (5,275 to 12,072)   | p < 0.001        |
-| No bias                                           | 7,439 (3,309 to 15,955)   | p < 0.001        |
-| HyperNEAT, inputs on a map of directions          | 5,790 (4,192 to 7,604)    | p < 0.001        |
-| HyperNEAT, inputs on a line, as today             | 5,179 (4,093 to 6,746)    | p < 0.001        |
+**Start weights.** 12 runs each:
 
-1. **How the weights are searched matters most.** One game is mostly luck: among good networks, 80% of the
-   differences in points are luck, 18% the network and 2% the seed of the game. NEAT breeds from single winners, and
-   many of those were lucky. CMA-ES moves one network toward the average of the best 50, and the luck
-   cancels out. It is an ordinary method with one network of 364 weights, no hidden nodes and no species.
-2. **No games are hard for everybody.** The seed explains 2%, because a game goes its own way after the first
-   shot. So the idea from tic-tac-toe, that lost games come back, has nothing to hold on to here. Moments before
-   crashes gave no clear gain either.
-3. **Scenarios and the curriculum hurt**, mostly because they take two thirds of the ticks.
-4. **Far rocks do not help** a network that already plays this well. Showing them is still right for a
-   pilot that should look as if it sees them.
-5. **HyperNEAT stays at about a third of NEAT**, also with directions on a map.
+| Links at the start, and steps      | After 5 million | After 15 million | After 30 million         | Against the defaults |
+| ---------------------------------- | --------------- | ---------------- | ------------------------ | -------------------- |
+| **up to 4, steps up to 1.5**       | 6,919           | 10,794           | 14,343 (11,139 to 19,686) | p = 0.005           |
+| up to 0.5, steps up to 0.5 (the defaults) | 1,626    | 4,845            | 9,857 (5,154 to 15,539)  |                      |
+| up to 1, steps up to 0.2 on all links | 3,493        | 6,150            | 9,384 (3,114 to 15,351)  | p = 0.76             |
 
-How agents get better, average of 12 runs:
+The first row is what `demo train` and observe mode use. It is far ahead early, and that counts when agents start from
+nothing in a browser.
 
-| Million ticks           | 0.5   | 3.6   | 7      | 10.5   | 14     | 17.5   | 20.5   |
-| ----------------------- | ----- | ----- | ------ | ------ | ------ | ------ | ------ |
-| CMA-ES                  | 2,005 | 7,847 | 17,960 | 23,247 | 28,304 | 32,133 | 35,121 |
-| NEAT, the base          | 3,906 | 7,544 | 10,145 | 10,909 | 12,692 | 14,101 | 15,540 |
-| HyperNEAT               | 4,231 | 4,683 | 4,841  | 5,223  | 5,077  | 5,219  | 5,179  |
+A bias that moves more (in 8 of 10 children, by up to 1, in place of 2 of 10 and up to 0.5) saves the small weights: 15,444
+in place of 9,384 (p = 0.002). The large weights do not need it. With them it gave 15,203 and 15,747, and 13,264 in 24
+later runs.
 
-One worker in Chromium ran 510,000 ticks a second, and three together 1,460,000, on an Apple computer with 14
-cores that was busy with other work (load 68). At that speed 7 million ticks take 5 seconds, and one generation of
-100 networks about half a second. That is only the games and a fast way to run a network. neat 0.7 itself takes about
-twice as long.
+**Cures for lucky winners.** Each has the same number of ticks, so more flights mean fewer generations. 10 runs each,
+all with large weights and the bias that moves more:
+
+| NEAT with                                         | Points                    | Against the first row | Distance to CMA-ES closed |
+| ------------------------------------------------- | ------------------------- | --------------------- | ------------------------- |
+| 8 flights, the best 20 of 100 breed (the default) | 14,075 (10,060 to 20,693) |                       |                           |
+| the best 50 breed                                 | 17,798 (11,736 to 27,633) | p = 0.09              | 16%                       |
+| the best 50 breed, and every child has two parents | 15,960 (11,558 to 21,104) | p = 0.29             | 8%                        |
+| the best 20 fly 24 more, the best 50 breed        | 13,504 (5,708 to 20,859)  | p = 0.79              | none                      |
+| the best 20 fly 24 more before they breed         | 13,468 (7,351 to 20,341)  | p = 0.76              | none                      |
+| a game is worth one point, shared by all who do well | 11,692 (8,179 to 15,630) | p = 0.17            | none                      |
+| 24 flights                                        | 11,383 (7,058 to 18,630)  | p = 0.16              | none                      |
+| **CMA-ES, 8 flights**                             | 36,750 (31,883 to 44,199) | p < 0.001             | all                       |
+
+- **Luck is not what holds NEAT back.** With less luck in the scores and fewer generations, nothing got better. CMA-ES has
+  the same 8 flights, just as much luck and fewer generations, and gets 2.6 times the points.
+- **What is left is how a child is made**, though that was not tested part by part. CMA-ES moves one network toward the average of the best 50, and learns
+  for each weight how large its steps should be. NEAT makes a child from one or two parents, with steps that never
+  change.
+- **A larger share of parents may help a little.** On 14 new seeds it was 14,143 against 12,684 (p = 0.40). All 24 runs
+  together: 15,666 against 13,264 (p = 0.08), about a tenth of the distance. That is not enough to change a default.
+- **Several small populations are no better than one.** Four that share the ticks, and the best of them in 20 more
+  games: 12,617 with 25 networks each, 11,895 with 100, and 14,075 for one with all the ticks. For a short training 25
+  networks are as good as 100: 9,055 and 9,187 after 7.5 million ticks, 40 runs each. They get through three times as
+  many generations in that time, so new heroes come three times as often.
+
+**The real thing.** 12 more runs of the settings that `demo train` and observe mode use, for three times as long:
+
+| Million ticks                       | 5     | 15     | 30     | 45     | 60     | 90     |
+| ----------------------------------- | ----- | ------ | ------ | ------ | ------ | ------ |
+| Points, average                     | 7,653 | 12,235 | 15,774 | 19,146 | 20,833 | 24,133 |
+| Lowest run                          | 4,384 | 6,680  | 8,476  | 12,169 | 13,731 | 15,410 |
+| The ten heroes, average             | 8,126 | 11,398 | 16,317 | 18,555 | 19,834 | 24,720 |
+| Runs above the rule-based pilot     | 0     | 1      | 5      | 9      | 10     | 11     |
+| Generation                          | 9     | 19     | 30     | 40     | 48     | 63     |
+
+`demo train` itself, six runs of 40 generations with six workers, took 22 to 61 seconds each. In `demo exam` the six got
+8,935 to 31,228 points, on average 20,597, and five of them passed the rule-based pilot (15,575).
 
 ## How they fly
 
@@ -144,16 +147,15 @@ Two changes make them fly otherwise. **Slower hands**: a pilot decides ten times
 | Slow hands, points only while the ship moves            | 10,834 | 8%             | 100%  | 32%     |
 | Slow hands, both                                        | 3,539  | 32%            | 31%   | 67%     |
 
-- With slow hands agents still pass the rule-based pilot (15,633).
+- With slow hands, agents from CMA-ES still pass the rule-based pilot (15,633). NEAT was not tried.
 - A price for each shot makes them aim. Points only while moving make them move. Both at once are too much for this
   much training.
 - **Another goal makes another pilot, more than another seed does.** Over 835 moments, two pilots with the same goal
   press exactly the same buttons in 22 to 65% of them, and two with different goals in 2 to 27%.
 
-
 ## A list of heroes
 
-Three ways to keep the ten best pilots while a population trains, looked at after 30 million ticks. Each hero then
+Three ways to keep the ten best pilots while a population trains, measured with neat 0.7 after 30 million ticks. Each hero then
 flew 40 games of the exam. Average points of the ten, and of the weakest of them, 12 runs each:
 
 | The list                                               | NEAT, all ten | NEAT, weakest | CMA-ES, all ten | CMA-ES, weakest |
@@ -164,72 +166,56 @@ flew 40 games of the exam. Average points of the ten, and of the weakest of them
 
 The three hardly differ, so lucky scores do not fill the list while the population still gets better. The ten best
 of the last generation is the simplest. After a much longer training this has to be looked at again. With CMA-ES the
-average network belongs in the list too: it is the best pilot of all, with 35,434 points.
+average network belongs in the list too: it is the best pilot of all, with 35,434 points. neat 0.8 agrees: after 30 million
+ticks the best ten get as much as the first of them, and the weakest of the ten about a fifth less.
 
 ## What to build
 
-1. **The score is points, and nothing else.** The first ship of 8 games in training, whole games in the exam. The
-   gates go, and so do scenarios and the curriculum in training. Another way of flying comes from another goal in
-   points, not from a factor on top.
-2. **A search that changes only weights, in neat-js,** next to NEAT and with the same workers and sessions.
-   About 60 lines in this study (`es.mjs`). NEAT with the defaults of neat 0.8 is good enough to start with.
-3. **Ships in what an agent sees.** The 90 numbers have rocks and the pilot's own bullets, and no other ship. A
+Done: the score, NEAT with its start weights in `demo train` and in observe mode, and the end of the gates, the exercises and
+the curriculum. Next is [opponents that learn](../../tickets/open/261225-agents-learning-pilots.md):
+
+1. **Ships in what an agent sees.** The 90 numbers have rocks and the pilot's own bullets, and no other ship. A
    hunter cannot learn anything before that, and no pilot can dodge another ship.
-4. **Slow hands** for every pilot in the arena.
+2. **Slow hands** for every pilot in the arena.
+3. **Three goals in points:** ships shot down, rocks, and the game's own score. The goals give the variety. Miner, hunter
+   and generalist should differ more than three seeds of one goal. A goal that already flies unlike the others here is
+   "points only while the ship moves".
+4. **The plain list of the last generation's best** as the heroes that fly in the arena.
 
-**Opponents that learn while a person plays.** The owner's design: populations train in the background, each with
-its own goal, and each keeps a list of about ten heroes. When a ship is lost, its next pilot comes from one of the
-lists as they are then. What the study says about it:
+**The owner decides** whether a search that changes only the weights goes into neat-js, next to NEAT and with the same
+workers and sessions. It is about 60 lines here (`es.mjs`).
 
-- **Whole games are enough to train on.** Moments before crashes brought no clear gain, so moments from the
-  person's own games are probably not worth the work. The hunter needs arena games.
-- **The goals give the variety.** Miner, hunter and generalist should differ more than three seeds of one goal. A
-  goal that already flies unlike the others here is "points only while the ship moves".
-- **A plain list of the best scores is good enough** (see above).
-- **One population for each ship, that learns in flight, is out of reach.** A generation plays 800 games of one
-  ship, about 800,000 ticks. That is over 7 hours of flying at the speed of the game, and half a second for three
-  workers.
-- **All of a session goes into workers.** Playing and breeding already do. Choosing parents and keeping scores
-  still run where the session was made, so the session itself has to live in a worker.
-
-## Phases
-
-| #   | Ticket                                                                 | State                                              |
-| --- | ---------------------------------------------------------------------- | -------------------------------------------------- |
-| 1   | [the exam](../../tickets/closed/261225-agents-hex-exam.md)               | done, except that the rule-based pilot has to join |
-| 2   | [what limits training](../../tickets/open/261225-agents-hex-limits.md) | the causes are found; the timed runs are next      |
+**A faster way to run a network** would help all of it. `fast.mjs` gives exactly the same outputs as neat-js and
+doubles the speed of training on a busy computer: 439,000 ticks for each second of computing in place of 213,000.
 
 ## Still to measure
 
-With the library versions and settings that will ship:
-
-- Points after 1, 2, 5 and 10 minutes in a browser, from nothing and from a trained population.
-- Seconds for each generation and frames per second with 10 opponents, with one, two and three populations.
-- The three goals with NEAT, then NEAT, CPPN and HyperNEAT for the same time, then the owner's pairs.
+- NEAT, CPPN and HyperNEAT for the same computing time: `node run.mjs algorithms`. It waits for settings that fit HyperNEAT
+  and CPPN. With the defaults of neat-js, which were tuned for NEAT, it would not be fair.
+- Points after 1, 2, 5 and 10 minutes from nothing, in a browser, with three populations. Seconds for each generation, frames
+  per second and the longest pause on the page.
+- The three goals.
 - Whether pilots that train against heroes get better, or only learn to beat each other.
-- Links that start at up to 4 and move by up to 1.5, against 1 and 0.2, now that a bias can do what they were for.
-  With a bias, the limit of 0.75 for a button matters only in the first generations.
 
 ## Not checked
 
-- Anything in a browser, except how fast games run in workers.
-- ES-HyperNEAT, DES-HyperNEAT and CPPN.
-- Runs longer than 30 million ticks.
+- Runs longer than 90 million ticks.
+- ES-HyperNEAT and DES-HyperNEAT.
 - Networks with hidden nodes in CMA-ES.
 
 ## In this folder
 
-The scripts belong to neat 0.7 and the packages as of the commit that added them. Build the packages first.
+Build the packages first. The layout of the 90 inputs and 4 buttons, for methods that use places, is in
+[`layout.mjs`](layout.mjs).
 
-| File                     | What it does                                                             |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `experiments.json`       | every experiment: its seeds, runs and settings                           |
-| `run.mjs`                | `node run.mjs <experiment>` runs one and writes `out/<experiment>.jsonl` |
-| `table.mjs`              | `node table.mjs <experiment> "<row to compare with>"` prints the results |
-| `train.mjs`, `scores.mjs` | one training run with neat-js, and the ways to score                    |
-| `es.mjs`                 | one training run with CMA-ES                                             |
-| `today.mjs`, `pool.mjs`  | today's score, part by part, and how well each score knows real strength |
-| `heroes.mjs`, `goals.mjs` | three ways to keep a list of heroes, and how alike pilots fly           |
-| `far-rocks.mjs`          | makes the two versions that show far rocks                               |
-| `pilots.mjs`, `game.mjs`, `fast.mjs` | the fixed pilots, one game, and a faster way to run a network |
-| `browser/speed.mjs`      | how fast games run in browser workers                                    |
+| File                                 | What it does                                                                  |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| `layout.mjs`                         | a place on a map for every input and button                                   |
+| `experiments.json`                   | every experiment: its seeds, runs and settings                                |
+| `run.mjs`                            | `node run.mjs <experiment>` runs one and writes `out/<experiment>.jsonl`      |
+| `table.mjs`                          | `node table.mjs <experiment> "<row to compare with>"` prints the results      |
+| `train.mjs`                          | one training run with neat-js, for a number of ticks or for a computing time  |
+| `es.mjs`                             | one training run with CMA-ES                                                  |
+| `pilots.mjs`, `game.mjs`, `fast.mjs` | the fixed pilots, one game, and a faster way to run a network                 |
+| `still.mjs`                          | what it pays to stand still ([ticket](../../tickets/open/261225-game-standing-still.md)) |
+| `browser/speed.mjs`                  | how fast games run in browser workers                                         |
