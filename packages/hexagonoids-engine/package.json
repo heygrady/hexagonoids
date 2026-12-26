@@ -20,11 +20,6 @@
       "types": "./dist/types/index.d.ts",
       "import": "./dist/esm/index.js",
       "require": "./dist/cjs/index.js"
-    },
-    "./solid": {
-      "types": "./dist/types/features/solid/index.d.ts",
-      "import": "./dist/esm/features/solid/index.js",
-      "require": "./dist/cjs/features/solid/index.js"
     }
   },
   "files": [
@@ -45,21 +40,10 @@
     "quick-lru": "^8.0.0"
   },
   "devDependencies": {
-    "@solidjs/diagnostics": "^2.0.5",
-    "@solidjs/web": "^2.0.5",
-    "solid-js": "^2.0.5",
     "typescript": "~7.1.2",
     "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=24"
-  },
-  "peerDependencies": {
-    "solid-js": "^2.0.0"
-  },
-  "peerDependenciesMeta": {
-    "solid-js": {
-      "optional": true
-    }
   }
 }

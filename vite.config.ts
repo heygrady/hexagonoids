@@ -67,10 +67,7 @@ export default defineConfig({
       },
       {
         // The code that uses Solid. A mistake that breaks reactivity must not hide among warnings.
-        files: [
-          'apps/hexagonoids/**/*.{ts,tsx}',
-          'packages/hexagonoids-engine/{src/features,test}/solid/**/*.ts',
-        ],
+        files: ['apps/hexagonoids/**/*.{ts,tsx}'],
         jsPlugins: ['eslint-plugin-solid'],
         rules: {
           ...solid.rules,

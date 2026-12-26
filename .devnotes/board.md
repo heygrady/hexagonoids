@@ -18,7 +18,6 @@ play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are 
 | [261225-game-arena](tickets/open/261225-game-arena.md)                     | Arena mode, a game against other ships                    |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-lite-switch](tickets/open/261225-game-lite-switch.md)         | Lite, phase 6: built, and waits for the owner to play it  |
-| [261225-game-no-engine-store](tickets/open/261225-game-no-engine-store.md) | Lite, phase 7: take the game out of the Solid store       |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
 
 ## agents

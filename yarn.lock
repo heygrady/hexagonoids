@@ -1270,17 +1270,9 @@ __metadata:
   resolution: "@heygrady/hexagonoids-engine@workspace:packages/hexagonoids-engine"
   dependencies:
     "@neat-evolution/utils": "npm:^0.7.1"
-    "@solidjs/diagnostics": "npm:^2.0.5"
-    "@solidjs/web": "npm:^2.0.5"
     quick-lru: "npm:^8.0.0"
-    solid-js: "npm:^2.0.5"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
-  peerDependencies:
-    solid-js: ^2.0.0
-  peerDependenciesMeta:
-    solid-js:
-      optional: true
   languageName: unknown
   linkType: soft
 

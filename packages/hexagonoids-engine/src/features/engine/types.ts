@@ -1,3 +1,4 @@
+import type { EngineHooks } from './hooks.js'
 import type { Quaternion, Vector3 } from './maths/vectors.js'
 
 // ── Union types ──────────────────────────────────────────────────────────────
@@ -185,4 +186,6 @@ export interface EngineOptions {
   mode?: GameMode
   seed?: string
   useFastThrust?: boolean
+  /** For every tick that gets no hooks of its own. */
+  hooks?: EngineHooks
 }

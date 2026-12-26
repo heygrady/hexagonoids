@@ -1,6 +1,6 @@
 ---
 title: Take the game out of the Solid store
-status: open
+status: closed
 track: game
 created: 2026-12-25
 updated: 2026-12-25
@@ -30,12 +30,15 @@ any compute part.
 
 ## Done when
 
-- [ ] The app does not import `@heygrady/hexagonoids-engine/solid`, and the package has no such export.
-- [ ] `solid-js` is not a dependency of `hexagonoids-engine`.
-- [ ] The tests for menus, sound and observe mode pass.
-- [ ] There is a changeset for the engine.
+- [x] The app does not import `@heygrady/hexagonoids-engine/solid`, and the package has no such export.
+- [x] `solid-js` is not a dependency of `hexagonoids-engine`.
+- [x] The tests for menus, sound and observe mode pass.
+- [x] There is a changeset for the engine.
 
 ## Log
 
 - 2026-12-25: filed.
 - 2026-12-25: phase 6 is built. Added who uses the store now.
+- 2026-12-25: done. The app uses `createGame`, which can `reseed` now and holds the hooks. The game had no reader that
+  needed a signal, so there is no new one. Play, an arena and observe mode show the same pictures as before, to the
+  pixel. Spawn debug starts one picture earlier, so its random numbers are others; the rest of it is the same.

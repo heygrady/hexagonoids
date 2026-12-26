@@ -5,12 +5,11 @@ import {
   type ShipState,
   type SpatialPoint,
 } from '@heygrady/hexagonoids-engine'
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import { createEffect, onCleanup } from 'solid-js'
 
 import { useInView } from '../canvas/GameCanvas'
 import { DEFAULT_PLAYER_ID } from '../constants'
-import { useEngineEvent } from '../engine/EngineProvider'
+import { useEngine, useEngineEvent } from '../engine/EngineProvider'
 import { onPicture } from '../engine/FrameProvider'
 import { hold, play, playSoftly, release, type SoundId } from './gameAudio'
 import { isEngineNear, loudnessAt } from './loudness'
@@ -34,7 +33,7 @@ const releaseEngines = () => {
  * nothing is heard of ships that are far away.
  */
 export function useGameSounds(paused: () => boolean): void {
-  const engine = useGameState()
+  const engine = useEngine()
   /** Where the player's ship is, or was until it crashed. */
   let ear: SpatialPoint | undefined
 

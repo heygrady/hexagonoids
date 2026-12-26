@@ -18,7 +18,7 @@ interface AppModeContextValue {
   setAppMode: (mode: AppMode) => void
   /**
    * Called in the event that changes the mode, also for the browser's Back
-   * button. Solid does not let an effect change the game, but an event may.
+   * button. That is before the new mode's component starts.
    */
   onAppModeChange: (listener: () => void) => void
   observeTrainingGeneration: Accessor<number>

@@ -115,8 +115,8 @@ Packages. Any package that trains or runs a network may use it.
 
 ## Solid 2
 
-The site and `hexagonoids-engine/solid` use Solid 2, which is not Solid 1 and not React. Its guides
-come with the installed version, so read them there and do not work from memory:
+The site uses Solid 2, which is not Solid 1 and not React. Its guides come with the installed version, so
+read them there and do not work from memory:
 
 - **Before you edit Solid code,** read `node_modules/solid-js/skills/solid-2.0/SKILL.md`. Look names up
   in `node_modules/solid-js/CHEATSHEET.md`.
@@ -132,8 +132,8 @@ Three rules catch most mistakes:
 1. Read props where you use them (`props.name`). Do not destructure them, and pass values, not
    accessors.
 2. `createEffect` takes two functions: the first reads, the second acts. Never write in the first one, a
-   memo or a component's body. Change the game (`engine.mutate()`, `tick()`) only in an event handler or
-   a frame callback.
+   memo or a component's body. The game is not in Solid at all: it is a plain object that changes in place. Read
+   it in a frame callback, and give the page a signal if it has to follow something.
 3. Change a store through its draft: `setStore((s) => { s.user.name = 'B' })`.
 
 ## Read before you change

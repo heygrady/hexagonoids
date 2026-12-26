@@ -1,10 +1,10 @@
 import {
+  type EngineInstance,
   type GameState,
   MAX_DELTA,
   type PlayerState,
   spawnRock,
 } from '@heygrady/hexagonoids-engine'
-import type { ReactiveEngine } from '@heygrady/hexagonoids-engine/solid'
 import { createRNG } from '@neat-evolution/utils'
 import { waitFor } from '@testing-library/dom'
 import { flush } from 'solid-js'
@@ -66,7 +66,7 @@ export async function mountGame(fake: FakeRenderer, initialAppMode?: AppMode) {
  * game makes. Give that engine a seed, so that every run plays the same game.
  */
 export async function renderGame(
-  getEngine: () => ReactiveEngine | undefined,
+  getEngine: () => EngineInstance | undefined,
   initialAppMode?: AppMode
 ) {
   const fake = createFakeRenderer()

@@ -1,12 +1,13 @@
-import { restartGame, supplyRocks } from '@heygrady/hexagonoids-engine'
 import {
-  type ReactiveEngine,
-  useGameState,
-} from '@heygrady/hexagonoids-engine/solid'
+  type EngineInstance,
+  restartGame,
+  supplyRocks,
+} from '@heygrady/hexagonoids-engine'
 import { onCleanup } from 'solid-js'
 
 import { DEFAULT_PLAYER_ID } from '../constants'
-import { onTick, useFrame } from '../engine/FrameProvider'
+import { useEngine } from '../engine/EngineProvider'
+import { useFrame } from '../engine/FrameProvider'
 import type { InputBridge } from '../engine/inputBridge'
 import { useInputs } from '../engine/InputBridgeProvider'
 import { useGameLoop } from '../engine/useGameLoop'
@@ -15,7 +16,7 @@ import { spawnMarkers } from '../frame/spawnMarkers'
 
 /** Start a game, bring in the first wave, and mark where everything appeared. */
 function startSpawnDebug(
-  engine: ReactiveEngine,
+  engine: EngineInstance,
   inputs: InputBridge,
   frame: GameFrame
 ) {
@@ -47,17 +48,10 @@ function startSpawnDebug(
 }
 
 export function SpawnDebugController() {
-  const engine = useGameState()
   const inputs = useInputs()
   const frame = useFrame()
 
-  // Start with the first picture. Solid does not allow a component to change the game while it is made.
-  let hasStarted = false
-  onTick(() => {
-    if (hasStarted) return
-    hasStarted = true
-    startSpawnDebug(engine, inputs, frame)
-  })
+  startSpawnDebug(useEngine(), inputs, frame)
   useGameLoop(inputs, DEFAULT_PLAYER_ID)
   onCleanup(() => frame.mark([]))
 

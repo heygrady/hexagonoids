@@ -11,9 +11,8 @@ its crash check uses that shape. The length of each frame also changes from run 
 `createGame({ seed })` makes the generator (`rng`), and every engine function that needs chance takes
 it as an argument. Nothing in the engine calls `Math.random()`.
 
-In the Solid layer, `engine.rng` is a getter. `engine.reseed(seed, playerId)` swaps the generator
-inside, and the next read of `engine.rng` gives the new one. So read it when you need it, and do not
-keep a copy.
+`game.reseed(seed, playerId)` replaces the generator, and the next read of `game.rng` gives the new one. So read it
+when you need it, and do not keep a copy.
 
 ## Ids that start from zero
 
@@ -34,7 +33,7 @@ build and compares every number.
 
 | Function          | What it does                            | Clock    | Id counter | Used by                       |
 | ----------------- | --------------------------------------- | -------- | ---------- | ----------------------------- |
-| `reseedGame`      | clears everything and starts a player   | to zero  | to zero    | `engine.reseed`, observe mode |
+| `reseedGame`      | clears everything and starts a player   | to zero  | to zero    | `game.reseed`, observe mode   |
 | `restartGame`     | clears the board and starts a player    | runs on  | runs on    | the menus                     |
 | `restoreSnapshot` | makes a new game from a saved situation | as saved | to zero    | training and observe mode     |
 
@@ -46,4 +45,4 @@ need that.
 ## Testing it
 
 Call `reseed` twice with the same seed and compare the ship's id. See
-`test/engine/player/reseedGame.test.ts` and `test/solid/createReactiveEngine.test.ts`.
+`test/engine/player/reseedGame.test.ts` and `test/engine/createGame.test.ts`.

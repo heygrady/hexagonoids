@@ -55,10 +55,8 @@ vi.mock('../../src/components/hexagonoids/canvas/GameCanvas', () => {
 vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
   onPicture: (look: () => void) => mocks.frames.add(look),
 }))
-vi.mock('@heygrady/hexagonoids-engine/solid', () => ({
-  useGameState: () => mocks.engine,
-}))
 vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
+  useEngine: () => mocks.engine,
   useEngineEvent: (name: keyof EngineHooks, listener: never) => {
     mocks.hooks[name] = listener
   },

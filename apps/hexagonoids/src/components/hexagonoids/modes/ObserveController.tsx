@@ -4,7 +4,6 @@ import {
   type TrainOptions,
 } from '@heygrady/hexagonoids-demo'
 import { MAX_DELTA } from '@heygrady/hexagonoids-engine'
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import {
   type AgentContext,
   buildCurriculumParams,
@@ -20,6 +19,7 @@ import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { onCleanup } from 'solid-js'
 import { DEFAULT_PLAYER_ID } from '../constants'
+import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
 import { useAppMode } from './AppModeProvider'
 import {
@@ -41,7 +41,7 @@ import { getObserveProfile } from './training/profiles'
  */
 export function ObserveController() {
   const frame = useFrame()
-  const engine = useGameState()
+  const engine = useEngine()
   const {
     setObserveTrainingGeneration,
     setObserveTrainingElapsedSeconds,

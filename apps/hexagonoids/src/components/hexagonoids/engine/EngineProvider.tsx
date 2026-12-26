@@ -1,21 +1,31 @@
-import type { EngineHooks } from '@heygrady/hexagonoids-engine'
 import {
-  createReactiveEngine,
-  GameStateContext,
-} from '@heygrady/hexagonoids-engine/solid'
+  createGame,
+  type EngineHooks,
+  type EngineInstance,
+} from '@heygrady/hexagonoids-engine'
 import type { JSX } from '@solidjs/web'
 import { createContext, onCleanup, useContext } from 'solid-js'
 
-const EngineHooksContext = createContext<EngineHooks | null>(null)
+interface EngineContextValue {
+  engine: EngineInstance
+  hooks: EngineHooks
+}
+
+const EngineContext = createContext<EngineContextValue | null>(null)
+
+const useEngineContext = (): EngineContextValue => {
+  const context = useContext(EngineContext)
+  if (context == null) {
+    throw new Error('useEngine: must be inside EngineProvider')
+  }
+  return context
+}
+
+/** The game. It is a plain object, so Solid does not see it change. Read it when something happens, or in `onTick`. */
+export const useEngine = (): EngineInstance => useEngineContext().engine
 
 /** Access the mutable engine hooks object to set late-bound callbacks. */
-export const useEngineHooks = (): EngineHooks => {
-  const ctx = useContext(EngineHooksContext)
-  if (ctx == null) {
-    throw new Error('useEngineHooks: must be inside EngineProvider')
-  }
-  return ctx
-}
+export const useEngineHooks = (): EngineHooks => useEngineContext().hooks
 
 /** Hooks that report something and expect no answer. */
 type EngineEvent = Extract<keyof EngineHooks, `on${string}`>
@@ -50,11 +60,7 @@ export interface EngineProviderProps {
 
 export function EngineProvider(props: EngineProviderProps) {
   const hooks: EngineHooks = {}
-  const engine = createReactiveEngine({ mode: 'single' }, hooks)
+  const context = { engine: createGame({ hooks }), hooks }
 
-  return (
-    <EngineHooksContext value={hooks}>
-      <GameStateContext value={engine}>{props.children}</GameStateContext>
-    </EngineHooksContext>
-  )
+  return <EngineContext value={context}>{props.children}</EngineContext>
 }

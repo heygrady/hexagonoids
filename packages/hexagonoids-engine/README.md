@@ -1,6 +1,6 @@
 # @heygrady/hexagonoids-engine
 
-Headless game engine for Hexagonoids. Pure TypeScript with dual CJS/ESM builds, testing, and linting configured. Includes an optional SolidJS reactive layer (`@heygrady/hexagonoids-engine/solid`).
+Headless game engine for Hexagonoids. Pure TypeScript with dual CJS/ESM builds, testing, and linting configured.
 
 ## Installation
 
@@ -86,21 +86,9 @@ const { state, rng } = createGame()
 | Pilots | `Pilot`, `createRulePilot(rng, habits?)`, `createOpponentPilots(createPilot)`, `rollHabits(rng)`, `PilotHabits` |
 | Constants | `MAX_SPEED`, `FRICTION_COEFFICIENT`, `TURN_RATE`, `ACCELERATION_RATE`, `MAX_DURATION`, `ROCK_LARGE_SIZE`, `ROCK_MEDIUM_SIZE`, `ROCK_SMALL_SIZE`, and more |
 
-### SolidJS reactive layer (`@heygrady/hexagonoids-engine/solid`)
+`createGame({ seed, hooks })` returns the game: its `state`, `tick(inputs, dtMs)` to move it on, `mutate(fn)` to change it between ticks, and `reseed(seed, playerId)` to start again with other random numbers.
 
-Requires `solid-js` 2 as a peer dependency. Import from the `/solid` subpath.
-
-| Category | Exports |
-| --- | --- |
-| Reactive engine | `createReactiveEngine(options?, hooks?)`, `ReactiveEngine` |
-| Entity pool hook | `useEntityPool(engine, entityId, store)` |
-| Context | `GameStateContext`, `useGameState()` |
-| Pool hooks | `useBulletIds`, `usePlayerIds`, `useRockIds`, `useShipIds` |
-| Game hooks | `useGameOver`, `useGameTime` |
-
-`ReactiveEngine` exposes `state` (SolidJS store), `tick(inputs, dt)`, `mutate(fn)`, and `Accessor<string[]>` signals `shipIds`, `rockIds`, `bulletIds`, `playerIds`. All hooks take `ReactiveEngine` as their first argument. No JSX Provider is exported — consuming apps use `<GameStateContext value={engine}>` directly.
-
-There are no hooks for one ship, rock, bullet or player. The engine changes them in place on every tick, which Solid does not see. Read them from `engine.state` in a frame callback.
+The state is a plain object that changes in place on every tick, so no framework sees it change. To draw it, read it in a frame callback.
 
 ### More detail
 
