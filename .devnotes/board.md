@@ -17,6 +17,7 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
 | [261225-game-arena](tickets/open/261225-game-arena.md)                     | Arena mode, a game against other ships                    |
 | [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
+| [261226-game-camera-lean](tickets/open/261226-game-camera-lean.md)         | The camera leans to show what a fast ship flies into      |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
 

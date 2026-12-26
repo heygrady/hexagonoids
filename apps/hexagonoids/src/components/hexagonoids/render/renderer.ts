@@ -263,7 +263,7 @@ async function createDrawing(
     onLost(callback) {
       stopWatching = onEngineDeviceLost(engine, callback)
     },
-    commit({ rotation, distance }, spotColor) {
+    commit({ rotation, distance, tilt }, spotColor) {
       for (const [mesh, { count }] of drawn) {
         setMeshVisible(mesh, count > 0)
         if (count > 0) setThinInstanceCount(mesh, count)
@@ -272,7 +272,10 @@ async function createDrawing(
 
       const nudge = nudgeAt(distance)
       camera.position.set(...turn(rotation, 0, distance, nudge))
-      camera.upVector.set(...turn(rotation, 0, 0, -1))
+      // Without a tilt it looks at the middle of the globe.
+      const [x, y, z] = turn(tilt, 0, -distance, -nudge)
+      camera.target.set(...turn(rotation, x, distance + y, nudge + z))
+      camera.upVector.set(...turn(rotation, ...turn(tilt, 0, 0, -1)))
       camera.farPlane = distance + PAST_THE_GLOBE
       const lamp = distance + SPOTLIGHT_HEIGHT
       spot.range = lamp + RADIUS
