@@ -64,6 +64,7 @@ export {
   SPLIT_SPEED_MIN_FACTOR,
   TURN_RATE,
   WAVE_FIRST_ROCKS,
+  ARENA_ROCKS,
   WAVE_LEFTOVER_ROCKS,
   WAVE_MOST_ROCKS,
 } from './features/engine/constants.js'

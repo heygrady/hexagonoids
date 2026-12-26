@@ -670,9 +670,11 @@ describe('arena', () => {
 
   /** The miners have done a generation. */
   const learn = (generation: number) =>
-    act(() =>
-      mocks.reportGeneration('miner', { champion: { generation, fitness: 0 } })
-    )
+    act(() => {
+      for (const goal of ['hunter', 'miner', 'generalist'] as const) {
+        mocks.reportGeneration(goal, { champion: { generation, fitness: 0 } })
+      }
+    })
   const progress = () => [
     screen.queryByText(/ generations$/)?.textContent,
     screen.queryByText(/^AI strength/)?.textContent,
@@ -682,11 +684,15 @@ describe('arena', () => {
     await start()
     openArena()
     expect(progress()).toEqual([undefined, undefined])
+    const champion = { generation: 7, fitness: 0 }
+    act(() => mocks.reportGeneration('miner', { champion }))
+    // Both numbers would jump when the other two come in.
+    expect(progress()).toEqual([undefined, undefined])
     learn(7)
-    expect(progress()).toEqual(['7 generations', 'AI strength -2.7'])
+    expect(progress()).toEqual(['21 generations', 'AI strength -2.5'])
     press(' ')
     learn(8)
-    expect(progress()).toEqual(['8 generations', 'AI strength -2.7'])
+    expect(progress()).toEqual(['24 generations', 'AI strength -2.5'])
 
     press('Escape')
     click('End game')
@@ -715,7 +721,7 @@ describe('arena', () => {
     act(() => {})
     expect(progress()).toEqual([undefined, undefined])
     learn(1)
-    expect(progress()[0]).toBe('1 generations')
+    expect(progress()[0]).toBe('3 generations')
   })
 
   it('trains no more when the game goes', async () => {

@@ -18,7 +18,7 @@ export interface ArenaProgress {
 }
 
 const [progress, setProgress] = createSignal<ArenaProgress>()
-/** How far the pilots are. Undefined while there are none. */
+/** How far the pilots are. Undefined until each population has a champion, or both numbers would jump. */
 export const arenaProgress = progress
 
 const [clearing, setClearing] = createSignal(false)

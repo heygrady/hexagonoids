@@ -131,3 +131,9 @@ export const WAVE_MOST_ROCKS = 12
 
 /** The next wave comes in when this many rocks, or fewer, are left around the ship. */
 export const WAVE_LEFTOVER_ROCKS = 2
+
+/**
+ * The arena has no waves. New large rocks come in one at a time to keep this many around each ship, where two medium
+ * rocks count as a large one, and four small ones too.
+ */
+export const ARENA_ROCKS = 8

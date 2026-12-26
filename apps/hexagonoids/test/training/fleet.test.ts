@@ -6,7 +6,10 @@ vi.mock('@neat-evolution/evolution-session', () => ({
   championExecutor: (_algorithm: unknown, champion: Champion) => champion,
 }))
 
-import { createFleet } from '../../src/components/hexagonoids/training/fleet'
+import {
+  createFleet,
+  RULE_BASED,
+} from '../../src/components/hexagonoids/training/fleet'
 
 const champion = (generation: number) =>
   ({
@@ -57,19 +60,42 @@ describe('the strength of the heroes', () => {
     generation: number,
     fitness: number
   ) => fleet.add(goal, { generation, fitness } as Champion)
-  const strengthOf = (goal: 'miner' | 'hunter', fitness: number) => {
+  /** A fleet in which the other two populations have one champion each. */
+  const withOthers = (goal: 'miner' | 'hunter') => {
     const fleet = createFleet()
+    for (const name of ['hunter', 'miner', 'generalist'] as const) {
+      if (name !== goal) {
+        fleet.add(name, { generation: 1, fitness: 0 } as Champion)
+      }
+    }
+    return fleet
+  }
+  const strengthOf = (goal: 'miner' | 'hunter', fitness: number) => {
+    const fleet = withOthers(goal)
     add(fleet, goal, 1, fitness)
     return fleet.strength() ?? Number.NaN
   }
 
-  it('is unknown before the first generation is done', () => {
-    expect(createFleet().strength()).toBeUndefined()
+  it('is unknown until each population has a champion', () => {
+    const fleet = createFleet()
+    expect(fleet.strength()).toBeUndefined()
+    for (const goal of ['hunter', 'miner'] as const) add(fleet, goal, 1, 3000)
+    expect(fleet.strength()).toBeUndefined()
+    fleet.add('generalist', { generation: 1, fitness: 3000 } as Champion)
+    expect(fleet.strength()).toBeDefined()
   })
 
   it('is below zero until they score like the rule-based pilot', () => {
-    expect(strengthOf('miner', 1000)).toBeLessThan(-2)
-    expect(strengthOf('miner', 20_000)).toBeGreaterThan(2)
+    // The rule-based pilot is at 0 for each goal, and luck doubles a champion's score.
+    const fleet = createFleet()
+    for (const goal of ['hunter', 'miner', 'generalist'] as const) {
+      const fitness = 2 * RULE_BASED[goal].average
+      fleet.add(goal, { generation: 1, fitness } as Champion)
+    }
+    expect(fleet.strength()).toBeCloseTo(0)
+    expect(strengthOf('miner', 20_000)).toBeGreaterThan(
+      strengthOf('miner', 1000) + 1
+    )
   })
 
   it('counts each goal on a scale of its own', () => {
@@ -80,7 +106,7 @@ describe('the strength of the heroes', () => {
   })
 
   it('forgets earlier generations, but not when a population starts again', () => {
-    const fleet = createFleet()
+    const fleet = withOthers('miner')
     for (let i = 1; i <= 10; i++) add(fleet, 'miner', i, 1000)
     for (let i = 11; i <= 20; i++) add(fleet, 'miner', i, 8000)
     expect(fleet.strength()).toBe(strengthOf('miner', 8000))

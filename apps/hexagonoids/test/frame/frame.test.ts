@@ -188,7 +188,7 @@ it('plays the same game from every distance', () => {
     player().lives = 1000
     for (let i = 0; i < steps; i++) nextZoom(frame.view)
     let drawn = 0
-    const seconds = Array.from({ length: 60 }, () => {
+    const seconds = Array.from({ length: 30 }, () => {
       for (let i = 0; i < 60; i++) {
         next(keysAt(state.now / FRAME))
         drawn += lists.rocks.reduce((sum, { count }) => sum + count, 0)

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  ARENA_ROCKS,
   createGame,
   type EngineInstance,
   headingTowardPoint,
@@ -335,5 +336,98 @@ describe('several ships', () => {
       most = Math.max(most, game.state.rocks.size)
     }
     expect(most).toBeLessThan(80)
+  })
+})
+
+describe('the arena', () => {
+  const WORTH = [0.25, 0.5, 1]
+  const startArena = (seed: string, ...others: string[]) => {
+    const game = createGame({ seed, mode: 'arena' })
+    for (const id of ['p1', ...others]) startPlayer(game.state, id, game.rng)
+    return game
+  }
+  /** What the rocks in range of a ship count for, in large rocks. */
+  const around = (game: EngineInstance, id = 'p1') => {
+    const ship = shipOf(game, id)
+    let sum = 0
+    for (const rock of game.state.rocks.values()) {
+      if (angle(rock, ship) < RANGE + 0.1) sum += WORTH[rock.size] ?? 0
+    }
+    return sum
+  }
+
+  it('has enough rocks around each ship from the first tick, and no waves', () => {
+    const game = startArena('full', 'p2')
+    put(shipOf(game, 'p2'), opposite(shipOf(game, 'p1')))
+    game.tick({}, STEP)
+    for (const id of ['p1', 'p2']) {
+      expect(around(game, id)).toBe(ARENA_ROCKS)
+      expect(waveOf(game, id)).toBe(0)
+    }
+  })
+
+  it('replaces a rock when its pieces count for less', () => {
+    const game = startArena('pieces')
+    const { state, rng } = game
+    const ship = shipOf(game)
+    for (let i = 0; i < 4 * ARENA_ROCKS; i++) {
+      spawnRock(state, ship, ROCK_SMALL_SIZE, rng)
+    }
+    keepSafe(game)
+    game.tick({}, STEP)
+    expect(state.rocks.size).toBe(4 * ARENA_ROCKS)
+
+    for (const id of [...state.rocks.keys()].slice(0, 2)) state.rocks.delete(id)
+    keepSafe(game)
+    game.tick({}, STEP)
+    const large = [...state.rocks.values()].filter(({ size }) => size === 2)
+    expect(large).toHaveLength(1)
+  })
+
+  it('does not bring back a rock that drifted away', () => {
+    const game = startArena('gone')
+    const { state, rng } = game
+    const far = spawnRock(state, opposite(shipOf(game)), ROCK_SMALL_SIZE, rng)
+    keepSafe(game)
+    game.tick({}, STEP)
+    expect(state.rocks.has(far.id)).toBe(false)
+  })
+
+  it('keeps a rock that the player sees', () => {
+    const game = createGame({ seed: 'seen', mode: 'arena' })
+    startPlayer(game.state, 'p1', game.rng)
+    const { state, rng } = game
+    const far = spawnRock(state, opposite(shipOf(game)), ROCK_SMALL_SIZE, rng)
+    keepSafe(game)
+    game.tick({}, STEP, { isRockOnScreen: (rock) => angle(rock, far) < 1 })
+    expect(state.rocks.has(far.id)).toBe(true)
+  })
+
+  it('stays as full as it was, however long the game lasts', () => {
+    const game = startArena('long', 'p2', 'p3')
+    const { rng, state } = game
+    const inputs: PlayerInputs = {}
+    const medians: number[] = []
+    for (let minute = 0; minute < 6; minute++) {
+      const amounts: number[] = []
+      for (let i = 0; i < 60 * 30; i++) {
+        if (i % 12 === 0) {
+          for (const id of ['p1', 'p2', 'p3']) {
+            const press = (chance: number) => rng.gen() < chance
+            const keys = { left: press(0.3), right: press(0.3) }
+            inputs[id] = { ...keys, thrust: press(0.5), fire: press(0.7) }
+          }
+        }
+        keepSafe(game)
+        game.tick(inputs, STEP)
+        if (i % 30 === 0) amounts.push(around(game))
+        expect(state.rocks.size).toBeLessThan(80)
+      }
+      medians.push(amounts.toSorted((a, b) => a - b)[30] ?? 0)
+    }
+    for (const median of medians) {
+      expect(median).toBeGreaterThan(ARENA_ROCKS * 0.75)
+      expect(median).toBeLessThan(ARENA_ROCKS * 2)
+    }
   })
 })

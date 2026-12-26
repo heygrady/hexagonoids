@@ -20,11 +20,12 @@ const HEROES = 3
  * What the engine's rule-based pilot scores for each goal, measured as training measures a network: the average of eight
  * games. `spread` is the standard deviation of that average.
  */
-const RULE_BASED: Record<GoalName, { average: number; spread: number }> = {
-  hunter: { average: 1080, spread: 460 },
-  miner: { average: 3110, spread: 1160 },
-  generalist: { average: 2000, spread: 860 },
-}
+export const RULE_BASED: Record<GoalName, { average: number; spread: number }> =
+  {
+    hunter: { average: 1145, spread: 480 },
+    miner: { average: 2980, spread: 1120 },
+    generalist: { average: 2350, spread: 970 },
+  }
 /**
  * The part of its score that a champion also reaches in games that it has not seen. The rest is luck: it is the best of
  * 100 networks in the same few games.
@@ -72,7 +73,8 @@ export function createFleet() {
      * are one standard deviation worse. That puts goals with other points on one scale.
      */
     strength: (): number | undefined => {
-      if (scores.size === 0) return undefined
+      // With only some of them, it would jump when the others come in.
+      if (scores.size < GOAL_NAMES.length) return undefined
       const strengths = [...scores].map(([goal, list]) => {
         const { average, spread } = RULE_BASED[goal]
         return (mean(list) * WITHOUT_LUCK - average) / spread
