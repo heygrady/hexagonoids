@@ -1,6 +1,7 @@
 import { ARENA_ROCKS } from '@heygrady/hexagonoids-engine'
 
 import { isRecord, readStored, writeStored } from '../utils/storage'
+import type { GameType } from './screenState'
 
 export const SETTINGS_KEY = 'hexagonoids:settings'
 
@@ -28,6 +29,8 @@ export interface GameSettings {
   /** How full of rocks the arena is. */
   rocks: RockLevel
   population: PopulationChoice
+  /** The game that was played last. The main menu starts there. */
+  lastGame: GameType
 }
 
 const DEFAULT_SETTINGS: GameSettings = {
@@ -35,6 +38,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   opponents: 4,
   rocks: 'medium',
   population: 'current',
+  lastGame: 'play',
 }
 
 const isNumberOfOpponents = (value: unknown): value is number =>
@@ -53,13 +57,14 @@ const isPopulation = (value: unknown): value is PopulationChoice =>
 export function loadSettings(): GameSettings {
   const stored = readStored(SETTINGS_KEY)
   const saved = isRecord(stored) ? stored : {}
-  const { sound, opponents, rocks, population } = saved
+  const { sound, opponents, rocks, population, lastGame } = saved
   const other = DEFAULT_SETTINGS
   return {
     sound: typeof sound === 'boolean' ? sound : other.sound,
     opponents: isNumberOfOpponents(opponents) ? opponents : other.opponents,
     rocks: isRockLevel(rocks) ? rocks : other.rocks,
     population: isPopulation(population) ? population : other.population,
+    lastGame: lastGame === 'arena' ? lastGame : other.lastGame,
   }
 }
 

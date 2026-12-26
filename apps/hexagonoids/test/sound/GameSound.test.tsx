@@ -4,6 +4,7 @@ import {
   type EngineHooks,
   type EngineInstance,
   fireBullet,
+  killPlayer,
   type PlayerInputState,
   pointAround,
   restartGame,
@@ -23,6 +24,8 @@ const mocks = vi.hoisted(() => ({
   hooks: {} as EngineHooks,
   setInView: undefined as ((inView: boolean) => void) | undefined,
   audio: undefined as LazyAudioProps | undefined,
+  /** The camera. It changes only when a test moves it. */
+  view: {} as View,
   play: vi.fn(),
   hold: vi.fn(),
   release: vi.fn(),
@@ -54,6 +57,7 @@ vi.mock('../../src/components/hexagonoids/canvas/GameCanvas', () => {
 })
 vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
   onPicture: (look: () => void) => mocks.frames.add(look),
+  useFrame: () => ({ view: mocks.view }),
 }))
 vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
   useEngine: () => mocks.engine,
@@ -63,6 +67,11 @@ vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
 }))
 
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
+import {
+  createView,
+  lookAt,
+  type View,
+} from '../../src/components/hexagonoids/frame/view'
 import { GameSound } from '../../src/components/hexagonoids/sound/GameSound'
 
 const { play, hold, release } = mocks
@@ -115,6 +124,7 @@ beforeEach(() => {
   flush()
   mocks.hooks = {}
   mocks.frames.clear()
+  Object.assign(mocks.view, createView(1280, 720))
   mocks.engine = createGame({ mode: 'single', seed: 'sound' })
   engine().mutate((state) => {
     restartGame(state, DEFAULT_PLAYER_ID, engine().rng)
@@ -206,6 +216,24 @@ describe('other ships', () => {
     tickOpponent()
     expect(play).not.toHaveBeenCalled()
     expect(hold).not.toHaveBeenCalled()
+  })
+
+  it('are heard from where the camera is, after a round', () => {
+    renderSound()
+    addOpponent(40)
+    const { state } = engine()
+    const opponent = [...state.ships.values()].at(-1)
+    if (opponent === undefined) throw new Error('No opponent')
+    lookAt(mocks.view, opponent)
+    tickOpponent()
+    expect(hold).not.toHaveBeenCalled()
+
+    const player = state.players.get(DEFAULT_PLAYER_ID)
+    if (player === undefined) throw new Error('No player')
+    player.lives = 0
+    killPlayer(state, player.id)
+    tickOpponent()
+    expect(hold).toHaveBeenCalledExactlyOnceWith('other-thruster')
   })
 
   it('stop with the game', () => {

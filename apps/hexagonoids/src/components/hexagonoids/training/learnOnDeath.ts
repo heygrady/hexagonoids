@@ -15,15 +15,14 @@ export type PopulationOf<Name extends string> = (
 
 /**
  * The populations that may learn now, and until when, in the time of the game. A population learns while one of its
- * ships is away, and that ends when the last of these is due back. A ship that is still away then only waits for a person
- * to fight, and nobody learns from that. After the game nobody learns either.
+ * ships is away, and that ends when the last of these is due back. It is the same between two rounds and after the last one, as
+ * long as the world goes on.
  */
 export function learningUntil<Name extends string>(
-  { players, now, endedAt }: GameState,
+  { players, now }: GameState,
   populationOf: PopulationOf<Name>
 ): Map<Name, number> {
   const until = new Map<Name, number>()
-  if (endedAt !== null) return until
   for (const { id, alive, diedAt } of players.values()) {
     if (alive || diedAt === null) continue
     const name = populationOf(id)
@@ -47,7 +46,7 @@ export interface LearnOnDeathOptions<Name extends string> {
 export interface LearnOnDeath {
   /** Call this after each step of the game. */
   look: (state: GameState) => void
-  /** Stops all learning, until the next `look`. For a pause, and for the end of a game. */
+  /** Stops all learning, until the next `look`. For when the world stands still, or is gone. */
   rest: () => void
   /** Resolves when the populations are saved and the workers are gone. */
   end: () => Promise<void>

@@ -18,6 +18,11 @@
   background: rgb(15 23 41 / 0.25);
 }
 
+/* The world goes on behind the result of the arena. */
+.game-menu-on-game {
+  background: none;
+}
+
 .game-menu-screen {
   --u: min(1cqh, 0.5625cqw);
 
@@ -27,6 +32,35 @@
   align-items: center;
   justify-content: center;
   gap: calc(var(--u) * 4);
+}
+
+/* At the right, above the corner with the progress of the pilots. */
+.game-menu-aside {
+  width: calc(var(--u) * 60);
+  height: 84%;
+  margin-left: auto;
+  gap: calc(var(--u) * 3);
+}
+
+.game-menu-aside .game-menu-title {
+  font-size: calc(var(--u) * 5);
+}
+
+.game-menu-aside .game-menu-score,
+.game-menu-aside .game-menu-row {
+  font-size: calc(var(--u) * 4);
+}
+
+.game-menu-aside .game-menu-initial {
+  font-size: calc(var(--u) * 6);
+}
+
+.game-menu-aside .game-menu-initial button {
+  padding: calc(var(--u) * 1.5);
+}
+
+.game-menu-aside .game-menu-initial button svg {
+  width: calc(var(--u) * 4);
 }
 
 /* Drawn words. The font size is the height of a capital letter. */

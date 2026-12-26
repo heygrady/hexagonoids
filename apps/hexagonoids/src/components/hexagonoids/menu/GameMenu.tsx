@@ -3,6 +3,7 @@ import './menu.css'
 import { Portal } from '@solidjs/web'
 import { type Component, createEffect, Show } from 'solid-js'
 
+import { GameResult } from '../arena/GameResult'
 import { useCanvasContainer, useInView } from '../canvas/GameCanvas'
 import { ArenaScreen } from './ArenaScreen'
 import { useGameScreen } from './GameScreenProvider'
@@ -24,6 +25,9 @@ export const GameMenu: Component = () => {
   let menu: HTMLElement | undefined
   let lastRow: HTMLElement | null = null
   let handleInitials: (key: MenuKey) => void = () => {}
+  const takeInitials = (handle: (key: MenuKey) => void) => {
+    handleInitials = handle
+  }
 
   useGameKeys(container, (key) => {
     if (screen().sub === 'initials') handleInitials(key)
@@ -41,7 +45,8 @@ export const GameMenu: Component = () => {
     }
   })
 
-  const shows = (sub: string | null) => screen().sub === sub
+  const isOver = () => screen().phase === 'over'
+  const shows = (sub: string | null) => !isOver() && screen().sub === sub
 
   return (
     <Portal mount={container}>
@@ -53,7 +58,10 @@ export const GameMenu: Component = () => {
           role="presentation"
           class={[
             'game-menu',
-            { 'game-menu-on-title': screen().phase === 'title' },
+            {
+              'game-menu-on-title': screen().phase === 'title',
+              'game-menu-on-game': isOver(),
+            },
           ]}
           onFocusIn={(event) => {
             if (event.target instanceof HTMLElement) lastRow = event.target
@@ -76,11 +84,10 @@ export const GameMenu: Component = () => {
             <SettingsScreen />
           </Show>
           <Show when={shows('initials')}>
-            <InitialsScreen
-              onKeys={(handle) => {
-                handleInitials = handle
-              }}
-            />
+            <InitialsScreen onKeys={takeInitials} />
+          </Show>
+          <Show when={isOver()}>
+            <GameResult onKeys={takeInitials} />
           </Show>
         </div>
       </Show>

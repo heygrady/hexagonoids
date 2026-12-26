@@ -21,6 +21,9 @@ import {
   type SpatialPoint,
 } from '@heygrady/hexagonoids-engine'
 
+import { easeCubicInOut } from 'd3-ease'
+
+import { createWatch } from '../arena/watchPilots'
 import {
   BULLET_SCALE,
   DEFAULT_PLAYER_ID,
@@ -90,6 +93,9 @@ const ROCK_LOOKS = {
 
 /** A rock looks the same from all sides, so any turn would do. This one is what the shapes were drawn for. */
 const ROCK_YAW = Math.PI
+
+/** When the camera leaves for another ship, it takes this many milliseconds to get up to speed. */
+const SET_OFF_MS = 1200
 
 type FrameHooks = Required<
   Pick<
@@ -173,9 +179,32 @@ export function createFrame(
   let hidden = new Set<string>()
   let lastRotation = view.rotation
 
+  const watch = createWatch()
+  /** The ship that the camera left another one for, and when. */
+  let nextShip: string | undefined
+  let setOffAt = 0
+
   const ownShip = (): ShipState | undefined => {
     const { players, ships } = engine.state
     return ships.get(players.get(DEFAULT_PLAYER_ID)?.shipId ?? '')
+  }
+
+  /** Follow the player's ship, or whom the player watches between two rounds of the arena. */
+  const followShip = (seen: View, milliseconds: number) => {
+    const { state } = engine
+    const watched = watch(state)
+    const ship = ownShip() ?? watched
+    if (ship !== undefined) {
+      const isAnother = watched !== undefined || state.nextRoundAt !== null
+      if (isAnother && nextShip !== ship.id) {
+        nextShip = ship.id
+        setOffAt = state.now
+      }
+      const since = nextShip === ship.id ? state.now - setOffAt : SET_OFF_MS
+      const speed = easeCubicInOut(Math.min(1, since / SET_OFF_MS))
+      follow(view, seen, shown.get(ship.id) ?? ship, milliseconds * speed)
+    }
+    leanAhead(view, ship, milliseconds)
   }
 
   /** Where a ship or a rock is now, for the crash check. The next picture then goes by that place, too. */
@@ -268,6 +297,7 @@ export function createFrame(
     hooks,
     startGame() {
       for (const byId of [rockShapes, looks, shown, hidden]) byId.clear()
+      nextShip = undefined
       const ship = ownShip()
       if (ship !== undefined) lookAt(view, ship)
     },
@@ -291,11 +321,7 @@ export function createFrame(
       lightCells()
       spot = lightOver(seen)
       const isDrawn = createDrawnTest(seen)
-      const ship = ownShip()
-      if (ship !== undefined) {
-        follow(view, seen, shown.get(ship.id) ?? ship, milliseconds)
-      }
-      leanAhead(view, ship, milliseconds)
+      followShip(seen, milliseconds)
       lastRotation = view.rotation
 
       const nextShown = new Map<string, SpatialPoint>()

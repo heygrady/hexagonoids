@@ -1,10 +1,15 @@
-/** What the player is doing. `tool` is observe mode or spawn debug. */
-export type Phase = 'title' | 'playing' | 'paused' | 'tool'
+import type { AfterInitials } from './initials'
+
+/**
+ * What the player is doing. In `over` the last round of the arena is over, and its world goes on behind the result. `tool` is
+ * observe mode or spawn debug.
+ */
+export type Phase = 'title' | 'playing' | 'paused' | 'over' | 'tool'
 
 /** The games that a player can start. Each has its own high scores. */
 export type GameType = 'play' | 'arena'
 
-/** A screen on top of the main menu. It always leads back there. */
+/** A screen on top of the main menu. It always leads back there. The initials also come with the result of the arena. */
 export type SubScreen = 'arena' | 'high-scores' | 'settings' | 'initials'
 
 export interface LastGame {
@@ -31,8 +36,9 @@ export type ScreenEvent =
   | { type: 'start'; game: GameType }
   | { type: 'pause' | 'resume' | 'back' }
   | { type: 'open'; sub: 'arena' | 'high-scores' | 'settings' }
-  | { type: 'end'; score: number; madeTheList: boolean; at: number }
-  | { type: 'initials-saved'; row: number | null }
+  /** `row` is the one that the score gets on the high-score list, or null. */
+  | { type: 'end'; score: number; row: number | null; at: number }
+  | { type: 'initials-saved'; row: number | null; next: AfterInitials }
   | { type: 'close-tool' }
 
 /** How long the menu ignores keys that were meant for the game. */
@@ -47,6 +53,12 @@ function startScreen(game: GameType): 'arena' | null {
   return game === 'arena' ? 'arena' : null
 }
 
+/** Whether a game can start from here: where it always starts, or from its result. */
+function canStart({ phase, game, sub }: ScreenState, next: GameType): boolean {
+  if (phase === 'over') return sub === null && next === game
+  return phase === 'title' && sub === startScreen(next)
+}
+
 /**
  * The screen after an event. An event that makes no sense now, such as a pause
  * on the title screen, gives back the same object.
@@ -56,11 +68,11 @@ export function nextScreen(
   event: ScreenEvent
 ): ScreenState {
   const { phase, game, sub } = state
-  const atMainMenu = sub === null && !isFlying(state)
+  const atMainMenu = sub === null && (phase === 'title' || phase === 'paused')
 
   switch (event.type) {
     case 'start':
-      return phase === 'title' && sub === startScreen(event.game)
+      return canStart(state, event.game)
         ? screenAt('playing', event.game)
         : state
     case 'pause':
@@ -73,31 +85,38 @@ export function nextScreen(
       if (phase !== 'playing' && !(atMainMenu && phase === 'paused')) {
         return state
       }
+      // A game in the arena that the player has ended in a pause has no result to look at.
+      const isOver = game === 'arena' && phase === 'playing'
+      const plain = isOver ? null : startScreen(game)
       return {
-        ...screenAt('title', game),
-        sub: event.madeTheList ? 'initials' : startScreen(game),
-        lastGame: event.score > 0 ? { score: event.score, row: null } : null,
+        ...screenAt(isOver ? 'over' : 'title', game),
+        sub: event.row === null ? plain : 'initials',
+        lastGame:
+          event.score > 0 ? { score: event.score, row: event.row } : null,
         // In a pause nobody is flying, so no key can be meant for the game.
         quietUntil: phase === 'playing' ? event.at + QUIET_MS : 0,
       }
     }
     case 'initials-saved':
-      return sub === 'initials' && state.lastGame !== null
-        ? {
-            ...state,
-            sub: startScreen(game),
-            lastGame: { ...state.lastGame, row: event.row },
-          }
-        : state
+      if (sub !== 'initials' || state.lastGame === null) return state
+      if (event.next === 'again') return screenAt('playing', game)
+      return {
+        ...state,
+        phase: 'title',
+        sub: startScreen(game),
+        lastGame: { ...state.lastGame, row: event.row },
+      }
     case 'open':
       if (!atMainMenu || (event.sub === 'arena' && phase === 'paused')) {
         return state
       }
       return { ...state, sub: event.sub }
     case 'back':
-      return sub === null || sub === 'initials'
-        ? state
-        : { ...state, sub: null, from: sub }
+      if (sub === 'initials') return state
+      if (phase === 'over') {
+        return { ...state, phase: 'title', sub: startScreen(game) }
+      }
+      return sub === null ? state : { ...state, sub: null, from: sub }
     case 'close-tool':
       return phase === 'tool' ? screenAt('title') : state
   }
@@ -105,7 +124,7 @@ export function nextScreen(
 
 /**
  * One step back, which is what Escape does. Null when there is nowhere to go.
- * The initials screen has none, because leaving it would lose the score.
+ * The initials have none here, because leaving them would lose the score.
  */
 export function stepBack({ phase, sub }: ScreenState): ScreenEvent | null {
   if (sub === 'initials') return null
@@ -115,6 +134,8 @@ export function stepBack({ phase, sub }: ScreenState): ScreenEvent | null {
       return { type: 'pause' }
     case 'paused':
       return { type: 'resume' }
+    case 'over':
+      return { type: 'back' }
     case 'tool':
       return { type: 'close-tool' }
     case 'title':

@@ -1,5 +1,7 @@
 import {
   type EngineInstance,
+  type GameState,
+  killPlayer,
   Quaternion,
   spawnRock,
   Vector3,
@@ -83,6 +85,14 @@ vi.mock('../../src/components/hexagonoids/training/startPopulations', () => ({
     }
   },
 }))
+// The pilots here have no networks, so the rules fly their ships.
+vi.mock(
+  '../../src/components/hexagonoids/training/heroes',
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    networkOf: () => undefined,
+  })
+)
 vi.mock(
   '../../src/components/hexagonoids/training/savedPopulations',
   async (importOriginal) => ({
@@ -107,6 +117,14 @@ type Game = Awaited<ReturnType<typeof start>>
 const endGame = ({ lastCrash, frames }: Game, score: number) => {
   lastCrash(score)
   frames(70)
+}
+
+/** Lose all ships of a round in the arena at once. */
+const loseRound = (state: GameState) => {
+  const player = state.players.get('player-1')
+  if (player === undefined) throw new Error('No player')
+  player.lives = 0
+  act(() => killPlayer(state, player.id))
 }
 
 /** Press and hold a key, in the element that has the focus. */
@@ -415,7 +433,9 @@ describe('End game', () => {
     expect(title()).toBe('New high score')
 
     // Keys work at once, because nobody was flying.
-    press('m', 'a', 'x', 'Enter')
+    press('m', 'a', 'x', 'ArrowDown')
+    expect(row('Back')).toHaveFocus()
+    press('Enter')
     expect(title()).toBe('Hexagonoids')
     expect(screen.getByText(`Score ${score}, new best`)).toBeInTheDocument()
     expect(row('Play')).toHaveFocus()
@@ -467,15 +487,15 @@ describe('after the last crash', () => {
     press(' ')
     endGame(game, 4200)
     expect(title()).toBe('New high score')
-    expect(screen.getByText('Score 4200')).toBeInTheDocument()
+    expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
 
     // A player who is still flying with W does not type a W.
     press('w', ' ', 'Enter')
     waitAMoment()
     expect(screen.getByRole('spinbutton', { name: 'Initial 1' })).toHaveFocus()
     press('z', 'a', 'ArrowUp', 'ArrowUp', 'ArrowRight')
-    expect(row('Save')).toHaveFocus()
-    press('Enter')
+    expect(row('Play again')).toHaveFocus()
+    click('Back')
 
     expect(title()).toBe('Hexagonoids')
     expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
@@ -490,18 +510,27 @@ describe('after the last crash', () => {
     expect(screen.queryByText(/^Score/)).toBeNull()
   })
 
-  it('offers the last initials, which one press saves', async () => {
+  it('takes one press to fly again, and still saves the score', async () => {
     const game = await start()
     press(' ')
-    endGame(game, 200)
-    waitAMoment()
-    // One more press plays again.
-    press('m', 'a', 'x', 'Enter', ' ')
-    expect(menuIsOpen()).toBe(false)
-    endGame(game, 100)
-    waitAMoment()
-    press(' ')
-    expect(screen.getByText('Score 100, 2nd best')).toBeInTheDocument()
+    // The first time nobody knows the initials. Without them one press is enough, too.
+    for (const [i, score] of [300, 200, 100].entries()) {
+      endGame(game, score)
+      waitAMoment()
+      expect(title()).toBe('New high score')
+      if (i === 1) press('m', 'a', 'x')
+      press(' ')
+      expect(menuIsOpen()).toBe(false)
+      expect(game.state.players.size).toBe(1)
+    }
+    press('Escape')
+    click('High scores')
+    const saved = screen.getAllByRole('row').slice(1)
+    expect(saved.map(({ textContent }) => textContent?.slice(0, 7))).toEqual([
+      '1AAA300',
+      '2MAX200',
+      '3MAX100',
+    ])
   })
 
   it('keeps the score when the player presses Escape', async () => {
@@ -671,6 +700,25 @@ describe('arena', () => {
     openArena()
     press('Escape')
     expect(row('Arena')).toHaveFocus()
+  })
+
+  it('is where the menu starts, if it was played last', async () => {
+    await start()
+    expect(row('Play')).toHaveFocus()
+    openArena()
+    press('Enter')
+    cleanUpGame()
+    await start()
+    expect(row('Arena')).toHaveFocus()
+
+    click('Play')
+    press('Escape')
+    expect(row('Resume')).toHaveFocus()
+    click('End game')
+    expect(row('Play')).toHaveFocus()
+    cleanUpGame()
+    await start()
+    expect(row('Play')).toHaveFocus()
   })
 
   it('gives the player their own ship again after every crash', async () => {
@@ -846,7 +894,7 @@ describe('arena', () => {
 
   it('starts with new pilots in each game of Fresh', async () => {
     const { startPopulations, closePopulations, newest } = mocks
-    const { frames } = await start()
+    const { state, frames } = await start()
     openArena()
     choosePopulation(2)
     await load()
@@ -860,8 +908,12 @@ describe('arena', () => {
     expect(progress()).toEqual([undefined, undefined])
     learn(9, 'fresh:')
     expect(progress()).toEqual(['27 generations', weak])
-    // A pause is not a new game.
+    // A pause is not a new game, and the next round is not either.
     press('Escape', 'Escape')
+    loseRound(state)
+    frames(800)
+    expect(state.endedAt).toBeNull()
+    expect(progress()).toEqual(['27 generations', weak])
     expect(startPopulations).not.toHaveBeenCalled()
     press('Escape')
     click('End game')
@@ -876,6 +928,18 @@ describe('arena', () => {
     learn(1, 'fresh:')
     expect(progress()[0]).toBe('3 generations')
     expect(newest).not.toHaveBeenCalled()
+
+    // They go on with their game while the player looks at its result, and "Play again" is another one.
+    for (let round = 0; round < 3; round++) {
+      loseRound(state)
+      frames(800)
+    }
+    expect(startPopulations).toHaveBeenCalledOnce()
+    waitAMoment()
+    click('Play again')
+    await load()
+    expect(startPopulations).toHaveBeenCalledTimes(2)
+    expect(progress()).toEqual([undefined, undefined])
   })
 
   it('lets heroes fly without any training', async () => {
@@ -947,17 +1011,19 @@ describe('arena', () => {
     expect(closePopulations).toHaveBeenCalledOnce()
   })
 
-  it('has scores of its own, and one key plays again', async () => {
+  it('has scores of its own', async () => {
     const game = await start()
     openArena()
     press(' ')
-    endGame(game, 700)
+    game.player().score = 700
+    press('Escape')
+    click('End game')
     expect(title()).toBe('New high score')
-    waitAMoment()
-    press('a', 'c', 'e', 'Enter')
+    press('a', 'c', 'e', 'ArrowDown', 'Enter')
     expect(title()).toBe('Arena')
     expect(screen.getByText('Score 700, new best')).toBeInTheDocument()
     expect(row('Play')).toHaveFocus()
+    expect(game.state.players.size).toBe(0)
 
     press(' ')
     expect(game.state.players.size).toBe(5)
@@ -974,18 +1040,6 @@ describe('arena', () => {
     expect(table('Arena')[1]).toHaveTextContent('ACE')
     expect(table('Play')).toEqual([])
     expect(screen.getByText('No scores yet')).toBeInTheDocument()
-  })
-
-  it('is over when the player has no ships left, whatever the others do', async () => {
-    const game = await start()
-    openArena()
-    press(' ')
-    game.safeFrames(330)
-    game.lastCrash(0)
-    game.frames(70)
-    expect(title()).toBe('Arena')
-    expect(game.state.players.size).toBe(0)
-    expect(game.state.ships.size).toBe(0)
   })
 
   it('does not leave its crowd of rocks behind the title', async () => {

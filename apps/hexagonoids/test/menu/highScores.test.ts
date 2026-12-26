@@ -63,16 +63,16 @@ describe('the list', () => {
     const highScores = open()
 
     // 100 is the lowest score on the list.
-    expect(highScores.madeTheList('play', 100)).toBe(false)
+    expect(highScores.rowOf('play', 100)).toBeNull()
     expect(highScores.add('play', 'NEW', 100)).toBeNull()
-    expect(highScores.madeTheList('play', 150)).toBe(true)
+    expect(highScores.rowOf('play', 150)).toBe(9)
     expect(highScores.add('play', 'NEW', 150)).toBe(9)
     expect(highScores.list('play')).toHaveLength(HIGH_SCORES_LENGTH)
     expect(highScores.list('play').at(-1)).toMatchObject({ initials: 'NEW' })
   })
 
   it('has no place for zero', () => {
-    expect(open().madeTheList('play', 0)).toBe(false)
+    expect(open().rowOf('play', 0)).toBeNull()
   })
 
   it('is another one for the arena', () => {
