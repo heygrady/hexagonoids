@@ -4,7 +4,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 **Now:** opponents that learn while a person plays. They do, and the owner has to play them ([ticket](tickets/open/261225-agents-learning-pilots.md), [project](projects/03-hexagonoids-training/README.md)).
 
-**Running:** nothing.
+**Running:** [a living world](projects/04-living-world/README.md): options, a scoreboard and rounds for the arena
+([ticket](tickets/open/261226-game-arena-options.md)).
 
 **Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; who flies in
 the first seconds of its [training](tickets/open/261225-agents-learning-pilots.md#the-first-seconds); how many explosions are
@@ -18,6 +19,7 @@ the first seconds of its [training](tickets/open/261225-agents-learning-pilots.m
 | Ticket                                                                     | Summary                                                   |
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
 | [261225-game-arena](tickets/open/261225-game-arena.md)                     | Arena mode, a game against other ships                    |
+| [261226-game-arena-options](tickets/open/261226-game-arena-options.md) | The arena has options, a scoreboard and rounds, and its pilots learn when they die |
 | [261226-game-overseer](tickets/open/261226-game-overseer.md)               | A mode to watch over a world of pilots                    |
 | [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |

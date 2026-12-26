@@ -41,7 +41,8 @@ interface Pilot {
 ```
 
 `createOpponentPilots(createPilot)` keeps one for each opponent, and gives the inputs of all of them for a
-tick. To let trained agents fly, give it a `createPilot` that wraps a network. Nothing else changes.
+tick. `createPilot` gets the id of the player. To let trained agents fly, let it wrap a network. Nothing else
+changes.
 
 `createRulePilot(rng)` is the pilot of today. It has a few fixed rules, in this order:
 

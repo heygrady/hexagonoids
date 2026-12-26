@@ -13,17 +13,18 @@ import { onTick } from './FrameProvider'
 /**
  * Moves the game on before each picture, with the keys that the player holds.
  *
- * Pilots press the keys of the opponents in the arena. Other games have none. Each new ship asks `pickHero` for a
- * network to fly it. When there is none, it follows fixed rules.
+ * Pilots press the keys of the opponents in the arena. Other games have none. Each new ship asks `pickNetwork` for
+ * a network to fly it. When there is none, it follows fixed rules.
  */
 export function useGameLoop(
   inputs: PlayerInputState,
   playerId: string,
-  pickHero: () => StaticExecutor | undefined = () => undefined
+  pickNetwork: (playerId: string) => StaticExecutor | undefined = () =>
+    undefined
 ): void {
   const engine = useEngine()
-  const flyOpponents = createOpponentPilots(() =>
-    createHeroPilot(pickHero, createRulePilot(engine.rng), engine)
+  const flyOpponents = createOpponentPilots((id) =>
+    createHeroPilot(() => pickNetwork(id), createRulePilot(engine.rng), engine)
   )
 
   onTick((milliseconds) => {

@@ -5,8 +5,14 @@ import {
 } from '@neat-evolution/evolution-session'
 import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 
-/** The arena has a population for each goal, which goes on from the last visit. Observe mode has new ones. */
-export type PopulationName = GoalName | `observe:${AlgorithmName}`
+/**
+ * The arena has a population for each goal, which goes on from the last visit, and one that starts from nothing. Those
+ * of observe mode also start from nothing.
+ */
+export type PopulationName =
+  | GoalName
+  | `fresh:${GoalName}`
+  | `observe:${AlgorithmName}`
 
 /**
  * Starts the workers in which pilots learn. `evolve` lets a population begin, and all that run share the

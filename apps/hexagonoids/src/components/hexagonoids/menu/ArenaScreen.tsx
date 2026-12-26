@@ -3,13 +3,13 @@ import type { Component } from 'solid-js'
 import { BackRow } from './BackRow'
 import { useGameScreen } from './GameScreenProvider'
 import { LastScore } from './LastScore'
-import { MenuNumber, MenuRow } from './MenuRow'
+import { MenuNumber, MenuRow, MenuWord } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
 import {
   FEWEST_OPPONENTS,
-  FEWEST_ROCKS,
   MOST_OPPONENTS,
-  MOST_ROCKS,
+  POPULATIONS,
+  ROCK_LEVELS,
 } from './settings'
 import { useSettings } from './SettingsProvider'
 
@@ -33,12 +33,17 @@ export const ArenaScreen: Component = () => {
           highest={MOST_OPPONENTS}
           onChange={(opponents) => change({ opponents })}
         />
-        <MenuNumber
+        <MenuWord
           label="Rocks"
+          words={ROCK_LEVELS}
           value={settings().rocks}
-          lowest={FEWEST_ROCKS}
-          highest={MOST_ROCKS}
           onChange={(rocks) => change({ rocks })}
+        />
+        <MenuWord
+          label="Population"
+          words={POPULATIONS}
+          value={settings().population}
+          onChange={(population) => change({ population })}
         />
         <BackRow />
       </div>

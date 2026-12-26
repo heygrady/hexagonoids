@@ -6,6 +6,7 @@ import { type Component, Show } from 'solid-js'
 import { useCanvasContainer } from '../canvas/GameCanvas'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { isInArena } from '../menu/screenState'
+import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
 import { arenaProgress } from './useArenaPilots'
 
@@ -16,14 +17,15 @@ const withSign = new Intl.NumberFormat('en', {
   signDisplay: 'exceptZero',
 })
 
-/** How far the learning pilots are by now, in a corner of the arena. */
+/** How far the pilots of the arena are by now, in a corner of it. */
 export const ArenaProgress: Component = () => {
   const container = useCanvasContainer()
   const { screen } = useGameScreen()
+  const { settings } = useSettings()
 
   return (
     <Portal mount={container}>
-      <Show when={isInArena(screen()) && arenaProgress()}>
+      <Show when={isInArena(screen()) && arenaProgress(settings().opponents)}>
         {(progress) => (
           <div class="arena-progress">
             <div>

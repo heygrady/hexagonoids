@@ -7,7 +7,7 @@ import type { Pilot } from './pilot.js'
  * A new game gets new pilots.
  */
 export function createOpponentPilots(
-  createPilot: () => Pilot
+  createPilot: (playerId: string) => Pilot
 ): (state: GameState) => PlayerInputs {
   const pilots = new Map<string, Pilot>()
   let startedAt: number | null = null
@@ -22,7 +22,7 @@ export function createOpponentPilots(
       if (!isOpponent(player)) continue
       let pilot = pilots.get(player.id)
       if (pilot === undefined) {
-        pilot = createPilot()
+        pilot = createPilot(player.id)
         pilots.set(player.id, pilot)
       }
       inputs[player.id] = pilot.fly(state, player.id)

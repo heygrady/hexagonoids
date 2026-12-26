@@ -4,11 +4,20 @@ import { isRecord, readStored, writeStored } from '../utils/storage'
 
 export const SETTINGS_KEY = 'hexagonoids:settings'
 
-export const FEWEST_OPPONENTS = 2
+export const FEWEST_OPPONENTS = 1
 export const MOST_OPPONENTS = 10
 
-export const FEWEST_ROCKS = 4
-export const MOST_ROCKS = 16
+/** How many large rocks the first wave of the arena brings. */
+export const ROCKS = { low: 4, medium: ARENA_ROCKS, high: 16 }
+export type RockLevel = keyof typeof ROCKS
+export const ROCK_LEVELS = Object.keys(ROCKS) as RockLevel[]
+
+export const POPULATIONS = ['current', 'heroes', 'fresh'] as const
+/**
+ * Who flies the ships of the arena: the populations that go on from game to game, the best pilots so far, or new
+ * populations for each game.
+ */
+export type PopulationChoice = (typeof POPULATIONS)[number]
 
 /** What the player can change. The game remembers it. */
 export interface GameSettings {
@@ -16,42 +25,41 @@ export interface GameSettings {
   sound: boolean
   /** How many other ships there are in the arena. */
   opponents: number
-  /** How many large rocks the first wave of the arena brings. */
-  rocks: number
+  /** How full of rocks the arena is. */
+  rocks: RockLevel
+  population: PopulationChoice
 }
 
 const DEFAULT_SETTINGS: GameSettings = {
   sound: true,
   opponents: 4,
-  rocks: ARENA_ROCKS,
+  rocks: 'medium',
+  population: 'current',
 }
 
-/** A saved number, or `other` if it is not a whole number from `lowest` to `highest`. */
-const numberFrom = (
-  value: unknown,
-  lowest: number,
-  highest: number,
-  other: number
-): number =>
+const isNumberOfOpponents = (value: unknown): value is number =>
   typeof value === 'number' &&
   Number.isInteger(value) &&
-  value >= lowest &&
-  value <= highest
-    ? value
-    : other
+  value >= FEWEST_OPPONENTS &&
+  value <= MOST_OPPONENTS
 
+const isRockLevel = (value: unknown): value is RockLevel =>
+  typeof value === 'string' && Object.hasOwn(ROCKS, value)
+
+const isPopulation = (value: unknown): value is PopulationChoice =>
+  POPULATIONS.some((choice) => choice === value)
+
+/** What was saved. Anything that makes no sense is as it was at first. */
 export function loadSettings(): GameSettings {
-  const saved = readStored(SETTINGS_KEY)
-  const { sound, opponents, rocks } = isRecord(saved) ? saved : {}
+  const stored = readStored(SETTINGS_KEY)
+  const saved = isRecord(stored) ? stored : {}
+  const { sound, opponents, rocks, population } = saved
+  const other = DEFAULT_SETTINGS
   return {
-    sound: typeof sound === 'boolean' ? sound : DEFAULT_SETTINGS.sound,
-    opponents: numberFrom(
-      opponents,
-      FEWEST_OPPONENTS,
-      MOST_OPPONENTS,
-      DEFAULT_SETTINGS.opponents
-    ),
-    rocks: numberFrom(rocks, FEWEST_ROCKS, MOST_ROCKS, DEFAULT_SETTINGS.rocks),
+    sound: typeof sound === 'boolean' ? sound : other.sound,
+    opponents: isNumberOfOpponents(opponents) ? opponents : other.opponents,
+    rocks: isRockLevel(rocks) ? rocks : other.rocks,
+    population: isPopulation(population) ? population : other.population,
   }
 }
 

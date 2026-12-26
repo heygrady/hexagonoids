@@ -19,6 +19,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 - Arena mode is built, and waits for the owner to play it
   ([261225-game-arena](../tickets/open/261225-game-arena.md)).
+- The arena gets options, a scoreboard and rounds, and its pilots learn when they die
+  ([261226-game-arena-options](../tickets/open/261226-game-arena-options.md)).
 - The overseer, a mode to watch over a world of pilots: the world is built and measured, and the page comes next
   ([261226-game-overseer](../tickets/open/261226-game-overseer.md)).
 - The sound effects are done

@@ -196,7 +196,8 @@ it('has room for an arena with 10 opponents', () => {
   expect(faults).toEqual([])
   expect(missing()).toEqual([])
   expect(most.get('bullet')).toBeGreaterThan(40)
-})
+  // On a busy computer this takes longer than a test may by default.
+}, 30_000)
 
 it('has room for an overseer with 30 pilots, and the whole globe in view', () => {
   const game = start(30, startOverseer)

@@ -14,13 +14,13 @@ EngineProvider                 the game engine and its hooks
   FrameProvider                works out each picture, and calls who moves the game on
     AppModeProvider            play, observe or spawn-debug, from the URL
       InputBridgeProvider      which flight keys are down
-        SettingsProvider       sound on or off, and the number of opponents
+        SettingsProvider       sound on or off, and the choices for the arena
           GameScreenProvider   which screen is open, and the high scores
             GameCanvas         the canvas and the renderer; decides when a picture is drawn
               ModeGameLoop     moves the game on, one way per mode
               GameSound        plays sounds as things happen
               ObserveOverlay   what observe mode is doing, in words
-              ArenaProgress    how far the learning pilots are by now
+              ArenaProgress    how far the pilots of the arena are by now
               GameMenu         every menu, and the keyboard
 ```
 
@@ -162,9 +162,11 @@ These are two games in the same `play` mode of the page. `restartGame` starts Pl
 the arena, where other ships fly. The rules of the arena, its pilots and the numbers that tune it are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
 
+- **Choices.** `menu/ArenaScreen.tsx` has 1 to 10 opponents, how many rocks there are, and who flies. The engine takes a number
+  of rocks. The three words for it are only here: `ROCKS` in `menu/settings.ts`.
 - **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. The pilots are networks that
-  [learn while the arena is open](#pilots-that-learn), and each new ship gets one of the newest. Until there is one,
-  the ship flies by the engine's fixed rules.
+  [learn when they lose a ship](#pilots-that-learn), and each new ship gets the newest. Until there is one, the ship
+  flies by the engine's fixed rules.
 - **Looks.** Opponents fly several kinds of ship, another mix in each game (`ship/lookOf.ts`). No ship has a line in
   front of a pointed stern: that looks like a flame. All ships are in `ship/shipShapes.ts`: the outline that
   counts for hits, the pieces they break into, and where the flame goes.
@@ -234,11 +236,11 @@ never fires a shot.
 
 ## What the browser stores
 
-Two small keys in `localStorage`, and nothing else:
+Two small keys in `localStorage`. The pilots of the arena are in IndexedDB: see [Pilots that learn](#pilots-that-learn).
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
-| `hexagonoids:settings`   | sound on or off, and the number of opponents                                  | about 30 bytes |
+| `hexagonoids:settings`   | sound on or off, and the choices for the arena                                | about 80 bytes |
 | `hexagonoids:high-scores` | the last initials used, and the best 10 scores of each game with their initials and date | under 2 KB    |
 
 A list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
@@ -296,25 +298,42 @@ worker behind and goes on after a reload, and that no code of the page ends up i
 
 The page only plays. `startPopulations()` in `training/startPopulations.ts` starts one more worker, `population.worker.ts`.
 It holds the populations, and starts the workers that do the work for all of them: `WORKERS` in that file says how many. A
-population begins when the page asks for it. The arena has three, a hunter, a miner and a generalist. Observe mode has one
+population evolves when the page asks for it. The arena has three, a hunter, a miner and a generalist. Observe mode has one
 for each method, always a new one.
 
 - **How.** `METHODS` in `population.worker.ts` has a method for each population of the arena. All three use NEAT.
-- **When.** `useArenaPilots` trains them from the moment the arena's screen opens. It goes on in a pause and between two
-  games. While the page is hidden it rests. Back in the main menu, all workers end.
-- **Saved.** The populations of the arena go on from the last visit. `population.worker.ts` saves each one every five seconds,
-  and reads them when it starts, so a player loses five seconds at most. `training/savedPopulations.ts` keeps them in
-  IndexedDB, with the browser's own gzip: 130 kB each, down from 650. A browser without storage trains all the
-  same, until the page closes. What this neat-js cannot read is ignored. **Raise `VERSION` in that file** when a pilot sees,
-  presses or scores something else, so that nobody goes on with pilots that learned another game.
-- **Cleared.** "Clear population" in the settings forgets the saved populations and the heroes, on a second press. In the
-  arena, new ones start at once.
-- **Heroes.** `training/fleet.ts` keeps the best networks of the last three generations of each population, nine in all. A
-  ship that comes back gets the next one, and the populations take turns. A ship in flight keeps its pilot.
-- **Progress.** `ArenaProgress` shows how many generations the three populations have evolved, all together, and how
-  good the heroes are. That is a z-score: 0 is as good as the rule-based pilot. `strength` in
-  `training/fleet.ts` works it out from what the champions of the last 30 generations scored in training, less the part
-  that is luck. A change of a goal, of the games or of the population size needs new numbers there.
+- **Who flies what.** Opponents go around the goals: the first is a hunter, the second a miner, the third a generalist, the
+  fourth a hunter again (`goalOf` in `training/arenaPilots.ts`). So one opponent alone is a hunter. A ship keeps its goal
+  for the whole game, and gets the newest pilot of that population each time it comes back.
+- **When.** A population evolves only while one of its ships is away: from a crash until the ship is due back, 4 seconds later, and
+  at the start of a game until its last ship comes in. `training/learnOnDeath.ts` decides that. It knows nothing of the page,
+  and any game that has pilots can use it: give it who belongs to which population, and call `look` after each step.
+  - Populations that learn at the same moment share the workers, so each is slower.
+  - A generation begins only if it should be done before the ship is back, going by how long the last one took. The
+    first one after a death always runs, or a slow computer would never finish any. So a slow one can
+    still compute for a moment after the ship is back.
+  - **In a pause nobody learns**, because the game stands still. What a population was doing is dropped, and it goes on with the
+    time that was left. After a game and in the menus nobody learns either.
+- **Which population.** The arena's menu has three choices, and `createArenaPilots` in `training/arenaPilots.ts` is where they differ:
+  - *Current* goes on from the last visit. Its workers start when the arena's screen opens, and end when the player leaves.
+  - *Fresh* starts from nothing in each game, and nothing of it is saved. At the end of a game, the workers start again at once,
+    so that they are warm for the next one.
+  - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A goal that has no heroes yet
+    gets the newest pilot of its population. If there is none of these either, the rule-based pilot flies.
+- **Heroes.** What a champion scored in training is mostly luck, so that does not make it a hero. At each death, the newest
+  champion of that population flies 32 new games, while the workers evolve the next one. The population worker keeps the best
+  three for each goal (`training/heroes.ts`). The hero with the fewest flights flies along, so a lucky trial does not last.
+- **Saved.** `population.worker.ts` saves a population each time that it stops to evolve, together with its newest pilot
+  and the last scores, which the page reads by themselves. `training/savedPopulations.ts` keeps all of it in IndexedDB, and
+  the heroes too. A population is 130 kB with the browser's own gzip, down from 650. A browser without storage trains all
+  the same, until the player leaves the arena. What this neat-js cannot read is ignored. **Raise `VERSION` in that file**
+  when a pilot sees, presses or scores something else, so that nobody goes on with pilots that learned another game.
+- **Cleared.** "Clear population" in the settings forgets the saved populations and the heroes, on a second press.
+- **Progress.** `ArenaProgress` shows how many generations the pilots took and how good they are. It counts only the goals
+  that somebody flies for: with one opponent, only the hunters. The strength is a z-score, and 0 is as good as the rule-based
+  pilot. `training/fleet.ts` works it out from what the champions of the last 30 generations scored in training, less the part
+  that is luck, and for heroes from their trials, which have no luck in them. A change of a goal, of the games or of
+  the population size needs new numbers there.
 - **Memory.** A worker holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot
   make that smaller, and a worker that only waits holds it too. That is why they end with the arena.
 

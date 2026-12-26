@@ -1,59 +1,83 @@
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { createEffect, createMemo, createSignal, flush } from 'solid-js'
 
+import { useEngine } from '../engine/EngineProvider'
+import { onTick } from '../engine/FrameProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { isInArena } from '../menu/screenState'
-import { createFleet } from './fleet'
+import type { PopulationChoice } from '../menu/settings'
+import { useSettings } from '../menu/SettingsProvider'
+import { type ArenaPilots, createArenaPilots, goalsOf } from './arenaPilots'
+import { type FleetProgress, type Progress, together } from './fleet'
 import { clearPopulations } from './savedPopulations'
-import { trainArenaPilots } from './trainArenaPilots'
 
-/** The heroes stay until the page closes, or until the player clears them. */
-let fleet = createFleet()
+const [fleetProgress, setFleetProgress] = createSignal<FleetProgress>({})
 
-export interface ArenaProgress {
-  /** How many generations the populations have evolved, all together. */
-  generations: number
-  /** How good the heroes are, as a z-score: see `strength` in `fleet.ts`. */
-  strength: number
-}
-
-const [progress, setProgress] = createSignal<ArenaProgress>()
-/** How far the pilots are. Undefined until each population has a champion, or both numbers would jump. */
-export const arenaProgress = progress
+/** How far the pilots of the arena are, for so many opponents. */
+export const arenaProgress = (opponents: number): Progress | undefined =>
+  together(fleetProgress(), goalsOf(opponents))
 
 const [clearing, setClearing] = createSignal(false)
-/** Resolves when the last training has ended. Until then it can still save. */
+/** Resolves when the last pilots have learned and saved all they will. */
 let ended = Promise.resolve()
 
 /**
- * Pilots learn while the player is in the arena, also in a pause and between two games. They go on from the last visit.
- * Returns what picks one of them.
+ * The pilots of the arena, while the player is there. They learn while their ships are away. Returns what picks a
+ * network for the next ship of an opponent.
  */
-export function useArenaPilots(): () => StaticExecutor | undefined {
+export function useArenaPilots(): (
+  playerId: string
+) => StaticExecutor | undefined {
+  const engine = useEngine()
   const { screen } = useGameScreen()
-  const learning = createMemo(() => isInArena(screen()) && !clearing())
-  createEffect(learning, (isLearning) => {
-    if (!isLearning) return undefined
-    const end = trainArenaPilots((goal, champion) => {
-      fleet.add(goal, champion)
-      const strength = fleet.strength()
-      if (strength === undefined) return
-      setProgress({ generations: fleet.generations(), strength })
-    })
+  const { settings } = useSettings()
+  let pilots: ArenaPilots | undefined
+
+  const begin = (population: PopulationChoice) => {
+    pilots = createArenaPilots(population, setFleetProgress)
+  }
+  const end = () => {
+    ended = pilots?.end() ?? ended
+    pilots = undefined
+  }
+
+  const population = createMemo(() =>
+    isInArena(screen()) && !clearing() ? settings().population : undefined
+  )
+  createEffect(population, (choice) => {
+    if (choice === undefined) return undefined
+    begin(choice)
     return () => {
-      ended = end()
+      end()
+      setFleetProgress({})
     }
   })
-  return () => fleet.pick()
+
+  /** Whether fresh pilots are in a game now. Each game gets its own. */
+  const isFreshGame = createMemo(
+    () => population() === 'fresh' && screen().phase !== 'title'
+  )
+  createEffect(isFreshGame, (isIt, was) => {
+    if (isIt) setFleetProgress({})
+    else if (was === true && pilots !== undefined) {
+      // At once, so that the workers are warm for the next game. How far these came stays on the screen.
+      end()
+      begin('fresh')
+    }
+  })
+
+  const isFlying = createMemo(() => screen().phase === 'playing')
+  createEffect(isFlying, (isIt) => (isIt ? () => pilots?.rest() : undefined))
+  onTick(() => pilots?.look(engine.state))
+
+  return (playerId) => pilots?.pick(playerId)
 }
 
-/** Forgets all pilots, also the saved ones. In the arena, new ones begin to learn at once. */
+/** Forgets all pilots, also the saved ones and the heroes. In the arena, new ones begin at once. */
 export async function clearPilots(): Promise<void> {
   setClearing(true)
   flush()
   await ended
   await clearPopulations()
-  fleet = createFleet()
-  setProgress(undefined)
   setClearing(false)
 }

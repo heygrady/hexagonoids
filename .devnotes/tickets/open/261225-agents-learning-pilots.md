@@ -13,7 +13,7 @@ person plays. What is known about training them is in
 
 ## The design
 
-- Three populations train in the background: a **hunter** in arena games, a **miner** for rocks and a
+- Three populations train when they lose a ship: a **hunter** in arena games, a **miner** for rocks and a
   **generalist** for the game's own score.
 - When a ship is lost, it comes back with a pilot from the newest heroes: the best networks of a population's
   last generation.
@@ -48,7 +48,7 @@ person plays. What is known about training them is in
 Back in the main menu, all workers end. **Workers that only pause are no cure.** They keep all their memory: 1 GB for four of
 them, and the same after half a minute.
 
-The populations go on all the same, because each one is saved in the browser every five seconds. The owner wants that: the
+The populations go on all the same, because each one is saved in the browser each time it has learned. The owner wants that: the
 evolution is what makes the arena interesting, more than how strong the pilots are. So a corner of the arena also shows
 how many generations there have been. The settings can clear them.
 
@@ -83,7 +83,7 @@ games. The rule-based pilot, scored in the same way 300 times with the rocks of 
 
 **What a champion scores in training is no measure by itself.** It is the best of 100 networks in the same eight games, so most
 of the score is luck. The last column is the part of its score that it reaches again in 40 games that it has not seen, for 360
-champions of three long training runs (measured before the rocks changed). `strength` in `fleet.ts` counts only that part, and
+champions of three long training runs (measured before the rocks changed). `setNewest` in `fleet.ts` counts only that part, and
 averages the last 30 generations of the three populations. `strength.mjs` in the training project measures the table. Do that again after a change of a goal, of the arena's rules or of the
 hands.
 
@@ -91,15 +91,15 @@ It does not say how long a person lives. Beginners fly wildly, and are the harde
 
 ## The first seconds
 
-Until a population has its first network, rule-based pilots fly. That takes less than a second, and training begins when the
-arena's screen opens. So nearly all ships have a beginner from the start. The first one comes into view after three seconds.
+Until a population has its first network, rule-based pilots fly. That takes less than a second, and training begins with the
+game, before the first ship comes in. So nearly all ships have a beginner from the start. The first one comes into view after three seconds.
 
 Beginners used to be the hardest opponents, because they shot all the time. Now a person lives 14 seconds among the first
 generation and 12 among the fifth, as long as among rule-based ships (14). They still fly into everything: a ship of the first
 generation lives 6 seconds, and there are 15 explosions a minute on the screen.
 
 **The owner decides** whether rule-based pilots fly until a population's 50th generation. The start would be quieter, but
-nobody would see the first steps of the evolution. It is one line at the start of `add` in `fleet.ts`:
+nobody would see the first steps of the evolution. It is one line at the start of `setNewest` in `fleet.ts`:
 `if (champion.generation < 50) return`.
 
 ## Open questions
@@ -120,3 +120,5 @@ nobody would see the first steps of the evolution. It is one line at the start o
 - 2026-12-26: the owner played: "You tend not to see agents very often. They pop in and out. They shoot a lot." Learned pilots were in
   view 26% of the time, and most hits came from off screen. New rules for the arena, and pay for time only near another ship: in view
   67% of the time, 4 shots a minute in place of 70, and one hit from off screen in about seven minutes. A shorter sight does nothing.
+- 2026-12-26: populations evolve only while one of their ships is away, and the newest pilot takes it
+  ([261226-game-arena-options](261226-game-arena-options.md)).

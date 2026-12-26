@@ -4,13 +4,10 @@
 '@heygrady/hexagonoids-environment': patch
 ---
 
-The other ships in the arena learn while you play. From the moment the arena opens, three populations train in the background:
-hunters, miners and generalists. They evolve from nothing in your own browser. A ship that comes back gets one of the
-newest pilots. Until there are any, a rule-based pilot flies.
+The other ships in the arena learn while you play. There are three populations: hunters, miners and generalists. They evolve
+from nothing in your own browser. A ship that comes back gets the newest pilot. Until there is one, a rule-based pilot flies.
 
-The training goes on in a pause and between two games, and rests while the page is hidden. In the main menu it ends. The
-populations are saved in the browser every few seconds, and go on at the next visit. "Clear population" in the settings starts
-over.
+The populations are saved in the browser, and go on at the next visit. "Clear population" in the settings starts over.
 
 The bottom right shows how many generations they have evolved, and how strong they are: at 0 they are as good as the rule-based pilot, and at -1 one standard deviation worse. The training takes half of
 the cores, and at most six.

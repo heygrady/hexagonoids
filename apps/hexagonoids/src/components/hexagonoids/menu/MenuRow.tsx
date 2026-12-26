@@ -1,5 +1,6 @@
 import type { Component } from 'solid-js'
 
+import { TEXT_HEIGHT, textToPath } from '../hud/textPath'
 import { ShipMarker } from './ShipMarker'
 import { VectorText } from './VectorText'
 
@@ -30,6 +31,63 @@ export const MenuRow: Component<MenuRowProps> = (props) => (
   </button>
 )
 
+/** How wide drawn words are, in heights of a capital letter: see `.vector-text` in the styles. */
+const widthOf = (text: string) => (1.333 * textToPath(text).width) / TEXT_HEIGHT
+
+interface StepperProps {
+  label: string
+  /** What the row shows. */
+  text: string
+  /** The widest text that it can show. The row keeps room for it, so that the menu does not move. */
+  widest: string
+  /** The place of that among all that it can show, from `lowest` to `highest`. */
+  place: number
+  lowest: number
+  highest: number
+  /** What the arrows do, for a screen reader. */
+  left: string
+  right: string
+  onPlace: (place: number) => void
+}
+
+/** A row that steps through something. After the last comes the first again, so one key can reach them all. */
+const Stepper: Component<StepperProps> = (props) => {
+  const step = (by: 1 | -1) => {
+    const count = props.highest - props.lowest + 1
+    const place = (props.place - props.lowest + by + count) % count
+    props.onPlace(props.lowest + place)
+  }
+
+  return (
+    // The menu takes the keys for all rows, in one place: see `routeKey.ts`.
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an input cannot show drawn text
+      role="spinbutton"
+      tabindex={0}
+      class="game-menu-row"
+      aria-label={props.label}
+      aria-valuemin={props.lowest}
+      aria-valuemax={props.highest}
+      aria-valuenow={props.place}
+      aria-valuetext={props.text}
+      onClick={() => step(1)}
+      onPointerMove={focusThis}
+    >
+      <ShipMarker />
+      <VectorText text={props.label} />
+      <span
+        class="game-menu-steps"
+        style={{ '--widest': `${widthOf(props.widest)}em` }}
+      >
+        <Arrow side="left" name={props.left} onPress={() => step(-1)} />
+        <VectorText text={props.text} />
+        <Arrow side="right" name={props.right} onPress={() => step(1)} />
+      </span>
+    </div>
+  )
+}
+
 export interface MenuNumberProps {
   label: string
   value: number
@@ -38,45 +96,51 @@ export interface MenuNumberProps {
   onChange: (value: number) => void
 }
 
-/** A row with a number. After the highest comes the lowest again, so one key can reach them all. */
-export const MenuNumber: Component<MenuNumberProps> = (props) => {
-  const step = (by: 1 | -1) => {
-    const count = props.highest - props.lowest + 1
-    const place = (props.value - props.lowest + by + count) % count
-    props.onChange(props.lowest + place)
-  }
+/** A row with a number. */
+export const MenuNumber: Component<MenuNumberProps> = (props) => (
+  <Stepper
+    label={props.label}
+    text={String(props.value)}
+    widest={String(props.highest)}
+    place={props.value}
+    lowest={props.lowest}
+    highest={props.highest}
+    left={`Fewer ${props.label}`}
+    right={`More ${props.label}`}
+    onPlace={(value) => props.onChange(value)}
+  />
+)
 
+export interface MenuWordProps<Word extends string> {
+  label: string
+  /** All words, in their order. The row shows them with a capital letter. */
+  words: readonly Word[]
+  value: Word
+  onChange: (value: Word) => void
+}
+
+const capitalized = (word: string) =>
+  word.charAt(0).toUpperCase() + word.slice(1)
+
+/** A row with a choice of words. */
+export function MenuWord<Word extends string>(props: MenuWordProps<Word>) {
   return (
-    // The menu takes the keys for all rows, in one place: see `routeKey.ts`.
-    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
-    <div
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an input cannot show a drawn number
-      role="spinbutton"
-      tabindex={0}
-      class="game-menu-row"
-      aria-label={props.label}
-      aria-valuemin={props.lowest}
-      aria-valuemax={props.highest}
-      aria-valuenow={props.value}
-      onClick={() => step(1)}
-      onPointerMove={focusThis}
-    >
-      <ShipMarker />
-      <VectorText text={props.label} />
-      <span class="game-menu-number">
-        <Arrow
-          side="left"
-          name={`Fewer ${props.label}`}
-          onPress={() => step(-1)}
-        />
-        <VectorText text={String(props.value)} />
-        <Arrow
-          side="right"
-          name={`More ${props.label}`}
-          onPress={() => step(1)}
-        />
-      </span>
-    </div>
+    <Stepper
+      label={props.label}
+      text={capitalized(props.value)}
+      widest={props.words
+        .map(capitalized)
+        .reduce((a, b) => (widthOf(b) > widthOf(a) ? b : a))}
+      place={props.words.indexOf(props.value) + 1}
+      lowest={1}
+      highest={props.words.length}
+      left={`Previous ${props.label}`}
+      right={`Next ${props.label}`}
+      onPlace={(place) => {
+        const word = props.words[place - 1]
+        if (word !== undefined) props.onChange(word)
+      }}
+    />
   )
 }
 

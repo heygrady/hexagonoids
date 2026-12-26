@@ -1,20 +1,8 @@
-import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
-import {
-  type Champion,
-  championExecutor,
-} from '@neat-evolution/evolution-session'
-import { algorithms } from '@neat-evolution/evolution-session/algorithms'
+import type { GoalName } from '@heygrady/hexagonoids-environment'
+import type { Champion } from '@neat-evolution/evolution-session'
 import type { StaticExecutor } from '@neat-evolution/executor'
 
-/** Which algorithm made a champion. */
-const algorithmOf = ({ algorithm }: Champion) => {
-  const found = Object.values(algorithms).find(({ id }) => id === algorithm)
-  if (found === undefined) throw new Error(`No algorithm ${algorithm}`)
-  return found
-}
-
-/** How many there are of each population. */
-const HEROES = 3
+import { averageOf, type Hero, networkOf } from './heroes'
 
 interface Scale {
   /**
@@ -37,67 +25,82 @@ export const SCALES: Record<GoalName, Scale> = {
   miner: { average: 2990, spread: 1130, withoutLuck: 0.58 },
   generalist: { average: 820, spread: 420, withoutLuck: 0.41 },
 }
-/**
- * The strength is an average of so many generations of each population. The champion's score jumps by luck, and with 10
- * generations the strength of pilots that were as good as before still fell by up to 0.4.
- */
-const RECENT = 30
-
 const mean = (numbers: number[]) =>
   numbers.reduce((sum, number) => sum + number, 0) / numbers.length
 
-/**
- * The heroes: the best networks of the newest generations. A new one takes the place of the oldest of its population,
- * and not of the one with the lowest score. Each generation plays other games, so a high score is partly luck.
- *
- * A population is saved every few seconds. So on the way back to the arena it can be a little behind its heroes. A
- * champion of an earlier generation than those is ignored, until the population has caught up.
- */
-export function createFleet() {
-  const heroes = new Map<GoalName, Champion[]>()
-  /** What the champions scored in training, the newest first. */
-  const scores = new Map<GoalName, number[]>()
-  let turn = 0
+/** How far pilots are. */
+export interface Progress {
+  /** How many generations they took. */
+  generations: number
+  /**
+   * How good they are at their goals, as a z-score. At 0 they are as good as the rule-based pilot, and at -1 they are one
+   * standard deviation worse. That puts goals with other points on one scale.
+   */
+  strength: number
+}
+
+/** How far the pilots for each goal are, as far as there are any. */
+export type FleetProgress = Partial<Record<GoalName, Progress>>
+
+/** How far the pilots for some of the goals are, all together. Undefined until there are pilots for each of them. */
+export function together(
+  fleet: FleetProgress,
+  goals: readonly GoalName[]
+): Progress | undefined {
+  const all = goals.map((goal) => fleet[goal]).filter((p) => p !== undefined)
+  // With only some of them, both numbers would jump when the others come in.
+  if (all.length === 0 || all.length < goals.length) return undefined
+  return {
+    generations: all.reduce((sum, { generations }) => sum + generations, 0),
+    strength: Math.round(10 * mean(all.map(({ strength }) => strength))) / 10,
+  }
+}
+
+interface Squad {
+  pilots: Champion[]
+  /** How often one of them has taken a ship. */
+  turn: number
+}
+
+/** The pilots of an arena: a squad for each goal. `onProgress` hears of each change. */
+export function createFleet(onProgress: (progress: FleetProgress) => void) {
+  const squads = new Map<GoalName, Squad>()
+  let progress: FleetProgress = {}
+
+  const setSquad = (goal: GoalName, pilots: Champion[], points: number) => {
+    squads.set(goal, { pilots, turn: 0 })
+    const { average, spread } = SCALES[goal]
+    progress = {
+      ...progress,
+      [goal]: {
+        generations: Math.max(...pilots.map(({ generation }) => generation)),
+        strength: (points - average) / spread,
+      },
+    }
+    onProgress(progress)
+  }
 
   return {
-    add: (goal: GoalName, champion: Champion): void => {
-      const old = heroes.get(goal) ?? []
-      if (old[0] !== undefined && champion.generation < old[0].generation) {
-        return
-      }
-      heroes.set(goal, [champion, ...old].slice(0, HEROES))
-      const before = scores.get(goal) ?? []
-      scores.set(goal, [champion.fitness, ...before].slice(0, RECENT))
-    },
+    /**
+     * The newest champion of a population flies all of its ships from now on. `scores` are what the last champions got in
+     * training.
+     */
+    setNewest: (goal: GoalName, champion: Champion, scores: number[]): void =>
+      setSquad(goal, [champion], mean(scores) * SCALES[goal].withoutLuck),
 
-    /** How many generations the populations have evolved, all together. */
-    generations: (): number =>
-      [...heroes.values()].reduce(
-        (sum, [newest]) => sum + (newest?.generation ?? 0),
-        0
+    /** Heroes take turns. Their points are from games that they were not picked for, so there is no luck in them. */
+    setHeroes: (goal: GoalName, heroes: Hero[]): void =>
+      setSquad(
+        goal,
+        heroes.map(({ champion }) => champion),
+        mean(heroes.map(averageOf))
       ),
 
-    /**
-     * How good the heroes are at their goals, as a z-score. At 0 they are as good as the rule-based pilot, and at -1 they
-     * are one standard deviation worse. That puts goals with other points on one scale.
-     */
-    strength: (): number | undefined => {
-      // With only some of them, it would jump when the others come in.
-      if (scores.size < GOAL_NAMES.length) return undefined
-      const strengths = [...scores].map(([goal, list]) => {
-        const { average, spread, withoutLuck } = SCALES[goal]
-        return (mean(list) * withoutLuck - average) / spread
-      })
-      return Math.round(10 * mean(strengths)) / 10
-    },
-
-    /** The populations take turns, so that the ships of a game do not all fly in the same way. */
-    pick: (): StaticExecutor | undefined => {
-      const all = Array.from({ length: HEROES }, (_, age) =>
-        GOAL_NAMES.flatMap((goal) => heroes.get(goal)?.[age] ?? [])
-      ).flat()
-      const next = all[turn++ % all.length]
-      return next && championExecutor(algorithmOf(next), next)
+    /** A network for the next ship that flies for this goal. */
+    pick: (goal: GoalName): StaticExecutor | undefined => {
+      const squad = squads.get(goal)
+      const next = squad?.pilots[squad.turn++ % squad.pilots.length]
+      return next && networkOf(next)
     },
   }
 }
