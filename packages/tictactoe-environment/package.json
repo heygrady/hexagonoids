@@ -36,13 +36,13 @@
   },
   "dependencies": {
     "@heygrady/tictactoe-game": "workspace:^",
-    "@neat-evolution/environment": "^0.6.2",
-    "@neat-evolution/executor": "^0.4.2",
-    "@neat-evolution/utils": "^0.7.1"
+    "@neat-evolution/environment": "^0.6.4",
+    "@neat-evolution/executor": "^0.5.1",
+    "@neat-evolution/utils": "^0.7.2"
   },
   "devDependencies": {
-    "@neat-evolution/core": "^0.7.1",
-    "@neat-evolution/neat": "^0.8.1",
+    "@neat-evolution/core": "^0.7.3",
+    "@neat-evolution/neat": "^0.9.0",
     "typescript": "~7.1.2",
     "vite-plus": "catalog:"
   },

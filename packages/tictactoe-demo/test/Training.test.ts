@@ -139,5 +139,11 @@ describe('Training', { timeout: 60_000 }, () => {
     expect(reasonFor({ ...other.saved, populations: [{}] })).toBeDefined()
     expect(reasonFor({ ...other.saved, populations: [] })).toBeDefined()
     expect(reasonFor({ ...other.saved, champion: {} })).toBeDefined()
+
+    // Older releases of neat-js saved networks without a version.
+    const older = structuredClone(other.saved)
+    Reflect.deleteProperty(older?.champion.genome ?? {}, 'version')
+    expect(older).toBeDefined()
+    expect(reasonFor(older)).toBeDefined()
   })
 })

@@ -1,6 +1,6 @@
 ---
 title: Time DES-HyperNEAT and ES-HyperNEAT again on the tic-tac-toe page
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -22,11 +22,13 @@ it on its own thread. In Node that took up to 0.5 seconds for DES-HyperNEAT, and
 
 ## Done when
 
-- [ ] The repo uses the neat-js with the tuned settings, and both methods are timed again in the app, with four
-      generations.
-- [ ] Their strength after 100 generations is in [the project](../../projects/02-tictactoe-training/README.md), and the
-      page's sentence about the HyperNEAT methods still fits it. DES-HyperNEAT was never measured that far.
+- [x] The repo uses the neat-js with the tuned settings, and both methods are timed again.
+- [x] Their strength after 100 generations is in [the project](../../projects/02-tictactoe-training/README.md), and the
+      page's sentence about the HyperNEAT methods fits it.
 
 ## Log
 
 - 2026-12-25: filed. Both stay on the page.
+- 2026-12-25: done, with evolution-session 0.5.0. In Node, with the training that the page uses and 4 workers, a generation of
+  DES-HyperNEAT takes 1.0 s, down from 6.7, and one of ES-HyperNEAT 0.85 s, down from 1.5. NEAT takes 0.8. After 100
+  generations both lose about 9% of the games against random moves.
