@@ -3,7 +3,16 @@
  * them straight from the state of the game, and gives them to the renderer. The arrays are made once.
  */
 
-import { DIGITS, SHAPES, type ShapeName } from './shapes'
+import type { ShipLook } from '../ship/shipShapes'
+import {
+  BULLET,
+  DIGITS,
+  FLAME_SHAPE,
+  ROCKS,
+  type Shape,
+  type ShipParts,
+  SHIPS,
+} from './shapes'
 
 export interface Rotation {
   x: number
@@ -23,36 +32,70 @@ export interface ColoredInstances extends Instances {
   colors: Float32Array
 }
 
+/** Every place where one shape is drawn, in the white material that ships, rocks and the score share. */
+export interface ShapeInstances extends Instances {
+  readonly name: string
+  readonly shape: Shape
+}
+
 /** Everything that changes from one frame to the next, apart from the camera and the light. */
 export interface Lists {
-  shapes: Record<ShapeName, Instances>
+  /** One for each shape that a rock can have. */
+  readonly rocks: ShapeInstances[]
+  /** One for each kind of ship, and one for each of the pieces that it breaks into. */
+  readonly ships: Record<
+    ShipLook,
+    { whole: ShapeInstances; pieces: ShapeInstances[] }
+  >
+  readonly flames: ShapeInstances
+  /** Bullets, and the sparks that look like them. */
+  readonly bullets: ShapeInstances
   /** The digits 0 to 9 of the score. */
-  digits: Instances[]
+  readonly digits: ShapeInstances[]
+  /** All of the lists above, in one row. */
+  readonly white: ShapeInstances[]
   /** The triangles of the lit cells. See `cellMatrices` and `addCell`. */
-  cells: ColoredInstances
+  readonly cells: ColoredInstances
   /** The triangles of the cells that spawn debug marks in red. Empty in play. */
-  markers: Instances
+  readonly markers: Instances
 }
 
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
- * - 50 rocks, or 7 bullets with the sparks of 9 hits and a ship;
- * - each digit of the score, however long;
+ * - all rocks of a game, should they have the same shape;
+ * - the bullets of 11 ships, 7 each, and the 6 sparks of each thing that they hit, which are about 400;
+ * - a few: the player's ship and lives, 2 opponents that look the same and their wreckage, 11 flames, or the same
+ *   digit again and again;
  * - all 842 cells of the globe: 830 with 6 sides and 12 with 5;
  * - markers for 50 rocks, the ship and 64 places on the border.
  */
-const ROOM = { shape: 256, digit: 16, cells: 5040, markers: 1024 }
+const ROOM = { rocks: 256, bullets: 512, few: 16, cells: 5040, markers: 1024 }
 
 export function createInstances(room: number): Instances {
   return { matrices: new Float32Array(room * 16), count: 0 }
 }
 
 export function createLists(): Lists {
+  const white: ShapeInstances[] = []
+  const add = (name: string, shape: Shape, room: number) => {
+    const list = { ...createInstances(room), name, shape }
+    white.push(list)
+    return list
+  }
+  const addShip = (look: string, { whole, pieces }: ShipParts) => ({
+    whole: add(look, whole, ROOM.few),
+    pieces: pieces.map((piece, i) => add(`${look}-${i}`, piece, ROOM.few)),
+  })
+
   return {
-    shapes: Object.fromEntries(
-      Object.keys(SHAPES).map((name) => [name, createInstances(ROOM.shape)])
-    ) as Lists['shapes'],
-    digits: DIGITS.map(() => createInstances(ROOM.digit)),
+    rocks: ROCKS.map((rock, i) => add(`rock-${i}`, rock, ROOM.rocks)),
+    ships: Object.fromEntries(
+      Object.entries(SHIPS).map(([look, ship]) => [look, addShip(look, ship)])
+    ) as Lists['ships'],
+    flames: add('flame', FLAME_SHAPE, ROOM.few),
+    bullets: add('bullet', BULLET, ROOM.bullets),
+    digits: DIGITS.map(({ shape }, i) => add(`digit-${i}`, shape, ROOM.few)),
+    white,
     cells: {
       ...createInstances(ROOM.cells),
       colors: new Float32Array(ROOM.cells * 4).fill(1),
@@ -61,9 +104,8 @@ export function createLists(): Lists {
   }
 }
 
-export function emptyLists({ shapes, digits, cells, markers }: Lists): void {
-  for (const list of Object.values(shapes)) list.count = 0
-  for (const list of digits) list.count = 0
+export function emptyLists({ white, cells, markers }: Lists): void {
+  for (const list of white) list.count = 0
   cells.count = 0
   markers.count = 0
 }

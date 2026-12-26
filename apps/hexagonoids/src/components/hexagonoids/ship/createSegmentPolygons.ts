@@ -5,6 +5,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import earcut from 'earcut'
 
 import { getCommonMaterial } from '../common/commonMaterial'
+import { toVectors } from '../common/toVectors'
 import { SHIP_SHAPES, type ShipLook } from './shipShapes'
 
 const segmentMasters = new Map<ShipLook, Mesh[]>()
@@ -17,7 +18,7 @@ const getSegmentMasters = (scene: Scene, look: ShipLook): Mesh[] => {
   const masters = SHIP_SHAPES[look].pieces.map((piece, i) => {
     const master = new PolygonMeshBuilder(
       `segmentMaster_${look}_${i}`,
-      piece,
+      toVectors(piece),
       scene,
       earcut
     ).build()

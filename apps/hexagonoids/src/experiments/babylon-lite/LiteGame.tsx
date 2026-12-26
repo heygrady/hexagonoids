@@ -6,15 +6,27 @@
  * frame goes through a signal: the frame reads engine state directly.
  */
 
+import {
+  createGame,
+  createOpponentPilots,
+  createRulePilot,
+  MAX_DELTA,
+  restartGame,
+  startArena,
+} from '@heygrady/hexagonoids-engine'
 import { createSignal, Match, onSettled, Switch } from 'solid-js'
 
-import { ObjectPool } from '../../components/hexagonoids/pool/ObjectPool'
+import { DEFAULT_PLAYER_ID } from '../../components/hexagonoids/constants'
+import {
+  createFrame,
+  type GameFrame,
+} from '../../components/hexagonoids/frame/frame'
+import { resize } from '../../components/hexagonoids/frame/view'
 import {
   createRenderer,
   NoWebGpuError,
   type Renderer,
 } from '../../components/hexagonoids/render/renderer'
-import { createFrame, type GameFrame } from './game'
 
 const KEYS: Record<string, 'left' | 'right' | 'thrust' | 'fire'> = {
   ArrowLeft: 'left',
@@ -25,37 +37,10 @@ const KEYS: Record<string, 'left' | 'right' | 'thrust' | 'fire'> = {
 }
 
 export interface LiteGameProps {
-  /** For the comparison: called when the game is ready, with what is inside. */
-  onReady?: (inside: Inside) => void
-}
-
-export interface Inside {
-  frame: GameFrame
-  renderer: Renderer
-  /** While the game is paused it still draws, but nothing moves. */
-  setPaused: (paused: boolean) => void
-}
-
-/** Hands out rock shapes in the same order as today's pool, so that the two pictures match. */
-function rockShapePool() {
-  let made = 0
-  const pool = new ObjectPool<{ key: string; shape: number }>({
-    maxSize: 11,
-    name: 'RockShapes',
-    // Today's pool asks for a scene. Nothing here has one.
-    getScene: () => null as never,
-    createFn: () => ({
-      key: `rock${made++}`,
-      shape: Math.floor(Math.random() * 4),
-    }),
-    resetFn: (item) => item,
-    disposeFn: () => {},
-    keyFn: (item) => item.key,
-  })
-  return () => {
-    const item = pool.acquire()
-    return { shape: item.shape, release: () => pool.release(item) }
-  }
+  /** 0 is Play, and more is the arena. */
+  opponents: number
+  /** For the measurements: called when the first picture is there. */
+  onReady?: (frame: GameFrame) => void
 }
 
 export function LiteGame(props: LiteGameProps) {
@@ -67,21 +52,30 @@ export function LiteGame(props: LiteGameProps) {
   onSettled(() => {
     if (canvas === undefined) return
     const inputs = { left: false, right: false, thrust: false, fire: false }
-    const frame = createFrame(canvas.clientWidth, canvas.clientHeight, {
-      pickRockShape: rockShapePool(),
-    })
+    const game = createGame()
+    const flyOpponents = createOpponentPilots(() => createRulePilot(game.rng))
+    const frame = createFrame(game, canvas.clientWidth, canvas.clientHeight)
+    const start = () => {
+      const { opponents } = props
+      game.mutate((state) => {
+        if (opponents === 0) restartGame(state, DEFAULT_PLAYER_ID, game.rng)
+        else startArena(state, DEFAULT_PLAYER_ID, opponents, game.rng)
+      })
+      frame.startGame()
+    }
     let renderer: Renderer | undefined
     let removed = false
-    let paused = false
 
     const onKey = (event: KeyboardEvent) => {
       const input = KEYS[event.key]
       if (input === undefined) return
       event.preventDefault()
       inputs[input] = event.type === 'keydown'
-      if (event.type === 'keydown' && frame.state.players.size === 0) {
+      const isOver =
+        game.state.players.size === 0 || game.state.endedAt !== null
+      if (event.type === 'keydown' && isOver) {
         inputs[input] = false
-        frame.restart()
+        start()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -96,20 +90,17 @@ export function LiteGame(props: LiteGameProps) {
       if (removed) return made.dispose()
       renderer = made
       await made.start((milliseconds) => {
-        frame.view.width = element.clientWidth
-        frame.view.height = element.clientHeight
-        if (!paused) frame.step(inputs, milliseconds)
-        frame.write(made.lists)
-        made.commit(frame.view.rotation, frame.spot())
+        resize(frame.view, element.clientWidth, element.clientHeight)
+        const keys = {
+          ...flyOpponents(game.state),
+          [DEFAULT_PLAYER_ID]: inputs,
+        }
+        game.tick(keys, Math.min(milliseconds, MAX_DELTA), frame.hooks)
+        frame.fill(made.lists)
+        made.commit(frame.view.rotation, frame.spot)
       })
       setStatus('running')
-      props.onReady?.({
-        frame,
-        renderer: made,
-        setPaused: (value) => {
-          paused = value
-        },
-      })
+      props.onReady?.(frame)
     }
     begin(canvas).catch(fail)
 

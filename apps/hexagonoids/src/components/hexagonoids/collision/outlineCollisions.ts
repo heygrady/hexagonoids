@@ -1,4 +1,4 @@
-import { type Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
 import { BULLET_RADIUS, type SpatialPoint } from '@heygrady/hexagonoids-engine'
@@ -6,17 +6,17 @@ import { intersection } from 'martinez-polygon-clipping'
 
 import { RADIUS } from '../constants'
 import type { CullableEntry } from '../NodeRegistry'
-import { ROCK_1, ROCK_2, ROCK_3, ROCK_4 } from '../rock/createRockPolygon'
+import { ROCK_SHAPES } from '../rock/rockShapes'
 import { getShipLook } from '../ship/createShipPolygon'
 import { SHIP_SHAPES } from '../ship/shipShapes'
+import type { Outline } from '../types'
 
 /** A point on the flat sheet. See {@link outlineOnSheet}. */
 type SheetPoint = [right: number, forward: number]
 
-// Pre-convert Vector2 polygon definitions to Vector3 on the XZ plane (y=0),
-// matching PolygonMeshBuilder's coordinate layout.
-const toFlat3D = (outline: Vector2[]): Vector3[] =>
-  outline.map((v) => new Vector3(v.x, 0, v.y))
+// The outlines as points on the XZ plane (y=0), where PolygonMeshBuilder puts them.
+const toFlat3D = (outline: Outline): Vector3[] =>
+  outline.map(([x, y]) => new Vector3(x, 0, y))
 
 const SHIP_OUTLINES_3D = new Map(
   Object.entries(SHIP_SHAPES).map(([look, { outline }]) => [
@@ -25,12 +25,7 @@ const SHIP_OUTLINES_3D = new Map(
   ])
 )
 
-const ROCK_OUTLINES_3D = [
-  toFlat3D(ROCK_1),
-  toFlat3D(ROCK_2),
-  toFlat3D(ROCK_3),
-  toFlat3D(ROCK_4),
-]
+const ROCK_OUTLINES_3D = ROCK_SHAPES.map(({ outline }) => toFlat3D(outline))
 
 /**
  * Get the outline vertices for a rock mesh based on its master mesh name.

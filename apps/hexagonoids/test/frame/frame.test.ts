@@ -1,0 +1,406 @@
+import {
+  createGame,
+  createOpponentPilots,
+  createRulePilot,
+  pointAround,
+  ROCK_LARGE_SIZE,
+  restartGame,
+  spawnRock,
+  startArena,
+  unitPointToQuaternion,
+} from '@heygrady/hexagonoids-engine'
+import { describe, expect, it } from 'vite-plus/test'
+
+import {
+  CELL_VISITED_DURATION,
+  DEFAULT_PLAYER_ID,
+  RADIUS,
+  SHIP_REGENERATION_GRACE_PERIOD,
+  SHIP_SCALE,
+  TAIL_BLINK_DURATION,
+} from '../../src/components/hexagonoids/constants'
+import { createFrame } from '../../src/components/hexagonoids/frame/frame'
+import { spawnMarkers } from '../../src/components/hexagonoids/frame/spawnMarkers'
+import {
+  lookAt,
+  pointUnderCamera,
+} from '../../src/components/hexagonoids/frame/view'
+import {
+  createLists,
+  type Instances,
+  type Lists,
+} from '../../src/components/hexagonoids/render/instances'
+import {
+  FLAME,
+  SHIP_SHAPES,
+  type ShipLook,
+} from '../../src/components/hexagonoids/ship/shipShapes'
+
+const FRAME = 1000 / 60
+const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
+
+/** A game with a frame round it, as the site will have it from the next phase on. */
+const start = (opponents = 0) => {
+  const game = createGame({ seed: 'frame' })
+  const { state, rng, tick } = game
+  if (opponents === 0) restartGame(state, DEFAULT_PLAYER_ID, rng)
+  else startArena(state, DEFAULT_PLAYER_ID, opponents, rng)
+  const pilots = createOpponentPilots(() => createRulePilot(rng))
+  const frame = createFrame(game, 1280, 720, (id) => Number(id.slice(5)) % 4)
+  frame.startGame()
+  const lists = createLists()
+  // The first picture still goes by the camera of the title, and the second by what the first one showed.
+  for (let i = 0; i < 3; i++) frame.fill(lists)
+
+  const player = () => {
+    const found = state.players.get(DEFAULT_PLAYER_ID)
+    if (found === undefined) throw new Error('No player')
+    return found
+  }
+  const ship = () => {
+    const found = state.ships.get(player().shipId ?? '')
+    if (found === undefined) throw new Error('No ship')
+    return found
+  }
+  return {
+    state,
+    rng,
+    frame,
+    lists,
+    player,
+    ship,
+    draw: () => frame.fill(lists),
+    /** The engine's tick, and then a picture. */
+    next: (keys = NO_KEYS, milliseconds = FRAME) => {
+      const inputs = { ...pilots(state), [DEFAULT_PLAYER_ID]: keys }
+      tick(inputs, milliseconds, frame.hooks)
+      frame.fill(lists)
+    },
+  }
+}
+
+const allLists = ({ white, cells, markers }: Lists): Instances[] => [
+  ...white,
+  cells,
+  markers,
+]
+
+/** What the lists hold, to compare one picture with another. */
+const pictureOf = (lists: Lists) =>
+  allLists(lists).map(({ matrices, count }) => [
+    ...matrices.subarray(0, count * 16),
+  ])
+
+/** Someone who turns, thrusts and fires. */
+const keysAt = (picture: number) => {
+  const turn = Math.floor(picture / 40) % 4
+  return {
+    left: turn === 1,
+    right: turn === 3,
+    thrust: picture % 90 < 60,
+    fire: true,
+  }
+}
+
+/** Plays, and notes the most that each list ever held, and what is wrong with the numbers. */
+const play = (game: ReturnType<typeof start>, seconds: number) => {
+  const { lists, next } = game
+  const most = new Map<string, number>()
+  const faults = new Set<string>()
+  const check = (name: string, { matrices, count }: Instances) => {
+    most.set(name, Math.max(most.get(name) ?? 0, count))
+    if (count * 16 >= matrices.length) faults.add(`${name} is full`)
+    const used = matrices.subarray(0, count * 16)
+    if (!used.every(Number.isFinite)) faults.add(`${name} has unsound numbers`)
+    for (let i = 0; i < used.length; i += 16) {
+      const height = Math.hypot(...used.subarray(i + 12, i + 15))
+      if (height < RADIUS * 0.98 || height > RADIUS * 1.25) {
+        faults.add(`${name} is ${height} from the middle of the globe`)
+      }
+    }
+  }
+  for (let picture = 0; picture < seconds * 60; picture++) {
+    next(keysAt(picture))
+    for (const list of lists.white) check(list.name, list)
+    check('cells', lists.cells)
+    check('markers', lists.markers)
+    const { colors, count } = lists.cells
+    for (let i = 0; i < count; i++) {
+      const opacity = colors[i * 4 + 3] ?? Number.NaN
+      if (!(opacity > 0 && opacity <= 1)) faults.add(`a cell has ${opacity}`)
+    }
+  }
+  return { most, faults: [...faults] }
+}
+
+const isDigit = (name: string) => name.startsWith('digit')
+
+it('fills every list in 20 seconds of play', () => {
+  const game = start()
+  game.frame.mark(spawnMarkers(game.state))
+  const first = play(game, 10)
+  // A rock that comes out of nowhere, so that the ship surely breaks.
+  game.player().lives = 3
+  spawnRock(game.state, game.ship(), ROCK_LARGE_SIZE, game.rng)
+  const second = play(game, 10)
+
+  expect([...first.faults, ...second.faults]).toEqual([])
+  const opponents = Object.keys(SHIP_SHAPES).filter((look) => look !== 'player')
+  const unused = [...second.most.keys()].filter(
+    (name) =>
+      Math.max(first.most.get(name) ?? 0, second.most.get(name) ?? 0) === 0
+  )
+  // The score did not go through every digit, and there were no opponents.
+  expect(
+    unused.filter(
+      (name) =>
+        !isDigit(name) && !opponents.some((look) => name.startsWith(look))
+    )
+  ).toEqual([])
+  expect(unused.filter(isDigit).length).toBeLessThan(9)
+})
+
+it('has room for an arena with 10 opponents', () => {
+  const game = start(10)
+  game.player().lives = 1000
+  const { most, faults } = play(game, 60)
+  expect(faults).toEqual([])
+  for (const [look, { pieces }] of Object.entries(SHIP_SHAPES)) {
+    expect(most.get(look)).toBeGreaterThan(0)
+    for (const i of pieces.keys()) {
+      expect(most.get(`${look}-${i}`)).toBeGreaterThan(0)
+    }
+  }
+  expect(most.get('bullet')).toBeGreaterThan(40)
+})
+
+it('goes by the picture before at the start of a game', () => {
+  const game = createGame({ seed: 'first' })
+  const frame = createFrame(game, 1280, 720)
+  const lists = createLists()
+  frame.fill(lists)
+  const title = frame.spot
+  restartGame(game.state, DEFAULT_PLAYER_ID, game.rng)
+  frame.startGame()
+  frame.fill(lists)
+  expect(frame.spot).toBe(title)
+  frame.fill(lists)
+  expect(frame.spot).not.toBe(title)
+})
+
+it('gives the same picture again while the game is paused', () => {
+  const game = start(10)
+  play(game, 12)
+  const { frame, lists, draw } = game
+  const [picture, spot] = [pictureOf(lists), frame.spot]
+  const camera = pointUnderCamera(frame.view)
+  // The camera and what is off screen follow the last picture, so the first one after a stop can still differ.
+  draw()
+  const paused = pictureOf(lists)
+  expect(paused.map((list) => list.length > 0)).toEqual(
+    picture.map((list) => list.length > 0)
+  )
+  for (let i = 0; i < 30; i++) draw()
+  expect(pictureOf(lists)).toEqual(paused)
+  expect(pointUnderCamera(frame.view)).toEqual(camera)
+  expect(frame.spot).toBe(spot)
+})
+
+describe('the camera', () => {
+  it('starts right above the ship', () => {
+    const { frame, ship } = start()
+    const { x, y, z } = pointUnderCamera(frame.view)
+    expect(Math.hypot(x - ship().x, y - ship().y, z - ship().z)).toBeLessThan(
+      2e-4
+    )
+  })
+
+  /** Move the ship, as if it had flown there. */
+  const fly = (ship: ReturnType<typeof start>['ship'], distance: number) => {
+    const to = pointAround(ship(), 1, distance)
+    Object.assign(ship(), to, {
+      orientation: unitPointToQuaternion(to.x, to.y, to.z),
+    })
+  }
+
+  it('follows where the ship was in the last picture', () => {
+    const { frame, ship, state, draw } = start()
+    const before = pointUnderCamera(frame.view)
+    fly(ship, 0.25)
+    state.now += FRAME
+    draw()
+    const oneLater = pointUnderCamera(frame.view)
+    expect(oneLater.subtract(before).length()).toBeLessThan(1e-3)
+    state.now += FRAME
+    draw()
+    expect(
+      pointUnderCamera(frame.view).subtract(before).length()
+    ).toBeGreaterThan(2e-3)
+  })
+
+  it('stays where it is when a new ship comes in under it', () => {
+    const { frame, state, player, ship, next, draw } = start()
+    next()
+    lookAt(frame.view, { x: 0, y: 0.6, z: 0.8 })
+    draw()
+    spawnRock(state, ship(), ROCK_LARGE_SIZE, start().rng)
+    const lost = player().shipId
+    // The ship is safe until the engine has let it come out of the grace period.
+    for (let i = 0; i < 600 && player().shipId === lost; i++) next()
+    expect(player().shipId).toBe(null)
+
+    const before = pointUnderCamera(frame.view)
+    for (let i = 0; i < 600 && player().shipId === null; i++) next()
+    expect(player().shipId).not.toBe(null)
+    const { x, y, z } = ship()
+    expect(Math.hypot(x - before.x, y - before.y, z - before.z)).toBeLessThan(
+      0.01
+    )
+    expect(pointUnderCamera(frame.view).subtract(before).length()).toBeLessThan(
+      0.01
+    )
+  })
+})
+
+it('gives the light the colour of the latitude', () => {
+  const { frame, state, ship, draw } = start()
+  const lightAt = (y: number) => {
+    const point = { x: Math.sqrt(1 - y * y), y, z: 0 }
+    Object.assign(ship(), point, {
+      orientation: unitPointToQuaternion(point.x, y, 0),
+    })
+    frame.startGame()
+    draw()
+    state.now += FRAME
+    draw()
+    return frame.spot
+  }
+  const [north, middle, south] = [lightAt(0.99), lightAt(0), lightAt(-0.99)]
+  expect(north.color[1]).toBeGreaterThan(0.9)
+  expect(south.color[0]).toBeGreaterThan(0.9)
+  expect(middle.intensity).toBeGreaterThan(3.5)
+  expect(Math.max(north.intensity, south.intensity)).toBeLessThan(0.5)
+})
+
+it('lights the cells under what it draws, and no others', () => {
+  const { frame, lists, state, rng, ship, draw } = start()
+  expect([5, 6]).toContain(lists.cells.count)
+  const { x, y, z } = ship()
+  const farSide = { x: -x, y: -y, z: -z }
+  spawnRock(state, farSide, ROCK_LARGE_SIZE, rng)
+  // A new thing lights one cell, wherever it is. Wait until that has faded.
+  draw()
+  state.now += CELL_VISITED_DURATION
+  draw()
+  // Go there. The rock was not in the last picture, so its cell is still dark.
+  lookAt(frame.view, farSide)
+  draw()
+  draw()
+  expect(lists.cells.count).toBe(0)
+  draw()
+  expect([5, 6]).toContain(lists.cells.count)
+})
+
+describe('a ship', () => {
+  it('blinks for a while after it comes back', () => {
+    const { lists, player, state, draw } = start()
+    player().regeneratedAt = state.now
+    // One of the ships in the list is a life.
+    const lives = Math.min(player().lives, 3)
+    const isShown = (share: number) => {
+      const was = state.now
+      state.now += SHIP_REGENERATION_GRACE_PERIOD * share
+      draw()
+      state.now = was
+      return lists.ships.player.whole.count > lives
+    }
+    expect([0, 0.05, 0.15, 0.25, 0.35, 1.05].map(isShown)).toEqual([
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+    ])
+  })
+
+  it.each(Object.keys(SHIP_SHAPES) as ShipLook[])(
+    'has its flame at the stern: %s',
+    (look) => {
+      const { outline, flameShift } = SHIP_SHAPES[look]
+      const front = Math.max(...FLAME.outline.map(([x]) => x)) + flameShift
+      const stern = Math.min(...outline.map(([x]) => x))
+      const nose = Math.max(...outline.map(([x]) => x))
+      expect(front).toBeGreaterThanOrEqual(stern)
+      expect(front).toBeLessThan(stern + (nose - stern) / 4)
+    }
+  )
+
+  it('draws the flame there, and turns it with the ship', () => {
+    // Ten opponents fly all the looks.
+    const { lists, player, state, next } = start(10)
+    player().lives = 1000
+    let flames = 0
+    for (let i = 0; i < 1200; i++) {
+      next({ ...NO_KEYS, thrust: true })
+      const all = Object.entries(lists.ships).flatMap(([look, { whole }]) =>
+        Array.from({ length: whole.count }, (_, k) => ({
+          shift: SHIP_SHAPES[look as ShipLook].flameShift,
+          m: whole.matrices.subarray(k * 16, k * 16 + 16),
+        }))
+      )
+      for (let k = 0; k < lists.flames.count; k++) {
+        const flame = lists.flames.matrices.subarray(k * 16, k * 16 + 16)
+        flames++
+        const gaps = all.map(({ shift, m }) =>
+          Math.max(
+            ...[0, 1, 2].map((axis) => {
+              const ahead = (m[axis] ?? 0) * shift
+              const [own, ship] = [flame[12 + axis] ?? 0, m[12 + axis] ?? 0]
+              return Math.abs(own - ship - ahead)
+            }),
+            // Turned the same way.
+            ...[0, 1, 2].map((axis) =>
+              Math.abs((flame[axis] ?? 0) - (m[axis] ?? 0))
+            )
+          )
+        )
+        expect(Math.min(...gaps)).toBeLessThan(SHIP_SCALE / 100)
+      }
+    }
+    expect(state.ships.size).toBeGreaterThan(5)
+    expect(flames).toBeGreaterThan(100)
+  })
+
+  it('blinks its flame', () => {
+    const { lists, player, state, draw } = start()
+    player().thrustPressedAt = state.now
+    const flamesAt = (share: number) => {
+      const was = state.now
+      state.now += TAIL_BLINK_DURATION * share
+      draw()
+      state.now = was
+      return lists.flames.count
+    }
+    expect([0, 0.4, 0.6, 1.1, 1.6].map(flamesAt)).toEqual([1, 1, 0, 1, 0])
+  })
+})
+
+it('forgets the last game when a new one starts', () => {
+  const picks: string[] = []
+  const game = createGame({ seed: 'ids' })
+  restartGame(game.state, DEFAULT_PLAYER_ID, game.rng)
+  const frame = createFrame(game, 1280, 720, (id) => picks.push(id) % 4)
+  const [ship] = game.state.ships.values()
+  if (ship === undefined) throw new Error('No ship')
+  const rock = spawnRock(game.state, ship, ROCK_LARGE_SIZE, game.rng)
+  frame.startGame()
+  const lists = createLists()
+  frame.fill(lists)
+  frame.fill(lists)
+  expect(picks).toEqual([rock.id])
+  // Observe mode counts its ids from 1 again.
+  frame.startGame()
+  frame.fill(lists)
+  expect(picks).toEqual([rock.id, rock.id])
+})
