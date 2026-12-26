@@ -2,20 +2,20 @@
 
 import type { Progress } from './fleet'
 
-/** Such as -1.2, 0.0 and +0.4. */
-const withSign = new Intl.NumberFormat('en', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-  signDisplay: 'exceptZero',
-})
+/** The smallest rock is worth so much. All points on the scoreboard are a multiple of it. */
+const SMALLEST = 50
 
-export const strengthOf = ({ strength }: Progress): string =>
-  withSign.format(strength)
+/** Such as 1,250. */
+const roundPoints = (points: number): string =>
+  (SMALLEST * Math.round(points / SMALLEST)).toLocaleString('en')
 
-/** The two lines in the corner of the arena. */
-export const describeProgress = (progress: Progress): string[] => [
-  `${progress.generations} generations`,
-  `AI strength ${strengthOf(progress)}`,
+/** The lines in the corner of the arena. */
+export const describeProgress = ({
+  generations,
+  average,
+}: Progress): string[] => [
+  `${generations} generations`,
+  ...(average === undefined ? [] : [`AI average ${roundPoints(average)}`]),
 ]
 
 /** What the pilots have learned in a round. Undefined if that is nothing. */
@@ -26,8 +26,11 @@ export function describeGrowth(
   if (after === undefined) return undefined
   const generations = after.generations - (before?.generations ?? 0)
   if (generations <= 0) return undefined
-  const now = strengthOf(after)
-  const was = before && strengthOf(before)
-  const strength = was === undefined || was === now ? now : `${was} to ${now}`
-  return `${generations} new generations, AI strength ${strength}`
+  const learned = `${generations} new generations`
+  if (after.average === undefined) return learned
+  const now = roundPoints(after.average)
+  const was =
+    before?.average === undefined ? undefined : roundPoints(before.average)
+  const average = was === undefined || was === now ? now : `${was} to ${now}`
+  return `${learned}, AI average ${average}`
 }

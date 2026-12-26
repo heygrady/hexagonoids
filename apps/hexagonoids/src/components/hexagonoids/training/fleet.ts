@@ -3,28 +3,8 @@ import type { Champion } from '@neat-evolution/evolution-session'
 import type { StaticExecutor } from '@neat-evolution/executor'
 
 import { averageOf, type Hero, networkOf } from './heroes'
+import type { Newest } from './savedPopulations'
 
-interface Scale {
-  /**
-   * What the engine's rule-based pilot scores for this goal, measured as training measures a network: the average of
-   * eight games.
-   */
-  average: number
-  /** The standard deviation of that average. */
-  spread: number
-  /**
-   * The part of its score that a champion also reaches in games that it has not seen. The rest is luck: it is the best of
-   * 100 networks in the same few games. A hunter needs the most of it, because it seldom hits a ship.
-   */
-  withoutLuck: number
-}
-
-/** Measure these again when a goal, the rules of the arena or the hands of the pilots change. */
-export const SCALES: Record<GoalName, Scale> = {
-  hunter: { average: 640, spread: 360, withoutLuck: 0.38 },
-  miner: { average: 2990, spread: 1130, withoutLuck: 0.58 },
-  generalist: { average: 820, spread: 420, withoutLuck: 0.41 },
-}
 const mean = (numbers: number[]) =>
   numbers.reduce((sum, number) => sum + number, 0) / numbers.length
 
@@ -33,10 +13,10 @@ export interface Progress {
   /** How many generations they took. */
   generations: number
   /**
-   * How good they are at their goals, as a z-score. At 0 they are as good as the rule-based pilot, and at -1 they are one
-   * standard deviation worse. That puts goals with other points on one scale.
+   * The points that a pilot makes on the scoreboard with all of its ships, on average. They come from worlds that did not
+   * choose it, see `tryOut`. Undefined until the first trial is over.
    */
-  strength: number
+  average: number | undefined
 }
 
 /** How far the pilots for each goal are, as far as there are any. */
@@ -50,9 +30,10 @@ export function together(
   const all = goals.map((goal) => fleet[goal]).filter((p) => p !== undefined)
   // With only some of them, both numbers would jump when the others come in.
   if (all.length === 0 || all.length < goals.length) return undefined
+  const averages = all.flatMap(({ average }) => average ?? [])
   return {
     generations: all.reduce((sum, { generations }) => sum + generations, 0),
-    strength: Math.round(10 * mean(all.map(({ strength }) => strength))) / 10,
+    average: averages.length < all.length ? undefined : mean(averages),
   }
 }
 
@@ -67,33 +48,29 @@ export function createFleet(onProgress: (progress: FleetProgress) => void) {
   const squads = new Map<GoalName, Squad>()
   let progress: FleetProgress = {}
 
-  const setSquad = (goal: GoalName, pilots: Champion[], points: number) => {
+  const setSquad = (goal: GoalName, pilots: Champion[], averages: number[]) => {
     squads.set(goal, { pilots, turn: 0 })
-    const { average, spread } = SCALES[goal]
     progress = {
       ...progress,
       [goal]: {
         generations: Math.max(...pilots.map(({ generation }) => generation)),
-        strength: (points - average) / spread,
+        average: averages.length > 0 ? mean(averages) : undefined,
       },
     }
     onProgress(progress)
   }
 
   return {
-    /**
-     * The newest champion of a population flies all of its ships from now on. `scores` are what the last champions got in
-     * training.
-     */
-    setNewest: (goal: GoalName, champion: Champion, scores: number[]): void =>
-      setSquad(goal, [champion], mean(scores) * SCALES[goal].withoutLuck),
+    /** The newest champion of a population flies all of its ships from now on. */
+    setNewest: (goal: GoalName, { champion, averages }: Newest): void =>
+      setSquad(goal, [champion], averages),
 
-    /** Heroes take turns. Their points are from games that they were not picked for, so there is no luck in them. */
+    /** Heroes take turns. Their average is a little too high, because the trials also choose who is a hero. */
     setHeroes: (goal: GoalName, heroes: Hero[]): void =>
       setSquad(
         goal,
         heroes.map(({ champion }) => champion),
-        mean(heroes.map(averageOf))
+        heroes.map(averageOf)
       ),
 
     /** A network for the next ship that flies for this goal. */

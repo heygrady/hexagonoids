@@ -781,16 +781,15 @@ describe('arena', () => {
       for (const goal of ALL) {
         mocks.reportGeneration(`${prefix}${goal}`, {
           champion: { generation, fitness: 0 },
+          averages: [1000 * generation],
           elapsedMs: 100,
         })
       }
     })
   const progress = () => [
     screen.queryByText(/ generations$/)?.textContent,
-    screen.queryByText(/^AI strength/)?.textContent,
+    screen.queryByText(/^AI average/)?.textContent,
   ]
-  /** Without a single point they are far below the rule-based pilot, which is at 0. */
-  const weak = expect.stringMatching(/^AI strength -\d\.\d$/)
 
   it('trains its pilots only while their ships are away', async () => {
     const { startPopulations, closePopulations } = mocks
@@ -860,10 +859,10 @@ describe('arena', () => {
     // Both numbers would jump when the other two come in.
     expect(progress()).toEqual([undefined, undefined])
     learn(7)
-    expect(progress()).toEqual(['21 generations', weak])
+    expect(progress()).toEqual(['21 generations', 'AI average 7,000'])
     press(' ')
     learn(8)
-    expect(progress()).toEqual(['24 generations', weak])
+    expect(progress()).toEqual(['24 generations', 'AI average 8,000'])
 
     press('Escape')
     click('End game')
@@ -890,12 +889,12 @@ describe('arena', () => {
   it('shows at once how far the pilots of the last visit are', async () => {
     mocks.newest.mockImplementation(async () => ({
       champion: { generation: 50, fitness: 0 },
-      scores: [0, 0],
+      averages: [1500, 1000],
     }))
     await start()
     openArena()
     await load()
-    expect(progress()).toEqual(['150 generations', weak])
+    expect(progress()).toEqual(['150 generations', 'AI average 1,250'])
   })
 
   it('starts with new pilots in each game of Fresh', async () => {
@@ -913,13 +912,13 @@ describe('arena', () => {
     expect(learners()).toEqual(ALL.map((goal) => `fresh:${goal}`))
     expect(progress()).toEqual([undefined, undefined])
     learn(9, 'fresh:')
-    expect(progress()).toEqual(['27 generations', weak])
+    expect(progress()).toEqual(['27 generations', 'AI average 9,000'])
     // A pause is not a new game, and the next round is not either.
     press('Escape', 'Escape')
     loseRound(state)
     frames(800)
     expect(state.endedAt).toBeNull()
-    expect(progress()).toEqual(['27 generations', weak])
+    expect(progress()).toEqual(['27 generations', 'AI average 9,000'])
     expect(startPopulations).not.toHaveBeenCalled()
     press('Escape')
     click('End game')
@@ -927,7 +926,7 @@ describe('arena', () => {
     expect(closePopulations).toHaveBeenCalledOnce()
     expect(startPopulations).toHaveBeenCalledOnce()
     // How far they came stays on the screen until the next game.
-    expect(progress()).toEqual(['27 generations', weak])
+    expect(progress()).toEqual(['27 generations', 'AI average 9,000'])
 
     press(' ')
     expect(progress()).toEqual([undefined, undefined])
@@ -965,17 +964,18 @@ describe('arena', () => {
         ? []
         : [30, 40].map((generation) => ({
             champion: { generation },
-            points: 0,
+            points: 8000,
             flights: 32,
           }))
     )
     newest.mockImplementation(async () => ({
       champion: { generation: 50, fitness: 0 },
-      scores: [0, 0],
+      averages: [1500, 1000],
     }))
     press('Enter')
     await load()
-    expect(progress()).toEqual(['130 generations', weak])
+    // Two goals have heroes that make 1000, and the pilot of the third one makes 1250.
+    expect(progress()).toEqual(['130 generations', 'AI average 1,100'])
     press(' ')
     frames(5)
     expect(startPopulations).not.toHaveBeenCalled()

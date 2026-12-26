@@ -21,7 +21,7 @@ the world works is in [the engine's docs](../../../packages/hexagonoids-engine/d
 - [x] The world goes on when one comes back from the menu.
 - [x] Pilots learn when they die, with the code of the arena's [learning on
   death](../../projects/04-living-world/README.md#1-the-arena-options-and-learning-on-death).
-- [x] The screen shows the generations and the strength, and no score or lives.
+- [x] The screen shows the generations and the average of the pilots, and no score or lives.
 - [ ] The owner has played it.
 
 ## Choices

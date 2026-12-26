@@ -2,11 +2,9 @@ import {
   ARENA_RETURN_PERIOD,
   type GameState,
 } from '@heygrady/hexagonoids-engine'
-import type {
-  Champion,
-  PopulationWorker,
-  PopulationWorkerOptions,
-} from '@neat-evolution/evolution-session'
+import type { PopulationWorker } from '@neat-evolution/evolution-session'
+
+import type { GenerationReport } from './startPopulations'
 
 /** Which population flies a player's ship. Undefined for a person. */
 export type PopulationOf<Name extends string> = (
@@ -36,11 +34,10 @@ export function learningUntil<Name extends string>(
 export interface LearnOnDeathOptions<Name extends string> {
   /** Starts the workers that hold the populations. */
   start: (
-    onGeneration: NonNullable<PopulationWorkerOptions<Name>['onGeneration']>
+    onGeneration: (name: Name, generation: GenerationReport) => void
   ) => Pick<PopulationWorker<Name>, 'evolve' | 'stop' | 'close'>
   populationOf: PopulationOf<Name>
-  /** The best network of each new generation. */
-  onChampion: (name: Name, champion: Champion) => void
+  onGeneration: (name: Name, generation: GenerationReport) => void
 }
 
 export interface LearnOnDeath {
@@ -74,18 +71,18 @@ interface Lesson {
 export function learnOnDeath<Name extends string>({
   start,
   populationOf,
-  onChampion,
+  onGeneration,
 }: LearnOnDeathOptions<Name>): LearnOnDeath {
   const lessons = new Map<Name, Lesson>()
   let ended = false
 
-  const populations = start((name, { champion, elapsedMs }) => {
+  const populations = start((name, generation) => {
     const lesson = lessons.get(name)
     if (lesson !== undefined) {
-      lesson.generation = elapsedMs - lesson.elapsed
-      lesson.elapsed = elapsedMs
+      lesson.generation = generation.elapsedMs - lesson.elapsed
+      lesson.elapsed = generation.elapsedMs
     }
-    onChampion(name, champion)
+    onGeneration(name, generation)
   })
 
   const learn = async (name: Name, lesson: Lesson, milliseconds: number) => {

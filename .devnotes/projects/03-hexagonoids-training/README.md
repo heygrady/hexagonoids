@@ -432,7 +432,7 @@ in place of 37 (one run each).
 as the game, somebody is in view 61% of the time. They shoot 4 times a minute, and live 13 seconds.
 
 `company.mjs` measures all of this: `node company.mjs --person slow rule g60`, and `new` with `--seconds 40` for a new player.
-`strength.mjs` measures the scale for the strength that the arena shows.
+The goals and the arena have changed since then. For pilots of today, see [a living world](../04-living-world/README.md).
 
 ### Settings that were looked at again
 
@@ -530,7 +530,6 @@ are kept. Results go to `out/`, which git ignores.
 | `learn.mjs`             | trains the three populations of the arena as the game does, a minute at a time        |
 | `heroes.mjs`            | what a person meets after so much of that: `node heroes.mjs rule 60@13 300@13`         |
 | `company.mjs`           | how much of the opponents a person sees, and who shoots from where                    |
-| `strength.mjs`          | how the rule-based pilot scores for each goal, and how much of a score is luck        |
 | `fleet.mjs`, `screen.mjs` | the pilots of a run in the order of the arena, and the camera of the game            |
 | `paths.mjs`             | pictures of flight paths                                                              |
 | `pilots.mjs`, `fast.mjs` | pilots that never learn, and a faster way to run a network                           |

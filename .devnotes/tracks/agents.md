@@ -8,7 +8,8 @@ What an agent sees and does, how it is scored, how it is trained, and observe mo
 one learn. Tic-tac-toe is here too: it is a smaller demo of the same training. The rules of the game are
 on the [game](game.md) track.
 
-Read first: [what an agent sees, does and scores](../../packages/hexagonoids-environment/docs/encoding.md).
+Read first: [what an agent sees and does](../../packages/hexagonoids-environment/docs/encoding.md), and
+[what it is rewarded for](../../packages/hexagonoids-environment/docs/goals.md).
 
 Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages/tournament-strategy`,
 `packages/tictactoe-*`, and in the app `modes/` and `src/components/tictactoe`. The training library is
@@ -19,8 +20,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 - Hexagonoids agents fly, aim and dodge ([project](../projects/03-hexagonoids-training/README.md)). They see 30 numbers
   that say what is dangerous and where to aim, and train for one of three goals: hunter, miner or generalist. `demo exam`
   measures how well an agent really plays.
-- These pilots learn in the visitor's browser when they lose a ship in the arena. Since the owner played it, they stay near the person and
-  shoot only where the person sees them. The owner has to play that
+- These pilots learn in the visitor's browser when they lose a ship in the arena. Only points of the game pay, and a generation flies
+  together, so more generations mean better pilots. The owner has to play that
   ([261225-agents-learning-pilots](../tickets/open/261225-agents-learning-pilots.md)).
 - Tic-tac-toe is the place to find a method that trains strong agents
   ([project](../projects/02-tictactoe-training/README.md)). It is found and built: after about 100

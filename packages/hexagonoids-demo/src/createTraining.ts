@@ -13,6 +13,7 @@ import {
   algorithmSettings,
   DEFAULT_TRAINING_METHOD,
 } from './algorithmSettings.js'
+import { createWorldSchedule } from './createWorldSchedule.js'
 
 export interface TrainingOptions extends Pick<
   EvolutionSessionOptions,
@@ -27,19 +28,25 @@ export interface TrainingOptions extends Pick<
   populationSize?: number | undefined
   /** What the agents are trained for: 'miner' by default. */
   goal?: GoalName | undefined
-  /** How many games each network flies, until its first crash. */
+  /** How many flights each network has in a generation. A flight ends at the first crash. */
   games?: number | undefined
   /** A flight stops after this many steps, if the ship still flies then. */
   maxTicks?: number | undefined
+  /** Each network flies alone in games of Play, and not with the others of its generation in the arena. */
+  alone?: boolean | undefined
 }
+
+/** How a generation shares the arena. */
+const WORLDS = { rounds: 2, networks: 20 }
 
 /** Creates a session that evolves agents for the asteroid game. */
 export function createTraining({
   method = DEFAULT_TRAINING_METHOD,
   populationSize = 100,
   goal,
-  games,
+  games = 8,
   maxTicks,
+  alone = false,
   ...sessionOptions
 }: TrainingOptions = {}): EvolutionSession {
   return new EvolutionSession({
@@ -47,11 +54,13 @@ export function createTraining({
     ...algorithmSettings(method),
     environment: createEnvironment({
       ...(goal != null && { goal }),
-      ...(games != null && { games }),
+      games: alone ? games : Math.max(1, Math.round(games / WORLDS.rounds)),
       ...(maxTicks != null && { maxTicks }),
     }),
-    // All networks of a generation play the same games, and the next generation plays others.
-    schedule: new IndependentEvaluationSchedule({ seedMode: 'shared' }),
+    // Alone, all networks of a generation play the same games. The next generation plays others.
+    schedule: alone
+      ? new IndependentEvaluationSchedule({ seedMode: 'shared' })
+      : createWorldSchedule(WORLDS),
     population: { populationSize },
   })
 }

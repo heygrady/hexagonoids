@@ -9,7 +9,6 @@ vi.mock('@neat-evolution/evolution-session', () => ({
 import {
   createFleet,
   type FleetProgress,
-  SCALES,
   together,
 } from '../../src/components/hexagonoids/training/fleet'
 
@@ -17,9 +16,14 @@ const GOALS = ['hunter', 'miner', 'generalist'] as const
 
 const champion = (generation: number) =>
   ({ algorithm: 'neat', generation, fitness: 0 }) as Champion
+const newest = (generation: number, ...averages: number[]) => ({
+  champion: champion(generation),
+  averages,
+})
+/** A hero that makes so many points with its four ships. */
 const hero = (generation: number, average: number) => ({
   champion: champion(generation),
-  points: 40 * average,
+  points: 10 * average,
   flights: 40,
 })
 
@@ -45,9 +49,9 @@ it('has no pilot before the first generation is done', () => {
 
 it('gives every ship the newest champion for its goal', () => {
   const { setNewest, picks } = start()
-  setNewest('hunter', champion(2), [900])
-  setNewest('miner', champion(11), [900])
-  setNewest('miner', champion(12), [800, 900])
+  setNewest('hunter', newest(2))
+  setNewest('miner', newest(11))
+  setNewest('miner', newest(12))
   expect(picks('miner', 2)).toEqual([12, 12])
   expect(picks('hunter', 1)).toEqual([2])
   expect(picks('generalist', 1)).toEqual([undefined])
@@ -59,57 +63,41 @@ it('lets heroes take turns', () => {
   expect(picks('miner', 4)).toEqual([9, 4, 7, 9])
 })
 
-describe('the strength of pilots', () => {
-  const strengthOf = (goal: (typeof GOALS)[number], scores: number[]) => {
+describe('the average of pilots', () => {
+  it('is that of the last trials, and unknown before the first one', () => {
     const { setNewest, progress } = start()
-    setNewest(goal, champion(1), scores)
-    return progress()[goal]?.strength ?? Number.NaN
-  }
-
-  it('is 0 when they score like the rule-based pilot', () => {
-    for (const goal of GOALS) {
-      const { average, withoutLuck } = SCALES[goal]
-      // Luck adds to the training score of a champion, and not to the points of a hero.
-      expect(strengthOf(goal, [average / withoutLuck])).toBeCloseTo(0)
-      const { setHeroes, progress } = start()
-      setHeroes(goal, [hero(3, average)])
-      expect(progress()[goal]?.strength).toBeCloseTo(0)
-    }
-    expect(strengthOf('miner', [20_000])).toBeGreaterThan(
-      strengthOf('miner', [1000]) + 1
-    )
+    setNewest('miner', newest(1))
+    expect(progress().miner).toEqual({ generations: 1, average: undefined })
+    setNewest('miner', newest(9, 3000, 2000))
+    expect(progress().miner).toEqual({ generations: 9, average: 2500 })
   })
 
-  it('counts each goal on a scale of its own', () => {
-    // A hunter gets fewer points than a miner that is as good.
-    expect(strengthOf('hunter', [3000])).toBeGreaterThan(
-      strengthOf('miner', [3000])
-    )
-  })
-
-  it('is the average of the last champions, so one lucky one changes little', () => {
-    const steady = Array<number>(29).fill(5000)
-    expect(
-      strengthOf('miner', [10_000, ...steady]) -
-        strengthOf('miner', [5000, ...steady])
-    ).toBeLessThan(0.11)
+  it('is that of all heroes', () => {
+    const { setHeroes, progress } = start()
+    setHeroes('miner', [hero(9, 3000), hero(12, 1000)])
+    expect(progress().miner).toEqual({ generations: 12, average: 2000 })
   })
 })
 
 describe('how far several goals are', () => {
   const fleet: FleetProgress = {
-    hunter: { generations: 5, strength: 0.52 },
-    miner: { generations: 3, strength: -1.1 },
+    hunter: { generations: 5, average: 3000 },
+    miner: { generations: 3, average: 2000 },
   }
 
-  it('adds the generations and takes the average of the strengths', () => {
+  it('adds the generations and takes the average of the averages', () => {
     expect(together(fleet, ['hunter', 'miner'])).toEqual({
       generations: 8,
-      strength: -0.3,
+      average: 2500,
     })
-    expect(together(fleet, ['hunter'])).toEqual({
-      generations: 5,
-      strength: 0.5,
+    expect(together(fleet, ['hunter'])).toEqual(fleet.hunter)
+  })
+
+  it('has no average until each of them has one', () => {
+    const miner = { generations: 3, average: undefined }
+    expect(together({ ...fleet, miner }, ['hunter', 'miner'])).toEqual({
+      generations: 8,
+      average: undefined,
     })
   })
 

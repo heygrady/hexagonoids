@@ -4,21 +4,24 @@ import {
 } from '@heygrady/hexagonoids-demo'
 import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
 import {
+  type Champion,
+  type EvolutionSession,
   servePopulations,
   SharedWorkers,
 } from '@neat-evolution/evolution-session'
 import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 import { createRNG } from '@neat-evolution/utils'
 
-import { tryOut } from './heroes'
+import { type Hero, tryOut } from './heroes'
 import {
   loadHeroes,
   loadNewest,
   loadPopulation,
-  RECENT_SCORES,
+  RECENT_AVERAGES,
   saveHeroes,
   savePopulation,
 } from './savedPopulations'
+import type { GenerationReport } from './startPopulations'
 
 /**
  * Half of the cores, and at most six. The pilots of more workers are no harder to beat, and every worker takes about
@@ -57,42 +60,58 @@ const newPopulation = (goal: GoalName, checkpoint?: unknown) =>
     checkpoint,
   })
 
-/**
- * A population of the arena. It goes on from the last visit, and is saved each time that it stops to evolve. While it
- * evolves, its newest pilot from before that tries to become a hero. That is about a twentieth of the work of a generation.
- */
-async function arenaTraining(goal: GoalName) {
-  const session = newPopulation(goal, await loadPopulation(goal))
-  let scores = (await loadNewest(goal))?.scores ?? []
-  let heroes = await loadHeroes(goal)
-  let trials = 0
-  let trying = false
+/** What is known of the pilots of a population of the arena. */
+interface Records {
+  averages: number[]
+  heroes: Hero[]
+}
 
-  const tryNewest = async () => {
-    const newest = session.checkpoint?.champion
-    if (newest === undefined || trying) return
-    trying = true
-    try {
-      heroes = await tryOut(goal, newest, heroes, () =>
-        rng.derive(`${goal}:trial:${trials++}`).toSeed()
-      )
-      await saveHeroes(goal, heroes)
-    } finally {
-      trying = false
-    }
+/** A population of the arena. Each time that it evolves, the champion of its first generation has a trial in the meantime. */
+function arenaTraining(
+  goal: GoalName,
+  records: Records,
+  checkpoint?: unknown
+): EvolutionSession {
+  const session = newPopulation(goal, checkpoint)
+  let trials = 0
+  const tryChampion = async (champion: Champion) => {
+    const { average, heroes } = await tryOut(champion, records.heroes, () =>
+      rng.derive(`${goal}:trial:${trials++}`).toSeed()
+    )
+    records.heroes = heroes
+    records.averages = [average, ...records.averages].slice(0, RECENT_AVERAGES)
   }
 
-  session.onGeneration = ({ champion }) => {
-    scores = [champion.fitness, ...scores].slice(0, RECENT_SCORES)
+  let trial: Promise<void> | undefined
+  session.onGeneration = (generation: GenerationReport) => {
+    trial ??= tryChampion(generation.champion)
+    generation.averages = records.averages
   }
   const evolve = session.evolve.bind(session)
   session.evolve = async (limits) => {
+    trial = undefined
+    const reason = await evolve(limits)
+    await trial
+    return reason
+  }
+  return session
+}
+
+/** A population that goes on from the last visit. It is saved each time that it stops to evolve. */
+async function savedTraining(goal: GoalName) {
+  const records: Records = {
+    averages: (await loadNewest(goal))?.averages ?? [],
+    heroes: await loadHeroes(goal),
+  }
+  const session = arenaTraining(goal, records, await loadPopulation(goal))
+  const evolve = session.evolve.bind(session)
+  session.evolve = async (limits) => {
     const before = session.checkpoint
-    void tryNewest()
     const reason = await evolve(limits)
     const { checkpoint } = session
     if (checkpoint !== undefined && checkpoint !== before) {
-      await savePopulation(goal, checkpoint, scores)
+      await savePopulation(goal, checkpoint, records.averages)
+      await saveHeroes(goal, records.heroes)
     }
     return reason
   }
@@ -101,7 +120,7 @@ async function arenaTraining(goal: GoalName) {
 
 /** A population for one game. It starts from nothing, and nothing of it is saved. */
 const freshTraining = (goal: GoalName) =>
-  [`fresh:${goal}`, newPopulation(goal)] as const
+  [`fresh:${goal}`, arenaTraining(goal, { averages: [], heroes: [] })] as const
 
 /** A population for observe mode. It always starts from nothing. */
 const observedTraining = (method: AlgorithmName) => {
@@ -109,13 +128,13 @@ const observedTraining = (method: AlgorithmName) => {
   const seed = rng.derive(name).toSeed()
   return [
     name,
-    createTraining({ goal: 'miner', method, seed, workers }),
+    createTraining({ goal: 'miner', alone: true, method, seed, workers }),
   ] as const
 }
 
 /** The page sends nothing before the last line. A population costs nothing until the page starts it. */
 async function serve() {
-  const arena = await Promise.all(GOAL_NAMES.map(arenaTraining))
+  const arena = await Promise.all(GOAL_NAMES.map(savedTraining))
   const observed = SUPPORTED_ALGORITHMS.map(observedTraining)
   const fresh = GOAL_NAMES.map(freshTraining)
   servePopulations(Object.fromEntries([...arena, ...fresh, ...observed]))

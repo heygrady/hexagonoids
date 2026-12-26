@@ -39,6 +39,22 @@ describe('createTraining', () => {
     expect(training.checkpoint?.champion.fitness).toBeGreaterThan(0)
   })
 
+  it('scores more in a world with others than alone', async () => {
+    // Nobody can shoot down a ship in a game of Play.
+    const fitness = async (alone: boolean) => {
+      const training = createTraining({
+        populationSize: 20,
+        goal: 'hunter',
+        seed: 'company',
+        alone,
+      })
+      await training.evolve({ generations: 1 })
+      return training.checkpoint?.champion.fitness ?? 0
+    }
+    expect(await fitness(true)).toBeLessThan(50)
+    expect(await fitness(false)).toBeGreaterThan(50)
+  })
+
   it('goes on from a saved run as if it had never stopped', async () => {
     const options = { ...quick, method: 'NEAT', seed: 'a' } as const
     const whole = createTraining(options)
