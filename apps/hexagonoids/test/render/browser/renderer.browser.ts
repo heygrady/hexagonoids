@@ -197,6 +197,28 @@ it('shows the whole globe from far enough away, in the same light', async () => 
   expect(problems).toEqual([])
 })
 
+it('leans to the top of the screen, and shows the horizon there', async () => {
+  const { page, problems } = await open()
+  await page.evaluate(() => window.tools.start())
+  const before = whiteBox(await show(page, 'digit'))
+  await page.evaluate(() => {
+    const [x, w] = [Math.sin(0.25), Math.cos(0.25)]
+    Object.assign(window.tools.tilt, { x, w })
+  })
+  const picture = await show(page, 'digit')
+  // The horizon is 40° from straight down, and the middle of the screen 29°.
+  const sky = { red: 15, green: 23, blue: 41 }
+  expect(colorAt(picture, 600, 90)).toEqual(sky)
+  expect(colorAt(picture, 600, 115)).not.toEqual(sky)
+  expect(colorAt(picture, 600, 395)).not.toEqual(sky)
+  // What was in the middle is below it now, and still upright.
+  expect(whitePixels(picture, [500, 0, 200, 250])).toBe(0)
+  expect(whitePixels(picture, [500, 250, 200, 150])).toBeGreaterThan(50)
+  const { width, height } = whiteBox(picture)
+  expect(width / height).toBeGreaterThan((before.width / before.height) * 0.9)
+  expect(problems).toEqual([])
+})
+
 it('stops, and can draw a single picture', async () => {
   const { page, problems } = await open()
   await page.evaluate(() => window.tools.start())

@@ -16,7 +16,7 @@ import {
 } from 'solid-js'
 
 import { useFrame, useTick } from '../engine/FrameProvider'
-import { resize } from '../frame/view'
+import { resize, tiltAt } from '../frame/view'
 import { easeZoom } from '../frame/zoom'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import {
@@ -78,7 +78,8 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
     resize(frame.view, canvas.clientWidth, canvas.clientHeight)
     frame.fill(renderer.lists)
     const { rotation, distance } = frame.view
-    renderer.commit({ rotation, distance }, frame.spot)
+    const tilt = tiltAt(frame.view)
+    renderer.commit({ rotation, distance, tilt }, frame.spot)
   }
   const play = (milliseconds: number) => {
     if (canvas === undefined) return

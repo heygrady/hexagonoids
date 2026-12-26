@@ -175,6 +175,22 @@ it('looks from further away with V, and from the normal place again', async () =
   expect(distance()).toBe(CAMERA_RADIUS)
 })
 
+it('leans ahead of a fast ship, and looks straight down on a new one', async () => {
+  const { frames, lastCommit } = await start()
+  const tilt = () => Math.acos(lastCommit()?.[0].tilt.w ?? Number.NaN)
+  press(' ')
+  frames(5)
+  expect(tilt()).toBe(0)
+  act(() => fireEvent.keyDown(window, { key: 'ArrowUp' }))
+  frames(120)
+  expect(tilt()).toBeGreaterThan(0.01)
+
+  press('Escape', 'ArrowDown', 'Enter')
+  press(' ')
+  frames(5)
+  expect(tilt()).toBe(0)
+})
+
 it('goes on after the page has hidden the canvas', async () => {
   const { lastCommit, frames, resize } = await start()
   press(' ')

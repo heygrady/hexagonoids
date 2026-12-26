@@ -37,7 +37,13 @@ export interface Cells {
   /** Light the cell under a point. */
   visit(point: SpatialPoint, now: number): void
   /** Add the cells that are still lit to a list. */
-  fill(list: ColoredInstances, now: number, isDrawn: DrawnTest): void
+  fill(
+    list: ColoredInstances,
+    now: number,
+    isDrawn: DrawnTest,
+    /** How much of the light is left at a point, from 0 to 1. */
+    fadeAt: (point: SpatialPoint) => number
+  ): void
   /** Put them all out. */
   clear(): void
 }
@@ -68,7 +74,7 @@ export function createCells(): Cells {
     visit(point, now) {
       visitedAt.set(cellAt(point), now)
     },
-    fill(list, now, isDrawn) {
+    fill(list, now, isDrawn, fadeAt) {
       for (const [cell, at] of visitedAt) {
         const age = (now - at) / CELL_VISITED_DURATION
         if (age >= 1) {
@@ -76,8 +82,10 @@ export function createCells(): Cells {
           continue
         }
         const { triangles, centre, radius } = shapeOf(cell)
-        if (isDrawn(centre, radius))
-          addCell(list, triangles, 1 - easeCubicIn(age))
+        const opacity = (1 - easeCubicIn(age)) * fadeAt(centre)
+        if (opacity > 0 && isDrawn(centre, radius)) {
+          addCell(list, triangles, opacity)
+        }
       }
     },
     clear() {
