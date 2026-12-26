@@ -1,6 +1,6 @@
 ---
 title: Play sessions on this computer leave a record
-status: open
+status: closed
 track: repo
 created: 2026-12-26
 updated: 2026-12-26
@@ -36,3 +36,5 @@ whether anybody was near, and whether it ran smoothly. Measuring that by itself 
 - 2026-12-26: filed, and built.
 - 2026-12-26: read the first real session. It counted far too much as seen, because it asked the rule that keeps new rocks out of view. Now it goes by
   the window and the camera, and counts what is within 16° of the ship besides, as the simulations do.
+- 2026-12-26: a trial of a pilot is an event of its own. Before, each generation repeated the last one, and the report took means of the same trial.
+- 2026-12-26: closed. Done.

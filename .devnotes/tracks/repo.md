@@ -14,7 +14,7 @@ Code: everything at the root, `packages/template-ts`, `packages/telemetry`, `pac
 ## Now
 
 - Play sessions on this computer leave a record, and `yarn telemetry` reads it
-  ([261226-repo-telemetry](../tickets/open/261226-repo-telemetry.md)).
+  ([261226-repo-telemetry](../tickets/closed/261226-repo-telemetry.md)).
 - The move to Vite+, one tool for formatting, linting, tests and builds, is in
   [pull request 26](https://github.com/heygrady/hexagonoids/pull/26).
 - The home page no longer downloads the training data

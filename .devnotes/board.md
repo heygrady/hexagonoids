@@ -38,7 +38,6 @@ the first seconds of its [training](tickets/open/261225-agents-learning-pilots.m
 
 | Ticket                                                                           | Summary                                          |
 | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [261226-repo-telemetry](tickets/open/261226-repo-telemetry.md)                   | Play sessions on this computer leave a record    |
 | [261225-repo-favicon](tickets/open/261225-repo-favicon.md)                       | `/favicon.ico` is missing                        |
 | [261225-repo-old-mode-redirects](tickets/open/261225-repo-old-mode-redirects.md) | Remove two redirects that nobody needs           |
 | [261225-repo-oversized-files](tickets/open/261225-repo-oversized-files.md)       | Split the longest files                          |

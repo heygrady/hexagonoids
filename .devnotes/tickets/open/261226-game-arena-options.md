@@ -47,7 +47,7 @@ works is in [how the game is put together](../../../apps/hexagonoids/docs/struct
 - 2026-12-26: the scoreboard, lives for opponents and the three rounds are built. A first plan had a target of 10,000 points and a menu
   after each round. The owner wanted neither: it is a game of survival, and nobody should have to confirm things.
 - 2026-12-26: dropped the two measurements that were left, of how long rounds last and of whether heroes are better than the newest pilots.
-  [Recorded sessions](261226-repo-telemetry.md) say how long a round takes and what each pilot makes, also in a game with Heroes.
+  [Recorded sessions](../closed/261226-repo-telemetry.md) say how long a round takes and what each pilot makes, also in a game with Heroes.
 - 2026-12-26: every lost ship is worth a generation now. A slow computer owes them, ten at most for a population, and goes on after the ships are
   back.
 - 2026-12-26: the board moved into the picture, to the top right. High went from 48 to 80 large rocks.
