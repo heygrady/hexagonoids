@@ -39,11 +39,11 @@ export const generationDone = defineEvent<{
 export const lessonDone = defineEvent<{
   goal: string
   fresh: boolean
-  /** How many generations it finished in that time. */
+  /** How many generations its lost ships were still worth at the start. More than it finished means that it is behind. */
+  owed: number
+  /** How many it finished. */
   generations: number
   ms: number
-  /** The newest of the trials, as above. */
-  trial?: number
 }>('hexagonoids.lesson')
 
 /** The best network of a generation. The network itself is the attachment, so that it can fly in the engine without a page. */

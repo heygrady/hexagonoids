@@ -11,6 +11,7 @@ import {
 import type { EvolutionSession } from '@neat-evolution/evolution-session'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
+import { recordLesson } from '../../src/components/hexagonoids/telemetry/recordLesson'
 import { watchPopulations } from '../../src/components/hexagonoids/telemetry/watchPopulations'
 
 afterEach(() => setSink(undefined))
@@ -80,14 +81,25 @@ it('records a generation, and leaves the population as it was', async () => {
   })
 })
 
-it('records each lesson', async () => {
+it('counts the time of a generation from the start of its lesson', async () => {
   const { session, fieldsOf } = watch('fresh:miner')
-  await session.evolve({ generations: 0 })
-  await session.evolve({ generations: 3 })
-  const lesson = { goal: 'miner', fresh: true, ms: expect.any(Number) }
+  await session.evolve({ generations: 1 })
+  await session.evolve({ generations: 1 })
+  expect(fieldsOf(generationDone)).toEqual([
+    expect.objectContaining({ goal: 'miner', fresh: true, ms: 20 }),
+    expect.objectContaining({ generation: 2, ms: 20 }),
+  ])
+})
+
+it('records a lesson', () => {
+  const { fieldsOf } = watch('miner')
+  recordLesson('fresh:hunter', {
+    owed: 3,
+    generations: 1,
+    milliseconds: 6000.4,
+  })
   expect(fieldsOf(lessonDone)).toEqual([
-    { ...lesson, generations: 0 },
-    { ...lesson, generations: 3, trial: 1235 },
+    { goal: 'hunter', fresh: true, owed: 3, generations: 1, ms: 6000 },
   ])
 })
 

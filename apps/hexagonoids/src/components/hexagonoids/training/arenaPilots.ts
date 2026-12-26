@@ -3,6 +3,7 @@ import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
 import type { StaticExecutor } from '@neat-evolution/executor'
 
 import type { PopulationChoice } from '../menu/settings'
+import { recordLesson } from '../telemetry/recordLesson'
 import { createFleet, type FleetProgress } from './fleet'
 import { type LearnOnDeath, learnOnDeath } from './learnOnDeath'
 import { loadHeroes, loadNewest, type Newest } from './savedPopulations'
@@ -70,6 +71,7 @@ export function createArenaPilots(
         const goal = GOAL_NAMES.find((goal) => name.endsWith(goal))
         if (goal !== undefined) setNewest(goal, { champion, averages })
       },
+      onLesson: import.meta.env.TELEMETRY ? recordLesson : undefined,
     })
   }
 

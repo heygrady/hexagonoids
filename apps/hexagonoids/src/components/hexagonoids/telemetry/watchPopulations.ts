@@ -1,12 +1,9 @@
-import {
-  championKept,
-  generationDone,
-  lessonDone,
-} from '@heygrady/hexagonoids-telemetry'
+import { championKept, generationDone } from '@heygrady/hexagonoids-telemetry'
 import { record } from '@heygrady/telemetry'
 import type { EvolutionSession } from '@neat-evolution/evolution-session'
 
 import type { GenerationReport } from '../training/startPopulations'
+import { describePopulation } from './recordLesson'
 
 /** Each of the first generations is written down, and later every tenth. */
 const ALL_UNTIL = 50
@@ -33,23 +30,13 @@ export function watchPopulations(
   workers: number
 ): void {
   for (const [name, session] of sessions) {
-    const fresh = name.startsWith('fresh:')
-    const goal = fresh ? name.slice('fresh:'.length) : name
-    let generations = 0
     let elapsed = 0
     let trial: { trial?: number } = {}
 
     const evolve = session.evolve.bind(session)
-    session.evolve = async (limits) => {
-      generations = 0
+    session.evolve = (limits) => {
       elapsed = 0
-      const start = performance.now()
-      try {
-        return await evolve(limits)
-      } finally {
-        const ms = Math.round(performance.now() - start)
-        record(lessonDone, { goal, fresh, generations, ms, ...trial })
-      }
+      return evolve(limits)
     }
 
     const { onGeneration } = session
@@ -58,13 +45,12 @@ export function watchPopulations(
       const { number, champion, species, elapsedMs, averages } = report
       const ms = Math.round(elapsedMs - elapsed)
       elapsed = elapsedMs
-      generations++
       if (averages?.[0] !== undefined) {
         trial = { trial: Math.round(averages[0]) }
       }
 
       const best = Math.round(champion.fitness)
-      const pilot = { goal, fresh, generation: number, best }
+      const pilot = { ...describePopulation(name), generation: number, best }
       if (number <= ALL_UNTIL || number % EVERY === 0) {
         const { links } = champion.genome.factoryOptions as {
           links?: unknown[]

@@ -2,7 +2,10 @@ import {
   ARENA_RETURN_PERIOD,
   type GameState,
 } from '@heygrady/hexagonoids-engine'
-import type { PopulationWorker } from '@neat-evolution/evolution-session'
+import type {
+  EvolveLimits,
+  PopulationWorker,
+} from '@neat-evolution/evolution-session'
 
 import type { GenerationReport } from './startPopulations'
 
@@ -31,6 +34,18 @@ export function learningUntil<Name extends string>(
   return until
 }
 
+/** The most generations that a population can owe. With 30 ships, a slow computer would never catch up. */
+const MOST_OWED = 10
+
+/** What a population did in one go. */
+export interface LessonReport {
+  /** How many generations its lost ships were still worth when it began. */
+  owed: number
+  /** How many it finished. */
+  generations: number
+  milliseconds: number
+}
+
 export interface LearnOnDeathOptions<Name extends string> {
   /** Starts the workers that hold the populations. */
   start: (
@@ -38,6 +53,8 @@ export interface LearnOnDeathOptions<Name extends string> {
   ) => Pick<PopulationWorker<Name>, 'evolve' | 'stop' | 'close'>
   populationOf: PopulationOf<Name>
   onGeneration: (name: Name, generation: GenerationReport) => void
+  /** Hears of each lesson when it is over. */
+  onLesson?: ((name: Name, lesson: LessonReport) => void) | undefined
 }
 
 export interface LearnOnDeath {
@@ -59,36 +76,64 @@ interface Lesson {
   generation: number
   /** How long this lesson had lasted then. */
   elapsed: number
+  /** How many generations this lesson has finished. */
+  generations: number
+  /** How many generations its lost ships are still worth. */
+  owed: number
 }
 
 /**
  * Lets populations evolve only while their ships are away. All of them share the workers, so each is faster when the
  * others have nothing to learn.
  *
- * A generation begins only when it should be done before the ship is back. So no worker computes while everybody
- * flies. The first generation after a death always runs, or a slow computer would never finish one.
+ * A generation begins only when it should be done before the ship is back, so on a fast computer no worker is busy while
+ * everybody flies. But every lost ship is worth at least one generation. A slow computer goes on after the ship is back, until
+ * it has caught up.
  */
 export function learnOnDeath<Name extends string>({
   start,
   populationOf,
   onGeneration,
+  onLesson,
 }: LearnOnDeathOptions<Name>): LearnOnDeath {
   const lessons = new Map<Name, Lesson>()
+  /** When each ship was lost that is away now, by its player. */
+  const losses = new Map<string, number>()
   let ended = false
+
+  const lessonOf = (name: Name): Lesson => {
+    const lesson = lessons.get(name) ?? {
+      running: undefined,
+      until: 0,
+      generation: 0,
+      elapsed: 0,
+      generations: 0,
+      owed: 0,
+    }
+    lessons.set(name, lesson)
+    return lesson
+  }
 
   const populations = start((name, generation) => {
     const lesson = lessons.get(name)
     if (lesson !== undefined) {
       lesson.generation = generation.elapsedMs - lesson.elapsed
       lesson.elapsed = generation.elapsedMs
+      lesson.generations++
+      lesson.owed = Math.max(0, lesson.owed - 1)
     }
     onGeneration(name, generation)
   })
 
-  const learn = async (name: Name, lesson: Lesson, milliseconds: number) => {
+  const learn = async (name: Name, lesson: Lesson, limits: EvolveLimits) => {
     lesson.elapsed = 0
+    lesson.generations = 0
+    const { owed } = lesson
+    const start = performance.now()
     try {
-      await populations.evolve(name, { secondsLimit: milliseconds / 1000 })
+      await populations.evolve(name, limits)
+      const milliseconds = performance.now() - start
+      onLesson?.(name, { owed, generations: lesson.generations, milliseconds })
     } catch (error) {
       // The game goes on with the pilots that there are.
       ended = true
@@ -100,26 +145,43 @@ export function learnOnDeath<Name extends string>({
   const rest = () => {
     for (const [name, lesson] of lessons) {
       lesson.until = 0
+      lesson.owed = 0
       // It fails only when the workers are gone, and `evolve` says why.
       if (lesson.running) populations.stop(name).catch(() => {})
+    }
+  }
+
+  /** Each ship that has been lost since the last look is worth a generation. */
+  const count = ({ players }: GameState) => {
+    for (const { id, alive, diedAt } of players.values()) {
+      if (alive || diedAt === null) {
+        losses.delete(id)
+        continue
+      }
+      const name = populationOf(id)
+      if (name === undefined || losses.get(id) === diedAt) continue
+      losses.set(id, diedAt)
+      const lesson = lessonOf(name)
+      lesson.owed = Math.min(MOST_OWED, lesson.owed + 1)
     }
   }
 
   return {
     look: (state) => {
       if (ended) return
+      count(state)
       for (const [name, until] of learningUntil(state, populationOf)) {
-        const lesson = lessons.get(name) ?? {
-          running: undefined,
-          until: 0,
-          generation: 0,
-          elapsed: 0,
-        }
-        lessons.set(name, lesson)
+        const lesson = lessonOf(name)
         const left = until - state.now - lesson.generation
         if (lesson.running || (until <= lesson.until && left <= 0)) continue
         lesson.until = until
-        lesson.running = learn(name, lesson, left)
+        lesson.running = learn(name, lesson, { secondsLimit: left / 1000 })
+      }
+      // The time is up for these, but they have not caught up.
+      for (const [name, lesson] of lessons) {
+        const { running, owed } = lesson
+        if (running || owed === 0) continue
+        lesson.running = learn(name, lesson, { generations: owed })
       }
     },
     rest,
