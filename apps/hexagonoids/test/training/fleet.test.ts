@@ -106,10 +106,18 @@ describe('the strength of the heroes', () => {
     )
   })
 
+  it('hardly changes with one lucky generation', () => {
+    const fleet = withOthers('miner')
+    for (let i = 1; i <= 30; i++) add(fleet, 'miner', i, 5000)
+    const before = fleet.strength() ?? Number.NaN
+    add(fleet, 'miner', 31, 10_000)
+    expect((fleet.strength() ?? Number.NaN) - before).toBeLessThan(0.11)
+  })
+
   it('forgets earlier generations, but not when a population starts again', () => {
     const fleet = withOthers('miner')
-    for (let i = 1; i <= 10; i++) add(fleet, 'miner', i, 1000)
-    for (let i = 11; i <= 20; i++) add(fleet, 'miner', i, 8000)
+    for (let i = 1; i <= 30; i++) add(fleet, 'miner', i, 1000)
+    for (let i = 31; i <= 60; i++) add(fleet, 'miner', i, 8000)
     expect(fleet.strength()).toBe(strengthOf('miner', 8000))
     add(fleet, 'miner', 1, 0)
     expect(fleet.strength()).toBe(strengthOf('miner', 8000))
