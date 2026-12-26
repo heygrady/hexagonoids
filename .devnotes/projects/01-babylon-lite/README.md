@@ -2,7 +2,7 @@
 
 **Question:** can the game leave Babylon.js 9 for Babylon Lite, look the same, and get lighter?
 **Answer:** yes. The game draws the same picture with a third of the code and half the work for each frame. The switch
-is built, and waits for the owner to play it. Two small phases are left.
+is built, and waits for the owner to play it. One small phase is left.
 
 Babylon Lite (`@babylonjs/lite`) is a second engine from the Babylon.js team. It draws with WebGPU only.
 It has functions and plain data in place of classes, and a page downloads only the parts it uses.
@@ -72,8 +72,8 @@ Before this project the home page downloaded 2862 kB (1073 kB gzip) in 50 files.
 Babylon.js. Another 486 kB of the gzip size was training data that a player never uses. Phase 1 took
 that out.
 
-`measure.mjs` and `compare.mjs` in this folder make these numbers. They play the same keys and the same
-random numbers on both pages.
+`measure.mjs` and `compare.mjs` made these numbers. They play the same keys and the same random numbers on
+both pages. They are now [in the app](../../../apps/hexagonoids/docs/babylon-lite.md).
 
 ## Does it look the same
 
@@ -153,10 +153,10 @@ nothing to do with Babylon. They keep the training workers apart from the page, 
 
 - **The engine has its own maths module and no Babylon.** A copy of the few functions it needs gives the
   same game to the last bit: 120 runs of Play, the arena and training, with 423 million numbers
-  (`check-maths.mjs`). It takes the engine from 28 kB to 12 kB (gzip) in every page and worker. Its fields
+  (`packages/hexagonoids-engine/scripts/check-same-game.mjs`). It takes the engine from 28 kB to 12 kB (gzip) in every page and worker. Its fields
   are written with `declare`. Without that, a tick takes 22% longer.
-- **`h3-babylon` goes away.** The engine has the same helpers in `physics/latLng.ts`, and only the app
-  uses the package. An empty package is not worth keeping. Versions that are published stay published.
+- **`h3-babylon` is gone.** The engine has the same helpers in `physics/latLng.ts`, and only the app
+  used the package. An empty package is not worth keeping. Versions that are published stay published.
 - **One file knows about Lite.** The renderer takes lists of matrices and colours. All else is plain data
   and plain functions. If Lite changes, one file changes.
 - **Solid owns the page, not the frame.** One component runs once. It holds the canvas, makes the renderer
@@ -173,7 +173,7 @@ nothing to do with Babylon. They keep the training workers apart from the page, 
   functions, so they run in Node, in `test/frame/`. Lite's own null engine
   only calls the frame callback; it cannot make a mesh. One test in a real browser covers the renderer.
   Chromium draws the game in software, so CI needs no graphics card. It passes on a Mac and on the Linux
-  machines that CI uses ([what to try if it stops](browser-test.md)).
+  machines that CI uses ([what to try if it stops](../../../apps/hexagonoids/docs/testing.md#in-a-real-browser)).
 
 ### Browsers without WebGPU
 
@@ -227,7 +227,7 @@ training, keeping the spatial index could save up to a fifth of a tick. Look at 
 first.
 
 **Not worth doing now: replacing `h3-js`.** It is the largest thing left on the page, at 150 kB raw. The
-engine needs it to know the cells.
+cells and the globe need it.
 
 ## Phases
 
@@ -241,9 +241,8 @@ engine needs it to know the cells.
 | 5   | [plain frame](../../tickets/closed/261225-game-plain-frame.md)                      | done                                                 | new files in `frame/`, `ship/shipShapes.ts`     |
 | 6   | [the switch](../../tickets/open/261225-game-lite-switch.md)                         | built; the owner has to play it                      | most of `components/hexagonoids`                |
 | 7   | [no store around the engine](../../tickets/open/261225-game-no-engine-store.md)     | 6                                                    | `engine/`, `hexagonoids-engine/features/solid`  |
-| 8   | [last of Babylon.js](../../tickets/open/261225-repo-babylon-cleanup.md)             | 6                                                    | `packages/h3-babylon`, docs                     |
+| 8   | [last of Babylon.js](../../tickets/closed/261225-repo-babylon-cleanup.md)           | done                                                 | `packages/h3-babylon`, docs                     |
 
-- **At the same time:** 7 and 8 can run together, after 6.
 - Phase 6 was the only large step. It can be undone as one commit.
 - Phases 6 and 7 must pass the linter for Solid. Every ticket has a line that says how it keeps to the rules of
   Solid 2.
@@ -255,24 +254,11 @@ cannot share a canvas, so half a port does not run.
 
 - **Lite is six months old and changes often.** One file uses it, the version is pinned, and pictures show
   a change. The docs say that it does not replace Babylon.js, and that its API may still change.
-- **The switch is one large change.** The parts were merged and tested before it. The scripts here compared
-  the old and the new game on the same keys.
+- **The switch is one large change.** The parts were merged and tested before it. Scripts compared the old and
+  the new game on the same keys.
 - **A graphics card can drop its connection.** Lite's own recovery crashes the page in 1.48.0, because it
   forgets the matrices of thin instances. The renderer makes the whole scene again instead, and a browser
   test crashes the graphics process to prove it.
-
-## In this folder
-
-| File                                          | What                                                                    |
-| --------------------------------------------- | ----------------------------------------------------------------------- |
-| `check-maths.mjs`                             | plays whole games with two builds of the engine, compares every bit     |
-| `compare.mjs`                                 | plays Play, an arena or observe mode in two builds, compares the pictures |
-| `measure.mjs`                                 | downloads, first picture, time for each frame, memory, draw calls       |
-| `browser-test.md`                             | what to try when the browser test finds no WebGPU in CI                 |
-| `browser.mjs`, `page-clock.js`                | shared: the browser, and a clock and random numbers that always repeat  |
-
-Phase 6 deleted the experiment. The site is built into `apps/hexagonoids/dist`. To compare, build it before and after a
-change, and copy the first build to another folder.
 
 ## Not checked
 

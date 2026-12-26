@@ -27,8 +27,8 @@ still makes ids.
 in `src/features/engine/maths/vectors.ts` keep the order of their sums. They began as a copy of Babylon.js 9.40.0, and
 `test/engine/maths/vectors.quantitative.test.ts` holds its exact results.
 
-For a change that must not change the game, `.devnotes/projects/01-babylon-lite/check-maths.mjs` plays whole games with the
-old and the new build and compares every number.
+For a change that must not change the game, `scripts/check-same-game.mjs` plays whole games with the old and the new
+build and compares every number.
 
 ## Reset, restart or restore
 

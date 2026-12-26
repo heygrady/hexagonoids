@@ -40,3 +40,4 @@ Two kinds were seen with Node 24.11.1, on a busy Mac. Nobody has looked for them
 - 2026-12-25: filed, so that a red run is recognised. Nobody looks for the cause now.
 - 2026-12-25: `GameMenu.test.tsx` ran about 1,250 times in one afternoon, and Node crashed in 3 of them, at the same
   place each time. That file loads all of Babylon.js again for each test.
+- 2026-12-25: the app no longer has Babylon.js, so the second kind may be gone.

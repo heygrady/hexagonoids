@@ -117,6 +117,7 @@ More detail:
 - [docs/structure.md](docs/structure.md): how the game is put together, the menus, the modes and the
   observe-mode options
 - [docs/testing.md](docs/testing.md): how to test Solid hooks and the pictures
+- [docs/babylon-lite.md](docs/babylon-lite.md): how to upgrade Babylon Lite, compare pictures and measure the site
 
 ## Key Dependencies
 

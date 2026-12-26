@@ -53,7 +53,7 @@ Two folders have plain functions and no Solid:
   each picture. It does not know Babylon Lite, so its tests need no graphics card.
 - **`render/`** draws the lists. A list holds a matrix, and sometimes a colour, for everything of one shape
   (`instances.ts`, `shapes.ts`). `renderer.ts` is the only file that knows
-  [Babylon Lite](https://doc.babylonjs.com/lite/).
+  [Babylon Lite](babylon-lite.md).
 
 | File in `frame/`  | What it works out                                                           |
 | ----------------- | --------------------------------------------------------------------------- |

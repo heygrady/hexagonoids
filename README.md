@@ -15,7 +15,7 @@ agents.
 ## Purpose
 
 - **3D Game Development**: Explore rendering games on spherical surfaces using
-  hexagonal grids (H3) and Babylon.js
+  hexagonal grids (H3) and Babylon Lite
 - **NEAT Training**: Demonstrate neural network evolution using a simple game
   environment (Tic-Tac-Toe)
 - **Tournaments**: Train agents by matches alone, for games where nobody can say
@@ -25,11 +25,10 @@ agents.
 
 | Package                                                                 | Description                                                 |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
-| [@heygrady/hexagonoids-app](./apps/hexagonoids)                         | Main web application (Astro + SolidJS + Babylon.js)         |
+| [@heygrady/hexagonoids-app](./apps/hexagonoids)                         | Main web application (Astro + SolidJS + Babylon Lite)       |
 | [@heygrady/hexagonoids-engine](./packages/hexagonoids-engine)           | The game without a display: state, physics and collisions   |
 | [@heygrady/hexagonoids-environment](./packages/hexagonoids-environment) | What a NEAT agent sees and does in the game, and its score  |
 | [@heygrady/hexagonoids-demo](./packages/hexagonoids-demo)               | Training and replay for agents that play Hexagonoids        |
-| [@heygrady/h3-babylon](./packages/h3-babylon)                           | H3 hexagonal coordinates to Babylon.js Vector3 conversion   |
 | [@heygrady/tictactoe-game](./packages/tictactoe-game)                   | Pure Tic-Tac-Toe game logic with multiple AI player types   |
 | [@heygrady/tictactoe-environment](./packages/tictactoe-environment)     | Tic-Tac-Toe matches, and an exact exam of how good you are  |
 | [@heygrady/tictactoe-demo](./packages/tictactoe-demo)                   | Training pipeline and CLI for NEAT agents                   |
@@ -81,7 +80,7 @@ yarn test
 # Run tests with coverage
 yarn coverage
 
-# Draw with the new renderer in Chromium, without a graphics card
+# Test the built site in Chromium, without a graphics card
 yarn workspace @heygrady/hexagonoids-app playwright-core install --only-shell chromium # once
 yarn test:browser
 
@@ -102,7 +101,6 @@ hexagonoids/
 ├── apps/
 │   └── hexagonoids/          # Main web application
 ├── packages/
-│   ├── h3-babylon/           # H3 ↔ Babylon.js coordinate conversion
 │   ├── hexagonoids-engine/   # Game state, physics and collisions
 │   ├── hexagonoids-environment/ # What an agent sees, does and scores
 │   ├── hexagonoids-demo/     # Hexagonoids training and replay
@@ -127,7 +125,6 @@ tictactoe-demo
 └── tournament-strategy
 
 hexagonoids-app
-├── h3-babylon
 ├── hexagonoids-demo
 └── tictactoe-demo
 ```

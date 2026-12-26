@@ -42,7 +42,6 @@ play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are 
 | [261225-repo-old-mode-redirects](tickets/open/261225-repo-old-mode-redirects.md) | Remove two redirects that nobody needs           |
 | [261225-repo-oversized-files](tickets/open/261225-repo-oversized-files.md)       | Split the longest files                          |
 | [261225-repo-node-crashes](tickets/open/261225-repo-node-crashes.md)             | Node itself sometimes crashes while tests run    |
-| [261225-repo-babylon-cleanup](tickets/open/261225-repo-babylon-cleanup.md)       | Lite, phase 8: remove the last of Babylon.js     |
 
 ## Parked
 
