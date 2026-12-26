@@ -12,7 +12,7 @@ After phase 6 nothing uses Babylon.js, but a package, some words and the experim
 
 - Delete `packages/h3-babylon`. The engine has the same helpers in `physics/latLng.ts`. Check that the app
   uses those. Versions of the package that are published stay as they are.
-- Delete `apps/hexagonoids/src/experiments/babylon-lite` and `test/experiments/babylonLite.test.ts`.
+- Delete what is left of `apps/hexagonoids/src/experiments/babylon-lite`. Phase 6 deletes its test.
 - Move what is still of use from the project folder: `compare.mjs`, `measure.mjs`, `browser.mjs` and
   `page-clock.js` are good for the next upgrade of Lite. Point them at the site, or delete them.
 - Update `README.md`, `AGENTS.md`, both READMEs and the docs in `apps/hexagonoids`. Write down how to

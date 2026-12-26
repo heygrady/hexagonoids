@@ -11,6 +11,18 @@ Phase 6 of [the move to Babylon Lite](../../projects/01-babylon-lite/README.md).
 The one large step. The canvas component makes the new renderer and runs the new frame. All that drew the
 game with Babylon.js is deleted in the same change. There is no switch between the two.
 
+**What is ready.** `createRenderer` in `render/` draws lists, and `createFrame` in `frame/` fills them. `LiteGame.tsx` in
+the experiment puts the two together. For each picture: tick the engine, `resize(frame.view, …)`,
+`frame.fill(renderer.lists)`, then `renderer.commit(frame.view.rotation, frame.spot)`.
+
+- `frame.hooks` are the four hooks that `EngineGameLoop` sets today.
+- Call `frame.startGame()` wherever `moveCameraToShip` is called today: Play, the arena, and each new game of
+  observe mode. The clock alone does not say that a game started, because before the first agent it stands at 0.
+- Spawn debug calls `frame.mark(spawnMarkers(engine.state))`.
+- `resize` also fits the box that decides what is drawn. From reading the code, today's box keeps the size that it
+  had at the start. So after a change of the window's size the new game can light other cells near an edge. It is better,
+  not a fault.
+
 **One component for the canvas,** in place of `SceneCanvas`. It keeps today's rules: draw only when 60% of
 the canvas is in view, follow the size of the box, and tidy up when it goes. It shows a message when there
 is no WebGPU. The words are the owner's to change. Start with: "Hexagonoids needs WebGPU, which this browser
@@ -41,11 +53,15 @@ offer:
   renderer cannot. Leave it out, unless somebody uses it.
 
 **The other ships of the arena.** Phase 5 puts them in the frame. Here, keep `ship/shipShapes.ts` and
-`ship/lookOf.ts`: they are plain data and a plain function. The builders that made Babylon.js meshes from them go.
+`ship/lookOf.ts`, and `rock/rockShapes.ts`: they are plain data and a plain function. The builders that made
+Babylon.js meshes from them go, and so does `common/toVectors.ts`.
 
 **Delete:** `solid-babylon/`, `sphereArenaCamera/`, the node pools, `NodeRegistry`, `EntityVisualSync`,
 `Culling`, `Lights`, `NewLights`, `Globe`, `Cells`, `Ships`, `Rocks`, `Bullets`, `ShipCamera`, `Score`, `UI`,
 `common/`, `pool/`, the builders in `ship/`, `rock/` and `bullet/`, the scene store, and their tests.
+In `test/render/shapes.test.ts`, the part that compares the shapes with Babylon.js meshes. The tests that compare
+the new frame with today's game: `test/frame/sameCrashesAsToday.test.ts` and `test/experiments/`. With them go
+`Shadow.tsx`, `both.*` and `today.*` in the experiment, which need today's game. Build the old pages first.
 `ShipMarker.tsx` goes on taking the player's outline from `ship/shipShapes.ts`. No number in `constants.ts` changes.
 
 **After:** 5. Nothing else in `components/hexagonoids` should be in flight.
@@ -63,8 +79,8 @@ variable that an effect sets. That effect has a compute part and an apply part.
 - [ ] `apps/hexagonoids` does not import `@babylonjs/core` or `@heygrady/h3-babylon`.
 - [ ] `compare.mjs` on the old and the new build, with the same keys, shows only the differences that the
       project lists. The pages in the experiment show how to build both. Pictures go to the owner.
-- [ ] `compare.mjs` also plays an arena game with 10 opponents: every kind of ship, its flame and its wreckage look as
-      they do today.
+- [ ] The same for an arena with 10 opponents (`GAME=arena`) and observe mode (`GAME=observe`). It compares two builds of
+      the whole site, too.
 - [ ] Normal play, the arena, pause, menus, high scores, sound, observe mode and spawn debug work in the built site.
 - [ ] A browser without WebGPU shows the message and logs no error.
 - [ ] `measure.mjs` gives at most 0.6 ms of processor time for each frame on the computer of the project's
@@ -76,3 +92,4 @@ variable that an effect sets. That effect has a compute part and an apply part.
 
 - 2026-12-25: filed.
 - 2026-12-25: added the arena's ships.
+- 2026-12-25: phase 5 is done. Added how to use the frame, and what else goes.

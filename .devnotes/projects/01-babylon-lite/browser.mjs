@@ -65,6 +65,25 @@ export async function launch() {
   })
 }
 
+/**
+ * What to play: `play`, `arena` with 10 opponents, or `observe`. Runs in the page before anything else.
+ */
+const chooseGame = (game) => ({
+  content: `window.game = ${JSON.stringify(game)}
+    if (window.game === 'arena') localStorage.setItem(
+      'hexagonoids:settings', JSON.stringify({ sound: false, opponents: 10 }))`,
+})
+
+/** Whether a page shows what it has to show before the game can go on. For `settle`. */
+export const isReady = () => {
+  // Observe mode has to train its first agent. Until then no time passes.
+  if (window.game === 'observe')
+    return document.querySelector('.observe-running')
+  return window.dump
+    ? window.dump()
+    : document.querySelector('.game-menu-screen')
+}
+
 export const clockFile = new URL('./page-clock.js', import.meta.url).pathname
 
 /** Open a page and wait until the game draws. */
@@ -78,6 +97,7 @@ export async function open(browser, url, options = {}) {
   page.on('console', (message) => messages.push(message.text()))
   page.on('pageerror', (error) => messages.push(`ERROR ${error.message}`))
   await page.addInitScript({ path: clockFile })
+  await page.addInitScript(chooseGame(options.game ?? 'play'))
   if (options.before) await page.addInitScript(options.before)
   await page.goto(url)
   return { context, page, messages }
@@ -93,7 +113,7 @@ export async function settle(page, ready) {
       await new Promise((resolve) => setTimeout(resolve, 25))
     }
     for (let i = 0; !isReady(); i++) {
-      if (i > 1200) throw new Error('The game did not start')
+      if (i > 4000) throw new Error('The game did not start')
       await frame()
     }
     for (let i = 0; i < 40; i++) await frame()

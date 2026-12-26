@@ -4,12 +4,15 @@
 //   node measure.mjs <folder> <runs> <page> [<page> ...]
 //
 // A page must have a `dump` function, as the experiment's pages do. With LOAD_ONLY=1 any page works,
-// and only the download and the first picture are measured. See browser.mjs for the settings.
+// and only the download and the first picture are measured. With GAME=arena the game has 10 opponents, and with
+// PLAY_ONLY=1 only the frames are measured. See browser.mjs for the settings.
 /* oxlint-disable unbound-method -- it wraps the browser's own methods to count calls */
-import { launch, open, serve, settle } from './browser.mjs'
+import { isReady, launch, open, serve, settle } from './browser.mjs'
 
 const [folder, runs, ...pages] = process.argv.slice(2)
 const loadOnly = process.env.LOAD_ONLY === '1'
+const playOnly = process.env.PLAY_ONLY === '1'
+const { GAME: game = 'play' } = process.env
 const WARM_UP = 300
 const FRAMES = 900
 
@@ -25,10 +28,10 @@ const browser = await launch()
 try {
   for (let run = 0; run < Number(runs); run++) {
     for (const page of run % 2 ? pages.toReversed() : pages) {
-      note(page, await load(page))
+      if (!playOnly) note(page, await load(page))
       if (!loadOnly) {
         note(page, await play(page))
-        if (run === 0) note(page, await count(page))
+        if (run === 0 && !playOnly) note(page, await count(page))
       }
     }
   }
@@ -110,17 +113,19 @@ async function metrics(client) {
 
 /** The same scripted game on both pages: processor time a frame, and memory. */
 async function play(path) {
-  const { context, page } = await open(browser, `${server.url}/${path}`)
+  const { context, page } = await open(browser, `${server.url}/${path}`, {
+    game,
+  })
   const client = await context.newCDPSession(page)
   await client.send('Performance.enable', { timeDomain: 'threadTicks' })
-  await settle(page, () => typeof window.dump === 'function' && window.dump())
+  await settle(page, isReady)
   await page.evaluate((n) => window.clock.play(n, 1000 / 60), WARM_UP)
   const heap = async () => {
     await client.send('HeapProfiler.collectGarbage')
     return (await metrics(client)).JSHeapUsedSize
   }
   const heapBefore = await heap()
-  const before = await metrics(client)
+  const atStart = await metrics(client)
   const steps = await page.evaluate(async (n) => {
     const list = []
     await window.clock.play(n, 1000 / 60, (time) => list.push(time))
@@ -130,7 +135,7 @@ async function play(path) {
   const heapAfterPlay = after.JSHeapUsedSize
   const kept = await heap()
   await context.close()
-  const each = (name) => ((after[name] - before[name]) / FRAMES) * 1000
+  const each = (name) => ((after[name] - atStart[name]) / FRAMES) * 1000
   return {
     'page thread, processor ms a frame': each('TaskDuration'),
     'one frame of the game, middle ms': steps[Math.floor(FRAMES * 0.5)],
@@ -147,6 +152,7 @@ async function play(path) {
 /** Counts what goes to the graphics card. Kept apart, since counting costs time. */
 async function count(path) {
   const { context, page } = await open(browser, `${server.url}/${path}`, {
+    game,
     before: () => {
       const totals = { draws: 0, writes: 0, bytes: 0, buffers: 0, pipelines: 0 }
       window.totals = totals
@@ -202,7 +208,7 @@ async function count(path) {
       })
     },
   })
-  await settle(page, () => typeof window.dump === 'function' && window.dump())
+  await settle(page, isReady)
   await page.evaluate((n) => window.clock.play(n, 1000 / 60), WARM_UP)
   const read = () =>
     page.evaluate(() => ({ ...window.totals, held: window.held() }))
