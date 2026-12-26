@@ -1,18 +1,11 @@
 // node heroes.mjs [--seeds 1,2,3] [--goals miner,hunter,generalist] [--games 40] [--opponents 4] [--person still] <time> ...
-// What a person meets in the arena after so much learning. A <time> is seconds with four workers, or `60@13` for a
+// What a person meets in the arena after so much learning. A <time> is seconds with three workers, or `60@13` for a
 // minute with 13 workers, or `g5` for the fifth generation. `rule` is an arena of rule-based pilots. The heroes come
 // from `learn.mjs`, and take turns as in the game (`training/fleet.ts` in the app). The rule-based pilot takes the person's
 // place, because it makes about as many points in Play as the owner of the game. `still` is a gun that never moves.
-import { readFileSync } from 'node:fs'
-
-import { championExecutor } from '@neat-evolution/evolution-session'
-import { algorithms } from '@neat-evolution/evolution-session/algorithms'
-
 import { arena, rates } from './arena.mjs'
+import { fleetAt } from './fleet.mjs'
 import { env, rule, still } from './pilots.mjs'
-
-/** How much faster the same generations come than with four workers. Measured with `pool.mjs` on 10 fast and 4 slow cores. */
-const SPEED = { 4: 1, 6: 1.5, 13: 1.85 }
 
 const words = process.argv.slice(2)
 const option = (name, value) => {
@@ -26,40 +19,6 @@ const opponents = Number(option('opponents', 4))
 const person =
   option('person', 'rule') === 'rule' ? rule : still['holds fire, never moves']
 
-const champions = new Map()
-const load = (name) => {
-  if (!champions.has(name)) {
-    const file = new URL(`out/learn/${name}.jsonl`, import.meta.url)
-    const lines = readFileSync(file, 'utf8').trim().split('\n')
-    champions.set(
-      name,
-      lines.map((line) => JSON.parse(line))
-    )
-  }
-  return champions.get(name)
-}
-
-/** The newest three champions of each population at a time, in the order in which ships get them. */
-function fleetAt(seed, time) {
-  const [seconds, workers = 4] = time.split('@').map(Number)
-  const isIn = time.startsWith('g')
-    ? ({ champion }) => champion.generation <= Number(time.slice(1))
-    : ({ trained }) => trained <= seconds * SPEED[workers]
-  const newest = goals.map((goal) =>
-    load(`${goal}-${seed}`).filter(isIn).slice(-3).reverse()
-  )
-  return {
-    generations: newest.map(([first]) => first?.champion.generation ?? 0),
-    heroes: [0, 1, 2].flatMap((age) =>
-      newest.flatMap((list) =>
-        list[age] === undefined
-          ? []
-          : championExecutor(algorithms.NEAT, list[age].champion)
-      )
-    ),
-  }
-}
-
 const number = (x, digits = 2) => x.toFixed(digits).padStart(6)
 console.log(
   `${'opponents'.padEnd(14)}generations`.padEnd(40),
@@ -68,7 +27,9 @@ console.log(
 for (const time of words) {
   const results = seeds.map((seed) => {
     const { heroes, generations } =
-      time === 'rule' ? { heroes: [], generations: [] } : fleetAt(seed, time)
+      time === 'rule'
+        ? { heroes: [], generations: [] }
+        : fleetAt(seed, time, goals)
     let turn = 0
     const pick = () => heroes[turn++ % heroes.length]
     const played = Array.from({ length: games }, (_, i) =>

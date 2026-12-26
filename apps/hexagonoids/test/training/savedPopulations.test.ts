@@ -16,6 +16,10 @@ vi.mock('idb-keyval', () => {
     get: async (key: string) => open().get(key),
     set: async (key: string, value: ArrayBuffer) => open().set(key, value),
     clear: async () => open().clear(),
+    keys: async () => [...open().keys()],
+    delMany: async (keys: string[]) => {
+      for (const key of keys) open().delete(key)
+    },
   }
 })
 
@@ -48,6 +52,18 @@ it('ignores what it cannot read', async () => {
   const [key = ''] = storage.saved.keys()
   storage.saved.set(key, new TextEncoder().encode('no gzip').buffer)
   expect(await loadPopulation('miner')).toBeUndefined()
+})
+
+it('drops what an older version saved', async () => {
+  await savePopulation('miner', population)
+  const [[key = '', bytes] = []] = storage.saved
+  if (bytes === undefined) throw new Error('Nothing was saved')
+  storage.saved.set('miner-1', bytes)
+  storage.saved.set('hunter-1', bytes)
+
+  expect(await loadPopulation('hunter')).toBeUndefined()
+  expect([...storage.saved.keys()]).toEqual([key])
+  expect(await loadPopulation('miner')).toEqual(population)
 })
 
 it('clears all of them', async () => {

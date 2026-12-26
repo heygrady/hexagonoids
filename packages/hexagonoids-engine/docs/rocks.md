@@ -23,8 +23,10 @@ The code is `src/features/engine/rock/rockSupply.ts`. `step()` calls it once, at
 
 5. **The arena has no waves.** A lost rock is gone there. Each ship that has too few rocks around it gets a new large one, so
    that there are always `ARENA_ROCKS`. Two medium rocks count as a large one, and four small ones too. With waves the arena ran
-   dry: many ships leave small pieces everywhere, those came back again and again, and kept the next wave away. In games of
-   twelve minutes with trained pilots, a player had about one medium or large rock on screen. Now there are 2.5 from start to end.
+   dry: many ships leave small pieces everywhere, those came back again and again, and kept the next wave away.
+6. **In the arena a rock is lost only a little further out,** at 1.25 times `ROCK_RANGE`. A new rock starts right at the
+   range, and often another ship is nearer that it does not fly to. It used to be lost in the next tick: 550 large rocks
+   came in each minute, and 72% of them were gone at once.
 
 The rules are the same in the browser and in training. Only the hook differs, because an agent has no
 screen.
@@ -40,7 +42,7 @@ They are in the "Waves" part of `src/features/engine/constants.ts`.
 | `WAVE_FIRST_ROCKS`    | 3     | a harder start                                                          |
 | `WAVE_MOST_ROCKS`     | 12    | a harder end: this is where the climb stops                             |
 | `WAVE_LEFTOVER_ROCKS` | 2     | the next wave comes sooner, so there is less of a breath between two    |
-| `ARENA_ROCKS`         | 8     | a fuller arena                                                          |
+| `ARENA_ROCKS`         | 7     | a fuller arena                                                          |
 
 `ROCK_RANGE` must stay larger than the view. On a 16:9 screen the corners are about 29° from the middle,
 and the camera trails behind a fast ship. If the range is too small the game still works, but rocks start

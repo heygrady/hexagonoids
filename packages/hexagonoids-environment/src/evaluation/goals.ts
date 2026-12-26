@@ -9,8 +9,8 @@ export interface Goal {
   /** What a point for a ship is worth. */
   ship: number
   /**
-   * Points for each second that the ship moves. This is the dial for how hard the pilot is to beat. With less, it hunts
-   * more and dies sooner. With much, it hunts less and less the longer it trains, because staying alive pays better.
+   * Points for each second that the ship moves near another ship. Were every second paid, the pilots would learn to stay
+   * away from the others, where they live longest and nobody meets them.
    */
   second: number
   /** Hits count in full only in a flight of at least so many seconds. */
@@ -56,6 +56,6 @@ export function scoreFlight(goal: Goal, flight: GameMetrics): number {
       Math.min(1, travel / FULL_TRAVEL) *
       Math.min(1, aim / FULL_AIM) *
       care +
-    (goal.second * flight.timeMoving) / 1000
+    (goal.second * flight.timeNearShips) / 1000
   )
 }

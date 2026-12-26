@@ -67,9 +67,9 @@ describe('scoreFlight', () => {
     expect(score(300)).toBe(50)
   })
 
-  it('pays for time in motion, without a single shot', () => {
-    expect(
-      scoreFlight({ ...goal, second: 10 }, flight({ timeMoving: 3000 }))
-    ).toBe(30)
+  it('pays for time near another ship, without a single shot', () => {
+    const pays = { ...goal, second: 10 }
+    expect(scoreFlight(pays, flight({ timeNearShips: 3000 }))).toBe(30)
+    expect(scoreFlight(pays, flight({ timeNearShips: 0 }))).toBe(0)
   })
 })

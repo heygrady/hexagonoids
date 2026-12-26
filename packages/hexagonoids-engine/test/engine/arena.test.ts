@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   ARENA_ENTRY_PERIOD,
+  ARENA_GUN_RANGE,
   ARENA_KILL_VALUE,
+  ARENA_RANGE,
   ARENA_RETURN_PERIOD,
   createGame,
   destroyShip,
@@ -10,12 +12,16 @@ import {
   fireBullet,
   type GameState,
   isOpponent,
+  pointAround,
   resetIdCounter,
   restartGame,
+  ROCK_LARGE_SIZE,
   ROCK_RANGE,
   SHIP_REGENERATION_GRACE_PERIOD,
+  spawnRock,
   type ShipState,
   startArena,
+  unitPointToQuaternion,
   Vector3,
 } from '../../src/index.js'
 
@@ -115,6 +121,99 @@ describe('startArena', () => {
     expect(state.mode).toBe('single')
     expect([...state.players.keys()]).toEqual([ME])
     expect(state.ships.size).toBe(1)
+  })
+})
+
+describe('a ship that comes in', () => {
+  it('is safe for a moment, like that of a person', () => {
+    startArena(state, ME, 1, engine.rng)
+    let cameAt = 0
+    play(ARENA_ENTRY_PERIOD + TICK, {
+      onPlayerRegenerated: () => {
+        cameAt = state.now
+      },
+    })
+    expect(cameAt).toBeGreaterThan(0)
+    const opponent = state.players.get('opponent-1')
+    const crashAt = (time: number) => {
+      play(time - state.now, { verifyCollision: () => false })
+      spawnRock(state, shipOf('opponent-1'), ROCK_LARGE_SIZE, engine.rng)
+      engine.tick({}, 0)
+      state.rocks.clear()
+    }
+    crashAt(cameAt + SHIP_REGENERATION_GRACE_PERIOD / 2)
+    expect(opponent?.alive).toBe(true)
+    crashAt(cameAt + SHIP_REGENERATION_GRACE_PERIOD + TICK)
+    expect(opponent?.alive).toBe(false)
+  })
+})
+
+describe('near a person', () => {
+  /** Puts an opponent so far from the person, and lets it fly there or away. */
+  const meetAt = (distance: number, speed: 'comes' | 'leaves' | 'rests') => {
+    startArena(state, ME, 1, engine.rng)
+    play(ARENA_ENTRY_PERIOD + TICK)
+    const me = shipOf(ME)
+    const foe = shipOf('opponent-1')
+    me.angularVelocity = Vector3.Zero()
+    const { x, y, z } = pointAround(me, 1, distance)
+    foe.orientation = unitPointToQuaternion(x, y, z)
+    Object.assign(foe, { x, y, z })
+    // The turn that takes it along the great circle to the person.
+    const turn = { comes: 0.2, leaves: -0.2, rests: 0 }[speed]
+    foe.angularVelocity = new Vector3(
+      y * me.z - z * me.y,
+      z * me.x - x * me.z,
+      x * me.y - y * me.x
+    )
+      .normalize()
+      .scale(turn)
+    return { me, foe }
+  }
+
+  it('an opponent that wanders off comes in again, on its way back', () => {
+    const { me, foe } = meetAt(ARENA_RANGE + 0.1, 'leaves')
+    engine.tick({}, 0)
+    expect(shipOf('opponent-1')).toBe(foe)
+    expect(angleBetween(foe, me)).toBeGreaterThan(ROCK_RANGE - 0.01)
+    expect(state.players.get('opponent-1')?.regeneratedAt).toBe(state.now)
+    const before = angleBetween(foe, me)
+    play(500)
+    expect(angleBetween(foe, me)).toBeLessThan(before)
+  })
+
+  it.each([
+    ['is near', ARENA_RANGE - 0.1, 'leaves', false],
+    ['is on its way back', ARENA_RANGE + 0.1, 'comes', false],
+    ['is on the screen', ARENA_RANGE + 0.1, 'leaves', true],
+  ] as const)('an opponent that %s stays where it is', (...given) => {
+    const [, distance, speed, isRockOnScreen] = given
+    const { foe } = meetAt(distance, speed)
+    const { x, y, z } = foe
+    engine.tick({}, 0, { isRockOnScreen: () => isRockOnScreen })
+    expect(foe.x).toBeCloseTo(x)
+    expect(foe.y).toBeCloseTo(y)
+    expect(foe.z).toBeCloseTo(z)
+  })
+
+  it('an opponent on the other side of the globe comes in again, wherever it flies', () => {
+    const { me, foe } = meetAt(2, 'comes')
+    engine.tick({}, 0)
+    expect(angleBetween(foe, me)).toBeLessThan(ARENA_RANGE * 2)
+  })
+
+  it('an opponent shoots only near a person, who shoots anywhere', () => {
+    const fire = { left: false, right: false, thrust: false, fire: true }
+    meetAt(ARENA_GUN_RANGE + 0.02, 'rests')
+    engine.tick({ 'opponent-1': fire }, TICK)
+    expect(state.bullets.size).toBe(0)
+    engine.tick({ [ME]: fire }, TICK)
+    expect(state.bullets.size).toBe(1)
+
+    state.bullets.clear()
+    meetAt(ARENA_GUN_RANGE - 0.02, 'rests')
+    engine.tick({ 'opponent-1': fire }, TICK)
+    expect(state.bullets.size).toBe(1)
   })
 })
 
@@ -248,6 +347,7 @@ describe('fights', () => {
       play(TICK * 4, hooks)
       expect(opponent.alive).toBe(true)
       expect(isOpponent(opponent)).toBe(true)
+      play(SHIP_REGENERATION_GRACE_PERIOD, hooks)
     }
     expect(state.endedAt).toBeNull()
   })

@@ -148,6 +148,26 @@ export function spawnWave(
   })
 }
 
+/**
+ * Whether a thing that is out of range of the nearest centre is lost: it flies away, or it is more than twice the
+ * range away. `closeness` is the dot product of the two.
+ */
+export function isLost(
+  thing: RockCentre,
+  centre: RockCentre,
+  closeness: number
+): boolean {
+  if (closeness < FAR_DOT) return true
+  // How fast the dot product grows: more than 0 while they get closer.
+  const a = thing.angularVelocity
+  const b = centre.angularVelocity
+  const closing =
+    (a.x - b.x) * (thing.y * centre.z - thing.z * centre.y) +
+    (a.y - b.y) * (thing.z * centre.x - thing.x * centre.z) +
+    (a.z - b.z) * (thing.x * centre.y - thing.y * centre.x)
+  return closing < 0
+}
+
 interface RockCount {
   /** How many rocks each centre has: those in range, and those on their way to it. */
   near: number[]
@@ -155,19 +175,39 @@ interface RockCount {
   lost: RockState[]
 }
 
+interface CountRules {
+  /** What a small, a medium and a large rock count for. */
+  worth: Record<RockState['size'], number>
+  /** A rock can be lost when it is further than this from every centre, as a dot product. */
+  lostDot: number
+}
+
+/** With waves, every rock counts as one. */
+const WAVE_RULES: CountRules = {
+  worth: { 0: 1, 1: 1, 2: 1 },
+  lostDot: RANGE_DOT,
+}
+
+/**
+ * The arena counts in large rocks. A new one starts right at the range, and often another ship is nearer that it does not
+ * fly to. So a rock is lost only a little further out, or most of the new ones would be gone in the next tick.
+ */
+const ARENA_RULES: CountRules = {
+  worth: { 0: 0.25, 1: 0.5, 2: 1 },
+  lostDot: Math.cos(ROCK_RANGE * 1.25),
+}
+
 /**
  * Count the rocks around each centre, and find the lost ones.
  *
  * A rock is lost when it is out of range of every centre, off screen, and flies away from the nearest or is
  * more than twice the range away. That last case is a ship that started again somewhere else.
- *
- * `worth` is what a rock of each size counts for.
  */
 function countRocks(
   game: GameState,
   centres: readonly RockCentre[],
   isRockOnScreen: IsRockOnScreen,
-  worth: Record<RockState['size'], number>
+  { worth, lostDot }: CountRules
 ): RockCount {
   const near = centres.map(() => 0)
   const lost: RockState[] = []
@@ -190,15 +230,11 @@ function countRocks(
     }
     if (nearest === undefined || nearestDot >= RANGE_DOT) continue
 
-    // How fast the two come closer: the difference of their turns, along rock × centre.
-    const a = rock.angularVelocity
-    const b = nearest.angularVelocity
-    const closing =
-      (a.x - b.x) * (rock.y * nearest.z - rock.z * nearest.y) +
-      (a.y - b.y) * (rock.z * nearest.x - rock.x * nearest.z) +
-      (a.z - b.z) * (rock.x * nearest.y - rock.y * nearest.x)
-    const leaves = closing < 0 || nearestDot < FAR_DOT
-    if (leaves && isRockOnScreen?.(rock) !== true) {
+    if (
+      nearestDot < lostDot &&
+      isLost(rock, nearest, nearestDot) &&
+      isRockOnScreen?.(rock) !== true
+    ) {
       lost.push(rock)
     } else {
       near[nearestIndex] = (near[nearestIndex] ?? 0) + count
@@ -207,8 +243,6 @@ function countRocks(
 
   return { near, lost }
 }
-
-const EACH_IS_ONE = { 0: 1, 1: 1, 2: 1 } as const
 
 /**
  * Bring back the lost rocks. Each comes in again around the centre with the fewest rocks, with the same size and
@@ -223,7 +257,7 @@ export function returnLostRocks(
   rng: RNG,
   isRockOnScreen?: IsRockOnScreen
 ): number[] {
-  const { near, lost } = countRocks(game, centres, isRockOnScreen, EACH_IS_ONE)
+  const { near, lost } = countRocks(game, centres, isRockOnScreen, WAVE_RULES)
 
   for (const rock of lost) {
     const centre = centres[near.indexOf(Math.min(...near))]
@@ -245,9 +279,6 @@ export function returnLostRocks(
   return near
 }
 
-/** What a small, a medium and a large rock count for in the arena, in large rocks. */
-const PART_OF_LARGE = { 0: 0.25, 1: 0.5, 2: 1 } as const
-
 /**
  * Keep the arena full. A lost rock is gone, and a new large one comes in for each ship that has too few around it.
  *
@@ -260,7 +291,7 @@ function supplyArena(
   rng: RNG,
   isRockOnScreen: IsRockOnScreen
 ): void {
-  const { near, lost } = countRocks(game, ships, isRockOnScreen, PART_OF_LARGE)
+  const { near, lost } = countRocks(game, ships, isRockOnScreen, ARENA_RULES)
   for (const { id } of lost) game.rocks.delete(id)
   for (const [i, ship] of ships.entries()) {
     const missing = Math.ceil(ARENA_ROCKS - (near[i] ?? 0))

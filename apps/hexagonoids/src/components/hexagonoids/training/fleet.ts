@@ -16,21 +16,27 @@ const algorithmOf = ({ algorithm }: Champion) => {
 /** How many there are of each population. */
 const HEROES = 3
 
-/**
- * What the engine's rule-based pilot scores for each goal, measured as training measures a network: the average of eight
- * games. `spread` is the standard deviation of that average.
- */
-export const RULE_BASED: Record<GoalName, { average: number; spread: number }> =
-  {
-    hunter: { average: 1145, spread: 480 },
-    miner: { average: 2980, spread: 1120 },
-    generalist: { average: 2350, spread: 970 },
-  }
-/**
- * The part of its score that a champion also reaches in games that it has not seen. The rest is luck: it is the best of
- * 100 networks in the same few games.
- */
-const WITHOUT_LUCK = 0.5
+interface Scale {
+  /**
+   * What the engine's rule-based pilot scores for this goal, measured as training measures a network: the average of
+   * eight games.
+   */
+  average: number
+  /** The standard deviation of that average. */
+  spread: number
+  /**
+   * The part of its score that a champion also reaches in games that it has not seen. The rest is luck: it is the best of
+   * 100 networks in the same few games. A hunter needs the most of it, because it seldom hits a ship.
+   */
+  withoutLuck: number
+}
+
+/** Measure these again when a goal, the rules of the arena or the hands of the pilots change. */
+export const SCALES: Record<GoalName, Scale> = {
+  hunter: { average: 700, spread: 360, withoutLuck: 0.34 },
+  miner: { average: 2960, spread: 1150, withoutLuck: 0.52 },
+  generalist: { average: 910, spread: 420, withoutLuck: 0.39 },
+}
 /** The strength is an average of so many generations of each population. */
 const RECENT = 10
 
@@ -76,8 +82,8 @@ export function createFleet() {
       // With only some of them, it would jump when the others come in.
       if (scores.size < GOAL_NAMES.length) return undefined
       const strengths = [...scores].map(([goal, list]) => {
-        const { average, spread } = RULE_BASED[goal]
-        return (mean(list) * WITHOUT_LUCK - average) / spread
+        const { average, spread, withoutLuck } = SCALES[goal]
+        return (mean(list) * withoutLuck - average) / spread
       })
       return Math.round(10 * mean(strengths)) / 10
     },
