@@ -24,7 +24,7 @@ Now the arena is the overseer's world with a person that ships see and that can 
 **A population learns when one of its ships dies**, and not all the time. The ship is away for `ARENA_RETURN_PERIOD`, 4 seconds. In
 that time its population evolves for as many generations as fit, and then the newest pilot takes the ship. If many ships die at
 once, each of them gets the newest pilot that there is, even if that is one generation. At the start of a game the ships come in one
-after another, and that wait counts as a death.
+after another, and the populations learn while they wait.
 
 **Heroes** need a fair choice. A champion's training score is the luckiest of 100 networks, so it says little. Whoever is to be a
 hero flies again in many new games first.
@@ -39,8 +39,18 @@ begins by itself ([how it goes](../../../apps/hexagonoids/docs/structure.md#betw
 those pilots and the app's own code for learning on a death. That takes about a minute, without workers. The numbers are for two seeds,
 8 opponents and Medium rocks.
 
-**The pilots grew up in the arena before it was a globe,** and played here in the new one. The goals change soon too. So read these as
-sizes, and run both scripts again after that.
+**These pilots grew up in the arena before it was a globe, and with the old goals.** So read the numbers as sizes. What happens now is in the
+[recorded sessions](../../../packages/hexagonoids-telemetry/README.md), so nobody has to run the scripts again for it. A generation is
+much cheaper with the new goals. In the first recorded session (8 opponents, High rocks, 6 workers, 1.6 minutes) this is what the populations
+did in the 4 seconds after a death:
+
+| Goal       | Generations   | For each lesson | Time for one |
+| ---------- | ------------- | --------------- | ------------ |
+| Hunter     | 48 to 300     | 12.2            | 238 ms       |
+| Generalist | 34 to 210     | 11.2            | 264 ms       |
+| Miner      | 29 to 110     | 5.1             | 523 ms       |
+
+And this is what the scripts measured before.
 
 How many generations of a population fit into 4 seconds with 6 workers, when it learns alone, and when all three learn at once:
 

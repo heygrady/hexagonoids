@@ -29,8 +29,10 @@ whether anybody was near, and whether it ran smoothly. Measuring that by itself 
 - [x] A champion that was kept runs as a network again.
 - [x] `yarn telemetry` answers the questions on one page.
 - [x] It is measured what it costs and how large it gets.
-- [ ] A real session has been read, and the questions that it left open are known.
+- [x] A real session has been read, and the questions that it left open are known.
 
 ## Log
 
 - 2026-12-26: filed, and built.
+- 2026-12-26: read the first real session. It counted far too much as seen, because it asked the rule that keeps new rocks out of view. Now it goes by
+  the window and the camera, and counts what is within 16° of the ship besides, as the simulations do.
