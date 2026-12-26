@@ -1,6 +1,6 @@
 import { isRecord, readStored, writeStored } from '../utils/storage'
 import { isInitials } from './initials'
-import type { GameType, LastGame } from './screenState'
+import type { GameType, LastGame, ScoredGame } from './screenState'
 
 export const HIGH_SCORES_KEY = 'hexagonoids:high-scores'
 export const HIGH_SCORES_LENGTH = 10
@@ -62,8 +62,11 @@ export function formatDay(date: Date): string {
 /** The name of each list in storage. */
 const LISTS = { play: 'scores', arena: 'arena' } as const
 
+const isScored = (game: GameType): game is ScoredGame =>
+  Object.hasOwn(LISTS, game)
+
 export interface HighScores {
-  list: (game: GameType) => readonly HighScore[]
+  list: (game: ScoredGame) => readonly HighScore[]
   lastInitials: () => string | null
   /** The row that a score would get, or null when it is not good enough. */
   rowOf: (game: GameType, score: number) => number | null
@@ -75,7 +78,7 @@ export interface HighScores {
  * The best scores of each game, kept in the browser. When storage is blocked, the lists last for this visit.
  */
 export function createHighScores(today = () => new Date()): HighScores {
-  let lists: Record<GameType, HighScore[]> = { play: [], arena: [] }
+  let lists: Record<ScoredGame, HighScore[]> = { play: [], arena: [] }
   let lastInitials: string | null = null
   let canSave = true
 
@@ -101,10 +104,12 @@ export function createHighScores(today = () => new Date()): HighScores {
       return lastInitials
     },
     rowOf: (game, score) => {
+      if (!isScored(game)) return null
       load()
       return rowFor(lists[game], score)
     },
     add: (game, initials, score) => {
+      if (!isScored(game)) return null
       load()
       const row = rowFor(lists[game], score)
       if (row === null) return null

@@ -1,4 +1,5 @@
 import {
+  copyGame,
   createGame,
   defaultPlayerState,
   type EngineHooks,
@@ -10,6 +11,7 @@ import {
   restartGame,
   spawnRock,
   spawnShip,
+  startFromCopy,
 } from '@heygrady/hexagonoids-engine'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { render } from '@solidjs/web'
@@ -141,6 +143,22 @@ afterEach(() => {
 })
 
 describe('events', () => {
+  it('is silent about old shots when the clock goes back', () => {
+    renderSound()
+    tick({ fire: true })
+    const copy = copyGame(engine().state)
+    play.mockClear()
+    tick({}, 500)
+
+    startFromCopy(engine().state, copy)
+    tick()
+    tick()
+    expect(play).not.toHaveBeenCalled()
+    tick({}, 200)
+    tick({ fire: true })
+    expect(play).toHaveBeenCalledExactlyOnceWith('shot')
+  })
+
   it('plays each shot once', () => {
     renderSound()
     tick({ fire: true })

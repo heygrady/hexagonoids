@@ -14,14 +14,14 @@ EngineProvider                 the game engine and its hooks
   FrameProvider                works out each picture, and calls who moves the game on
     AppModeProvider            play, observe or spawn-debug, from the URL
       InputBridgeProvider      which flight keys are down
-        SettingsProvider       sound on or off, the choices for the arena, and the game played last
+        SettingsProvider       sound on or off, the choices for the games, and the game played last
           GameScreenProvider   which screen is open, and the high scores
             GameCanvas         the canvas and the renderer; decides when a picture is drawn
               ModeGameLoop     moves the game on, one way per mode
               GameSound        plays sounds as things happen
               ObserveOverlay   what observe mode is doing, in words
               Scoreboard       the points in the arena, the result of a round, and the countdown
-              ArenaProgress    how far the pilots of the arena are by now
+              ArenaProgress    how far the pilots are by now
               GameMenu         every menu, and the keyboard
 ```
 
@@ -67,6 +67,7 @@ Two folders have plain functions and no Solid:
 | `view.ts`         | where the camera is, what it sees, and how it follows the ship              |
 | `lean.ts`         | how far the camera leans, and how it gets there                             |
 | `zoom.ts`         | how far away the camera is, in the steps of the view key                    |
+| `arrivals.ts`     | how large a new ship or rock is while it comes in, and a rock that goes     |
 | `cells.ts`        | which hexagons are lit, and how they fade                                   |
 | `debris.ts`       | sparks, and the pieces of a broken ship                                     |
 | `light.ts`        | the colour of the light over the camera                                     |
@@ -128,7 +129,7 @@ and the 180-degree line.
 
 | Path                | Mode          | What advances the game                                                  |
 | ------------------- | ------------- | ----------------------------------------------------------------------- |
-| `/`                 | `play`        | `PlayModeGameLoop`, from the player's keys, and pilots in the arena     |
+| `/`                 | `play`        | `PlayModeGameLoop`, from the player's keys, and pilots for the others   |
 | `/mode/observe`     | `observe`     | `modes/ObserveController.tsx`, from an agent that is training right now |
 | `/mode/spawn-debug` | `spawn-debug` | `modes/SpawnDebugController.tsx`, to look at how rocks appear           |
 
@@ -159,7 +160,7 @@ before a newer one can take over.
 
 ## Play and Arena
 
-These are two games in the same `play` mode of the page. `restartGame` starts Play, and `startArena` starts
+These are two of the games in the `play` mode of the page. `restartGame` starts Play, and `startArena` starts
 the arena, where other ships fly. The rules of the arena, its pilots and the numbers that tune it are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
 
@@ -196,6 +197,21 @@ plan: a plain function of the engine's state, so a pause stops it too.
   Back. This is the only place in the game where rows stand next to a world that goes on. It stops while the player is in another window.
 - **The line on what the pilots learned** and the corner get their words from `training/progressWords.ts`, and only from there.
 
+## Overseer
+
+The third game: a world of pilots, and a player whom nobody sees or hits
+([how it works](../../../packages/hexagonoids-engine/docs/overseer.md)). It flies with the same keys, camera and pilots as the
+arena. This is different:
+
+- **One world.** `overseer/livingWorld.ts` keeps a copy of it while the player is somewhere else, and goes on from there. It
+  lasts until the page closes. While nobody looks, it stands still.
+- **Choices** on `menu/OverseerScreen.tsx`: 10, 20 or 30 ships, and rocks from Low to High. They change the world that is there.
+  Its ships leave or come in, and rocks come in or are not replaced.
+- **No result.** There are no points, lives or high scores. In the pause, "Leave" takes the place of "End game", and leads
+  back to the main menu.
+- **Pilots** are always those that go on from visit to visit (*Current*). With 30 ships somebody is nearly always away, so they
+  learn nearly all the time.
+
 ## Screens and menus
 
 The menus are HTML, drawn over the canvas by `menu/GameMenu.tsx`. The rows are real buttons, so the
@@ -204,19 +220,20 @@ the menu is not on the page at all.
 
 **One menu.** The main menu is the only one. Nothing is more than one step from it, and no other screen
 offers a choice that it already has. During a pause it is the same menu, with Resume and End game in place
-of Play and Arena. High scores, Settings, the arena's screen and the initials screen hold only their own
+of the games. High scores, Settings, the screens of the arena and the overseer, and the initials screen hold only their own
 content and lead back to it. If a new screen needs a menu of its own, look for a simpler way first.
 
 **One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
-(`title`, `playing`, `paused`, `over` for the result of a game in the arena, or `tool` for a developer tool), the game (`play` or `arena`) and the open
-sub-screen (`arena`, `high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
+(`title`, `playing`, `paused`, `over` for the result of a game in the arena, or `tool` for a developer tool), the game (`play`, `arena` or
+`overseer`) and the open sub-screen (`arena`, `overseer`, `high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
 makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
 starts, pauses or ends a game, and it lets go of every key on the way. Another mode always starts from its
 own first screen: the title, or the tool.
 
 **Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
 entry. It starts at once, like Play, or opens a screen if there is something to choose first, like Arena.
-Add it to `GameType`, and it gets high scores of its own. The menu starts on the game that was played last.
+Add it to `GameType`. For high scores of its own, it also needs a list in `menu/highScores.ts`.
+The menu starts on the game that was played last.
 
 **Pause.** While a game is paused, nothing is drawn and nothing calls `engine.tick()`, so `engine.state.now`
 stands still. Sparks, explosions and the camera run on that clock, so they stop
@@ -265,7 +282,7 @@ Two small keys in `localStorage`. The pilots of the arena are in IndexedDB: see 
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
-| `hexagonoids:settings`   | sound on or off, the choices for the arena, and the game played last          | about 100 bytes |
+| `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
 | `hexagonoids:high-scores` | the last initials used, and the best 10 scores of each game with their initials and date | under 2 KB    |
 
 A list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
@@ -307,10 +324,10 @@ ampersand.
 
 ## Training in the browser
 
-The arena, observe mode and tic-tac-toe train in web workers. Nothing is trained before, and only tic-tac-toe saves
+The arena, the overseer's world, observe mode and tic-tac-toe train in web workers. Nothing is trained before, and only tic-tac-toe saves
 anything. Each page has a file `train.worker.ts` that says which methods and which game its workers know:
 
-- `src/components/hexagonoids/training/`, for the arena and observe mode
+- `src/components/hexagonoids/training/`, for the arena, the overseer's world and observe mode
 - `src/components/tictactoe/`, started in `stores/game/actions/training.ts`
 
 Vite makes a bundle of its own for each worker file. It finds them by the text
@@ -342,24 +359,30 @@ for each method, always a new one.
   - **Between rounds they go on,** and next to the result of the game, because their world does.
 - **Which population.** The arena's menu has three choices, and `createArenaPilots` in `training/arenaPilots.ts` is where they differ:
   - *Current* goes on from the last visit. Its workers start when the arena's screen opens, and end when the player leaves.
+    The overseer has the same pilots.
   - *Fresh* starts from nothing in each game of three rounds, and nothing of it is saved. When the player
     leaves its result or plays again, the workers start again at once.
   - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A goal that has no heroes yet
     gets the newest pilot of its population. If there is none of these either, the rule-based pilot flies.
-- **Heroes.** What a champion scored in training is mostly luck, so that does not make it a hero. At each death, the newest
-  champion of that population flies 32 new games, while the workers evolve the next one. The population worker keeps the best
-  three for each goal (`training/heroes.ts`). The hero with the fewest flights flies along, so a lucky trial does not last.
+- **Trials and heroes.** What a champion scored in training is mostly luck, so that does not make it a hero. Each time that a
+  population learns, the first champion of that time has a trial: 32 flights in four new worlds, while the workers evolve the
+  next ones (`training/heroes.ts`). It takes the population worker about 40 ms. The best three for each goal, by the points
+  of their trials, are the heroes. The hero with the fewest flights flies along, so a lucky trial does not last.
 - **Saved.** `population.worker.ts` saves a population each time that it stops to evolve, together with its newest pilot
-  and the last scores, which the page reads by themselves. `training/savedPopulations.ts` keeps all of it in IndexedDB, and
+  and the averages of the last trials, which the page reads by themselves. `training/savedPopulations.ts` keeps all of it in IndexedDB, and
   the heroes too. A population is 130 kB with the browser's own gzip, down from 650. A browser without storage trains all
   the same, until the player leaves the arena. What this neat-js cannot read is ignored. **Raise `VERSION` in that file**
   when a pilot sees, presses or scores something else, so that nobody goes on with pilots that learned another game.
 - **Cleared.** "Clear population" in the settings forgets the saved populations and the heroes, on a second press.
 - **Progress.** `ArenaProgress` shows how many generations the pilots took and how good they are. It counts only the goals
-  that somebody flies for: with one opponent, only the hunters. The strength is a z-score, and 0 is as good as the rule-based
-  pilot. `training/fleet.ts` works it out from what the champions of the last 30 generations scored in training, less the part
-  that is luck, and for heroes from their trials, which have no luck in them. A change of a goal, of the games or of
-  the population size needs new numbers there.
+  that somebody flies for: with one opponent, only the hunters. **"AI average"** is what a pilot makes on the scoreboard in a full
+  turn of four ships, before its points go back to 0 (`training/fleet.ts`).
+  - It comes from the trials, in worlds that did not choose the pilot: for each goal the average of the last ten, and then the
+    average of the goals. For heroes it comes from all of their trials.
+  - **In the first minute** there are fewer than ten trials. The number appears when each goal has had its first one, a few
+    seconds into a new game, and until there are ten it is the average of those that there are. So it jumps more at first, and always
+    says how good the pilots were a moment ago.
+  - The words are in `training/progressWords.ts`.
 - **Memory.** A worker holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot
   make that smaller, and a worker that only waits holds it too. That is why they end with the arena.
 

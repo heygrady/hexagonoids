@@ -194,7 +194,7 @@ describe.each([
     // The sound has a worker too, which the page makes from a text.
     const workers = () =>
       page.workers().filter((worker) => !worker.url().startsWith('blob:'))
-    const strength = page.getByText(/^AI strength [-+]?\d\.\d$/)
+    const average = page.getByText(/^AI average [\d,]+$/)
 
     await page.goto(site.url)
     const arena = page.getByRole('button', { name: 'Arena' })
@@ -208,7 +208,7 @@ describe.each([
     // All ships are away at the start of a game.
     await page.keyboard.press('Space')
     await expect.poll(learning).toEqual({ generalist: 1, hunter: 1, miner: 1 })
-    await strength.waitFor({ state: 'attached' })
+    await average.waitFor({ state: 'attached' })
 
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'End game' }).click()
@@ -221,7 +221,7 @@ describe.each([
 
     await page.reload()
     await arena.click()
-    await strength.waitFor({ state: 'attached' })
+    await average.waitFor({ state: 'attached' })
     expect(await learning()).toEqual({})
     await page.keyboard.press('Space')
     await expect

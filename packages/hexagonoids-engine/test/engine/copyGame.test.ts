@@ -47,6 +47,7 @@ describe('a copy of a game', () => {
     const copy = copyGame(engine.state)
     const now = structuredClone(copy)
     goOn(engine.state, 2000)
+    engine.state.rounds.push([])
     expect(isDeepStrictEqual(structuredClone(copy), now)).toBe(true)
     expect(isDeepStrictEqual(copy.state, engine.state)).toBe(false)
   })

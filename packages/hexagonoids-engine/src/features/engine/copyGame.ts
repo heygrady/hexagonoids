@@ -34,6 +34,7 @@ function copyState(from: GameState): GameState {
     rocks: new Map(),
     bullets: new Map(),
     players: new Map(),
+    rounds: [...from.rounds],
   }
   copyThings(from.ships, to.ships)
   copyThings(from.rocks, to.rocks)

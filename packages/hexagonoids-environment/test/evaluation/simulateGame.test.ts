@@ -141,14 +141,4 @@ describe('simulateGame', () => {
     expect(timeMoving).toBeGreaterThan(1000)
     expect(timeMoving).toBeLessThan(60 * 33)
   })
-
-  it('says how long another ship was near', () => {
-    const near = (others: number) =>
-      simulateGame(hold({ thrust: true }), { others, maxTicks: 1200 }, 'near')
-    // It comes in out of sight, and somebody comes near now and then.
-    const { timeMoving, timeNearShips } = near(4)
-    expect(timeNearShips).toBeGreaterThan(300)
-    expect(timeNearShips).toBeLessThan(timeMoving / 2)
-    expect(near(0).timeNearShips).toBe(0)
-  })
 })

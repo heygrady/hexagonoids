@@ -83,7 +83,7 @@ const { state, rng } = createGame()
 | Ship setters | `setShipLocation`, `setShipYaw`, `setShipFiredAt`, `setShipAngularVelocity` |
 | Collision | `detectCollisions(state)`, `handleCollisions(state, pairs, rng, hooks?)`, `greatCircleDistance(lat1, lng1, lat2, lng2, radius)` |
 | Step | `step(state, inputs, dtMs, rng, hooks?)` |
-| Arena | `startArena(state, playerId, opponents, rng, rocks?)`, `isOpponent(player)` |
+| Arena | `startArena(state, playerId, opponents, rng, rocks?)`, `isOpponent(player)`, `setOpponents(state, count)` |
 | Overseer | `startOverseer(state, playerId, pilots, rng, rocks?)` |
 | Copies | `copyGame(state)`, `startFromCopy(state, copy)` |
 | Pilots | `Pilot`, `createRulePilot(rng, habits?)`, `createOpponentPilots(createPilot)`, `rollHabits(rng)`, `PilotHabits` |

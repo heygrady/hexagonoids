@@ -7,7 +7,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 **Running:** [a living world](projects/04-living-world/README.md): options, a scoreboard and rounds for the arena
 ([ticket](tickets/open/261226-game-arena-options.md)).
 
-**Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; who flies in
+**Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) on [the whole globe](tickets/open/261226-game-arena-globe.md)
+and say if the numbers are right; play [the overseer](tickets/open/261226-game-overseer.md); who flies in
 the first seconds of its [training](tickets/open/261225-agents-learning-pilots.md#the-first-seconds); how many explosions are
 [too many](tickets/open/261225-agents-learning-pilots.md#open-questions); whether
 [standing still](tickets/open/261225-game-standing-still.md) should pay less; what else a complete game needs, and where the training gym fits

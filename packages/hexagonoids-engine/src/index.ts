@@ -121,6 +121,7 @@ export type { ShipAxes } from './features/engine/physics/shipAxes.js'
 export { getShipAxes } from './features/engine/physics/shipAxes.js'
 export { easeCircleOut, turnShip } from './features/engine/physics/turnShip.js'
 // Player — actions & setters
+export { setOpponents } from './features/engine/player/addOpponents.js'
 export { isOpponent } from './features/engine/player/isOpponent.js'
 export {
   canRegenerate,

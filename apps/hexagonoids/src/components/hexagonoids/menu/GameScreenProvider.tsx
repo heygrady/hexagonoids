@@ -25,6 +25,7 @@ import { onTick, useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
 import { pointUnderCamera } from '../frame/view'
 import { useAppMode } from '../modes/AppModeProvider'
+import { createLivingWorld } from '../overseer/livingWorld'
 import type { AppMode } from '../types'
 import { createHighScores, type HighScores } from './highScores'
 import {
@@ -79,6 +80,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const { appMode, setAppMode, onAppModeChange } = useAppMode()
   const { settings, change } = useSettings()
   const highScores = createHighScores()
+  const world = createLivingWorld()
   // A change of mode starts again from its first screen.
   const [screen, setScreen] = createSignal<ScreenState>(() =>
     screenAt(appMode() === 'play' ? 'title' : 'tool')
@@ -95,6 +97,10 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
         const { opponents, rocks } = settings()
         const amount = ROCKS[rocks]
         startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
+      } else if (game === 'overseer') {
+        const { ships, overseerRocks } = settings()
+        const choices = { ships: Number(ships), rocks: ROCKS[overseerRocks] }
+        world.enter(state, choices, engine.rng)
       } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
     })
     frame.startGame()
@@ -103,6 +109,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   /** Take the players out. The rocks stay and drift behind the title, and no more come in for the arena. */
   const clearGame = () => {
     engine.mutate((state) => {
+      world.leave(state)
       state.players.clear()
       state.ships.clear()
       state.bullets.clear()

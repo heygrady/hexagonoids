@@ -1,22 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { doNothingAgent } from '../../src/agents/doNothingAgent.js'
+import type { GameMetrics, Hit } from '../../src/evaluation/flightRecorder.js'
 import { type Goal, scoreFlight } from '../../src/evaluation/goals.js'
-import {
-  type GameMetrics,
-  type Hit,
-  simulateGame,
-} from '../../src/evaluation/simulateGame.js'
+import { simulateGame } from '../../src/evaluation/simulateGame.js'
 
 const nothing = simulateGame(doNothingAgent, { maxTicks: 1 }, 'nothing')
-/** A flight of ten seconds, in motion all the time. */
+/** A flight of a minute, in motion all the time. */
 const flight = (what: Partial<GameMetrics>): GameMetrics => ({
   ...nothing,
-  timeAlive: 10_000,
-  timeMoving: 10_000,
+  timeAlive: 60_000,
+  timeMoving: 60_000,
   ...what,
 })
-const goal: Goal = { others: 0, rock: 1, ship: 2, second: 0, lasts: 0 }
+const goal: Goal = { rock: 1, ship: 2 }
 const rock: Hit = { what: 'rock', points: 50, speed: 1 }
 
 describe('scoreFlight', () => {
@@ -46,15 +43,15 @@ describe('scoreFlight', () => {
     const score = (timeMoving: number) =>
       scoreFlight(goal, flight({ hits: [rock], shotsFired: 1, timeMoving }))
     expect(score(0)).toBe(0)
-    expect(score(3000)).toBeCloseTo(25)
-    expect(score(6000)).toBeCloseTo(50)
-    expect(score(10_000)).toBe(50)
+    expect(score(18_000)).toBeCloseTo(25)
+    expect(score(36_000)).toBeCloseTo(50)
+    expect(score(60_000)).toBe(50)
   })
 
   it('counts hits for less when the ship crashes early', () => {
     const score = (seconds: number) =>
       scoreFlight(
-        { ...goal, lasts: 30 },
+        goal,
         flight({
           hits: [rock],
           shotsFired: 1,
@@ -67,9 +64,8 @@ describe('scoreFlight', () => {
     expect(score(300)).toBe(50)
   })
 
-  it('pays for time near another ship, without a single shot', () => {
-    const pays = { ...goal, second: 10 }
-    expect(scoreFlight(pays, flight({ timeNearShips: 3000 }))).toBe(30)
-    expect(scoreFlight(pays, flight({ timeNearShips: 0 }))).toBe(0)
+  it('gives nothing for a long flight without a hit', () => {
+    const long = { timeAlive: 600_000, timeMoving: 600_000 }
+    expect(scoreFlight(goal, flight(long))).toBe(0)
   })
 })

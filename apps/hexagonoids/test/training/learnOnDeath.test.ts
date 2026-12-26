@@ -120,14 +120,14 @@ describe('learning on a death', () => {
     const stop = vi.fn((name: Name) => finish(name, 'stopped'))
     const close = vi.fn(async () => {})
     let report: Report = () => {}
-    const onChampion = vi.fn()
+    const onGeneration = vi.fn()
     const learning = learnOnDeath<Name>({
-      start: (onGeneration) => {
-        report = onGeneration
+      start: (hear) => {
+        report = hear
         return { evolve, stop, close }
       },
       populationOf,
-      onChampion,
+      onGeneration,
     })
     /** A generation is done, so long after the start of the lesson. */
     const generation = (name: Name, elapsedMs: number, champion = {}) =>
@@ -143,7 +143,7 @@ describe('learning on a death', () => {
       finish,
       generation,
       lessons,
-      onChampion,
+      onGeneration,
       isRunning: (name: Name) => running.has(name),
     }
   }
@@ -243,11 +243,14 @@ describe('learning on a death', () => {
     expect(isRunning('red')).toBe(true)
   })
 
-  it('gives the best network of each generation', () => {
-    const { generation, onChampion } = start()
+  it('passes on each generation', () => {
+    const { generation, onGeneration } = start()
     const champion = { fitness: 1 } as Champion
     generation('blue', 100, champion)
-    expect(onChampion).toHaveBeenCalledExactlyOnceWith('blue', champion)
+    expect(onGeneration).toHaveBeenCalledExactlyOnceWith('blue', {
+      champion,
+      elapsedMs: 100,
+    })
   })
 
   it('ends after what runs is saved', async () => {

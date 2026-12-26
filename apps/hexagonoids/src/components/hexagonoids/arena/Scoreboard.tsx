@@ -45,7 +45,8 @@ export const Scoreboard: Component = () => {
   onPicture(() => {
     const { state } = engine
     const isOpen = roundStage(state) === 'board'
-    const now = scoreLines(state, isOpen)
+    // The overseer watches over too many for a list.
+    const now = state.mode === 'overseer' ? [] : scoreLines(state, isOpen)
     if (!areSameLines(shown, now)) {
       shown = now
       setLines(now)

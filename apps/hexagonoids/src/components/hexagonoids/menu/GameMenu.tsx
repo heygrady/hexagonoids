@@ -11,6 +11,7 @@ import { HighScoresScreen } from './HighScoresScreen'
 import { InitialsScreen } from './InitialsScreen'
 import { MainMenu } from './MainMenu'
 import { focusFirstRow, pressRowKey } from './menuFocus'
+import { OverseerScreen } from './OverseerScreen'
 import type { MenuKey } from './routeKey'
 import { isFlying } from './screenState'
 import { SettingsScreen } from './SettingsScreen'
@@ -76,6 +77,9 @@ export const GameMenu: Component = () => {
           </Show>
           <Show when={shows('arena')}>
             <ArenaScreen />
+          </Show>
+          <Show when={shows('overseer')}>
+            <OverseerScreen />
           </Show>
           <Show when={shows('high-scores')}>
             <HighScoresScreen />

@@ -81,10 +81,11 @@ A world full of pilots that live, die and evolve, for as long as one likes. A pe
 - **The overseer guides them.** What happens in the world becomes training. The first version: the seconds before a death are kept
   as a *moment*, and some training flights start from such moments and not from an empty sky. So pilots practise what kills
   them. Ships that the overseer shoots die sooner, so their populations get their turn sooner.
-- It shows the generations and the strength, as the arena does. There is no score and no game over.
+- It shows the generations and the average of the pilots, as the arena does. There is no score and no game over.
 
-**Where it stands:** the world runs without a page ([how it works](../../../packages/hexagonoids-engine/docs/overseer.md),
-[what is left](../../tickets/open/261226-game-overseer.md)). `world.mjs` measures what happens in it, and `tick.mjs` what it costs.
+**Where it stands:** the mode is in the app ([how the world works](../../../packages/hexagonoids-engine/docs/overseer.md),
+[what is left](../../tickets/open/261226-game-overseer.md)). Moments before a death are not used yet. `world.mjs` measures what happens in it,
+`zoom.mjs` how much of it one sees from each distance, and `tick.mjs` what it costs.
 
 ## 3. Deep generations
 

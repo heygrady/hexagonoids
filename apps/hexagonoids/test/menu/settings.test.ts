@@ -14,6 +14,8 @@ const FIRST: GameSettings = {
   opponents: 8,
   rocks: 'medium',
   population: 'current',
+  ships: '30',
+  overseerRocks: 'medium',
   lastGame: 'play',
 }
 
@@ -27,7 +29,9 @@ it('remembers what the player changes', () => {
     opponents: 1,
     rocks: 'high',
     population: 'fresh',
-    lastGame: 'arena',
+    ships: '10',
+    overseerRocks: 'low',
+    lastGame: 'overseer',
   }
   saveSettings(changed)
   expect(loadSettings()).toEqual(changed)
@@ -44,6 +48,9 @@ it.each([
   '{"rocks":12}',
   '{"rocks":"toString"}',
   '{"population":"old"}',
+  '{"ships":30}',
+  '{"ships":"40"}',
+  '{"overseerRocks":"none"}',
   '{"lastGame":"chess"}',
 ])('reads %j as if nothing was saved', (text) => {
   stubStorage(new Map([[SETTINGS_KEY, text]]))

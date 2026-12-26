@@ -5,12 +5,7 @@ import type { StaticExecutor } from '@neat-evolution/executor'
 import type { PopulationChoice } from '../menu/settings'
 import { createFleet, type FleetProgress } from './fleet'
 import { type LearnOnDeath, learnOnDeath } from './learnOnDeath'
-import {
-  loadHeroes,
-  loadNewest,
-  type Newest,
-  RECENT_SCORES,
-} from './savedPopulations'
+import { loadHeroes, loadNewest, type Newest } from './savedPopulations'
 import { startPopulations } from './startPopulations'
 
 /** What an opponent flies for, for the whole game: they go around the goals. Undefined for a person. */
@@ -46,18 +41,18 @@ export function createArenaPilots(
   onProgress: (progress: FleetProgress) => void
 ): ArenaPilots {
   const fleet = createFleet(onProgress)
-  const scores = new Map<GoalName, number[]>()
+  const known = new Set<GoalName>()
   let learning: LearnOnDeath | undefined
 
   const setNewest = (goal: GoalName, newest: Newest) => {
-    scores.set(goal, newest.scores)
-    fleet.setNewest(goal, newest.champion, newest.scores)
+    known.add(goal)
+    fleet.setNewest(goal, newest)
   }
   const load = async (goal: GoalName) => {
     const heroes = population === 'heroes' ? await loadHeroes(goal) : []
     const newest = heroes.length > 0 ? undefined : await loadNewest(goal)
     // By now the population can be further than what was saved.
-    if (scores.has(goal)) return
+    if (known.has(goal)) return
     if (newest !== undefined) setNewest(goal, newest)
     else if (heroes.length > 0) fleet.setHeroes(goal, heroes)
   }
@@ -71,11 +66,9 @@ export function createArenaPilots(
         const goal = goalOf(playerId)
         return goal && isFresh ? `fresh:${goal}` : goal
       },
-      onChampion: (name, champion) => {
+      onGeneration: (name, { champion, averages = [] }) => {
         const goal = GOAL_NAMES.find((goal) => name.endsWith(goal))
-        if (goal === undefined) return
-        const all = [champion.fitness, ...(scores.get(goal) ?? [])]
-        setNewest(goal, { champion, scores: all.slice(0, RECENT_SCORES) })
+        if (goal !== undefined) setNewest(goal, { champion, averages })
       },
     })
   }

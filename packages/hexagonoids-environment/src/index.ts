@@ -24,6 +24,14 @@ export {
   OUTPUT_COUNT,
 } from './encoding/layout.js'
 // Games
+export type { GameMetrics, Hit } from './evaluation/flightRecorder.js'
+export {
+  type CreatePilot,
+  DEFAULT_WORLD,
+  flyTogether,
+  scoreTogether,
+  type WorldConfig,
+} from './evaluation/flyTogether.js'
 export {
   GOAL_NAMES,
   type Goal,
@@ -34,8 +42,6 @@ export {
 export {
   DEFAULT_SIMULATION,
   flyForGoal,
-  type GameMetrics,
-  type Hit,
   type SimulationConfig,
   simulateGame,
 } from './evaluation/simulateGame.js'

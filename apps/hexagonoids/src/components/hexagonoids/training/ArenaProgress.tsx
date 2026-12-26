@@ -5,21 +5,27 @@ import { type Component, For, Show } from 'solid-js'
 
 import { useCanvasContainer } from '../canvas/GameCanvas'
 import { useGameScreen } from '../menu/GameScreenProvider'
-import { isInArena } from '../menu/screenState'
+import { gameWithPilots } from '../menu/screenState'
 import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
 import { describeProgress } from './progressWords'
 import { arenaProgress } from './useArenaPilots'
 
-/** How far the pilots of the arena are by now, in a corner of it. */
+/** How far the pilots are by now, in a corner of the arena and of the overseer's world. */
 export const ArenaProgress: Component = () => {
   const container = useCanvasContainer()
   const { screen } = useGameScreen()
   const { settings } = useSettings()
+  const pilots = () => {
+    const { opponents, ships } = settings()
+    const game = gameWithPilots(screen())
+    if (game === null) return 0
+    return game === 'arena' ? opponents : Number(ships)
+  }
 
   return (
     <Portal mount={container}>
-      <Show when={isInArena(screen()) && arenaProgress(settings().opponents)}>
+      <Show when={arenaProgress(pilots())}>
         {(progress) => (
           <div class="arena-progress">
             <div>

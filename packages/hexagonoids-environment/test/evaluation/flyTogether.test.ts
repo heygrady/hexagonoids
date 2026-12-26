@@ -1,0 +1,78 @@
+import type { StaticExecutor } from '@neat-evolution/executor'
+import { describe, expect, it } from 'vite-plus/test'
+
+import {
+  type CreatePilot,
+  flyTogether,
+  scoreTogether,
+} from '../../src/evaluation/flyTogether.js'
+import { GOALS } from '../../src/evaluation/goals.js'
+
+const keys = { left: false, right: false, thrust: false, fire: false }
+/** Flies, turns and fires all the time, and so hits something now and then. */
+const sprinkler: CreatePilot = () => ({
+  fly: () => ({ ...keys, thrust: true, fire: true, right: true }),
+})
+const nothing: CreatePilot = () => ({ fly: () => keys })
+
+describe('flyTogether', () => {
+  it('gives each network its flights, also when there are more networks than seats', () => {
+    const results = flyTogether([sprinkler, nothing, sprinkler], 5, 'flights', {
+      seats: 2,
+    })
+    expect(results.map((flights) => flights.length)).toEqual([5, 5, 5])
+    for (const flight of results.flat()) {
+      expect(flight.deaths).toBe(1)
+      expect(flight.elapsedTicks).toBeGreaterThan(0)
+      expect(flight.aliveFrames).toBe(flight.elapsedTicks)
+      expect(flight.timeAlive).toBe(flight.elapsedTicks * 33)
+      expect(flight.score).toBe(
+        flight.hits.reduce((sum, { points }) => sum + points, 0)
+      )
+    }
+  })
+
+  it('counts what each network does, and not what the others do', () => {
+    const [busy, idle] = flyTogether([sprinkler, nothing], 8, 'who')
+    const sum = (key: 'shotsFired' | 'score' | 'fireFrames', of = busy) =>
+      of?.reduce((total, flight) => total + flight[key], 0)
+    expect(sum('shotsFired')).toBeGreaterThan(20)
+    expect(sum('score')).toBeGreaterThan(0)
+    expect(sum('shotsFired', idle)).toBe(0)
+    expect(sum('score', idle)).toBe(0)
+    expect(sum('fireFrames', idle)).toBe(0)
+  })
+
+  it('ends a flight that takes too long', () => {
+    const config = { maxTicks: 40, seats: 3 }
+    const flights = flyTogether([nothing, nothing], 2, 'long', config).flat()
+    expect(flights.map((x) => x.elapsedTicks)).toEqual([40, 40, 40, 40])
+    expect(flights.map((x) => x.deaths)).toEqual([0, 0, 0, 0])
+  })
+
+  it('starts each flight in motion', () => {
+    const flights = flyTogether([nothing], 6, 'push', { maxTicks: 10 }).flat()
+    for (const flight of flights) {
+      expect(flight.distanceTraveled).toBeGreaterThan(0)
+    }
+  })
+
+  it('gives the same world for the same seed', () => {
+    const fly = (seed: string) => flyTogether([sprinkler, nothing], 3, seed)
+    expect(fly('a')).toEqual(fly('a'))
+    expect(fly('b')).not.toEqual(fly('a'))
+  })
+})
+
+describe('scoreTogether', () => {
+  it('gives each network the average of its flights', () => {
+    const presses = (outputs: number[]): StaticExecutor => {
+      const forward = () => outputs
+      return { forward, forwardBatch: (batch) => batch.map(forward) }
+    }
+    const networks = [presses([1, 1, 0, 1]), presses([1, 0, 0, 0])]
+    const [busy = 0, idle] = scoreTogether(networks, GOALS.miner, 12, 'score')
+    expect(busy).toBeGreaterThan(0)
+    expect(idle).toBe(0)
+  })
+})

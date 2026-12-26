@@ -44,14 +44,23 @@ describe('train', () => {
     expect(generations.map(({ generation }) => generation)).toEqual([1, 2])
   })
 
-  it('gives the same agent for the same seed, with any number of threads', async () => {
-    const best = []
-    for (const threads of [1, 3, 3]) {
-      const outputDir = join(directory, String(best.length))
-      const options = { ...quick, threads, maxTicks: 300, generations: 3 }
-      best.push((await train({ ...options, outputDir, seed: 'same' })).best)
+  it.each([false, true])(
+    'gives the same agent for the same seed, with any number of threads (alone: %s)',
+    async (alone) => {
+      const best = []
+      for (const threads of [1, 3, 3]) {
+        const outputDir = join(directory, String(best.length))
+        const options = {
+          ...quick,
+          alone,
+          threads,
+          maxTicks: 300,
+          generations: 3,
+        }
+        best.push((await train({ ...options, outputDir, seed: 'same' })).best)
+      }
+      expect(best[1]).toEqual(best[0])
+      expect(best[2]).toEqual(best[0])
     }
-    expect(best[1]).toEqual(best[0])
-    expect(best[2]).toEqual(best[0])
-  })
+  )
 })
