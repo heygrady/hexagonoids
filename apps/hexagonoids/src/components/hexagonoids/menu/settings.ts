@@ -13,16 +13,18 @@ export const SHIP_COUNTS = ['10', '30', '60'] as const
 export type ShipCount = (typeof SHIP_COUNTS)[number]
 
 /** How much rock there is on the globe, counted in large ones. */
-export const ROCKS = { low: 20, medium: GLOBE_ROCKS, high: 80 }
+export const ROCKS = { low: 20, medium: GLOBE_ROCKS, high: 80, max: 128 }
 export type RockLevel = keyof typeof ROCKS
 export const ROCK_LEVELS = Object.keys(ROCKS) as RockLevel[]
 
 /**
- * How much rock there is in the overseer's world. A crowd of 60 ships gets more, so that the globe looks as full of rocks as
- * of ships. It does not get twice as much, and never more than the most: that would be a swarm on the screen.
+ * How much rock there is in the overseer's world. A crowd of 60 ships gets more with Low and Medium, so that the globe looks as
+ * full of rocks as of ships. It does not get twice as much, and High and Max stay as they are: more would be a swarm.
  */
 export const rocksOfWorld = (ships: ShipCount, level: RockLevel): number =>
-  Math.min(ROCKS.high, Math.round(ROCKS[level] * (ships === '60' ? 1.4 : 1)))
+  ships === '60' && ROCKS[level] < ROCKS.high
+    ? Math.round(ROCKS[level] * 1.4)
+    : ROCKS[level]
 
 export const POPULATIONS = ['current', 'heroes', 'fresh'] as const
 /**

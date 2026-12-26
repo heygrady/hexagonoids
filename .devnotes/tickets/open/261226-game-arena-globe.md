@@ -34,7 +34,7 @@ the whole globe with the V key.
   40° is close to the corners of the screen, which are 29° away. Then ships would seem to come out of nowhere again.
 - **8 opponents to start with:** 24% for the first person and 37% for the second, in games of an hour. The old arena had somebody
   there 62% of the time with 3 or 4, because it kept them near.
-- **The same rocks as in the overseer's world:** 20, 32 and 80 for Low, Medium and High. The numbers for each kind of person are in [the
+- **The same rocks as in the overseer's world:** 20, 32, 80 and 128 for Low, Medium, High and Max. The numbers for each kind of person are in [the
   engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md#the-rocks-of-the-globe).
 - **Rule-based pilots leave out rocks that are more than 64° away.** With 75 rocks on the globe, they made training three times
   slower. No such rock can come near in the time that they think ahead. In Play they do the same as before.
@@ -55,3 +55,4 @@ So a hunter has less to hunt with only 2 others. More of them cost time.
 
 - 2026-12-26: filed and built. The numbers come from `world.mjs` in
   [the project](../../projects/04-living-world/README.md).
+- 2026-12-26: added Max with 128 large rocks, because High was still easy for a good player.

@@ -678,25 +678,26 @@ describe('arena', () => {
   })
 
   it.each([
-    ['Rocks', 2, ['Medium', 'High', 'Low']],
+    ['Rocks', 2, ['Medium', 'High', 'Max', 'Low']],
     ['Population', 3, ['Current', 'Heroes', 'Fresh']],
   ])(
     'steps through the words of %s, and remembers one',
     async (name, steps, words) => {
       const word = () => screen.getByRole('spinbutton', { name })
       const down = Array<string>(steps).fill('ArrowDown')
-      const [first = '', second = '', third = ''] = words
+      const [first = '', second = ''] = words
+      const last = words.at(-1) ?? ''
       await start()
       openArena()
       press(...down)
       expect(word()).toHaveFocus()
       expect(word()).toHaveAttribute('aria-valuetext', first)
-      for (const next of [second, third, first, second]) {
+      for (const next of [...words.slice(1), first, second]) {
         press('Enter')
         expect(word()).toHaveAttribute('aria-valuetext', next)
       }
       press('ArrowLeft', 'ArrowLeft')
-      expect(word()).toHaveAttribute('aria-valuetext', third)
+      expect(word()).toHaveAttribute('aria-valuetext', last)
       click(`Next ${name}`)
       click(`Next ${name}`)
       click(`Previous ${name}`)
@@ -713,7 +714,8 @@ describe('arena', () => {
   it.each([
     [0, 32],
     [1, 80],
-    [2, 20],
+    [2, 128],
+    [3, 20],
   ])('begins with the rocks of the %ith word', async (steps, rocks) => {
     const { state } = await start()
     openArena()

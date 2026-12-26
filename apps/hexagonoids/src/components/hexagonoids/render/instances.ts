@@ -61,7 +61,8 @@ export interface Lists {
 
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
- * - all rocks of a game, should they have the same shape: about 200 on the globe with many rocks;
+ * - all rocks of a game, should they have the same shape: about 300 on the globe with the most rocks, and 340 if half of them
+ *   are medium and the other half small;
  * - the bullets of the overseer's world, where 60 pilots shoot at most 7 each, and the 6 sparks of each thing that they
  *   hit;
  * - a flame for each of 61 ships;
@@ -71,7 +72,7 @@ export interface Lists {
  * - markers for 50 rocks, the ship and 64 places on the border.
  */
 const ROOM = {
-  rocks: 256,
+  rocks: 512,
   bullets: 1024,
   flames: 64,
   few: 32,

@@ -68,14 +68,16 @@ it('keeps what is good', () => {
   })
 })
 
-it('has more rock for a crowd of ships, but never more than the most', () => {
-  const levels = ['low', 'medium', 'high'] as const
+it('has more rock for a crowd of ships, but no swarm', () => {
+  const levels = ['low', 'medium', 'high', 'max'] as const
   for (const ships of ['10', '30'] as const) {
     expect(levels.map((level) => rocksOfWorld(ships, level))).toEqual([
-      20, 32, 80,
+      20, 32, 80, 128,
     ])
   }
-  expect(levels.map((level) => rocksOfWorld('60', level))).toEqual([28, 45, 80])
+  expect(levels.map((level) => rocksOfWorld('60', level))).toEqual([
+    28, 45, 80, 128,
+  ])
 })
 
 it('works when storage is blocked', () => {
