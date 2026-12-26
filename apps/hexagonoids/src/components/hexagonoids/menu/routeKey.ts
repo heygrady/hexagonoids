@@ -28,6 +28,8 @@ export type KeyRoute =
   /** Our key, but it does nothing right now. */
   | { to: 'nobody' }
   | { to: 'ship' }
+  /** Look from closer or from further away. */
+  | { to: 'view' }
   | { to: 'back' }
   | { to: 'menu'; key: MenuKey }
 
@@ -56,6 +58,9 @@ function menuKeyFor(key: string, typing: boolean): MenuKey | undefined {
   return /^[a-z]$/i.test(key) ? { letter: key.toUpperCase() } : undefined
 }
 
+/** In many games this key changes the view. No screen speaks of it. */
+const VIEW_KEY = 'v'
+
 /** Holding one of these moves on and on. Every other key counts once. */
 const REPEATING: ReadonlySet<MenuKey> = new Set(['up', 'down', 'left', 'right'])
 
@@ -77,6 +82,9 @@ export function routeKey(
   }
 
   if (isFlying(screen)) {
+    if (press.key.toLowerCase() === VIEW_KEY) {
+      return { to: press.repeat ? 'nobody' : 'view' }
+    }
     if (flightControl(press.key) === undefined) return { to: 'page' }
     // A key that was already down when a menu closed must be pressed again.
     return { to: press.repeat ? 'nobody' : 'ship' }

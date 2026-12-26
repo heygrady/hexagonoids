@@ -1,8 +1,13 @@
+import { isDeepStrictEqual } from 'node:util'
+
 import {
   createGame,
+  headingTowardPoint,
+  Quaternion,
   createOpponentPilots,
   createRulePilot,
   pointAround,
+  resetIdCounter,
   ROCK_LARGE_SIZE,
   ROCK_SMALL_SIZE,
   restartGame,
@@ -17,17 +22,20 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   CELL_VISITED_DURATION,
   DEFAULT_PLAYER_ID,
+  MAX_SPEED,
   RADIUS,
   SHIP_REGENERATION_GRACE_PERIOD,
   SHIP_SCALE,
   TAIL_BLINK_DURATION,
 } from '../../src/components/hexagonoids/constants'
 import { createFrame } from '../../src/components/hexagonoids/frame/frame'
+import { NO_LEAN } from '../../src/components/hexagonoids/frame/lean'
 import { spawnMarkers } from '../../src/components/hexagonoids/frame/spawnMarkers'
 import {
   lookAt,
   pointUnderCamera,
 } from '../../src/components/hexagonoids/frame/view'
+import { easeZoom, nextZoom } from '../../src/components/hexagonoids/frame/zoom'
 import {
   createLists,
   type Instances,
@@ -38,6 +46,7 @@ import {
   SHIP_SHAPES,
   type ShipLook,
 } from '../../src/components/hexagonoids/ship/shipShapes'
+import { isInPicture } from '../helpers/onScreen'
 
 const FRAME = 1000 / 60
 const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
@@ -75,6 +84,7 @@ const start = (opponents = 0) => {
     draw: () => frame.fill(lists),
     /** The engine's tick, and then a picture. */
     next: (keys = NO_KEYS, milliseconds = FRAME) => {
+      easeZoom(frame.view, milliseconds)
       const inputs = { ...pilots(state), [DEFAULT_PLAYER_ID]: keys }
       tick(inputs, milliseconds, frame.hooks)
       frame.fill(lists)
@@ -165,16 +175,125 @@ it('fills every list in 20 seconds of play', () => {
 
 it('has room for an arena with 10 opponents', () => {
   const game = start(10)
-  game.player().lives = 1000
+  game.player().lives = 10_000
   const { most, faults } = play(game, 60)
-  expect(faults).toEqual([])
-  for (const [look, { pieces }] of Object.entries(SHIP_SHAPES)) {
-    expect(most.get(look)).toBeGreaterThan(0)
-    for (const i of pieces.keys()) {
-      expect(most.get(`${look}-${i}`)).toBeGreaterThan(0)
+  const missing = () =>
+    Object.entries(SHIP_SHAPES)
+      .flatMap(([look, { pieces }]) => [
+        look,
+        ...[...pieces.keys()].map((i) => `${look}-${i}`),
+      ])
+      .filter((name) => (most.get(name) ?? 0) === 0)
+  // Go on until every kind of ship has broken where the camera sees it.
+  for (let i = 0; i < 24 && missing().length > 0; i++) {
+    const more = play(game, 10)
+    faults.push(...more.faults)
+    for (const [name, count] of more.most) {
+      most.set(name, Math.max(most.get(name) ?? 0, count))
     }
   }
+  expect(faults).toEqual([])
+  expect(missing()).toEqual([])
   expect(most.get('bullet')).toBeGreaterThan(40)
+})
+
+it('plays the same game from every distance', () => {
+  /** Everything about a game after each second, and how much the camera saw of it. */
+  const record = (steps: number) => {
+    resetIdCounter()
+    const { state, frame, lists, player, next } = start(10)
+    player().lives = 1000
+    for (let i = 0; i < steps; i++) nextZoom(frame.view)
+    let drawn = 0
+    const seconds = Array.from({ length: 30 }, () => {
+      for (let i = 0; i < 60; i++) {
+        next(keysAt(state.now / FRAME))
+        drawn += lists.rocks.reduce((sum, { count }) => sum + count, 0)
+      }
+      const camera = pointUnderCamera(frame.view)
+      return structuredClone({ state, camera })
+    })
+    expect(player().lives).toBeLessThan(1000)
+    expect(player().score).toBeGreaterThan(0)
+    return { seconds, drawn }
+  }
+  const [normal, further, globe] = [record(0), record(1), record(2)]
+  for (const { seconds } of [further, globe]) {
+    const differs = seconds.findIndex(
+      (second, i) => !isDeepStrictEqual(second, normal.seconds[i])
+    )
+    expect(differs).toBe(-1)
+  }
+  expect(further.drawn).toBeGreaterThan(normal.drawn * 1.2)
+  expect(globe.drawn).toBeGreaterThan(further.drawn)
+})
+
+describe('a camera that leans', () => {
+  const ways = [
+    ['up', 0, 1],
+    ['down', 0, -1],
+    ['right', 1, 0],
+    ['left', -1, 0],
+  ] as const
+
+  it.each(ways)('shows what a fast ship flies into: %s', (_name, x, y) => {
+    const { frame, state, player, ship, next } = start()
+    const { view } = frame
+    const to = new Vector3(-x, 0, -y).applyRotationQuaternion(view.rotation)
+    ship().yaw = headingTowardPoint(
+      ship(),
+      pointUnderCamera(view).addInPlace(to)
+    )
+    for (let i = 0; i < 300; i++) {
+      state.rocks.clear()
+      next({ ...NO_KEYS, thrust: true })
+    }
+    expect(player().alive).toBe(true)
+
+    const { angularVelocity } = ship()
+    const speed = angularVelocity.length()
+    expect(speed).toBeGreaterThan(MAX_SPEED * 0.99)
+    const axis = angularVelocity.normalizeToNew()
+    /** Where the ship is after some seconds. */
+    const after = (seconds: number) =>
+      new Vector3(ship().x, ship().y, ship().z).applyRotationQuaternion(
+        Quaternion.RotationAxis(axis, speed * seconds)
+      )
+    expect(isInPicture(view, after(0))).toBe(true)
+    expect(isInPicture(view, after(0.65))).toBe(true)
+    expect(isInPicture({ ...view, lean: NO_LEAN }, after(0.6))).toBe(false)
+  })
+
+  it('brings no rock in where it can be seen', () => {
+    const { frame, state, player, next } = start()
+    let known = new Map<string, Vector3>()
+    let [entries, unseen, leant] = [0, 0, 0]
+    for (let picture = 0; picture < 60 * 60; picture++) {
+      player().lives = 3
+      next(keysAt(picture))
+      const now = new Map(
+        [...state.rocks.values()].map(({ id, x, y, z }) => [
+          id,
+          new Vector3(x, y, z),
+        ])
+      )
+      for (const [id, place] of now) {
+        const before = known.get(id)
+        const isPiece = state.rocks.get(id)?.size !== ROCK_LARGE_SIZE
+        const isNew = before === undefined && !isPiece
+        // A rock that comes back jumps to its new place.
+        const jumps = (before?.subtract(place).length() ?? 0) > 0.05
+        if (!isNew && !jumps) continue
+        entries++
+        if (!isInPicture(frame.view, place)) unseen++
+        if (isInPicture({ ...frame.view, lean: NO_LEAN }, place)) leant++
+      }
+      known = now
+    }
+    expect(entries).toBeGreaterThan(30)
+    expect(unseen).toBe(entries)
+    expect(leant).toBeLessThan(entries)
+  })
 })
 
 it('goes by the picture before at the start of a game', () => {

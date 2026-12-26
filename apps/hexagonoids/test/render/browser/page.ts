@@ -1,8 +1,10 @@
 /** The page that `renderer.browser.ts` opens. It draws a still scene with nothing but the renderer. */
 
+import { Quaternion } from '@heygrady/hexagonoids-engine'
 import { latLngToCell } from 'h3-js'
 
 import {
+  CAMERA_RADIUS,
   RADIUS,
   ROCK_LARGE_SCALE,
   SHIP_SCALE,
@@ -30,6 +32,10 @@ export interface Tools {
   start(): Promise<string>
   /** Draw only these from now on, over the globe. */
   show(things: Thing[]): Promise<void>
+  /** How far the camera is from the middle of the globe, from the next picture on. */
+  distance: number
+  /** How it is turned about its own place. */
+  tilt: Quaternion
   /** Reasons for which the graphics device went away, and what the renderer said about it. */
   losses: string[]
   reports: string[]
@@ -76,11 +82,14 @@ function draw(made: Renderer) {
   }
   if (has('cell')) addCell(lists.cells, middle, 1)
   if (has('marker')) addTriangles(lists.markers, middle)
-  made.commit(north, spot)
+  const [rotation, tilt] = [Quaternion.Identity(), tools.tilt]
+  made.commit({ rotation, tilt, distance: tools.distance }, spot)
   pictures++
 }
 
 const tools: Tools = {
+  distance: CAMERA_RADIUS,
+  tilt: Quaternion.Identity(),
   losses: [],
   reports: [],
   devices: 0,

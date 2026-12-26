@@ -1,7 +1,9 @@
 import { onCleanup } from 'solid-js'
 
 import { useInView } from '../canvas/GameCanvas'
+import { useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
+import { nextZoom } from '../frame/zoom'
 import { useGameScreen } from './GameScreenProvider'
 import { type MenuKey, routeKey } from './routeKey'
 import { stepBack } from './screenState'
@@ -18,6 +20,7 @@ export function useGameKeys(
 ): void {
   const { screen, send } = useGameScreen()
   const inputs = useInputs()
+  const { view } = useFrame()
   const inView = useInView()
 
   const isElsewhere = ({ target }: KeyboardEvent) =>
@@ -40,6 +43,7 @@ export function useGameKeys(
     event.preventDefault()
 
     if (route.to === 'ship') inputs.press(event.key)
+    if (route.to === 'view') nextZoom(view)
     if (route.to === 'menu') onMenuKey(route.key)
     if (route.to === 'back') {
       const step = stepBack(screen())

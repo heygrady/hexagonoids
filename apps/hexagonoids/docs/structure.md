@@ -63,6 +63,8 @@ Two folders have plain functions and no Solid:
 | ----------------- | --------------------------------------------------------------------------- |
 | `frame.ts`        | one picture: ships, flames, rocks and bullets, and what the parts below add |
 | `view.ts`         | where the camera is, what it sees, and how it follows the ship              |
+| `lean.ts`         | how far the camera leans, and how it gets there                             |
+| `zoom.ts`         | how far away the camera is, in the steps of the view key                    |
 | `cells.ts`        | which hexagons are lit, and how they fade                                   |
 | `debris.ts`       | sparks, and the pieces of a broken ship                                     |
 | `light.ts`        | the colour of the light over the camera                                     |
@@ -75,6 +77,22 @@ Two folders have plain functions and no Solid:
 **What is drawn.** `createDrawnTest` in `view.ts` says yes to all of which a part can be in the picture, and to
 some things around it. It needs the radius of the thing. A new kind of thing has to give one, or it vanishes while
 its edge is still in view.
+
+**Leaning ahead.** A fast ship flies near the edge of the screen, where the player sees the least of what comes. So
+the camera leans towards that edge: `leanAhead` in `view.ts`. It stays where it is and turns about its own place,
+up to 10° up and down and 3° to the sides of a 16:9 window, which show more as it is. `LEAN_STRENGTH` in `lean.ts`
+is how much. The faster the ship and the nearer it is to the edge, the further. A slow ship makes no difference. A
+spring moves the lean, so it never jumps. The way that the camera follows the ship does not change, because
+`follow` goes by a camera that looks straight down.
+
+The corners can show the horizon then. Lit cells lie above the ball that is drawn, so there they would stand out
+against the sky. `createHorizonFade` lets them fade before that.
+
+**Further away.** The V key makes the camera go from its normal distance to one that shows twice as much, then to
+one that shows the whole globe, and back. It is there to look at how the game works, and no screen speaks of it. It
+changes only the picture: `view.distance`. From there the camera also leans less, and not at all with the whole globe
+in view. The engine's hooks and `follow` do not look at that distance, so the same keys give the same game at each. A test plays a game from all three. The light keeps its
+place behind the camera, and the score in front of it.
 
 **Shapes.** The outlines are plain pairs of numbers in `ship/shipShapes.ts` and `rock/rockShapes.ts`. What is drawn,
 the crash check and the menu's ship all come from them.
@@ -91,7 +109,7 @@ engine:
 | ------------------------- | ---------------------------------------------------------------------------- |
 | `getRegenerationPosition` | puts the player's new ship at the centre of the camera, where they can see it |
 | `verifyCollision`         | compares the drawn outlines before a ship crashes or is shot down            |
-| `isRockOnScreen`          | says whether the camera would see a rock, so that none appears in view       |
+| `isRockOnScreen`          | says whether the camera would see a rock from its normal distance, with its lean, so that none appears in view |
 | `onCollision`             | shows sparks for a hit rock and an explosion for a lost ship; visual only    |
 
 `engine/useTitleRocks.ts` keeps rocks around the title screen while the game has no players. How rocks come
@@ -199,6 +217,7 @@ does not start a new one.
 | Goes to | When                                                                            |
 | ------- | ------------------------------------------------------------------------------- |
 | ship    | a flight key, while playing                                                     |
+| view    | V, while playing and in the developer tools: how far away the camera is         |
 | menu    | arrows, W A S D, Space and Enter, and letters on the initials screen            |
 | back    | Escape: one step back, pause or resume                                          |
 | nobody  | a held key that repeats, or any menu key just after a game                      |
