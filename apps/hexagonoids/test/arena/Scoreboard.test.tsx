@@ -1,0 +1,114 @@
+import {
+  type EngineInstance,
+  killPlayer,
+  PLAYER_STARTING_LIVES,
+} from '@heygrady/hexagonoids-engine'
+import { fireEvent, screen, within } from '@testing-library/dom'
+import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
+
+const mocks = vi.hoisted(() => ({
+  engine: undefined as EngineInstance | undefined,
+}))
+
+vi.mock('@heygrady/hexagonoids-engine', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('@heygrady/hexagonoids-engine')>()
+  const createGame: typeof original.createGame = (options) => {
+    mocks.engine = original.createGame({ ...options, seed: 'scoreboard' })
+    return mocks.engine
+  }
+  return { ...original, createGame }
+})
+vi.mock('@heygrady/solid-tone', () => ({
+  play: vi.fn(),
+  hold: vi.fn(),
+  release: vi.fn(),
+  LazyAudio: () => null,
+}))
+// Nobody learns here: training needs web workers.
+vi.mock('../../src/components/hexagonoids/training/startPopulations', () => ({
+  startPopulations: () => ({
+    evolve: async () => {},
+    stop: async () => {},
+    close: async () => {},
+  }),
+}))
+
+import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
+import { stubStorage } from '../helpers/storage'
+
+// The first test loads the whole game.
+vi.setConfig({ testTimeout: 30_000 })
+
+beforeEach(() => {
+  stubStorage()
+})
+afterEach(() => {
+  cleanUpGame()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const click = (name: string) =>
+  act(() => fireEvent.click(screen.getByRole('button', { name })))
+
+const board = () => screen.queryByRole('list', { name: 'Opponents' })
+const lines = () => within(board() ?? document.body).getAllByRole('listitem')
+const points = () => lines().map(({ textContent }) => textContent)
+
+it('shows the points of all opponents, in the same order for the whole game', async () => {
+  const { engine, state, safeFrames, frames } = await renderGame(
+    () => mocks.engine
+  )
+  expect(board()).toBeNull()
+  click('Arena')
+  click('Play')
+  frames()
+  expect(points()).toEqual(['0', '0', '0', '0'])
+
+  // They all come in, and then stand still in an empty world.
+  safeFrames(330)
+  engine.mutate((draft) => {
+    draft.rockSupply = false
+    draft.rocks.clear()
+  })
+  const [, first, , third] = state.players.values()
+  if (first === undefined || third === undefined) throw new Error('No opponent')
+  third.score = 1200
+  first.score = 50
+  frames()
+  expect(points()).toEqual(['50', '0', '1200', '0'])
+
+  // It is dim while its ship is away, and starts again at 0 after the last one.
+  const isDim = () => lines()[2]?.classList.contains('scoreboard-away')
+  expect(isDim()).toBe(false)
+  act(() => killPlayer(state, third.id))
+  frames()
+  expect(isDim()).toBe(true)
+  expect(points()).toEqual(['50', '0', '1200', '0'])
+  for (let i = 0; i < PLAYER_STARTING_LIVES; i++) killPlayer(state, third.id)
+  frames()
+  expect(points()).toEqual(['50', '0', '0', '0'])
+})
+
+it('changes the page only when a line changes', async () => {
+  const { frames } = await renderGame(() => mocks.engine)
+  click('Arena')
+  click('Play')
+  frames(2)
+  const changes: MutationRecord[] = []
+  const observer = new MutationObserver((records) => changes.push(...records))
+  const list = board()
+  if (list === null) throw new Error('No scoreboard')
+  observer.observe(list, { childList: true, subtree: true, attributes: true })
+  frames(20)
+  changes.push(...observer.takeRecords())
+  expect(changes).toEqual([])
+})
+
+it('is not there in Play', async () => {
+  const { frames } = await renderGame(() => mocks.engine)
+  click('Play')
+  frames(2)
+  expect(board()).toBeNull()
+})

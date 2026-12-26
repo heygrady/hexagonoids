@@ -1,0 +1,42 @@
+/*
+ * It lies over the canvas and scales with it. A font size is the height of a capital letter. The player's score and lives are a
+ * part of the picture, and end 26 percent from the top.
+ */
+.scoreboard {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  color: #fff;
+  pointer-events: none;
+}
+
+/* The lines get smaller when there are many, so that they never reach the middle. */
+.scoreboard ul {
+  --line: 1.6em;
+
+  position: absolute;
+  top: 28cqh;
+  left: 7.5cqh;
+  margin: 0;
+  padding: 0;
+  font-size: min(2.2cqh, 22cqh / 1.6 / var(--lines));
+  list-style: none;
+}
+
+.scoreboard li {
+  display: flex;
+  width: 7.5em;
+  height: var(--line);
+  align-items: flex-start;
+  justify-content: space-between;
+  opacity: 0.7;
+}
+
+.scoreboard .scoreboard-away {
+  opacity: 0.25;
+}
+
+.scoreboard .ship-outline {
+  height: 1.15em;
+}

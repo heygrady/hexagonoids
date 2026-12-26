@@ -38,7 +38,7 @@
 }
 
 .vector-text path,
-.game-menu-marker path,
+.ship-outline path,
 .game-menu-initial button path,
 .game-menu-steps button path {
   fill: currentColor;
@@ -80,11 +80,16 @@
   outline: none;
 }
 
+.ship-outline {
+  display: block;
+  width: auto;
+  height: 1em;
+}
+
 /* The ship points at the focused row. */
 .game-menu-marker {
-  width: auto;
-  height: 0.75em;
-  margin-bottom: 0.333em;
+  margin-bottom: 0.375em;
+  font-size: 0.89em;
   visibility: hidden;
 }
 
