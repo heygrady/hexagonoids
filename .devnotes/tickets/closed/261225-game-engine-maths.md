@@ -48,7 +48,7 @@ files. **Solid:** `features/solid` does not import Babylon and does not change.
   | Arena, with 10 opponents and their pilots                                  | 397,099 | 303,184,971 | 292              |
   | Training: exercises, saved scenes and a whole game, with all an agent sees | 640,203 | 57,618,310  | 40               |
 
-  A build with one sum in another order is caught at the first step.
+  A build with one sum in another order is caught within the first steps.
 - 2026-12-25: each function gives the same result as its twin in Babylon.js for a million random inputs, with zeros,
   infinities and very small numbers among them. The game's Solid store around the engine gives the same too.
 - 2026-12-25: a step of Play is 8% faster, and one of the arena takes as long as before (the middle of 15 pairs of
