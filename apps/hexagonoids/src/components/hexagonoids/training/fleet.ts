@@ -33,9 +33,9 @@ interface Scale {
 
 /** Measure these again when a goal, the rules of the arena or the hands of the pilots change. */
 export const SCALES: Record<GoalName, Scale> = {
-  hunter: { average: 700, spread: 360, withoutLuck: 0.34 },
-  miner: { average: 2960, spread: 1150, withoutLuck: 0.52 },
-  generalist: { average: 910, spread: 420, withoutLuck: 0.39 },
+  hunter: { average: 700, spread: 360, withoutLuck: 0.38 },
+  miner: { average: 2960, spread: 1150, withoutLuck: 0.58 },
+  generalist: { average: 910, spread: 420, withoutLuck: 0.41 },
 }
 /**
  * The strength is an average of so many generations of each population. The champion's score jumps by luck, and with 10
