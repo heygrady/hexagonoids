@@ -13,7 +13,7 @@ The arena's screen has these rows, and nothing deeper:
 | Row        | Values                      | Meaning                                                                                      |
 | ---------- | --------------------------- | -------------------------------------------------------------------------------------------- |
 | Opponents  | 1 to 10                     | It starts at 8                                                                               |
-| Rocks      | Low, Medium, High           | 20, 32 and 48 large rocks on the whole globe. It starts at Medium                            |
+| Rocks      | Low, Medium, High           | 20, 32 and 80 large rocks on the whole globe. It starts at Medium                            |
 | Population | Current, Heroes, Fresh      | **Current** goes on with the saved population. **Heroes** flies the best pilots so far, and nobody learns. **Fresh** starts a population from nothing for this game, and leaves the saved one alone |
 
 **The globe is the arena.** Opponents are permanent: a ship that flies away is still there, and nothing that lives is ever

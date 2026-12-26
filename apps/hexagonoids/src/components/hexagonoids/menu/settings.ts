@@ -13,7 +13,7 @@ export const SHIP_COUNTS = ['10', '20', '30'] as const
 export type ShipCount = (typeof SHIP_COUNTS)[number]
 
 /** How much rock there is on the globe, in the arena and in the overseer's world, counted in large ones. */
-export const ROCKS = { low: 20, medium: GLOBE_ROCKS, high: 48 }
+export const ROCKS = { low: 20, medium: GLOBE_ROCKS, high: 80 }
 export type RockLevel = keyof typeof ROCKS
 export const ROCK_LEVELS = Object.keys(ROCKS) as RockLevel[]
 

@@ -676,7 +676,7 @@ describe('arena', () => {
 
   it.each([
     [0, 32],
-    [1, 48],
+    [1, 80],
     [2, 20],
   ])('begins with the rocks of the %ith word', async (steps, rocks) => {
     const { state } = await start()
