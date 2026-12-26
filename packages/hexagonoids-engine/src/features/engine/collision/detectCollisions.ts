@@ -81,15 +81,41 @@ export function canBeHit(state: GameState, ship: ShipState): boolean {
   )
 }
 
-/** The first rock that a bullet touches. */
-function findRock(
-  state: GameState,
-  bullet: SpatialPoint
-): RockState | undefined {
-  for (const rock of state.rocks.values()) {
-    if (dot(rock, bullet) >= BULLET_TOUCHES_ROCK[rock.size]) return rock
+/** Where the rocks are, three numbers for each. Every step writes over it, and it only grows. */
+let places = new Float64Array(0)
+
+/** Numbers in a row are read much faster than rocks, and every ship and bullet has to look at them all. */
+function notePlaces(rocks: readonly RockState[]): void {
+  const size = rocks.length * 3
+  if (places.length < size) places = new Float64Array(size * 2)
+  let i = 0
+  for (const { x, y, z } of rocks) {
+    places[i++] = x
+    places[i++] = y
+    places[i++] = z
   }
-  return undefined
+}
+
+/** The index of the next rock that something touches, looking from `start` on. It is -1 when there is none. */
+function findRock(
+  rocks: readonly RockState[],
+  { x, y, z }: SpatialPoint,
+  touches: ReturnType<typeof touchesRock>,
+  start = 0
+): number {
+  // Hardly any rock is as near as a large one has to be. The size only matters for those.
+  const near = touches[2]
+  for (let i = start; i < rocks.length; i++) {
+    const at = i * 3
+    const closeness =
+      (places[at] as number) * x +
+      (places[at + 1] as number) * y +
+      (places[at + 2] as number) * z
+    if (closeness < near) continue
+    const rock = rocks[i]
+    if (rock !== undefined && closeness >= touches[rock.size]) return i
+  }
+  return -1
 }
 
 function isOpponentShip(state: GameState, { playerId }: ShipState): boolean {
@@ -131,8 +157,10 @@ function checkShipCollisions(state: GameState, pairs: CollisionPair[]): void {
 /** All pairs that touch now. A bullet has at most one rock, and a ship has every rock that touches it. */
 export function detectCollisions(state: GameState): CollisionPair[] {
   const pairs: CollisionPair[] = []
+  const rocks = [...state.rocks.values()]
+  notePlaces(rocks)
   for (const bullet of state.bullets.values()) {
-    const rock = findRock(state, bullet)
+    const rock = rocks[findRock(rocks, bullet, BULLET_TOUCHES_ROCK)]
     if (rock === undefined) continue
     pairs.push({
       a: { id: bullet.id, type: 'bullet' },
@@ -143,13 +171,14 @@ export function detectCollisions(state: GameState): CollisionPair[] {
   for (const ship of state.ships.values()) {
     if (!canBeHit(state, ship)) continue
     // The caller's `verifyCollision` can turn a rock down, and then the next one still counts.
-    for (const rock of state.rocks.values()) {
-      if (dot(rock, ship) < SHIP_TOUCHES_ROCK[rock.size]) continue
+    let i = findRock(rocks, ship, SHIP_TOUCHES_ROCK)
+    for (let rock = rocks[i]; rock !== undefined; rock = rocks[i]) {
       pairs.push({
         a: { id: ship.id, type: 'ship' },
         b: { id: rock.id, type: 'rock' },
         type: 'ship-rock',
       })
+      i = findRock(rocks, ship, SHIP_TOUCHES_ROCK, i + 1)
     }
   }
   if (state.mode !== 'single') checkShipCollisions(state, pairs)

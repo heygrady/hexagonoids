@@ -30,6 +30,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
   ([261225-agents-neat-js-release](../tickets/closed/261225-agents-neat-js-release.md)). The older
   `feat/lamarkian` branch will not merge. What was worth taking from it is taken
   ([261225-agents-lamarkian-ideas](../tickets/closed/261225-agents-lamarkian-ideas.md)).
+- A generation of the arena's pilots takes about 15% less work, and the training commands in Node about 40% less memory
+  ([261226-agents-training-waste](../tickets/closed/261226-agents-training-waste.md)).
 - Both games use neat-js's new defaults
   ([261225-agents-neat-js-defaults](../tickets/closed/261225-agents-neat-js-defaults.md)).
 

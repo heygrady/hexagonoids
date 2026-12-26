@@ -64,7 +64,11 @@ export async function train({
     ...options,
     seed,
     createWorker: () =>
-      new Worker(new URL('./train.worker.js', import.meta.url), { execArgv }),
+      new Worker(new URL('./train.worker.js', import.meta.url), {
+        execArgv,
+        // A few MB are enough for new objects. Without a limit, V8 takes 128 MB in each worker.
+        resourceLimits: { maxYoungGenerationSizeMb: 12 },
+      }),
     onGeneration: async ({ number, champion, species, elapsedMs }) => {
       const points = Array.from(
         session.population?.organismValues() ?? [],
