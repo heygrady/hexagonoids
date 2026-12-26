@@ -7,7 +7,6 @@
  *   FRICTION_COEFFICIENT = 0.35
  *   MAX_DURATION = 1000                   — milliseconds for full easing
  */
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import { RADIUS } from '../../../src/features/engine/constants.js'
 import {
@@ -18,12 +17,14 @@ import { latLngToQuaternion } from '../../../src/features/engine/physics/latLng.
 import { turnShip } from '../../../src/features/engine/physics/turnShip.js'
 import type { ShipState } from '../../../src/index.js'
 import {
-  ACCELERATION_RATE,
   accelerateShip,
+  ACCELERATION_RATE,
   FRICTION_COEFFICIENT,
   MAX_DURATION,
   MAX_SPEED,
   moveShip,
+  Quaternion,
+  Vector3,
 } from '../../../src/index.js'
 import { pointFromLatLng } from '../../helpers/points.js'
 

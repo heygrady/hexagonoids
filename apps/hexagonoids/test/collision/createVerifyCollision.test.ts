@@ -1,11 +1,11 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
-import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Scene } from '@babylonjs/core/scene'
 import {
   createGame,
   ROCK_SMALL_SIZE,
   spawnRock,
   spawnShip,
+  Vector3,
 } from '@heygrady/hexagonoids-engine'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { createVerifyCollision } from '../../src/components/hexagonoids/collision/createVerifyCollision'
@@ -41,7 +41,7 @@ describe('createVerifyCollision', () => {
     const ship = spawnShip(state, 'p1', { x: 1, y: 0, z: 0 }, rng)
     const ahead = Vector3.Forward().applyRotationQuaternion(ship.orientation)
     const nose = new Vector3(ship.x, ship.y, ship.z)
-      .add(ahead.scale(0.125 / RADIUS))
+      .addInPlace(ahead.scale(0.125 / RADIUS))
       .normalize()
     const rock = spawnRock(state, nose, ROCK_SMALL_SIZE, rng)
 

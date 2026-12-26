@@ -1,5 +1,5 @@
-import { Quaternion } from '@babylonjs/core/Maths/math.vector.js'
 import type { RNG } from '@neat-evolution/utils'
+import { Quaternion } from '../maths/vectors.js'
 
 import { BULLET_LIFETIME, BULLET_SPEED, GUN_DISTANCE } from '../constants.js'
 import { defaultBulletState } from '../defaults.js'

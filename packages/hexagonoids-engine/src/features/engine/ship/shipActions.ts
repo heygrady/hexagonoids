@@ -1,4 +1,3 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import type { RNG } from '@neat-evolution/utils'
 import type { SpatialPoint } from '../../spatial-index/index.js'
 import { spawnBullet } from '../bullet/bulletActions.js'
@@ -6,6 +5,7 @@ import { FIRE_COOLDOWN } from '../constants.js'
 import { defaultShipState } from '../defaults.js'
 import { elapsed } from '../gameTime.js'
 import { generateId } from '../generateId.js'
+import { Vector3 } from '../maths/vectors.js'
 import { unitPointToQuaternion } from '../physics/latLng.js'
 import type { BulletState, GameState, ShipState } from '../types.js'
 

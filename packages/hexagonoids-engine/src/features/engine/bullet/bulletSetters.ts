@@ -1,4 +1,4 @@
-import type { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import type { Vector3 } from '../maths/vectors.js'
 
 import type { BulletState } from '../types.js'
 

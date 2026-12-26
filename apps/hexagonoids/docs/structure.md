@@ -23,8 +23,9 @@ SceneCanvas                    the canvas, the Babylon engine and scene
                 Ships, Bullets, Rocks
                 EntityVisualSync copies positions from the engine to the meshes
                 Cells, Lights
-                ShipCamera       with Culling and the UI: the score and the observe text
+                ShipCamera       with Culling and the UI: the score
                 GameSound        plays sounds as things happen
+                ObserveOverlay   what observe mode is doing, in words
                 GameMenu         every menu, and the keyboard
 ```
 
@@ -214,7 +215,8 @@ The score and the screens use the font
 to `hud/AsteroidsFont.json` with [facetype.js](http://gero3.github.io/facetype.js/).
 `hud/createTextMesh.ts` turns it into meshes for the score, the way
 [Babylon describes](https://doc.babylonjs.com/features/featuresDeepDive/mesh/creation/set/text).
-`hud/textPath.ts` turns it into SVG paths for the menus. The font has no parentheses, slash or
+`hud/textPath.ts` turns it into SVG paths for the menus and for observe mode's words, which `VectorText` puts
+on the page. The font has no parentheses, slash or
 ampersand.
 
 ## Training in the browser

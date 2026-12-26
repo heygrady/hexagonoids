@@ -1,22 +1,22 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   createGame,
   type EngineInstance,
   headingTowardPoint,
   type PlayerInputs,
+  pointAround,
+  returnLostRocks,
   ROCK_AIM_SPREAD,
   ROCK_LARGE_SIZE,
   ROCK_RANGE,
   ROCK_SMALL_SIZE,
-  pointAround,
-  returnLostRocks,
   type ShipState,
   type SpatialPoint,
   spawnRock,
   spawnWave,
   startPlayer,
   unitPointToQuaternion,
+  Vector3,
   WAVE_LEFTOVER_ROCKS,
   waveSize,
 } from '../../../src/index.js'
@@ -89,8 +89,8 @@ describe('waves', () => {
         const place = new Vector3(rock.x, rock.y, rock.z)
         const travel = Vector3.Cross(rock.angularVelocity, place).normalize()
         const toShip = new Vector3(ship.x, ship.y, ship.z)
-        toShip.subtractInPlace(place.scale(Vector3.Dot(toShip, place)))
-        const aim = Vector3.Dot(travel, toShip.normalize())
+        const ahead = toShip.subtract(place.scale(Vector3.Dot(toShip, place)))
+        const aim = Vector3.Dot(travel, ahead.normalize())
         expect(aim).toBeGreaterThanOrEqual(Math.cos(ROCK_AIM_SPREAD) - 1e-9)
       }
     }
@@ -193,7 +193,7 @@ describe('a rock that drifts away', () => {
     // A rock 60 degrees from the full ship, on its way further from it.
     const from = new Vector3(full.x, full.y, full.z)
     const side = Vector3.Cross(from, Vector3.Up()).normalize()
-    const place = from.scale(0.5).add(side.scale(Math.sqrt(0.75)))
+    const place = from.scale(0.5).addInPlace(side.scale(Math.sqrt(0.75)))
     const lost = spawnRock(state, place, ROCK_LARGE_SIZE, rng)
     lost.angularVelocity = Vector3.Cross(from, place).scaleInPlace(0.1)
 
@@ -211,11 +211,8 @@ describe('what the player sees', () => {
       // A camera that trails behind: it shows 25 degrees around a point 12 degrees from the ship.
       const isRockOnScreen = (point: SpatialPoint) => {
         const ship = shipOf(game)
-        const { x, y, z, w } = ship.orientation
         const behind = new Vector3(0, Math.cos(0.2), -Math.sin(0.2))
-        const eye = behind.applyRotationQuaternionInPlace(
-          ship.orientation.clone().set(x, y, z, w)
-        )
+        const eye = behind.applyRotationQuaternion(ship.orientation)
         return angle(point, eye) < 25
       }
       let last = new Map<string, SpatialPoint & { seen: boolean }>()

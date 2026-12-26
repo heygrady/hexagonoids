@@ -5,7 +5,6 @@
  *   BULLET_SPEED = MAX_SPEED = Math.PI / 10  — radians per second
  *   RADIUS = 5
  */
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { describe, expect, it } from 'vite-plus/test'
 import { latLngToQuaternion } from '../../../src/features/engine/physics/latLng.js'
 import type { BulletState } from '../../../src/index.js'
@@ -13,7 +12,9 @@ import {
   BULLET_SPEED,
   headingToAngularVelocity,
   moveBullet,
+  Quaternion,
   RADIUS,
+  Vector3,
 } from '../../../src/index.js'
 import { pointFromLatLng } from '../../helpers/points.js'
 

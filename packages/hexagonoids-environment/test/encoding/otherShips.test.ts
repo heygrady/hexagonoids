@@ -1,9 +1,9 @@
-import type { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import {
   type EngineInstance,
   type ShipState,
   type SpatialPoint,
   spawnShip,
+  type Vector3,
 } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
