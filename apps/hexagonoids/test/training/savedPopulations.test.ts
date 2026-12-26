@@ -68,9 +68,12 @@ it('gives back what was saved for a goal, and packs it', async () => {
   expect(Reflect.get(bytes ?? {}, 'byteLength')).toBeLessThan(1000)
 })
 
-it('gives the newest pilot and the last scores without the whole population', async () => {
+it('gives the newest pilot and the last averages without the whole population', async () => {
   await savePopulation('miner', population, [3, 2, 1])
-  expect(await loadNewest('miner')).toEqual({ champion, scores: [3, 2, 1] })
+  expect(await loadNewest('miner')).toEqual({
+    champion,
+    averages: [3, 2, 1],
+  })
   expect(await loadNewest('hunter')).toBeUndefined()
 })
 

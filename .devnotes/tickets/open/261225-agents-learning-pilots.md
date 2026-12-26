@@ -17,7 +17,8 @@ person plays. What is known about training them is in
   **generalist** for the game's own score.
 - When a ship is lost, it comes back with a pilot from the newest heroes: the best networks of a population's
   last generation.
-- **Natural flying counts more than points.** A gun that never moves gets the most points and is no opponent.
+- **Points are the only thing that pays**, and a pilot gets less of them when it does not fly in a natural way
+  ([the contract](../../../packages/hexagonoids-environment/docs/goals.md)).
 - All training runs in web workers, on half of the cores and at most six.
 - **Give each population its own random numbers** with `rng.derive(name).toSeed()`. Text after a seed that came from
   `toSeed()` is ignored, and the three would be one population three times.
@@ -36,7 +37,7 @@ person plays. What is known about training them is in
 - [x] The owner has chosen how many workers it takes.
 - [x] A person often has an opponent in view, and sees who shoots
       ([Near a person](../../projects/03-hexagonoids-training/README.md#near-a-person)).
-- [x] The player sees how many generations there have been, and how strong the pilots are by now.
+- [x] The player sees how many generations there have been, and how many points a pilot makes by now.
 - [x] The populations go on from the last visit, and the player can clear them.
 - [ ] The owner has played it, and says that it is fun.
 - [ ] NEAT, CPPN and HyperNEAT are compared for the same computing time, once HyperNEAT and CPPN have settings of
@@ -69,25 +70,26 @@ Half of the cores, and at most six: `WORKERS` in `population.worker.ts`. The pla
 These are lives with the rules of that day. The owner played both, and all cores but one is too much. A player meets the same opponents, for less than half of the memory
 and of the computer.
 
-## The strength on the screen
+## The number on the screen
 
-The owner asked for a number that says how good the pilots are, as a z-score. "AI strength 0.0" means: as good at their goals
-as the rule-based pilot. At -1.0 they are one standard deviation worse. Training scores a network with the average of eight
-games. The rule-based pilot, scored in the same way 300 times with the rocks of 2026-12-26:
+"AI average 2,100" says what a pilot makes on the scoreboard in a full turn of four ships, before its points go back to 0. It
+comes from the [trials](../../../apps/hexagonoids/docs/structure.md), in worlds that did not choose the pilot.
 
-| Goal       | Average | Standard deviation | A champion keeps |
-| ---------- | ------- | ------------------ | ---------------- |
-| hunter     | 640     | 360                | 0.38             |
-| miner      | 2,990   | 1,130              | 0.58             |
-| generalist | 820     | 420                | 0.41             |
+The first number was a z-score, and nobody could say what "AI strength 9.2" means. It came from the scores of
+training, which are mostly luck, and from a table of corrections that had to be measured again after each change of the rules.
 
-**What a champion scores in training is no measure by itself.** It is the best of 100 networks in the same eight games, so most
-of the score is luck. The last column is the part of its score that it reaches again in 40 games that it has not seen, for 360
-champions of three long training runs (measured before the rocks changed). `setNewest` in `fleet.ts` counts only that part, and
-averages the last 30 generations of the three populations. `strength.mjs` in the training project measures the table. Do that again after a change of a goal, of the arena's rules or of the
-hands.
+How honest is it? `average.mjs` and `arena.mjs` in [the living world's project](../../projects/04-living-world/README.md),
+with pilots of 200 generations:
 
-It does not say how long a person lives. Beginners fly wildly, and are the hardest to live with at a low strength.
+| What                                                 | Pilots that learned | Rule-based |
+| ---------------------------------------------------- | ------------------- | ---------- |
+| "AI average", the mean of 30 trials                  | 2,115               | 5,131      |
+| The same pilots in the arena, 8 opponents            | 2,223               | 5,560      |
+| One trial of one pilot is off by                     | 340 to 540          | 760        |
+
+- With ten trials for each of three goals, luck moves the number by about 80 points.
+- **For heroes it is a little too high**, by 2 to 10% in a simulation, because the same trials choose them.
+- It does not say how hard they are to live with. Beginners fly wildly, and are dangerous with few points.
 
 ## The first seconds
 
@@ -122,3 +124,7 @@ nobody would see the first steps of the evolution. It is one line at the start o
   67% of the time, 4 shots a minute in place of 70, and one hit from off screen in about seven minutes. A shorter sight does nothing.
 - 2026-12-26: populations evolve only while one of their ships is away, and the newest pilot takes it
   ([261226-game-arena-options](261226-game-arena-options.md)).
+- 2026-12-26: the generalists of the arena got worse with training: they followed ships for the pay of 60 points a second, and hardly
+  fired. That pay is gone, and only points count. A generation now flies together, as opponents of each other. After 200
+  generations a generalist makes 3,900 points with four ships among rule-based pilots, which make 5,400. "AI average" took
+  the place of the z-score.

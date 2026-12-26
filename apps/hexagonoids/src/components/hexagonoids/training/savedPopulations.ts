@@ -19,7 +19,7 @@ import { type Hero, networkOf } from './heroes'
  * Raise this when a saved population should not go on, because the pilots now see, press or score something else.
  * The arena then starts with a new one. A new neat-js needs nothing here: it refuses what it cannot read.
  */
-const VERSION = 2
+const VERSION = 3
 
 /** Made at the first use, because a browser can block it. */
 let store: ReturnType<typeof createStore> | undefined
@@ -29,18 +29,17 @@ const pilots = () =>
 const keyOf = (what: 'population' | 'newest' | 'heroes', goal: GoalName) =>
   what === 'population' ? `${goal}-${VERSION}` : `${what}-${goal}-${VERSION}`
 
-/** The newest pilot of a population, and how good its last champions were. */
+/** The newest pilot of a population, and how good its last ones are. */
 export interface Newest {
   champion: Champion
-  /** What the last champions scored in training, the newest first. */
-  scores: number[]
+  /** What the last champions that had a trial made in it, the newest first. */
+  averages: number[]
 }
 
 /**
- * How many of these scores count. A champion's score jumps by luck, and with 10 of them the strength of pilots that were as
- * good as before still fell by up to 0.4.
+ * How many of these averages count. One alone jumps by luck, see `TRIAL_FLIGHTS`.
  */
-export const RECENT_SCORES = 30
+export const RECENT_AVERAGES = 10
 
 /** Forget the populations of other versions, which nothing reads any more. */
 async function dropOldOnes(): Promise<void> {
@@ -108,10 +107,10 @@ export async function loadNewest(goal: GoalName): Promise<Newest | undefined> {
 export const savePopulation = (
   goal: GoalName,
   population: EvolutionCheckpoint,
-  scores: number[]
+  averages: number[]
 ): Promise<void> =>
   save(async () => {
-    const newest: Newest = { champion: population.champion, scores }
+    const newest: Newest = { champion: population.champion, averages }
     const bytes = await pack(JSON.stringify(population))
     await setMany(
       [

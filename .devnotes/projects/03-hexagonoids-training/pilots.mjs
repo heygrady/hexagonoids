@@ -1,5 +1,7 @@
-// The built packages, and pilots that never learn. A pilot is made for a game: `create(game)`.
-const W = new URL('../../../packages', import.meta.url).href
+// The built packages, and pilots that never learn. A pilot is made for a game: `create(game)`. `PACKAGES` can name a
+// folder with another build, to compare two versions, or to go on training while the packages are built again.
+const W =
+  process.env.PACKAGES ?? new URL('../../../packages', import.meta.url).href
 export const env = await import(
   `${W}/hexagonoids-environment/dist/esm/index.js`
 )

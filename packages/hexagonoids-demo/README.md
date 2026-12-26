@@ -1,8 +1,8 @@
 # @heygrady/hexagonoids-demo
 
 Trains agents for hexagonoids without drawing the game, and measures how well they play. What an agent sees
-and what gives points is in
-[the environment's docs](../hexagonoids-environment/docs/encoding.md).
+and does is in [the environment's docs](../hexagonoids-environment/docs/encoding.md), and what gives points is in
+[what a pilot is rewarded for](../hexagonoids-environment/docs/goals.md).
 
 Run all commands from the root of the repo. Build once first:
 
@@ -22,11 +22,11 @@ Starts from nothing, with a worker for each core but one. It writes `best-<metho
 the last generation, the best one of every generation in `genomes/`, and `generations-log.jsonl`. The same
 options and the same `--seed` give the same networks again.
 
-`--goal` says what the agents are trained for: `miner` (the default) shoots rocks, `hunter` shoots down ships in
-the arena, and `generalist` plays for the score of the arena. The score of a network is what its flight is worth for that
-goal until the first crash, on average over `--games` flights. All networks of a generation fly in the same games, and
-the next generation gets others. One flight is mostly luck, so the best score of a generation is too high. Use the exam to
-say how good a network is.
+`--goal` says what the agents are trained for: `miner` (the default) shoots rocks, `hunter` shoots down ships, and
+`generalist` plays for the scoreboard of the arena. A generation flies together in the arena, as opponents of each other. With `--alone`,
+each network flies alone in games of Play, as in observe mode. The score of a network is what a flight is worth for its
+goal until the first crash, on average over `--games` flights. The next generation gets other games. One flight is mostly luck,
+so the best score of a generation is too high. Use the exam to say how good a network is.
 
 ## Exam
 

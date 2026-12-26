@@ -9,10 +9,12 @@ import { engine, env, mean, rule } from './pilots.mjs'
 import { createScreen } from './screen.mjs'
 
 const PERSON = 'player-1'
+/** The ships of an opponent before its points go back to 0. */
+const SHIPS = engine.PLAYER_STARTING_LIVES + 1
 const DEG = Math.PI / 180
 
 /** Flies a third of the top speed, turns a little every few seconds, and never shoots. */
-const slow = ({ rng }) => {
+export const slow = ({ rng }) => {
   let turn = 0
   let until = 0
   return {
@@ -99,11 +101,21 @@ export const company = (seed, opponents, pilots, person, seconds = 180) => {
     rocks: [],
     /** How fast a ship flies towards the nearest other ship, when that is out of reach. */
     chase: [],
+    /** What opponents get in all, and what each of them has when its four ships are gone. */
+    points: 0,
+    turns: [],
+    /** The points on the board, once a second from the first half minute on, and the highest of them. */
+    board: [],
+    leader: [],
+    /** Hits by opponents. */
+    rockHits: 0,
+    shipHits: 0,
     shots: 0,
     atSomething: 0,
     hits: 0,
     hitsUnseen: 0,
   }
+  const board = new Map(ids.slice(1).map((id) => [id, { points: 0, ships: 0 }]))
   const visit = new Map()
   const met = new Set()
   let visits = 0
@@ -123,6 +135,20 @@ export const company = (seed, opponents, pilots, person, seconds = 180) => {
   }
   const hooks = {
     ...screen.hooks,
+    onScoreChanged: (id, _score, points) => {
+      if (id === PERSON) return
+      board.get(id).points += points
+      r.points += points
+      if (points === engine.ARENA_KILL_VALUE) r.shipHits++
+      else r.rockHits++
+    },
+    onPlayerDied: (id) => {
+      if (id === PERSON) return
+      const mine = board.get(id)
+      if (++mine.ships % SHIPS !== 0) return
+      r.turns.push(mine.points)
+      mine.points = 0
+    },
     onCollision: (a, b, type) => {
       if (
         type !== 'bullet-ship' &&
@@ -192,6 +218,11 @@ export const company = (seed, opponents, pilots, person, seconds = 180) => {
       } else endVisit(id)
     }
     if (seen > 0) r.company += STEP / 60000
+    if (t % 30 === 0 && t * STEP > 30_000) {
+      const points = [...board.values()].map((x) => x.points)
+      r.board.push(...points)
+      r.leader.push(Math.max(...points))
+    }
     if (t % 30 === 0 && own !== undefined) {
       let rocks = 0
       for (const rock of state.rocks.values())
@@ -226,6 +257,16 @@ const p = (x) => `${n(100 * x)}%`
 
 /** What to print about all games together, by the title of the column. */
 const COLUMNS = {
+  'points a minute': (t) => n(t('points') / t('air')),
+  'points of four ships: median': (t, all) => n(middle(all('turns'))),
+  mean: (t) => n((SHIPS * t('points')) / Math.max(1, t('deaths'))),
+  'best tenth': (t, all) => n(middle(all('turns'), 0.9)),
+  'on the board: median': (t, all) => n(middle(all('board'))),
+  'nothing yet': (t, all) =>
+    p(all('board').filter((x) => x === 0).length / all('board').length),
+  'the leader, median': (t, all) => n(middle(all('leader'))),
+  'rocks a minute': (t) => n(t('rockHits') / t('air'), 1),
+  'ships a minute': (t) => n(t('shipHits') / t('air'), 2),
   'on screen': (t) => p(t('company') / t('minutes')),
   'a visit': (t, all) => `${n(middle(all('visits')), 1)} s`,
   'visits a minute': (t, all) => n(all('visits').length / t('minutes')),
@@ -264,48 +305,55 @@ const describe = (games) => {
   return Object.values(COLUMNS).map((column) => column(total, all, games))
 }
 
-const words = process.argv.slice(2)
-const option = (name, value) => {
-  const i = words.indexOf(`--${name}`)
-  return i < 0 ? value : words.splice(i, 2)[1]
+/** A table: for each name the games of each seed. */
+export const print = (names, played) => {
+  const results = played.map((runs) => [runs.flat(), ...runs].map(describe))
+  console.log(
+    `${''.padEnd(36)}${names.map((name) => name.padEnd(31)).join('')}each seed`
+  )
+  for (const [i, title] of Object.keys(COLUMNS).entries()) {
+    const together = results.map(([all]) => all[i].padEnd(31)).join('')
+    const each = results
+      .map(([, ...runs]) => runs.map((run) => run[i]).join(', '))
+      .join(' | ')
+    console.log(`${title.padEnd(36)}${together}${each}`)
+  }
 }
-const seeds = option('seeds', '1,2,3').split(',')
-const goals = option('goals', 'miner,hunter,generalist').split(',')
-const games = Number(option('games', 20))
-const opponents = Number(option('opponents', 4))
-const seconds = Number(option('seconds', 180))
-const person = option('person', 'rule') === 'slow' ? slow : rule
 
-const results = words.map((time) => {
-  const played = seeds.map((seed) => {
-    const at = (when) =>
-      time === 'rule' ? [] : fleetAt(seed, when, goals).heroes
-    const always = time === 'new' ? undefined : at(time)
-    let turn = 0
-    const pick = ({ now }) => {
-      const heroes = always ?? at(`${now / 1000}@6`)
-      return heroes[turn++ % heroes.length]
-    }
-    return Array.from({ length: games }, (_, i) =>
-      company(
-        `company-${seed}-${i}`,
-        opponents,
-        () => (game) =>
-          env.createHeroPilot(() => pick(game.state), rule(game), game),
-        person,
-        seconds
+if (import.meta.main) {
+  const words = process.argv.slice(2)
+  const option = (name, value) => {
+    const i = words.indexOf(`--${name}`)
+    return i < 0 ? value : words.splice(i, 2)[1]
+  }
+  const seeds = option('seeds', '1,2,3').split(',')
+  const goals = option('goals', 'miner,hunter,generalist').split(',')
+  const games = Number(option('games', 20))
+  const opponents = Number(option('opponents', 4))
+  const seconds = Number(option('seconds', 180))
+  const person = option('person', 'rule') === 'slow' ? slow : rule
+
+  const results = words.map((time) => {
+    return seeds.map((seed) => {
+      const at = (when) =>
+        time === 'rule' ? [] : fleetAt(seed, when, goals).heroes
+      const always = time === 'new' ? undefined : at(time)
+      let turn = 0
+      const pick = ({ now }) => {
+        const heroes = always ?? at(`${now / 1000}@6`)
+        return heroes[turn++ % heroes.length]
+      }
+      return Array.from({ length: games }, (_, i) =>
+        company(
+          `company-${seed}-${i}`,
+          opponents,
+          () => (game) =>
+            env.createHeroPilot(() => pick(game.state), rule(game), game),
+          person,
+          seconds
+        )
       )
-    )
+    })
   })
-  return [played.flat(), ...played].map(describe)
-})
-console.log(
-  `${''.padEnd(36)}${words.map((time) => time.padEnd(31)).join('')}each seed`
-)
-for (const [i, title] of Object.keys(COLUMNS).entries()) {
-  const together = results.map(([all]) => all[i].padEnd(31)).join('')
-  const each = results
-    .map(([, ...runs]) => runs.map((run) => run[i]).join(', '))
-    .join(' | ')
-  console.log(`${title.padEnd(36)}${together}${each}`)
+  print(words, results)
 }

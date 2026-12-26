@@ -15,6 +15,7 @@ import { generationGenomePath, saveGenome } from './persistence/saveGenome.js'
 
 export interface TrainOptions extends Pick<
   TrainingOptions,
+  | 'alone'
   | 'games'
   | 'goal'
   | 'maxTicks'

@@ -320,20 +320,25 @@ for each method, always a new one.
     so that they are warm for the next one.
   - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A goal that has no heroes yet
     gets the newest pilot of its population. If there is none of these either, the rule-based pilot flies.
-- **Heroes.** What a champion scored in training is mostly luck, so that does not make it a hero. At each death, the newest
-  champion of that population flies 32 new games, while the workers evolve the next one. The population worker keeps the best
-  three for each goal (`training/heroes.ts`). The hero with the fewest flights flies along, so a lucky trial does not last.
+- **Trials and heroes.** What a champion scored in training is mostly luck, so that does not make it a hero. Each time that a
+  population learns, the first champion of that time has a trial: 32 flights in four new worlds, while the workers evolve the
+  next ones (`training/heroes.ts`). It takes the population worker about 40 ms. The best three for each goal, by the points
+  of their trials, are the heroes. The hero with the fewest flights flies along, so a lucky trial does not last.
 - **Saved.** `population.worker.ts` saves a population each time that it stops to evolve, together with its newest pilot
-  and the last scores, which the page reads by themselves. `training/savedPopulations.ts` keeps all of it in IndexedDB, and
+  and the averages of the last trials, which the page reads by themselves. `training/savedPopulations.ts` keeps all of it in IndexedDB, and
   the heroes too. A population is 130 kB with the browser's own gzip, down from 650. A browser without storage trains all
   the same, until the player leaves the arena. What this neat-js cannot read is ignored. **Raise `VERSION` in that file**
   when a pilot sees, presses or scores something else, so that nobody goes on with pilots that learned another game.
 - **Cleared.** "Clear population" in the settings forgets the saved populations and the heroes, on a second press.
 - **Progress.** `ArenaProgress` shows how many generations the pilots took and how good they are. It counts only the goals
-  that somebody flies for: with one opponent, only the hunters. The strength is a z-score, and 0 is as good as the rule-based
-  pilot. `training/fleet.ts` works it out from what the champions of the last 30 generations scored in training, less the part
-  that is luck, and for heroes from their trials, which have no luck in them. A change of a goal, of the games or of
-  the population size needs new numbers there.
+  that somebody flies for: with one opponent, only the hunters. **"AI average"** is what a pilot makes on the scoreboard in a full
+  turn of four ships, before its points go back to 0 (`training/fleet.ts`).
+  - It comes from the trials, in worlds that did not choose the pilot: for each goal the average of the last ten, and then the
+    average of the goals. For heroes it comes from all of their trials.
+  - **In the first minute** there are fewer than ten trials. The number appears when each goal has had its first one, a few
+    seconds into a new game, and until there are ten it is the average of those that there are. So it jumps more at first, and always
+    says how good the pilots were a moment ago.
+  - The words are in `training/progressWords.ts`.
 - **Memory.** A worker holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot
   make that smaller, and a worker that only waits holds it too. That is why they end with the arena.
 

@@ -32,7 +32,8 @@ const usage = () =>
     '  --seconds <int>         Stop after this time (default: 900)',
     '  --populationSize <int>  Networks in a generation (default: 100)',
     '  --games <int>           Flights for each network (default: 8)',
-    '  --maxTicks <int>        Longest flight, in steps of 33 ms (default: 18000)',
+    '  --maxTicks <int>        Longest flight, in steps of 33 ms (default: 3600, alone 18000)',
+    '  --alone                 Each network flies alone in Play, and not with the others in the arena',
     '  --seed <seed>           The same seed gives the same networks again',
     '  --threads <int>         Workers (default: one less than the cores)',
     '  --outputDir <path>      Where the files go (default: this package)',
@@ -83,6 +84,7 @@ const runTrainCommand = async (args: string[]): Promise<void> => {
       threads: text,
       outputDir: text,
       logInterval: text,
+      alone: { type: 'boolean' },
     },
   })
   const { goal, method, seed, outputDir } = values
@@ -101,6 +103,7 @@ const runTrainCommand = async (args: string[]): Promise<void> => {
     games: readInt('games', values.games),
     goal,
     maxTicks: readInt('maxTicks', values.maxTicks),
+    alone: values.alone,
     logInterval: readInt('logInterval', values.logInterval),
     outputDir,
     ...(seed != null && { seed }),

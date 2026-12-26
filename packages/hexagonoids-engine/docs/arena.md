@@ -27,7 +27,8 @@ of `restartGame`. Everything else goes through `step()`, as in any game.
 8. **The globe holds the same amount of rock all the time.** See [the rocks of the globe](rocks.md#the-rocks-of-the-globe).
 
 A person is a player who is not an opponent. In training nobody is there: a rule-based pilot flies that
-ship, and the network that learns flies an opponent's. So it learns with the same rules that it meets in the game.
+ship, and the networks that learn fly those of the opponents. So they learn with the same rules that they meet in the game
+([how they fly](../../hexagonoids-environment/docs/goals.md#how-they-fly)).
 
 ## How often one meets somebody
 

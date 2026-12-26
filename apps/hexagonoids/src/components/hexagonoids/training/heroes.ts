@@ -1,7 +1,8 @@
+import { PLAYER_STARTING_LIVES } from '@heygrady/hexagonoids-engine'
 import {
-  flyForGoal,
-  type GoalName,
-  GOALS,
+  type CreatePilot,
+  createNetworkPilot,
+  flyTogether,
 } from '@heygrady/hexagonoids-environment'
 import {
   type Champion,
@@ -9,21 +10,40 @@ import {
 } from '@neat-evolution/evolution-session'
 import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 
-/** A pilot that has flown many games that it had not seen before. */
+/** A pilot that has flown in many worlds that it had not seen before. */
 export interface Hero {
   champion: Champion
-  /** What its flights were worth, all together. */
+  /** The points of all its flights together, as on the scoreboard. */
   points: number
   flights: number
+}
+
+/** What came out of a trial. */
+export interface Trial {
+  /** The best pilots that there are now, the best first. */
+  heroes: Hero[]
+  /** What the champion made with all of its ships, on average. */
+  average: number
 }
 
 /** How many there are for each goal. */
 export const HEROES = 3
 
-/** How many games a pilot flies in one trial. */
-export const TRIAL_FLIGHTS = 32
+/** A trial takes so many worlds, */
+const TRIAL_WORLDS = 4
+/** and a pilot flies so often in each. */
+const FLIGHTS = 8
+export const TRIAL_FLIGHTS = TRIAL_WORLDS * FLIGHTS
 
-export const averageOf = ({ points, flights }: Hero): number => points / flights
+/** The ships of an opponent before its points go back to 0: the first one, and its lives. */
+const SHIPS = PLAYER_STARTING_LIVES + 1
+
+/** What so many points in so many flights are with all ships of an opponent. */
+const withAllShips = (points: number, flights: number) =>
+  (points / flights) * SHIPS
+
+export const averageOf = ({ points, flights }: Hero): number =>
+  withAllShips(points, flights)
 
 /** Turns a champion into a network. Throws when another version of neat-js made it. */
 export function networkOf(champion: Champion) {
@@ -36,48 +56,61 @@ export function networkOf(champion: Champion) {
   return championExecutor(algorithm, champion)
 }
 
+/** The points of each of these pilots in some new worlds, which they share. Before each world, other work gets its turn. */
+async function pointsInNewWorlds(
+  champions: readonly Champion[],
+  nextSeed: () => string
+): Promise<number[]> {
+  const pilots = champions.map(networkOf).map(
+    (network): CreatePilot =>
+      (game) =>
+        createNetworkPilot(network, game)
+  )
+  const points = champions.map(() => 0)
+  for (let world = 0; world < TRIAL_WORLDS; world++) {
+    await new Promise((resolve) => setTimeout(resolve))
+    const flown = flyTogether(pilots, FLIGHTS, nextSeed())
+    for (const [i, flights] of flown.entries()) {
+      for (const { score } of flights) points[i] = (points[i] ?? 0) + score
+    }
+  }
+  return points
+}
+
 /**
- * Lets the newest champion of a population fly new games, and gives the best pilots that there are then, the best first.
+ * Lets a champion of a population fly in new worlds, and finds the best pilots that there are then.
  *
- * What a champion scored in training is mostly luck: it is the best of 100 networks in the same few games. So that score
- * does not count here. The hero with the fewest flights flies the same games again, or one lucky trial would keep it on
- * the list for good.
- *
- * Between two flights it lets other work through.
+ * What it scored in training is mostly luck: it is the best of 100 networks that had only a few flights. So that score does
+ * not count here. The hero with the fewest flights flies again, in the same worlds, or one lucky trial would keep it on the
+ * list for good.
  */
 export async function tryOut(
-  goal: GoalName,
   champion: Champion,
   heroes: readonly Hero[],
   nextSeed: () => string
-): Promise<Hero[]> {
-  const isKnown = heroes.some(
+): Promise<Trial> {
+  const known = heroes.find(
     (hero) => hero.champion.generation === champion.generation
   )
-  const newOne = { champion, points: 0, flights: 0 }
-  const all = isKnown ? [...heroes] : [...heroes, newOne]
-  const leastTried = [...heroes].sort((a, b) => a.flights - b.flights)[0]
-  const flying = all
-    .filter((hero) => hero === newOne || hero === leastTried)
-    .map((hero) => ({ hero, network: networkOf(hero.champion), points: 0 }))
+  const newest = known ?? { champion, points: 0, flights: 0 }
+  const others = heroes.filter((hero) => hero !== newest)
+  const [leastTried] = [...others].sort((a, b) => a.flights - b.flights)
+  const flying = leastTried ? [newest, leastTried] : [newest]
 
-  for (let i = 0; i < TRIAL_FLIGHTS; i++) {
-    const seed = nextSeed()
-    for (const each of flying) {
-      each.points += flyForGoal(each.network, GOALS[goal], seed)
-      await new Promise((resolve) => setTimeout(resolve))
-    }
+  const points = await pointsInNewWorlds(
+    flying.map((hero) => hero.champion),
+    nextSeed
+  )
+  const flown = flying.map((hero, i) => ({
+    ...hero,
+    points: hero.points + (points[i] ?? 0),
+    flights: hero.flights + TRIAL_FLIGHTS,
+  }))
+  const resting = others.filter((hero) => hero !== leastTried)
+  return {
+    heroes: [...flown, ...resting]
+      .sort((a, b) => averageOf(b) - averageOf(a))
+      .slice(0, HEROES),
+    average: withAllShips(points[0] ?? 0, TRIAL_FLIGHTS),
   }
-  return all
-    .map((hero) => {
-      const flown = flying.find((each) => each.hero === hero)
-      if (flown === undefined) return hero
-      return {
-        champion: hero.champion,
-        points: hero.points + flown.points,
-        flights: hero.flights + TRIAL_FLIGHTS,
-      }
-    })
-    .sort((a, b) => averageOf(b) - averageOf(a))
-    .slice(0, HEROES)
 }
