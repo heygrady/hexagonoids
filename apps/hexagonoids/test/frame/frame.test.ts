@@ -4,10 +4,13 @@ import {
   createRulePilot,
   pointAround,
   ROCK_LARGE_SIZE,
+  ROCK_SMALL_SIZE,
   restartGame,
   spawnRock,
+  spawnShip,
   startArena,
   unitPointToQuaternion,
+  Vector3,
 } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -39,7 +42,7 @@ import {
 const FRAME = 1000 / 60
 const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
 
-/** A game with a frame round it, as the site will have it from the next phase on. */
+/** A game with a frame round it, as the site has it. */
 const start = (opponents = 0) => {
   const game = createGame({ seed: 'frame' })
   const { state, rng, tick } = game
@@ -300,6 +303,33 @@ it('lights the cells under what it draws, and no others', () => {
   draw()
   expect([5, 6]).toContain(lists.cells.count)
 })
+
+it.each([0, 1, 2, 3])(
+  'checks a crash with the heading that the ship has now, for rock shape %i',
+  (rockShape) => {
+    const game = createGame({ seed: 'outline' })
+    const { state, rng } = game
+    const frame = createFrame(game, 1280, 720, () => rockShape)
+    const ship = spawnShip(state, 'p1', { x: 1, y: 0, z: 0 }, rng)
+    // A small rock where the nose is when the ship does not turn. The nose reaches past the deepest dent of
+    // every rock, and no other part of the ship can touch it.
+    const ahead = Vector3.Forward().applyRotationQuaternion(ship.orientation)
+    const nose = new Vector3(ship.x, ship.y, ship.z)
+      .addInPlace(ahead.scale(0.125 / RADIUS))
+      .normalize()
+    const rock = spawnRock(state, nose, ROCK_SMALL_SIZE, rng)
+
+    const answers = [0, 90, 180, 270].map((degrees) => {
+      ship.yaw = (degrees * Math.PI) / 180
+      return frame.hooks.verifyCollision(
+        { id: ship.id, type: 'ship' },
+        { id: rock.id, type: 'rock' },
+        'ship-rock'
+      )
+    })
+    expect(answers).toEqual([true, false, false, false])
+  }
+)
 
 describe('a ship', () => {
   it('blinks for a while after it comes back', () => {

@@ -10,31 +10,78 @@ engine's state, passes it the keys, and adds effects. Paths below start at
 `HexagonoidsCanvas.tsx` holds it all:
 
 ```text
-SceneCanvas                    the canvas, the Babylon engine and scene
-  EngineProvider               the game engine and its hooks
+EngineProvider                 the game engine and its hooks
+  FrameProvider                works out each picture, and calls who moves the game on
     AppModeProvider            play, observe or spawn-debug, from the URL
-      Globe
-        InputBridgeProvider    which flight keys are down
-          SettingsProvider     sound on or off, and the number of opponents
-            GameScreenProvider which screen is open, and the high scores
-              NodeRegistryProvider
-                EngineGameLoop   connects the engine's hooks to the scene
-                ModeGameLoop     advances the game, one way per mode
-                Ships, Bullets, Rocks
-                EntityVisualSync copies positions from the engine to the meshes
-                Cells, Lights
-                ShipCamera       with Culling and the UI: the score
-                GameSound        plays sounds as things happen
-                ObserveOverlay   what observe mode is doing, in words
-                GameMenu         every menu, and the keyboard
+      InputBridgeProvider      which flight keys are down
+        SettingsProvider       sound on or off, and the number of opponents
+          GameScreenProvider   which screen is open, and the high scores
+            GameCanvas         the canvas and the renderer; decides when a picture is drawn
+              ModeGameLoop     moves the game on, one way per mode
+              GameSound        plays sounds as things happen
+              ObserveOverlay   what observe mode is doing, in words
+              GameMenu         every menu, and the keyboard
 ```
 
-**The order matters.** Babylon calls per-frame functions in the order they were added. The game loops
-come first, so the engine moves before anything reads its state in that frame.
+What is inside `GameCanvas` is only there while the game can be drawn. There are no components for ships, rocks or
+cells. A picture is worked out from the engine's state, not from Solid's.
+
+## From the engine to the screen
+
+For each picture, `canvas/GameCanvas.tsx` does this, in one callback and always in this order:
+
+1. `onTick` callbacks move the game on. Each gets the milliseconds since the last picture. The loop of the mode is
+   one of them.
+2. `onPicture` callbacks look at what has happened. The sound does this, so that a shot is heard when it is seen.
+3. `frame.fill` works out the picture, and `renderer.commit` hands it to the graphics card.
+
+Components call `onTick` and `onPicture` from `engine/FrameProvider.tsx`. Both end with the component. The order in which
+components are on the page does not matter. Nothing in these callbacks goes through a signal, a store or an effect.
+Signals hold only what changes rarely, such as "paused", "in view" and "no WebGPU".
+
+**When it draws.** Only while the game is not paused and enough of it is in view: 60% of the canvas, or 60% of the
+window if the window is lower than that (`canvas/isEnoughInView.ts`). Otherwise the renderer stops, and the game with
+it. When the canvas gets another size in that time, it draws one picture, so that nothing is stretched. A change
+that has to be seen during a pause needs that too: call `renderer.draw`.
+
+**When it cannot draw.** A browser without WebGPU gets a message in place of the game. So does a page that lost the
+graphics card and got no other. The words are in `GameCanvas.tsx`.
+
+Two folders have plain functions and no Solid:
+
+- **`frame/`** works out what to draw. `createFrame` in `frame.ts` reads the engine's state and fills lists, once for
+  each picture. It does not know Babylon Lite, so its tests need no graphics card.
+- **`render/`** draws the lists. A list holds a matrix, and sometimes a colour, for everything of one shape
+  (`instances.ts`, `shapes.ts`). `renderer.ts` is the only file that knows
+  [Babylon Lite](https://doc.babylonjs.com/lite/).
+
+| File in `frame/`  | What it works out                                                           |
+| ----------------- | --------------------------------------------------------------------------- |
+| `frame.ts`        | one picture: ships, flames, rocks and bullets, and what the parts below add |
+| `view.ts`         | where the camera is, what it sees, and how it follows the ship              |
+| `cells.ts`        | which hexagons are lit, and how they fade                                   |
+| `debris.ts`       | sparks, and the pieces of a broken ship                                     |
+| `light.ts`        | the colour of the light over the camera                                     |
+| `score.ts`        | the score and the lives                                                     |
+| `crashCheck.ts`   | whether two outlines touch                                                  |
+| `spawnMarkers.ts` | the red cells of spawn debug                                                |
+
+**A new game** has to call `frame.startGame()`, right after the engine starts it. That puts the camera over the ship.
+
+**What is drawn.** `createDrawnTest` in `view.ts` says yes to all of which a part can be in the picture, and to
+some things around it. It needs the radius of the thing. A new kind of thing has to give one, or it vanishes while
+its edge is still in view.
+
+**Shapes.** The outlines are plain pairs of numbers in `ship/shipShapes.ts` and `rock/rockShapes.ts`. What is drawn,
+the crash check and the menu's ship all come from them.
+
+**A lost graphics card.** Another program or a driver can take it away. The renderer then makes the scene again and
+goes on. In a pause it draws the last picture again.
 
 ## Engine hooks
 
-The engine calls back into the app through hooks. `EngineGameLoop` sets four:
+The engine calls back into the app through hooks. `createFrame` makes four, and `FrameProvider` gives them to the
+engine:
 
 | Hook                      | What the app does                                                            |
 | ------------------------- | ---------------------------------------------------------------------------- |
@@ -43,15 +90,15 @@ The engine calls back into the app through hooks. `EngineGameLoop` sets four:
 | `isRockOnScreen`          | says whether the camera would see a rock, so that none appears in view       |
 | `onCollision`             | shows sparks for a hit rock and an explosion for a lost ship; visual only    |
 
-`EngineGameLoop` also keeps rocks around the title screen while the game has no players. How rocks come
+`engine/useTitleRocks.ts` keeps rocks around the title screen while the game has no players. How rocks come
 in and come back is in [the engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md).
 
-The engine asks for the outline check in the middle of a tick, before the nodes have moved.
-`collision/createVerifyCollision.ts` moves the two things first, and turns ships to their new heading. The
-check itself is in `collision/outlineCollisions.ts`. It is the same for a rock, another ship and a bullet. It draws both outlines on a flat sheet
+The engine asks for the outline check in the middle of a tick, so the check uses the places and headings that things
+have at that moment, not those of the last picture. `frame/crashCheck.ts` is the same for a rock, another ship and a
+bullet. It draws both outlines on a flat sheet
 that touches the globe under the ship, and looks for an overlap there. Straight edges stay straight on
 that sheet, so the answer is right everywhere. A map of latitude and longitude is wrong near the poles
-and the 180-degree line, and Babylon's own mesh test is not reliable for flat shapes on a sphere.
+and the 180-degree line.
 
 ## Modes
 
@@ -101,8 +148,7 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
   front of a pointed stern: that looks like a flame. All ships are in `ship/shipShapes.ts`: the outline that
   counts for hits, the pieces they break into, and where the flame goes.
 - **Colours.** Ships, rocks, bullets and digits share one white material, and the lights colour it. The player's ship
-  looks white where the spotlight is strong. Never dispose of a mesh together with its material: that takes it from
-  all the others.
+  looks white where the spotlight is strong.
 - **Sound.** Other ships are quiet when they are near, and silent when they are far. See [Sound](#sound).
 
 ## Screens and menus
@@ -127,8 +173,8 @@ own first screen: the title, or the tool.
 entry. It starts at once, like Play, or opens a screen if there is something to choose first, like Arena.
 Add it to `GameType`, and it gets high scores of its own.
 
-**Pause.** While a game is paused, the game loop does not call `engine.tick()`, so `engine.state.now`
-stands still. Sparks, explosions and the camera run on that clock (`engine/gameTimer.ts`), so they stop
+**Pause.** While a game is paused, nothing is drawn and nothing calls `engine.tick()`, so `engine.state.now`
+stands still. Sparks, explosions and the camera run on that clock, so they stop
 and go on with it. Use the game's clock, not `Date.now()`, for a new effect.
 
 The game also pauses by itself when the window loses the focus or the tab is hidden
@@ -185,7 +231,7 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
 - **Loading.** Browsers block sound until the first key press or click. So `LazyAudio` in
   `sound/GameSound.tsx` loads Tone.js and the sounds only then, and not at all while the sound is off.
 - **The thruster** is held as long as the ship's engine burns. A crash, a pause and scrolling the game out
-  of view all release it. A hidden tab draws no frames, so a pause does not wait for the next one.
+  of view all release it. There are no pictures in a pause or out of view, so an effect does that, not the next one.
 - **Other ships** have voices of their own, so ten of them never cut off a sound of the player's. The closer
   they are, the louder, up to 0.4 of the player's own shots (`sound/loudness.ts`). From 28° away nothing is
   heard. All their engines share one quiet sound. A ship that the player shoots down is as loud as the
@@ -193,60 +239,19 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
 - **When audio fails,** the page says so in the console and the game goes on in silence. That covers a
   browser without Web Audio, sounds that do not download and a sound that breaks while it plays.
 
-## Meshes and pools
-
-- **Pools.** `Ships`, `Rocks` and `Bullets` each make their own pool of reusable meshes
-  (`engine/*NodePool.ts`) when they mount. A pool kept at module level would survive a hot reload
-  and hold meshes from the old scene. `bulletMaster` in `bullet/createBulletNodes.ts` is still kept
-  that way.
-- **Registry.** `NodeRegistry.tsx` lists every mesh on the globe under a key: `ship:<id>`,
-  `rock:<id>`, `bullet:<id>` or `cell:<id>`. `Culling.tsx` hides the ones outside the camera's view.
-- **Positions.** `EntityVisualSync.tsx` copies each orientation from the engine every frame.
-- **Scene store.** `store/scene/` holds the Babylon scene, the globe and the camera. It is not game
-  state; that is in the engine.
-
-- **Shapes.** The outlines are plain pairs of numbers in `ship/shipShapes.ts` and `rock/rockShapes.ts`. The meshes,
-  the crash check and the menu's ship all come from them.
-
-## The next picture: `render/` and `frame/`
-
-The game is moving from Babylon.js to Babylon Lite
-([the project](../../../.devnotes/projects/01-babylon-lite/README.md)). Two folders are ready for that. The site
-does not use them yet, and the rest of this page describes what it does use.
-
-- **`render/`** draws. `renderer.ts` is the only file that knows Babylon Lite. It takes lists of matrices and
-  colours (`instances.ts`), one list for each shape (`shapes.ts`).
-- **`frame/`** works out what to draw. `createFrame` in `frame.ts` reads the engine's state and fills those lists,
-  once for each picture. It also has the four engine hooks from the table above. It knows no Babylon and no Solid, so
-  its tests run in Node.
-
-| File              | What it works out                                                           |
-| ----------------- | --------------------------------------------------------------------------- |
-| `frame.ts`        | one picture: ships, flames, rocks and bullets, and what the parts below add |
-| `view.ts`         | where the camera is, what it sees, and how it follows the ship              |
-| `cells.ts`        | which hexagons are lit, and how they fade                                   |
-| `debris.ts`       | sparks, and the pieces of a broken ship                                     |
-| `light.ts`        | the colour of the light over the camera                                     |
-| `score.ts`        | the score and the lives                                                     |
-| `crashCheck.ts`   | whether two outlines touch                                                  |
-| `spawnMarkers.ts` | the red cells of spawn debug                                                |
-
-A change to how the game looks has to go into both until the switch. `test/experiments/babylonLite.test.tsx` plays
-the two side by side and fails when they differ.
-
 ## Cells
 
-The hexagons that light up under ships, rocks and bullets are decoration. `Cells.tsx` finds the H3
-cell under each one, and `cell/CellManager.ts` lights it and fades it over two seconds
-(`CELL_VISITED_DURATION`). The cells reset when the game's clock goes back to zero.
+The hexagons that light up under ships, rocks and bullets are decoration. `frame/cells.ts` finds the H3
+cell under each one, lights it, and fades it over two seconds
+(`CELL_VISITED_DURATION`). All cells are copies of one triangle, five or six for each cell, so they are drawn in one
+go. They reset when the game's clock goes back to zero.
 
 ## Text
 
 The score and the screens use the font
 [Asteroids Display](https://fontstruct.com/fontstructions/show/1534627/asteroids-display), converted
 to `hud/AsteroidsFont.json` with [facetype.js](http://gero3.github.io/facetype.js/).
-`hud/createTextMesh.ts` turns it into meshes for the score, the way
-[Babylon describes](https://doc.babylonjs.com/features/featuresDeepDive/mesh/creation/set/text).
+`digitShape` in `render/shapes.ts` turns its digits into triangles for the score.
 `hud/textPath.ts` turns it into SVG paths for the menus and for observe mode's words, which `VectorText` puts
 on the page. The font has no parentheses, slash or
 ampersand.

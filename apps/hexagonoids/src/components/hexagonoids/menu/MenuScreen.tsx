@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web'
 import { type Component, onSettled } from 'solid-js'
 
-import { useSceneStore } from '../../solid-babylon/hooks/useScene'
+import { useInView } from '../canvas/GameCanvas'
 import { focusFirstRow } from './menuFocus'
 import { VectorText } from './VectorText'
 
@@ -15,9 +15,9 @@ export interface MenuScreenProps {
 /** One screen of the menu. It takes the focus when it opens in view. */
 export const MenuScreen: Component<MenuScreenProps> = (props) => {
   let section: HTMLElement | undefined
-  const [$scene] = useSceneStore()
+  const inView = useInView()
   onSettled(() => {
-    if (section !== undefined && $scene.get().running) focusFirstRow(section)
+    if (section !== undefined && inView()) focusFirstRow(section)
   })
 
   return (

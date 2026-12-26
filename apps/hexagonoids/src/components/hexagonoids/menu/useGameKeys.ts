@@ -1,6 +1,6 @@
 import { onCleanup } from 'solid-js'
 
-import { useSceneStore } from '../../solid-babylon/hooks/useScene'
+import { useInView } from '../canvas/GameCanvas'
 import { useInputs } from '../engine/InputBridgeProvider'
 import { useGameScreen } from './GameScreenProvider'
 import { type MenuKey, routeKey } from './routeKey'
@@ -18,7 +18,7 @@ export function useGameKeys(
 ): void {
   const { screen, send } = useGameScreen()
   const inputs = useInputs()
-  const [$scene] = useSceneStore()
+  const inView = useInView()
 
   const isElsewhere = ({ target }: KeyboardEvent) =>
     target instanceof Element &&
@@ -27,7 +27,7 @@ export function useGameKeys(
 
   const onKeyDown = (event: KeyboardEvent) => {
     // The game stops when it is scrolled out of view. Let the page have its keys.
-    if (!$scene.get().running) return
+    if (!inView()) return
 
     const press = {
       key: event.key,

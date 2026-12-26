@@ -12,8 +12,7 @@ Read first: [how the game is put together](../../apps/hexagonoids/docs/structure
 [collisions](../../packages/hexagonoids-engine/docs/collisions.md) and
 [how rocks fill the world](../../packages/hexagonoids-engine/docs/rocks.md).
 
-Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engine`,
-`packages/h3-babylon`.
+Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engine`.
 
 ## Now
 
@@ -29,23 +28,13 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261225-game-complete-game](../tickets/open/261225-game-complete-game.md)).
 - Turning, split rocks and new rocks behave as the code always said they should
   ([261225-game-physics-feel](../tickets/closed/261225-game-physics-feel.md)).
-- The game moves from Babylon.js to Babylon Lite, in eight phases
-  ([what is done, and what is next](../projects/01-babylon-lite/README.md#phases)).
-
-## Proven, not yet integrated
-
-- The game drawn with Babylon Lite: a renderer in `components/hexagonoids/render`, and in
-  `components/hexagonoids/frame` what works out each picture. The site uses neither. Phase 6 brings them in
-  ([261225-game-lite-switch](../tickets/open/261225-game-lite-switch.md)).
+- The game draws with Babylon Lite. The owner has to play it before it goes live
+  ([261225-game-lite-switch](../tickets/open/261225-game-lite-switch.md)). Two small phases follow
+  ([the project](../projects/01-babylon-lite/README.md#phases)).
 
 ## Backlog
 
-- The phases of the move, in order: [engine maths](../tickets/closed/261225-game-engine-maths.md),
-  [Lite renderer](../tickets/closed/261225-game-lite-renderer.md),
-  [observe mode's words](../tickets/closed/261225-game-observe-text.md),
-  [plain frame](../tickets/closed/261225-game-plain-frame.md),
-  [the switch](../tickets/open/261225-game-lite-switch.md) and
-  [no store around the engine](../tickets/open/261225-game-no-engine-store.md).
+- After the move to Babylon Lite: [no store around the engine](../tickets/open/261225-game-no-engine-store.md).
 - Improve the sound effects ([261225-game-better-sounds](../tickets/open/261225-game-better-sounds.md)).
 - Trained agents as opponents in the arena, once they play well enough. A pilot is one function, so they fit in
   without a change to the game.

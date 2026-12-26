@@ -7,6 +7,7 @@ import { latLngToCell } from 'h3-js'
 import { CELL_VISITED_DURATION, RADIUS } from '../constants'
 import { addCell, type ColoredInstances } from '../render/instances'
 import { cellMatrices } from '../render/shapes'
+import type { DrawnTest } from './view'
 
 /** 842 cells cover the globe. */
 const RESOLUTION = 1
@@ -28,17 +29,15 @@ export const cellAt = (
 interface CellShape {
   triangles: Float32Array
   centre: SpatialPoint
+  /** From the centre to the corner that is furthest away. */
+  radius: number
 }
 
 export interface Cells {
   /** Light the cell under a point. */
   visit(point: SpatialPoint, now: number): void
   /** Add the cells that are still lit to a list. */
-  fill(
-    list: ColoredInstances,
-    now: number,
-    isDrawn: (point: SpatialPoint) => boolean
-  ): void
+  fill(list: ColoredInstances, now: number, isDrawn: DrawnTest): void
   /** Put them all out. */
   clear(): void
 }
@@ -55,7 +54,12 @@ export function createCells(): Cells {
     // Every triangle starts in the middle of the cell.
     const [x = 0, y = 0, z = 0] = triangles.subarray(12, 15)
     const centre = { x: x / RADIUS, y: y / RADIUS, z: z / RADIUS }
-    const shape = { triangles, centre }
+    let radius = 0
+    for (let i = 0; i < triangles.length; i += 16) {
+      // The first column goes from the middle to a corner.
+      radius = Math.max(radius, Math.hypot(...triangles.subarray(i, i + 3)))
+    }
+    const shape = { triangles, centre, radius }
     shapes.set(cell, shape)
     return shape
   }
@@ -71,8 +75,9 @@ export function createCells(): Cells {
           visitedAt.delete(cell)
           continue
         }
-        const { triangles, centre } = shapeOf(cell)
-        if (isDrawn(centre)) addCell(list, triangles, 1 - easeCubicIn(age))
+        const { triangles, centre, radius } = shapeOf(cell)
+        if (isDrawn(centre, radius))
+          addCell(list, triangles, 1 - easeCubicIn(age))
       }
     },
     clear() {

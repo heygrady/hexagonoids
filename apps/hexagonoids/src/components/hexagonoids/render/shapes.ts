@@ -100,7 +100,7 @@ export function latLngToPoint(lat: number, lng: number, radius: number): Point {
   ]
 }
 
-/** Points out of the front of a triangle, as Babylon works it out. */
+/** Points out of the front of a triangle, and is 1 long. */
 export function faceNormal(a: Point, b: Point, c: Point): Point {
   const [ux, uy, uz] = [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
   const [vx, vy, vz] = [c[0] - b[0], c[1] - b[1], c[2] - b[2]]

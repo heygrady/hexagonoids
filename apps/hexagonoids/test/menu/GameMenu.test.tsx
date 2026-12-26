@@ -1,4 +1,4 @@
-import { spawnRock } from '@heygrady/hexagonoids-engine'
+import { Quaternion, spawnRock, Vector3 } from '@heygrady/hexagonoids-engine'
 import type { ReactiveEngine } from '@heygrady/hexagonoids-engine/solid'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { fireEvent, screen, within } from '@testing-library/dom'
@@ -14,18 +14,6 @@ const mocks = vi.hoisted(() => ({
   mountAudio: false,
 }))
 
-vi.mock('@babylonjs/core/Engines/engine', async () => {
-  const { NullEngine } = await import('@babylonjs/core/Engines/nullEngine')
-  class Engine extends NullEngine {
-    constructor(private readonly canvas: HTMLCanvasElement) {
-      super()
-    }
-    override getRenderingCanvas() {
-      return this.canvas
-    }
-  }
-  return { Engine }
-})
 vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => {
   const original =
     await importOriginal<typeof import('@heygrady/hexagonoids-engine/solid')>()
@@ -76,7 +64,7 @@ import type { AppMode } from '../../src/components/hexagonoids/types'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 import { blockStorage, stubStorage } from '../helpers/storage'
 
-// The first test loads all of Babylon.
+// The first test loads the whole game.
 vi.setConfig({ testTimeout: 30_000 })
 
 const start = (mode?: AppMode) => renderGame(() => mocks.engine, mode)
@@ -133,13 +121,11 @@ const breakRock = ({ engine, player, frames }: Game) => {
   expect(player().score).toBeGreaterThan(0)
 }
 
-/** Where the sparks are. The last bits can change while they stand still. */
-const sparks = ({ scene }: Game) =>
-  scene.transformNodes
-    .filter(({ name }) => name.startsWith('sparkOrigin'))
-    .map(({ rotationQuaternion }) =>
-      rotationQuaternion?.asArray().map((n) => n.toFixed(9))
-    )
+/** Where the sparks are. They look like bullets, and no bullet is in the air when a test asks. */
+const sparks = ({ lists: { bullets } }: Game) =>
+  Array.from({ length: bullets.count }, (_, i) =>
+    Array.from(bullets.matrices.subarray(i * 16, i * 16 + 16))
+  )
 
 beforeEach(() => {
   stubStorage()
@@ -155,6 +141,23 @@ afterEach(() => {
 })
 
 describe('main menu', () => {
+  it.each(['Play', 'Arena'])('looks at the new ship in %s', async (name) => {
+    const { state, player, frames, lastCommit } = await start()
+    click(name)
+    if (name === 'Arena') click('Play')
+    frames()
+    const ship = state.ships.get(player().shipId ?? '')
+    const rotation = lastCommit()?.[0]
+    if (ship === undefined || rotation === undefined) throw new Error('No ship')
+    const { x, y, z, w } = rotation
+    const middle = Vector3.Up().applyRotationQuaternion(
+      new Quaternion(x, y, z, w)
+    )
+    expect(
+      Vector3.Dot(middle, new Vector3(ship.x, ship.y, ship.z))
+    ).toBeCloseTo(1, 4)
+  })
+
   it('starts a game with Space, without a shot', async () => {
     const { state, frames } = await start()
     expect(row('Play')).toHaveFocus()
@@ -248,14 +251,13 @@ describe('pause', () => {
     press(' ')
     breakRock(game)
     game.frames(3)
-    const camera = game.scene.getTransformNodeByName('shipCameraOrigin')
     press('Escape')
 
-    const before = [sparks(game), String(camera?.rotationQuaternion)]
+    const before = [sparks(game), game.lastCommit()]
     expect(before[0]).toHaveLength(6)
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
     game.frames(100)
-    expect([sparks(game), String(camera?.rotationQuaternion)]).toEqual(before)
+    expect([sparks(game), game.lastCommit()]).toEqual(before)
 
     press('Escape')
     game.frames(3)
@@ -590,18 +592,13 @@ describe('arena', () => {
   })
 
   it('gives the player their own ship again after every crash', async () => {
-    const { engine, state, scene, player, frames, safeFrames } = await start()
-    /** The looks of all ships in view of the game, by the name of their pool. */
-    const looks = () =>
-      scene.transformNodes
-        .filter((n) => n.name.startsWith('originNode_pool') && n.isEnabled())
-        .map(({ name }) => name.split('_')[2])
-        .toSorted()
+    const { engine, state, lists, player, frames, safeFrames } = await start()
+    /** How many ships like the player's are drawn, without the lives that are left. */
+    const ownShips = () => lists.ships.player.whole.count - player().lives
     openArena()
     press(' ')
     safeFrames(330)
-    expect(looks().filter((look) => look === 'player')).toEqual(['player'])
-    expect(new Set(looks()).size).toBeGreaterThan(1)
+    expect(ownShips()).toBe(1)
 
     // Everybody crashes, and the player waits for a new ship.
     for (let i = 0; i < 200 && state.ships.size > 0; i++) {
@@ -616,7 +613,7 @@ describe('arena', () => {
     engine.mutate((draft) => draft.rocks.clear())
     for (let i = 0; i < 400 && !player().alive; i++) frames()
     frames(2)
-    expect(looks().filter((look) => look === 'player')).toEqual(['player'])
+    expect(ownShips()).toBe(1)
   })
 
   it('pauses like any game', async () => {
@@ -788,16 +785,15 @@ describe('developer tools', () => {
   })
 
   it('spawn debug: starts a game and marks where things appear', async () => {
-    const { state, scene, frames } = await start('spawn-debug')
-    const markers = () =>
-      scene.transformNodes.filter(({ name }) => name.startsWith('spawnDebug'))
+    const { state, lists, frames } = await start('spawn-debug')
     frames(2)
     expect(state.players.size).toBe(1)
     expect(state.rocks.size).toBeGreaterThan(0)
-    expect(markers().length).toBeGreaterThan(state.rocks.size)
+    expect(lists.markers.count).toBeGreaterThan(state.rocks.size * 5)
 
     press('Escape')
-    expect(markers()).toEqual([])
+    frames()
+    expect(lists.markers.count).toBe(0)
   })
 
   it("follow the browser's Back button", async () => {

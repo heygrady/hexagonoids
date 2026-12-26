@@ -1,24 +1,34 @@
 // Measures pages that show the game: what they download, when the first picture is there, and what a
 // frame costs. The pages take turns, because the machine may be busy with other work.
 //
-//   node measure.mjs <folder> <runs> <page> [<page> ...]
+//   node measure.mjs <runs> <folder> <page> [<folder> <page> ...]
 //
-// A page must have a `dump` function, as the experiment's pages do. With LOAD_ONLY=1 any page works,
-// and only the download and the first picture are measured. With GAME=arena the game has 10 opponents, and with
-// PLAY_ONLY=1 only the frames are measured. See browser.mjs for the settings.
+// A folder holds a built site, and a page is `mode/play` or `mode/observe`. With LOAD_ONLY=1 only the download and
+// the first picture are measured, and with PLAY_ONLY=1 only the frames. With GAME=arena the game has 10 opponents.
+// See browser.mjs for the settings.
 /* oxlint-disable unbound-method -- it wraps the browser's own methods to count calls */
+import { basename, dirname } from 'node:path'
+
 import { isReady, launch, open, serve, settle } from './browser.mjs'
 
-const [folder, runs, ...pages] = process.argv.slice(2)
+const [runs, ...places] = process.argv.slice(2)
 const loadOnly = process.env.LOAD_ONLY === '1'
 const playOnly = process.env.PLAY_ONLY === '1'
 const { GAME: game = 'play' } = process.env
 const WARM_UP = 300
 const FRAMES = 900
 
-const server = await serve(folder)
-const results = Object.fromEntries(pages.map((page) => [page, {}]))
-const note = (page, values) => {
+const servers = []
+const pages = []
+for (let i = 0; i < places.length; i += 2) {
+  const [folder, path] = places.slice(i, i + 2)
+  const server = await serve(folder)
+  servers.push(server)
+  const name = `${basename(dirname(folder))}/${basename(folder)} ${path}`
+  pages.push({ name, url: `${server.url}/${path}` })
+}
+const results = Object.fromEntries(pages.map(({ name }) => [name, {}]))
+const note = ({ name: page }, values) => {
   for (const [name, value] of Object.entries(values)) {
     results[page][name] ??= []
     results[page][name].push(value)
@@ -28,16 +38,16 @@ const browser = await launch()
 try {
   for (let run = 0; run < Number(runs); run++) {
     for (const page of run % 2 ? pages.toReversed() : pages) {
-      if (!playOnly) note(page, await load(page))
+      if (!playOnly) note(page, await load(page.url))
       if (!loadOnly) {
-        note(page, await play(page))
-        if (run === 0 && !playOnly) note(page, await count(page))
+        note(page, await play(page.url))
+        if (run === 0 && !playOnly) note(page, await count(page.url))
       }
     }
   }
 } finally {
   await browser.close()
-  server.close()
+  for (const server of servers) server.close()
 }
 for (const [page, values] of Object.entries(results)) {
   console.log(`\n${page}`)
@@ -51,7 +61,7 @@ for (const [page, values] of Object.entries(results)) {
 }
 
 /** A cold load, with the real clock: bytes, and the time until something is drawn. */
-async function load(path) {
+async function load(url) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 },
   })
@@ -84,7 +94,7 @@ async function load(path) {
       }
     }
   })
-  await page.goto(`${server.url}/${path}`)
+  await page.goto(url)
   await page.waitForFunction(() => window.firstDraw, null, {
     timeout: 60_000,
     polling: 50,
@@ -112,8 +122,8 @@ async function metrics(client) {
 }
 
 /** The same scripted game on both pages: processor time a frame, and memory. */
-async function play(path) {
-  const { context, page } = await open(browser, `${server.url}/${path}`, {
+async function play(url) {
+  const { context, page } = await open(browser, url, {
     game,
   })
   const client = await context.newCDPSession(page)
@@ -150,8 +160,8 @@ async function play(path) {
 }
 
 /** Counts what goes to the graphics card. Kept apart, since counting costs time. */
-async function count(path) {
-  const { context, page } = await open(browser, `${server.url}/${path}`, {
+async function count(url) {
+  const { context, page } = await open(browser, url, {
     game,
     before: () => {
       const totals = { draws: 0, writes: 0, bytes: 0, buffers: 0, pipelines: 0 }

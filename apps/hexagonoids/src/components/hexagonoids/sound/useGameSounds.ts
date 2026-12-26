@@ -7,10 +7,11 @@ import {
 } from '@heygrady/hexagonoids-engine'
 import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import { createEffect, onCleanup } from 'solid-js'
-import { onBeforeRender } from '../../solid-babylon/hooks/onBeforeRender'
-import { useSceneStore } from '../../solid-babylon/hooks/useScene'
+
+import { useInView } from '../canvas/GameCanvas'
 import { DEFAULT_PLAYER_ID } from '../constants'
 import { useEngineEvent } from '../engine/EngineProvider'
+import { onPicture } from '../engine/FrameProvider'
 import { hold, play, playSoftly, release, type SoundId } from './gameAudio'
 import { isEngineNear, loudnessAt } from './loudness'
 
@@ -64,10 +65,10 @@ export function useGameSounds(paused: () => boolean): void {
     }
   })
 
-  // Shots and thrust have no engine event. Read them from the state on every
-  // frame, the way EntityVisualSync reads the flame.
+  // Shots and thrust have no engine event. Read them from the state before each picture, so that they are
+  // heard when they are seen.
   const lastShots = new WeakMap<ShipState, number>()
-  onBeforeRender(() => {
+  onPicture(() => {
     const { players, ships } = engine.state
     const shipId = players.get(DEFAULT_PLAYER_ID)?.shipId
     const ownShip = shipId == null ? undefined : ships.get(shipId)
@@ -90,26 +91,19 @@ export function useGameSounds(paused: () => boolean): void {
       }
     }
 
-    if (isThrusting && !paused()) hold('thruster')
+    if (isThrusting) hold('thruster')
     else release('thruster')
-    if (isOtherThrusting && !paused()) hold('other-thruster')
+    if (isOtherThrusting) hold('other-thruster')
     else release('other-thruster')
   })
 
-  // A hidden tab draws no frames, so a pause cannot wait for the next one.
+  // There are no pictures in a pause or out of view, so nothing above lets go of the engines then.
+  const inView = useInView()
   createEffect(
-    () => paused(),
-    (isPaused) => {
-      if (isPaused) releaseEngines()
+    () => paused() || !inView(),
+    (standsStill) => {
+      if (standsStill) releaseEngines()
     }
-  )
-
-  // The game also stops when it is scrolled out of view, and then draws no frames.
-  const [$scene] = useSceneStore()
-  onCleanup(
-    $scene.listen(({ running }) => {
-      if (!running) releaseEngines()
-    })
   )
   onCleanup(releaseEngines)
 }
