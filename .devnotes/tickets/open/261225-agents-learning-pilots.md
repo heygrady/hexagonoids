@@ -34,7 +34,8 @@ person plays. What is known about training them is in
       ([in Node](../../projects/03-hexagonoids-training/README.md#what-a-person-meets)).
 - [ ] Frames per second and the longest pause on the page are measured in a browser while the pilots learn.
 - [x] The owner has chosen how many workers it takes.
-- [x] The player sees how strong the pilots are by now.
+- [x] The player sees how many generations there have been, and how strong the pilots are by now.
+- [x] The populations go on from the last visit, and the player can clear them.
 - [ ] The owner has played it, and says that it is fun.
 - [ ] NEAT, CPPN and HyperNEAT are compared for the same computing time, once HyperNEAT and CPPN have settings of
       their own. Until then all three populations use NEAT.
@@ -42,24 +43,16 @@ person plays. What is known about training them is in
 
 ## Leaving the arena
 
-Back in the main menu, all workers end. The best networks, the heroes, stay until the page closes. The populations
-do not, so in the next game they start from nothing, and the old heroes fly until the new ones have caught up.
+Back in the main menu, all workers end. **Workers that only pause are no cure.** They keep all their memory: 1 GB for four of
+them, and the same after half a minute.
 
-**Workers that only pause are no cure.** They keep all their memory: 1 GB for four of them, and the same after half a minute.
+The populations go on all the same, because each one is saved in the browser every five seconds. The owner wants that: the
+evolution is what makes the arena interesting, more than how strong the pilots are. So a corner of the arena also shows
+how many generations there have been. The settings can clear them.
 
-**The cure is a small change in `@neat-evolution/evolution-session`.** The page takes the last finished generation of each
-population before it ends the workers, and gives it back the next time. After 100 to 270 generations one population is 0.7 to
-0.9 MB, and a copy takes 3 ms. What it needs:
-
-1. `PopulationWorker.checkpoint(name)` resolves to `session.checkpoint` of that population, or to `undefined` before its first
-   generation. This is one new message, next to `stopPopulation`.
-2. `servePopulations` also accepts a function in the place of a session: `(checkpoint?: unknown) => EvolutionSession`. It calls
-   it when the page first lets that population evolve. A session reads its checkpoint only when it is made, so it cannot be made before.
-3. `PopulationWorker.evolve(name, limits, checkpoint?)` sends the checkpoint along. It counts only for the first call, because after that
-   the session goes on by itself.
-
-Here, `trainArenaPilots` then stops the three populations, asks for their checkpoints and closes. The next call passes them on. The rule
-in `fleet.ts` that keeps old heroes can go. The same three steps are enough to save a population for the next visit.
+The worker that holds the populations saves and reads them itself, so neat-js needed no change. A population is 650 kB of text after
+25 generations, and 133 kB with gzip, which every browser has. With numbers of five digits it would be 62 kB. That is not
+worth a format of our own, because all three take 400 kB.
 
 ## How many workers
 
@@ -107,7 +100,6 @@ of them spent in the menu. It is one line at the start of `add` in `fleet.ts`:
 
 ## Open questions
 
-- Whether a returning visitor goes on with their own population, saved in their browser.
 - Whether the mix is too hard. With four opponents a person lives a quarter less than among rule-based pilots, and with eight
   about half as long. The dial is `second` in `goals.ts`: with 35 in place of 30 for the hunter, the mix is as hard as rule-based pilots after two
   minutes, and easier after five.

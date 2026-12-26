@@ -30,7 +30,7 @@ vi.mock('../../src/components/hexagonoids/training/startPopulations', () => ({
 
 import { trainArenaPilots } from '../../src/components/hexagonoids/training/trainArenaPilots'
 
-const ALL = ['hunter:NEAT', 'miner:NEAT', 'generalist:NEAT']
+const ALL = ['hunter', 'miner', 'generalist']
 const running = () => [...fake.running.keys()]
 
 const setHidden = async (hidden: boolean) => {
@@ -82,7 +82,7 @@ it('gives the best network of the newest generation, and not of the whole run', 
   const champion = { fitness: 1 } as Champion
   const best = { fitness: 2 } as Champion
   const generation = { number: 7, champion, best, species: 1, elapsedMs: 0 }
-  ;(fake.report as OnGeneration)('miner:NEAT', generation)
+  ;(fake.report as OnGeneration)('miner', generation)
   expect(onChampion).toHaveBeenCalledExactlyOnceWith('miner', champion)
   end()
 })

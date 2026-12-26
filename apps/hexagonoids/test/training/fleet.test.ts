@@ -9,7 +9,11 @@ vi.mock('@neat-evolution/evolution-session', () => ({
 import { createFleet } from '../../src/components/hexagonoids/training/fleet'
 
 const champion = (generation: number) =>
-  ({ generation, fitness: 1000 - generation }) as Champion
+  ({
+    algorithm: 'neat',
+    generation,
+    fitness: 1000 - generation,
+  }) as Champion
 
 /** The generations of the next heroes. */
 const picks = (fleet: ReturnType<typeof createFleet>, count: number) =>
@@ -83,4 +87,12 @@ describe('the strength of the heroes', () => {
     add(fleet, 'miner', 1, 0)
     expect(fleet.strength()).toBe(strengthOf('miner', 8000))
   })
+})
+
+it('counts the generations of all populations', () => {
+  const fleet = createFleet()
+  expect(fleet.generations()).toBe(0)
+  for (const generation of [4, 5]) fleet.add('miner', champion(generation))
+  fleet.add('hunter', champion(3))
+  expect(fleet.generations()).toBe(8)
 })

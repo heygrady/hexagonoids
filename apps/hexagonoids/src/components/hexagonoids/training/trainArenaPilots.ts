@@ -1,15 +1,7 @@
 import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
 import type { Champion } from '@neat-evolution/evolution-session'
-import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 
 import { startPopulations } from './startPopulations'
-
-/** How each population of the arena evolves. */
-export const METHODS: Record<GoalName, AlgorithmName> = {
-  hunter: 'NEAT',
-  miner: 'NEAT',
-  generalist: 'NEAT',
-}
 
 /** Resolves when the player can see the page. */
 async function untilVisible(): Promise<void> {
@@ -22,13 +14,13 @@ async function untilVisible(): Promise<void> {
 
 /**
  * Trains a population for each goal, without an end, and gives the best network of each generation to `onChampion`. It
- * rests while the page is hidden. Returns what ends it, and its workers with it.
+ * rests while the page is hidden. Returns what ends it, and resolves when its workers are gone.
  */
 export function trainArenaPilots(
   onChampion: (goal: GoalName, champion: Champion) => void
-): () => void {
+): () => Promise<void> {
   const populations = startPopulations((name, { champion }) => {
-    const goal = GOAL_NAMES.find((goal) => name.startsWith(`${goal}:`))
+    const goal = GOAL_NAMES.find((goal) => goal === name)
     if (goal !== undefined) onChampion(goal, champion)
   })
   let ended = false
@@ -36,7 +28,7 @@ export function trainArenaPilots(
   const train = async (goal: GoalName) => {
     while (!ended) {
       // Ends when the page is hidden, and goes on from there when it is back.
-      await populations.evolve(`${goal}:${METHODS[goal]}`)
+      await populations.evolve(goal)
       await untilVisible()
     }
   }
@@ -44,7 +36,7 @@ export function trainArenaPilots(
     if (!document.hidden) return
     for (const goal of GOAL_NAMES) {
       // It fails only when the workers are gone, and `evolve` says why.
-      populations.stop(`${goal}:${METHODS[goal]}`).catch(() => {})
+      populations.stop(goal).catch(() => {})
     }
   }
 
@@ -56,6 +48,6 @@ export function trainArenaPilots(
   return () => {
     ended = true
     document.removeEventListener('visibilitychange', restWhenHidden)
-    void populations.close()
+    return populations.close()
   }
 }

@@ -21,7 +21,7 @@ import { launchWithWebGpu } from '../../render/browser/launchWithWebGpu'
 declare global {
   interface Window {
     /** The populations that the page has heard of. */
-    learning: Set<string>
+    learning: Record<string, number>
   }
 }
 
@@ -173,21 +173,24 @@ describe.each([
     expect(problems).toEqual([])
   })
 
-  it('trains the pilots of the arena, and leaves no worker behind', async () => {
+  it('trains the pilots of the arena, and goes on after a reload', async () => {
     await page.addInitScript(() => {
-      window.learning = new Set()
+      window.learning = {}
       const Original = window.Worker
       window.Worker = class extends Original {
         constructor(...options: ConstructorParameters<typeof Worker>) {
           super(...options)
           this.addEventListener('message', ({ data }) => {
-            if (data.payload?.generation === undefined) return
-            window.learning.add(data.payload.name)
+            const { name, generation } = data.payload ?? {}
+            if (generation !== undefined) {
+              window.learning[name] ??= generation.number
+            }
           })
         }
       }
     })
-    const learning = () => page.evaluate(() => [...window.learning].sort())
+    /** The first generation of each population since the page has loaded. */
+    const learning = () => page.evaluate(() => window.learning)
     // The sound has a worker too, which the page makes from a text.
     const workers = () =>
       page.workers().filter((worker) => !worker.url().startsWith('blob:'))
@@ -197,9 +200,7 @@ describe.each([
     await arena.waitFor()
     expect(workers()).toEqual([])
     await arena.click()
-    await expect
-      .poll(learning)
-      .toEqual(['generalist:NEAT', 'hunter:NEAT', 'miner:NEAT'])
+    await expect.poll(learning).toEqual({ generalist: 1, hunter: 1, miner: 1 })
     await page
       .getByText(/^AI strength [-+]?\d\.\d$/)
       .waitFor({ state: 'attached' })
@@ -210,9 +211,17 @@ describe.each([
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'End game' }).click()
     expect(workers().length).toBeGreaterThan(1)
+    // Each population is saved after five seconds.
+    await page.waitForTimeout(8000)
     await page.keyboard.press('Escape')
     await expect.poll(workers).toEqual([])
     expect(loads).toBe(1)
+
+    await page.reload()
+    await arena.click()
+    await expect
+      .poll(async () => Object.values(await learning()).map((n) => n > 1))
+      .toEqual([true, true, true])
     expect(problems).toEqual([])
   })
 })
@@ -232,9 +241,12 @@ describe('the files of the production build', () => {
       const page = sources.filter((source) =>
         /\/apps\/|\/src\/components\/|solid/.test(source)
       )
-      expect(page).toEqual([
-        expect.stringMatching(/\/(train|population)\.worker\.ts$/),
-      ])
+      expect(page.length).toBeGreaterThan(0)
+      for (const source of page) {
+        expect(source).toMatch(
+          /\/((train|population)\.worker|savedPopulations)\.ts$/
+        )
+      }
     }
   })
 })

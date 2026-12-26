@@ -68,7 +68,7 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
         }
       })
       try {
-        const reason = await populations.evolve(`miner:${method}`, {
+        const reason = await populations.evolve(`observe:${method}`, {
           generations,
         })
         // The game that plays on has the processor for itself.

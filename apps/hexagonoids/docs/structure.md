@@ -20,7 +20,7 @@ EngineProvider                 the game engine and its hooks
               ModeGameLoop     moves the game on, one way per mode
               GameSound        plays sounds as things happen
               ObserveOverlay   what observe mode is doing, in words
-              ArenaStrength    how good the learning pilots are by now
+              ArenaProgress    how far the learning pilots are by now
               GameMenu         every menu, and the keyboard
 ```
 
@@ -271,24 +271,29 @@ Vite makes a bundle of its own for each worker file. It finds them by the text
 `new Worker(new URL('./train.worker.ts', import.meta.url), { type: 'module' })`, so write that in one piece.
 Nothing about workers or their packages belongs in `astro.config.js`. The `yarn test:browser` command
 checks that all three train, in the dev server from a cold start and in the production build, that the arena leaves no
-worker behind, and that no code of the page ends up in a worker.
+worker behind and goes on after a reload, and that no code of the page ends up in a worker.
 
 ### Pilots that learn
 
 The page only plays. `startPopulations()` in `training/startPopulations.ts` starts one more worker, `population.worker.ts`.
-It holds a population for each goal and method, such as `hunter:NEAT`, and starts the workers that do the work for all
-of them: `WORKERS` in that file says how many. A population begins when the page asks for it. Observe mode runs one of
-them, and the arena three:
+It holds the populations, and starts the workers that do the work for all of them: `WORKERS` in that file says how many. A
+population begins when the page asks for it. The arena has three, a hunter, a miner and a generalist. Observe mode has one
+for each method, always a new one.
 
-- **How.** `METHODS` in `training/trainArenaPilots.ts` has a method for each of them. All three use NEAT.
-- **When.** `useArenaPilots` trains a hunter, a miner and a generalist from the moment the arena's screen opens. It goes on
-  in a pause and between two games. While the page is hidden it rests, and keeps what it has learned. Back in the main
-  menu, all workers end, and the populations with them.
+- **How.** `METHODS` in `population.worker.ts` has a method for each population of the arena. All three use NEAT.
+- **When.** `useArenaPilots` trains them from the moment the arena's screen opens. It goes on in a pause and between two
+  games. While the page is hidden it rests. Back in the main menu, all workers end.
+- **Saved.** The populations of the arena go on from the last visit. `population.worker.ts` saves each one every five seconds,
+  and reads them when it starts, so a player loses five seconds at most. `training/savedPopulations.ts` keeps them in
+  IndexedDB, with the browser's own gzip: 130 kB each, down from 650. A browser without storage trains all the
+  same, until the page closes. What this neat-js cannot read is ignored. **Raise `VERSION` in that file** when a pilot sees,
+  presses or scores something else, so that nobody goes on with pilots that learned another game.
+- **Cleared.** "Clear population" in the settings forgets the saved populations and the heroes, on a second press. In the
+  arena, new ones start at once.
 - **Heroes.** `training/fleet.ts` keeps the best networks of the last three generations of each population, nine in all. A
-  ship that comes back gets the next one, and the populations take turns. A ship in flight keeps its pilot. The heroes
-  stay until the page closes. A player who comes back to the arena finds them there, and they fly until the new
-  populations have learned for as many generations.
-- **Strength.** `ArenaStrength` shows how good the heroes are, as a z-score: 0 is as good as the rule-based pilot. `strength` in
+  ship that comes back gets the next one, and the populations take turns. A ship in flight keeps its pilot.
+- **Progress.** `ArenaProgress` shows how many generations the three populations have evolved, all together, and how
+  good the heroes are. That is a z-score: 0 is as good as the rule-based pilot. `strength` in
   `training/fleet.ts` works it out from what the champions of the last ten generations scored in training, less the part
   that is luck. A change of a goal, of the games or of the population size needs new numbers there.
 - **Memory.** A worker holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot

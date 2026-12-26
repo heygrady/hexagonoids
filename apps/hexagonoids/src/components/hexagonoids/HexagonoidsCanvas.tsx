@@ -15,7 +15,7 @@ import { ObserveController } from './modes/ObserveController'
 import { ObserveOverlay } from './modes/ObserveOverlay'
 import { SpawnDebugController } from './modes/SpawnDebugController'
 import { GameSound } from './sound'
-import { ArenaStrength } from './training/ArenaStrength'
+import { ArenaProgress } from './training/ArenaProgress'
 import { useArenaPilots } from './training/useArenaPilots'
 import type { AppMode } from './types'
 
@@ -65,7 +65,7 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
                   <ModeGameLoop />
                   <GameSound />
                   <ObserveOverlay />
-                  <ArenaStrength />
+                  <ArenaProgress />
                   <GameMenu />
                 </GameCanvas>
               </GameScreenProvider>

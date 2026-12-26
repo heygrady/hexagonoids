@@ -668,24 +668,54 @@ describe('arena', () => {
     expect(startPopulations).toHaveBeenCalledOnce()
   })
 
-  it('shows how strong its pilots are by now', async () => {
+  /** The miners have done a generation. */
+  const learn = (generation: number) =>
+    act(() =>
+      mocks.reportGeneration('miner', { champion: { generation, fitness: 0 } })
+    )
+  const progress = () => [
+    screen.queryByText(/ generations$/)?.textContent,
+    screen.queryByText(/^AI strength/)?.textContent,
+  ]
+
+  it('shows how far its pilots are by now', async () => {
     await start()
     openArena()
-    const strength = () => screen.queryByText(/^AI strength/)?.textContent
-    expect(strength()).toBeUndefined()
-    act(() =>
-      mocks.reportGeneration('miner:NEAT', {
-        champion: { generation: 1, fitness: 0 },
-      })
-    )
-    expect(strength()).toBe('AI strength -2.7')
+    expect(progress()).toEqual([undefined, undefined])
+    learn(7)
+    expect(progress()).toEqual(['7 generations', 'AI strength -2.7'])
     press(' ')
-    expect(strength()).toBe('AI strength -2.7')
+    learn(8)
+    expect(progress()).toEqual(['8 generations', 'AI strength -2.7'])
 
     press('Escape')
     click('End game')
     press('Escape')
-    expect(strength()).toBeUndefined()
+    expect(progress()).toEqual([undefined, undefined])
+  })
+
+  it('starts with new pilots when the player clears them', async () => {
+    const { startPopulations, closePopulations } = mocks
+    await start()
+    openArena()
+    learn(20)
+    press(' ', 'Escape')
+    click('Settings')
+    click('Clear population')
+    expect(closePopulations).not.toHaveBeenCalled()
+    // Somewhere else and back again: it asks once more.
+    act(() => row('Back').focus())
+    act(() => row('Press again to clear').focus())
+    click('Clear population')
+    click('Press again to clear')
+    expect(row('Population cleared')).toBeInTheDocument()
+    expect(closePopulations).toHaveBeenCalledOnce()
+
+    await vi.waitFor(() => expect(startPopulations).toHaveBeenCalledTimes(2))
+    act(() => {})
+    expect(progress()).toEqual([undefined, undefined])
+    learn(1)
+    expect(progress()[0]).toBe('1 generations')
   })
 
   it('trains no more when the game goes', async () => {

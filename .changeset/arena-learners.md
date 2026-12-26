@@ -5,13 +5,14 @@
 ---
 
 The other ships in the arena learn while you play. From the moment the arena opens, three populations train in the background:
-hunters, miners and generalists. They start from nothing in your own browser. A ship that comes back gets one of the
+hunters, miners and generalists. They evolve from nothing in your own browser. A ship that comes back gets one of the
 newest pilots. Until there are any, a rule-based pilot flies.
 
-The training goes on in a pause and between two games, and rests while the page is hidden. Back in the main menu it ends, and only
-the best pilots are kept, until the page closes.
+The training goes on in a pause and between two games, and rests while the page is hidden. In the main menu it ends. The
+populations are saved in the browser every few seconds, and go on at the next visit. "Clear population" in the settings starts
+over.
 
-A number at the bottom right says how strong they are: at 0 they are as good as the rule-based pilot, and at -1 one standard deviation worse. The training takes half of
+The bottom right shows how many generations they have evolved, and how strong they are: at 0 they are as good as the rule-based pilot, and at -1 one standard deviation worse. The training takes half of
 the cores, and at most six.
 
 Observe mode trains on the same workers, with other random numbers on each visit. `createTraining` accepts `workers`, so that
