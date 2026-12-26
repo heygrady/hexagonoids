@@ -8,6 +8,7 @@
 import {
   Quaternion,
   ROCK_LARGE_RADIUS,
+  type ShipState,
   type SpatialPoint,
   Vector3,
 } from '@heygrady/hexagonoids-engine'
@@ -20,6 +21,7 @@ import {
   SCREEN_EDGE_BUFFER,
 } from '../constants'
 import { FIELD_OF_VIEW, NUDGE } from '../render/camera'
+import { type Lean, moveLean, NO_LEAN, tiltOf } from './lean'
 import type { Zoom } from './zoom'
 
 export interface View {
@@ -29,6 +31,8 @@ export interface View {
   distance: number
   /** Where that distance goes to. */
   zoom: Zoom
+  /** How far the camera leans to look ahead of the ship. */
+  lean: Lean
   /** Size of the canvas in CSS pixels. Change it with `resize`. */
   width: number
   height: number
@@ -42,6 +46,7 @@ export function createView(width: number, height: number): View {
     rotation: Quaternion.Identity(),
     distance: CAMERA_RADIUS,
     zoom: 'normal',
+    lean: NO_LEAN,
     width,
     height,
     boxMin: Vector3.Zero(),
@@ -62,7 +67,7 @@ export function resize(view: View, width: number, height: number): void {
   fitBox(view)
 }
 
-/** Put the camera right above a point of the globe. */
+/** Put the camera right above a point of the globe, and let it look straight down. */
 export function lookAt(view: View, { x, y, z }: SpatialPoint): void {
   const direction = new Vector3(x, y, z).normalize().subtract(Vector3.Up())
   const flat = Math.hypot(direction.x, direction.z)
@@ -70,6 +75,7 @@ export function lookAt(view: View, { x, y, z }: SpatialPoint): void {
     Math.asin(direction.length() / 2) - Math.atan2(direction.y, flat)
   const yaw = Math.atan2(direction.x, direction.z)
   view.rotation = Quaternion.RotationYawPitchRoll(yaw, pitch, 0)
+  view.lean = NO_LEAN
 }
 
 /** The point of the globe right under the camera. */
@@ -86,6 +92,19 @@ function toCameraSpace(view: View, { x, y, z }: SpatialPoint): Vector3 {
   return new Vector3(x, y, z).applyRotationQuaternion(back).scaleInPlace(RADIUS)
 }
 
+/**
+ * Where a point of the globe is on the screen: 0 is the middle, 1 the right or the top edge. It goes by the normal
+ * distance, and by a camera that looks straight down.
+ */
+function placeOnScreen(view: View, point: SpatialPoint) {
+  const place = toCameraSpace(view, point)
+  const reach = (CAMERA_RADIUS - place.y) * Math.tan(FIELD_OF_VIEW / 2)
+  return {
+    across: -place.x / (reach * (view.width / view.height)),
+    upward: (NUDGE - place.z) / reach,
+  }
+}
+
 /** How near to the edges the camera starts to follow, in pixels, on top of `SCREEN_EDGE_BUFFER`. */
 const PADDING_X = 150
 const PADDING_Y = 100
@@ -96,7 +115,7 @@ const TURN_PER_MS = (MAX_SPEED * 1.25) / 1000
 /**
  * Turn the camera towards a ship that is near an edge of the screen. The nearer, the faster.
  *
- * `seen` is the last picture. It says how near the ship is to an edge, from the camera's normal distance.
+ * `seen` is the last picture. It says how near the ship is to an edge.
  */
 export function follow(
   view: View,
@@ -105,11 +124,7 @@ export function follow(
   milliseconds: number
 ): void {
   const { width, height } = seen
-  const place = toCameraSpace(seen, ship)
-
-  const reach = (CAMERA_RADIUS - place.y) * Math.tan(FIELD_OF_VIEW / 2)
-  const across = -place.x / (reach * (width / height))
-  const upward = (NUDGE - place.z) / reach
+  const { across, upward } = placeOnScreen(seen, ship)
   const screenX = ((1 + across) / 2) * width
   const screenY = ((1 - upward) / 2) * height
 
@@ -121,9 +136,9 @@ export function follow(
     height - screenY - PADDING_Y
   )
   const ease = easeQuadIn(Math.max(0, Math.min(1, (margin - closest) / margin)))
-  if (ease === 0) return
+  if (ease === 0 || milliseconds === 0) return
 
-  // Lean towards the ship, and do not turn round the line to the globe: that keeps the picture upright.
+  // Move towards the ship, and do not turn round the line to the globe: that keeps the picture upright.
   const { x, z } = toCameraSpace(view, ship)
   const yaw = Math.atan2(x, z - (NUDGE * RADIUS) / CAMERA_RADIUS)
   const turn = TURN_PER_MS * milliseconds
@@ -133,6 +148,45 @@ export function follow(
     .multiply(Quaternion.RotationYawPitchRoll(0, pitch * ease, roll * ease))
     .normalize()
 }
+
+/** A ship that is slower than this share of its top speed does not make the camera lean. */
+const LEAN_FROM_SPEED = 0.3
+
+/** From here to the edge the camera leans all the way. A ship at top speed flies about here. */
+const LEAN_BY_PLACE = 0.6
+
+/**
+ * Lean towards the edge that a ship flies at. The faster it is and the nearer it is to that edge, the further the camera
+ * leans. Without a ship it goes back to look straight down.
+ */
+export function leanAhead(
+  view: View,
+  ship: Pick<ShipState, 'x' | 'y' | 'z' | 'angularVelocity'> | undefined,
+  milliseconds: number
+): void {
+  const goal = { across: 0, upward: 0 }
+  const speed = ship?.angularVelocity.length() ?? 0
+  const share = (speed / MAX_SPEED - LEAN_FROM_SPEED) / (1 - LEAN_FROM_SPEED)
+  if (ship !== undefined && share > 0) {
+    const place = placeOnScreen(view, ship)
+    const point = new Vector3(ship.x, ship.y, ship.z)
+    const flight = toCameraSpace(
+      view,
+      Vector3.Cross(ship.angularVelocity, point)
+    ).scaleInPlace(1 / (speed * RADIUS))
+    const towards = (way: number, at: number) => {
+      const near = (at * Math.sign(way)) / LEAN_BY_PLACE
+      return way * Math.min(1, share) * Math.max(0, Math.min(1, near))
+    }
+    goal.across = towards(-flight.x, place.across)
+    goal.upward = towards(-flight.z, place.upward)
+  }
+  view.lean = moveLean(view.lean, goal, milliseconds)
+}
+
+/** How the camera is turned about its own place, for a view from any distance. */
+export const tiltAt = (view: View): Quaternion =>
+  tiltOf(view.lean, view.distance, view.width / view.height)
 
 /** The globe is drawn from flat pieces. Under the corners of the screen they lie this much too low. */
 const LOW_RADIUS = RADIUS * 0.9986
@@ -200,6 +254,21 @@ export function createDrawnTest(view: View): DrawnTest {
   return (point, radius) => isInBox(point) || isInSight(point, radius)
 }
 
+/** Cells that the camera sees flatter than this (the cosine of the angle) stand out from the globe, against the sky. */
+const FLAT = 0.25
+
+/** How much of the light in a cell is left at a point: all of it, and less and less near the horizon. */
+export function createHorizonFade(view: View): (point: SpatialPoint) => number {
+  const { distance } = view
+  const eye = pointUnderCamera(view)
+  return (point) => {
+    const depth =
+      distance * Vector3.Dot(eye, new Vector3(point.x, point.y, point.z))
+    const away = Math.sqrt(distance ** 2 + RADIUS ** 2 - 2 * RADIUS * depth)
+    return Math.max(0, Math.min(1, (depth - RADIUS) / away / FLAT))
+  }
+}
+
 /** Whether the camera would see any of a large rock at a point, from its normal distance. */
 export const wouldSeeRock = (view: View, point: SpatialPoint): boolean =>
   createSight({ ...view, distance: CAMERA_RADIUS })(point, ROCK_LARGE_RADIUS)
@@ -208,6 +277,7 @@ export const wouldSeeRock = (view: View, point: SpatialPoint): boolean =>
 const EYE = new Vector3(0, CAMERA_RADIUS, NUDGE)
 const AHEAD = EYE.scale(-1 / EYE.length())
 const UPWARD = new Vector3(0, -AHEAD.z, AHEAD.y)
+const ACROSS = new Vector3(-1, 0, 0)
 
 /**
  * Room around a thing: its radius, and half as much again. It is first drawn one frame later, and by then it and the
@@ -227,6 +297,10 @@ function createSight(view: View): DrawnTest {
   const eye = ownEye.applyRotationQuaternion(view.rotation)
   const eyeDistance = ownEye.length()
   const horizon = Math.acos(RADIUS / eyeDistance)
+  const tilt = tiltAt(view)
+  const ahead = AHEAD.applyRotationQuaternion(tilt)
+  const upward = UPWARD.applyRotationQuaternion(tilt)
+  const across = ACROSS.applyRotationQuaternion(tilt)
 
   return (point, radius) => {
     const { x, y, z } = point
@@ -235,10 +309,10 @@ function createSight(view: View): DrawnTest {
     if (cosine < Math.cos(horizon + reach / RADIUS)) return false
 
     const fromEye = toCameraSpace(view, point).subtract(ownEye)
-    const depth = Vector3.Dot(fromEye, AHEAD)
+    const depth = Vector3.Dot(fromEye, ahead)
     return (
-      pastEdge(fromEye.x, depth, halfAcross) < reach &&
-      pastEdge(Vector3.Dot(fromEye, UPWARD), depth, half) < reach
+      pastEdge(Vector3.Dot(fromEye, across), depth, halfAcross) < reach &&
+      pastEdge(Vector3.Dot(fromEye, upward), depth, half) < reach
     )
   }
 }

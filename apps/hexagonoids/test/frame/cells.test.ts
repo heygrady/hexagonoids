@@ -6,6 +6,7 @@ import { createCells } from '../../src/components/hexagonoids/frame/cells'
 import { createLists } from '../../src/components/hexagonoids/render/instances'
 
 const everywhere = (_point: SpatialPoint) => true
+const noFade = (_point: SpatialPoint) => 1
 const here = new Vector3(1, 0, 0)
 const there = new Vector3(0, 0, 1)
 
@@ -13,9 +14,9 @@ const there = new Vector3(0, 0, 1)
 const createReader = () => {
   const { cells: list } = createLists()
   const cells = createCells()
-  const read = (now: number, isDrawn = everywhere) => {
+  const read = (now: number, isDrawn = everywhere, fadeAt = noFade) => {
     list.count = 0
-    cells.fill(list, now, isDrawn)
+    cells.fill(list, now, isDrawn, fadeAt)
     const opacities = Array.from(
       { length: list.count },
       (_, i) => list.colors[i * 4 + 3]
@@ -46,6 +47,15 @@ it('lights the cell under a thing, and lets it fade', () => {
   // It fades slowly at first, and then fast.
   cells.visit(here, 5000)
   expect(read(5000 + CELL_VISITED_DURATION / 2)).toEqual([1 - 0.5 ** 3])
+})
+
+it('takes light away near the horizon', () => {
+  const { cells, list, read } = createReader()
+  cells.visit(here, 0)
+  expect(read(0, everywhere, () => 0.5)).toEqual([0.5])
+  expect(read(0, everywhere, () => 0)).toEqual([])
+  expect(list.count).toBe(0)
+  expect(read(0)).toEqual([1])
 })
 
 it('lights a cell again when something comes back', () => {

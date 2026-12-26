@@ -63,7 +63,8 @@ They are in the "Waves" part of `src/features/engine/constants.ts`.
 | `ARENA_LEFTOVER`      | 3/8   | the next wave of the arena comes sooner                                 |
 
 `ROCK_RANGE` must stay larger than the view. On a 16:9 screen the corners are about 29° from the middle,
-and the camera trails behind a fast ship. If the range is too small the game still works, but rocks start
+and the camera trails behind a fast ship. It also leans ahead then, and shows more in two of the corners. Rocks come in from
+other sides in that time. If the range is too small the game still works, but rocks start
 further out than it says.
 
 ## A game without a supply
