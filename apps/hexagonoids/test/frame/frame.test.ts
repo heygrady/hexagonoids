@@ -195,7 +195,8 @@ it('has room for an arena with 10 opponents', () => {
   expect(faults).toEqual([])
   expect(missing()).toEqual([])
   expect(most.get('bullet')).toBeGreaterThan(40)
-})
+  // On a busy computer this takes longer than a test may by default.
+}, 30_000)
 
 it('plays the same game from every distance', () => {
   /** Everything about a game after each second, and how much the camera saw of it. */

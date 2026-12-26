@@ -40,7 +40,7 @@
 .vector-text path,
 .game-menu-marker path,
 .game-menu-initial button path,
-.game-menu-number button path {
+.game-menu-steps button path {
   fill: currentColor;
   stroke: currentColor;
   stroke-width: 1px;
@@ -104,32 +104,33 @@
   font-size: inherit;
 }
 
-/* The arrows beside a number show on the focused row only, but always work. */
-.game-menu-number {
+/* The arrows beside a number or a word show on the focused row only, but always work. */
+.game-menu-steps {
   display: flex;
   align-items: center;
+  margin-left: auto;
 }
 
-.game-menu-number .vector-text {
-  min-width: 1.9em;
+.game-menu-steps .vector-text {
+  min-width: calc(var(--widest) + 0.6em);
 }
 
-.game-menu-number .vector-text svg {
+.game-menu-steps .vector-text svg {
   margin-inline: auto;
 }
 
-.game-menu-number button {
+.game-menu-steps button {
   margin-bottom: 0.333em;
   padding: 0.2em;
   cursor: pointer;
   opacity: 0;
 }
 
-.game-menu-row:focus .game-menu-number button {
+.game-menu-row:focus .game-menu-steps button {
   opacity: 1;
 }
 
-.game-menu-number button svg {
+.game-menu-steps button svg {
   display: block;
   height: 0.8em;
 }
@@ -182,7 +183,7 @@
 }
 
 .game-menu-initial button path,
-.game-menu-number button path {
+.game-menu-steps button path {
   fill: none;
 }
 

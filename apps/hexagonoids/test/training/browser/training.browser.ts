@@ -173,7 +173,7 @@ describe.each([
     expect(problems).toEqual([])
   })
 
-  it('trains the pilots of the arena, and goes on after a reload', async () => {
+  it('trains the pilots of the arena when their ships are away, and goes on after a reload', async () => {
     await page.addInitScript(() => {
       window.learning = {}
       const Original = window.Worker
@@ -194,34 +194,50 @@ describe.each([
     // The sound has a worker too, which the page makes from a text.
     const workers = () =>
       page.workers().filter((worker) => !worker.url().startsWith('blob:'))
+    const strength = page.getByText(/^AI strength [-+]?\d\.\d$/)
 
     await page.goto(site.url)
     const arena = page.getByRole('button', { name: 'Arena' })
     await arena.waitFor()
     expect(workers()).toEqual([])
     await arena.click()
-    await expect.poll(learning).toEqual({ generalist: 1, hunter: 1, miner: 1 })
-    await page
-      .getByText(/^AI strength [-+]?\d\.\d$/)
-      .waitFor({ state: 'attached' })
     // One has the populations, and the others do the work.
-    expect(workers().length).toBeGreaterThan(1)
+    await expect.poll(() => workers().length).toBeGreaterThan(1)
+    expect(await learning()).toEqual({})
+
+    // All ships are away at the start of a game.
     await page.keyboard.press('Space')
+    await expect.poll(learning).toEqual({ generalist: 1, hunter: 1, miner: 1 })
+    await strength.waitFor({ state: 'attached' })
 
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'End game' }).click()
     expect(workers().length).toBeGreaterThan(1)
-    // Each population is saved after five seconds.
-    await page.waitForTimeout(8000)
+    // A population is saved when it stops, which leaving does not wait for.
+    await page.waitForTimeout(1000)
     await page.keyboard.press('Escape')
     await expect.poll(workers).toEqual([])
     expect(loads).toBe(1)
 
     await page.reload()
     await arena.click()
+    await strength.waitFor({ state: 'attached' })
+    expect(await learning()).toEqual({})
+    await page.keyboard.press('Space')
     await expect
       .poll(async () => Object.values(await learning()).map((n) => n > 1))
       .toEqual([true, true, true])
+    expect(problems).toEqual([])
+  })
+
+  it('needs no training for heroes', async () => {
+    await page.goto(site.url)
+    await page.getByRole('button', { name: 'Arena' }).click()
+    await page.getByRole('button', { name: 'Next Population' }).click()
+    await page.getByRole('button', { name: 'Play' }).click()
+    const training = () =>
+      page.workers().filter((worker) => /worker/.test(worker.url()))
+    await expect.poll(training).toEqual([])
     expect(problems).toEqual([])
   })
 })
@@ -244,7 +260,7 @@ describe('the files of the production build', () => {
       expect(page.length).toBeGreaterThan(0)
       for (const source of page) {
         expect(source).toMatch(
-          /\/((train|population)\.worker|savedPopulations)\.ts$/
+          /\/((train|population)\.worker|savedPopulations|heroes)\.ts$/
         )
       }
     }

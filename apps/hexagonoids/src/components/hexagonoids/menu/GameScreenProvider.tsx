@@ -21,6 +21,7 @@ import {
   type ScreenState,
   screenAt,
 } from './screenState'
+import { ROCKS } from './settings'
 import { useSettings } from './SettingsProvider'
 
 /** The pieces of a ship fly for as long as a bullet, at most. */
@@ -64,7 +65,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     engine.mutate((state) => {
       if (game === 'arena') {
         const { opponents, rocks } = settings()
-        startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, rocks)
+        const first = ROCKS[rocks]
+        startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, first)
       } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
     })
     frame.startGame()
