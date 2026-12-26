@@ -42,7 +42,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 - The phases of the move, in order: [engine maths](../tickets/closed/261225-game-engine-maths.md),
   [Lite renderer](../tickets/closed/261225-game-lite-renderer.md),
-  [observe mode's words](../tickets/open/261225-game-observe-text.md),
+  [observe mode's words](../tickets/closed/261225-game-observe-text.md),
   [plain frame](../tickets/open/261225-game-plain-frame.md),
   [the switch](../tickets/open/261225-game-lite-switch.md) and
   [no store around the engine](../tickets/open/261225-game-no-engine-store.md).

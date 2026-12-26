@@ -3,7 +3,8 @@ import './menu.css'
 import { Portal } from '@solidjs/web'
 import { type Component, onCleanup, Show } from 'solid-js'
 
-import { useScene, useSceneStore } from '../../solid-babylon/hooks/useScene'
+import { useCanvasContainer } from '../../solid-babylon/hooks/useCanvasContainer'
+import { useSceneStore } from '../../solid-babylon/hooks/useScene'
 import { ArenaScreen } from './ArenaScreen'
 import { useGameScreen } from './GameScreenProvider'
 import { HighScoresScreen } from './HighScoresScreen'
@@ -19,10 +20,7 @@ import { usePauseWhenAway } from './usePauseWhenAway'
 /** Every menu, as HTML over the canvas, and the keyboard for the whole game. */
 export const GameMenu: Component = () => {
   const { screen } = useGameScreen()
-  const container = useScene().getEngine().getRenderingCanvas()?.parentElement
-  if (container == null) {
-    throw new Error('GameMenu: the canvas is not on the page')
-  }
+  const container = useCanvasContainer()
 
   let menu: HTMLElement | undefined
   let lastRow: HTMLElement | null = null

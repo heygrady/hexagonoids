@@ -270,12 +270,12 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
                         <CameraLighting>
                           <Culling />
                           <UI>
-                            <ObserveOverlay />
                             <Score />
                           </UI>
                         </CameraLighting>
                       </ShipCamera>
                       <GameSound />
+                      <ObserveOverlay />
                       <GameMenu />
                     </NodeRegistryProvider>
                   </GameScreenProvider>

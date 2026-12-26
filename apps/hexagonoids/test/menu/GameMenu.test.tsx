@@ -760,25 +760,31 @@ describe('developer tools', () => {
   })
 
   it('observe: shows the training, then a game, then a summary', async () => {
-    const { state, player, scene, frames, lastCrash } = await start('observe')
-    const texts = () =>
-      scene.transformNodes
-        .filter((node) => node.name.startsWith('observe') && node.isEnabled())
-        .map(({ name }) => name)
+    const { state, player, frames, lastCrash } = await start('observe')
+    const words = () =>
+      screen.queryAllByRole('paragraph').map(({ textContent }) => textContent)
     frames()
-    expect(texts()).toEqual(['observeTrainingText'])
+    expect(words()).toEqual(['Training Generation 1 for 0s'])
     expect(state.players.size).toBe(0)
 
     act(() => mocks.reportBest({ generation: 1, fitness: 2, organism: {} }))
     frames(10)
-    expect(texts()).toEqual(['observeRunningText'])
+    expect(words()).toEqual(['Generation 1, Fitness 2.00'])
     expect(player().alive).toBe(true)
 
     act(() => mocks.reportStatus({ phase: 'completed', generationTarget: 1 }))
     lastCrash(0)
     frames(2)
-    expect(texts()).toEqual(['observeSummaryLine1', 'observeSummaryLine2'])
+    expect(words()).toEqual([
+      expect.stringMatching(
+        /^Trained \d+ generations\. Best fitness 2\.00 at generation 1\.$/
+      ),
+      'Press Esc for the main menu',
+    ])
     expect(menuIsOpen()).toBe(false)
+
+    press('Escape')
+    expect(words()).toEqual([])
   })
 
   it('spawn debug: starts a game and marks where things appear', async () => {
