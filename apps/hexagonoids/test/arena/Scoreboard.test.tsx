@@ -58,7 +58,7 @@ const lines = () => within(board() ?? document.body).getAllByRole('listitem')
 const points = () => lines().map(({ textContent }) => textContent)
 
 it('shows the points of all opponents, in the same order for the whole game', async () => {
-  const { engine, state, safeFrames, frames } = await renderGame(
+  const { engine, state, lists, safeFrames, frames } = await renderGame(
     () => mocks.engine
   )
   expect(board()).toBeNull()
@@ -81,11 +81,14 @@ it('shows the points of all opponents, in the same order for the whole game', as
   expect(points()).toEqual(['50', '0', '1200', '0'])
 
   // It is dim while its ship is away, and starts again at 0 after the last one.
-  const isDim = () => lines()[2]?.classList.contains('scoreboard-away')
-  expect(isDim()).toBe(false)
+  const opacities = () => {
+    const { colors, count } = lists.words
+    return new Set(Array.from({ length: count }, (_, i) => colors[i * 4 + 3]))
+  }
+  expect(opacities().size).toBe(1)
   act(() => killPlayer(state, third.id))
   frames()
-  expect(isDim()).toBe(true)
+  expect(opacities().size).toBe(2)
   expect(points()).toEqual(['50', '0', '1200', '0'])
   for (let i = 0; i < PLAYER_STARTING_LIVES; i++) killPlayer(state, third.id)
   frames()
@@ -108,8 +111,10 @@ it('changes the page only when a line changes', async () => {
 })
 
 it('is not there in Play', async () => {
-  const { frames } = await renderGame(() => mocks.engine)
+  const { frames, lists } = await renderGame(() => mocks.engine)
   click('Play')
   frames(2)
   expect(board()).toBeNull()
+  // The score and three ships are all that the hud has.
+  expect(lists.words.count).toBeLessThan(50)
 })

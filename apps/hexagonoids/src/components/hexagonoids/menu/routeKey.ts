@@ -5,6 +5,8 @@ export interface KeyPress {
   key: string
   /** The key is held down and the system is repeating it. */
   repeat: boolean
+  /** When it went down. A key that is held keeps this time. */
+  since: number
   /** Ctrl, Alt or Command is down, so this is a shortcut. */
   shortcut: boolean
   /** The focus is on a link or a field elsewhere on the page. */
@@ -28,8 +30,8 @@ export type KeyRoute =
   /** Our key, but it does nothing right now. */
   | { to: 'nobody' }
   | { to: 'ship' }
-  /** On to the next round. In the middle of one it does nothing. */
-  | { to: 'next-round' }
+  /** Past the board of the arena. In the middle of a round it does nothing. */
+  | { to: 'skip-board' }
   /** Look from closer or from further away. */
   | { to: 'view' }
   | { to: 'back' }
@@ -74,9 +76,8 @@ export function routeKey(
 ): KeyRoute {
   if (press.shortcut) return { to: 'page' }
 
-  const quiet = now < screen.quietUntil
   if (press.key === 'Escape') {
-    if (press.repeat || quiet) return { to: 'nobody' }
+    if (press.repeat || now < screen.quietUntil) return { to: 'nobody' }
     // Escape keeps the score too, with the initials that are showing.
     return screen.sub === 'initials'
       ? { to: 'menu', key: 'leave' }
@@ -88,7 +89,7 @@ export function routeKey(
       return { to: press.repeat ? 'nobody' : 'view' }
     }
     if (press.key === 'Enter' && screen.game === 'arena') {
-      return { to: press.repeat ? 'nobody' : 'next-round' }
+      return { to: press.repeat ? 'nobody' : 'skip-board' }
     }
     if (flightControl(press.key) === undefined) return { to: 'page' }
     // A key that was already down when a menu closed must be pressed again.
@@ -97,6 +98,8 @@ export function routeKey(
 
   const key = menuKeyFor(press.key, screen.sub === 'initials')
   if (key === undefined || press.elsewhere) return { to: 'page' }
-  if (quiet || (press.repeat && !REPEATING.has(key))) return { to: 'nobody' }
+  // It must go down again after the lock, also if it repeats.
+  const isLocked = press.since < screen.lockedUntil
+  if (isLocked || (press.repeat && !REPEATING.has(key))) return { to: 'nobody' }
   return { to: 'menu', key }
 }

@@ -3,14 +3,14 @@ import './menu.css'
 import { Portal } from '@solidjs/web'
 import { type Component, createEffect, Show } from 'solid-js'
 
-import { GameResult } from '../arena/GameResult'
 import { useCanvasContainer, useInView } from '../canvas/GameCanvas'
 import { ArenaScreen } from './ArenaScreen'
+import { GameResult } from './GameResult'
 import { useGameScreen } from './GameScreenProvider'
 import { HighScoresScreen } from './HighScoresScreen'
-import { InitialsScreen } from './InitialsScreen'
 import { MainMenu } from './MainMenu'
 import { focusFirstRow, pressRowKey } from './menuFocus'
+import { OverseerScreen } from './OverseerScreen'
 import type { MenuKey } from './routeKey'
 import { isFlying } from './screenState'
 import { SettingsScreen } from './SettingsScreen'
@@ -45,8 +45,14 @@ export const GameMenu: Component = () => {
     }
   })
 
+  /** Taps and clicks that were meant for the game must not choose anything either. */
+  const dropWhileLocked = (event: Event) => {
+    if (performance.now() < screen().lockedUntil) event.stopPropagation()
+  }
+
   const isOver = () => screen().phase === 'over'
-  const shows = (sub: string | null) => !isOver() && screen().sub === sub
+  const isResult = () => isOver() || screen().sub === 'initials'
+  const shows = (sub: string | null) => !isResult() && screen().sub === sub
 
   return (
     <Portal mount={container}>
@@ -54,13 +60,15 @@ export const GameMenu: Component = () => {
         <div
           ref={(element) => {
             menu = element
+            // Before any row hears of it.
+            element.addEventListener('click', dropWhileLocked, true)
           }}
           role="presentation"
           class={[
             'game-menu',
             {
-              'game-menu-on-title': screen().phase === 'title',
-              'game-menu-on-game': isOver(),
+              'game-menu-on-title': screen().phase === 'title' && !isResult(),
+              'game-menu-fading-in': isOver(),
             },
           ]}
           onFocusIn={(event) => {
@@ -77,16 +85,16 @@ export const GameMenu: Component = () => {
           <Show when={shows('arena')}>
             <ArenaScreen />
           </Show>
+          <Show when={shows('overseer')}>
+            <OverseerScreen />
+          </Show>
           <Show when={shows('high-scores')}>
             <HighScoresScreen />
           </Show>
           <Show when={shows('settings')}>
             <SettingsScreen />
           </Show>
-          <Show when={shows('initials')}>
-            <InitialsScreen onKeys={takeInitials} />
-          </Show>
-          <Show when={isOver()}>
+          <Show when={isResult()}>
             <GameResult onKeys={takeInitials} />
           </Show>
         </div>

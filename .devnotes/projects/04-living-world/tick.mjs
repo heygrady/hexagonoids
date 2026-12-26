@@ -1,4 +1,4 @@
-// node tick.mjs [--ships 30] [--rocks 48] [--at g60] [--seconds 120]
+// node tick.mjs [--ships 30] [--rocks 48] [--at g60] [--seconds 120] [--goals miner,hunter,generalist]
 // How long a tick of the overseer's world takes, at 60 a second: the pilots, and the engine. Also what a copy of the game
 // costs. The time is that of this thread on a core, so that a busy machine counts less. The heroes come from project 03, see `world.mjs`.
 import { fleetAt } from '../03-hexagonoids-training/fleet.mjs'
@@ -13,15 +13,13 @@ const ships = Number(option('ships', 30))
 const rocks = Number(option('rocks', 48))
 const at = option('at', 'g60')
 const seconds = Number(option('seconds', 120))
+const goals = option('goals', 'miner,hunter,generalist').split(',')
 
 const ME = 'player-1'
 const game = engine.createGame({ seed: 'tick' })
 const { state, rng } = game
 engine.startOverseer(state, ME, ships, rng, rocks)
-const { heroes } =
-  at === 'rule'
-    ? { heroes: [] }
-    : fleetAt('1', at, ['miner', 'hunter', 'generalist'])
+const { heroes } = at === 'rule' ? { heroes: [] } : fleetAt('1', at, goals)
 let turn = 0
 const pick = () => heroes[turn++ % heroes.length]
 const pilots = engine.createOpponentPilots(() =>

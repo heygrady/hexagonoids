@@ -23,7 +23,7 @@ const mirrored = (half: Corner[]): Corner[] => [
 ]
 
 /** How thick the lines are. */
-const LINE = 8
+export const SHIP_LINE = 8
 
 /** The ring moved inwards by the thickness of a line. */
 const inset = (ring: Corner[]): Corner[] => {
@@ -36,7 +36,7 @@ const inset = (ring: Corner[]): Corner[] => {
     const length = Math.hypot(nextX - x, nextY - y)
     const dx = (nextX - x) / length
     const dy = (nextY - y) / length
-    return { x: x - dy * LINE, y: y + dx * LINE, dx, dy }
+    return { x: x - dy * SHIP_LINE, y: y + dx * SHIP_LINE, dx, dy }
   }
   return ring.map((_, i) => {
     const a = edgeAt(i - 1)

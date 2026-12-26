@@ -1,4 +1,5 @@
 import type { GoalName } from '@heygrady/hexagonoids-environment'
+import { workerName } from '@heygrady/telemetry'
 import {
   type Generation,
   PopulationWorker,
@@ -33,6 +34,7 @@ export const startPopulations = (
   new PopulationWorker<PopulationName>({
     createWorker: () =>
       new Worker(new URL('./population.worker.ts', import.meta.url), {
+        ...(import.meta.env.TELEMETRY && { name: workerName() }),
         type: 'module',
       }),
     onGeneration,

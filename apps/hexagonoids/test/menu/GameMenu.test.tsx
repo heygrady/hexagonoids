@@ -152,7 +152,7 @@ const leaveWindow = () => act(() => fireEvent.blur(window))
 
 /** Wait until menus listen to keys again after a game. */
 const waitAMoment = () => {
-  const later = performance.now() + 501
+  const later = performance.now() + 4001
   vi.spyOn(performance, 'now').mockReturnValue(later)
 }
 
@@ -239,7 +239,7 @@ describe('main menu', () => {
 
   it('opens a screen and comes back to the same row', async () => {
     await start()
-    press('ArrowDown', 'ArrowDown', 'Enter')
+    press('ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
     expect(title()).toBe('High scores')
     expect(row('Back')).toHaveFocus()
 
@@ -342,8 +342,8 @@ describe('pause', () => {
 
   it('is the main menu, with Resume and End game in place of Play', async () => {
     await start()
-    const main = ['Play', 'Arena', 'High scores', 'Settings']
-    expect(rows().slice(0, 4)).toEqual(main)
+    const main = ['Play', 'Arena', 'Overseer', 'High scores', 'Settings']
+    expect(rows().slice(0, 5)).toEqual(main)
     press(' ', 'Escape')
     expect(title()).toBe('Hexagonoids')
     expect(rows()).toEqual(['Resume', 'End game', 'High scores', 'Settings'])
@@ -430,7 +430,9 @@ describe('End game', () => {
     const { score } = game.player()
     press('Escape')
     click('End game')
-    expect(title()).toBe('New high score')
+    expect(title()).toBe('Result')
+    expect(screen.getByText(String(score))).toBeInTheDocument()
+    expect(screen.getByText('New best')).toBeInTheDocument()
 
     // Keys work at once, because nobody was flying.
     press('m', 'a', 'x', 'ArrowDown')
@@ -453,8 +455,8 @@ describe('End game', () => {
 })
 
 describe('after the last crash', () => {
-  it('opens the menu when the explosion is over', async () => {
-    const { state, frames, lastCrash } = await start()
+  it('opens the result when the explosion is over', async () => {
+    const { state, frames, lastCrash, lists } = await start()
     press(' ')
     lastCrash(0)
     // The explosion lasts 900 ms at most.
@@ -462,32 +464,45 @@ describe('after the last crash', () => {
     expect(state.endedAt).not.toBeNull()
     expect(menuIsOpen()).toBe(false)
     frames(10)
-    expect(row('Play')).toHaveFocus()
+    expect(rows()).toEqual(['Play again', 'Back'])
+    expect(row('Play again')).toHaveFocus()
 
-    // The rocks drift on behind the title.
-    expect(state.players.size).toBe(0)
+    // The rocks drift on behind it, and the score at the edge goes away.
     const { now } = state
-    frames(5)
+    expect(lists.words.count).toBeGreaterThan(0)
+    frames(45)
     expect(state.now).toBeGreaterThan(now)
+    expect(lists.words.count).toBe(0)
+  })
+
+  it('has rocks behind the result, however long it is open', async () => {
+    const { engine, state, frames, lastCrash } = await start()
+    press(' ')
+    lastCrash(0)
+    engine.mutate((draft) => draft.rocks.clear())
+    frames(100)
+    expect(rows()).toEqual(['Play again', 'Back'])
+    expect(state.rocks.size).toBeGreaterThan(5)
   })
 
   it.each([
     ['Escape', () => press('Escape')],
     ['leaving the window', () => leaveWindow()],
-  ])('opens the menu at once with %s, not a pause', async (_, act) => {
+  ])('opens the result at once with %s, not a pause', async (_, act) => {
     const { lastCrash } = await start()
     press(' ')
     lastCrash(0)
     act()
-    expect(rows()[0]).toBe('Play')
+    expect(rows()).toEqual(['Play again', 'Back'])
   })
 
   it('takes the initials, and shows the score and its place', async () => {
     const game = await start()
     press(' ')
     endGame(game, 4200)
-    expect(title()).toBe('New high score')
-    expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
+    expect(title()).toBe('Result')
+    expect(screen.getByText('4200')).toBeInTheDocument()
+    expect(screen.getByText('New best')).toBeInTheDocument()
 
     // A player who is still flying with W does not type a W.
     press('w', ' ', 'Enter')
@@ -517,7 +532,7 @@ describe('after the last crash', () => {
     for (const [i, score] of [300, 200, 100].entries()) {
       endGame(game, score)
       waitAMoment()
-      expect(title()).toBe('New high score')
+      expect(screen.getAllByRole('spinbutton')).toHaveLength(3)
       if (i === 1) press('m', 'a', 'x')
       press(' ')
       expect(menuIsOpen()).toBe(false)
@@ -541,6 +556,27 @@ describe('after the last crash', () => {
     press('Escape')
     click('High scores')
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('AAA')
+  })
+
+  it('asks for no initials when the score is not on the list', async () => {
+    const scores = Array.from({ length: 10 }, () => ({
+      initials: 'ACE',
+      score: 9000,
+      date: '2026-12-01',
+    }))
+    localStorage.setItem(HIGH_SCORES_KEY, JSON.stringify({ scores }))
+    const game = await start()
+    press(' ')
+    endGame(game, 4200)
+    expect(screen.getByText('4200')).toBeInTheDocument()
+    expect(screen.queryByText(/best/)).toBeNull()
+    expect(screen.queryAllByRole('spinbutton')).toEqual([])
+    expect(screen.queryByRole('table')).toBeNull()
+    waitAMoment()
+    press('Escape')
+    expect(title()).toBe('Hexagonoids')
+    expect(row('Play')).toHaveFocus()
+    expect(game.state.players.size).toBe(0)
   })
 
   it('does not start a game from a key that was held', async () => {
@@ -573,7 +609,7 @@ describe('after the last crash', () => {
 
 it('turns sound off in the settings, and remembers it', async () => {
   await start()
-  press('ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
+  press('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
   expect(screen.getByRole('switch', { name: 'Sound' })).toBeChecked()
   press(' ')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
@@ -642,25 +678,26 @@ describe('arena', () => {
   })
 
   it.each([
-    ['Rocks', 2, ['Medium', 'High', 'Low']],
+    ['Rocks', 2, ['Medium', 'High', 'Max', 'Low']],
     ['Population', 3, ['Current', 'Heroes', 'Fresh']],
   ])(
     'steps through the words of %s, and remembers one',
     async (name, steps, words) => {
       const word = () => screen.getByRole('spinbutton', { name })
       const down = Array<string>(steps).fill('ArrowDown')
-      const [first = '', second = '', third = ''] = words
+      const [first = '', second = ''] = words
+      const last = words.at(-1) ?? ''
       await start()
       openArena()
       press(...down)
       expect(word()).toHaveFocus()
       expect(word()).toHaveAttribute('aria-valuetext', first)
-      for (const next of [second, third, first, second]) {
+      for (const next of [...words.slice(1), first, second]) {
         press('Enter')
         expect(word()).toHaveAttribute('aria-valuetext', next)
       }
       press('ArrowLeft', 'ArrowLeft')
-      expect(word()).toHaveAttribute('aria-valuetext', third)
+      expect(word()).toHaveAttribute('aria-valuetext', last)
       click(`Next ${name}`)
       click(`Next ${name}`)
       click(`Previous ${name}`)
@@ -676,8 +713,9 @@ describe('arena', () => {
 
   it.each([
     [0, 32],
-    [1, 48],
-    [2, 20],
+    [1, 80],
+    [2, 128],
+    [3, 20],
   ])('begins with the rocks of the %ith word', async (steps, rocks) => {
     const { state } = await start()
     openArena()
@@ -724,7 +762,7 @@ describe('arena', () => {
   it('gives the player their own ship again after every crash', async () => {
     const { engine, state, lists, player, frames, safeFrames } = await start()
     /** How many ships like the player's are drawn, without the lives that are left. */
-    const ownShips = () => lists.ships.player.whole.count - player().lives
+    const ownShips = () => lists.ships.player.whole.count
     openArena()
     press(' ')
     safeFrames(330)
@@ -787,7 +825,7 @@ describe('arena', () => {
       }
     })
   const progress = () => [
-    screen.queryByText(/ generations$/)?.textContent,
+    screen.queryByText(/^\d+ generations$/)?.textContent,
     screen.queryByText(/^AI average/)?.textContent,
   ]
 
@@ -870,6 +908,30 @@ describe('arena', () => {
     expect(progress()).toEqual([undefined, undefined])
   })
 
+  it('has in the picture how far they are, and what they learned in a round', async () => {
+    const { state, frames, lists } = await start()
+    openArena()
+    press(' ')
+    frames()
+    const without = lists.words.count
+    learn(7)
+    frames()
+    expect(lists.words.count).toBeGreaterThan(without + 200)
+
+    /** How much is drawn when the board is open after a round in which nobody made points. */
+    const openBoard = () => {
+      for (const player of state.players.values()) player.score = 0
+      loseRound(state)
+      frames(200)
+      return lists.words.count
+    }
+    learn(8)
+    const withNews = openBoard()
+    frames(800)
+    expect(state.endedAt).toBeNull()
+    expect(withNews).toBeGreaterThan(openBoard() + 200)
+  })
+
   it('counts only the pilots that the player meets', async () => {
     await start()
     openArena()
@@ -930,6 +992,7 @@ describe('arena', () => {
 
     press(' ')
     expect(progress()).toEqual([undefined, undefined])
+    frames()
     learn(1, 'fresh:')
     expect(progress()[0]).toBe('3 generations')
     expect(newest).not.toHaveBeenCalled()
@@ -940,6 +1003,12 @@ describe('arena', () => {
       frames(800)
     }
     expect(startPopulations).toHaveBeenCalledOnce()
+    // The result says what they have learned in the game, and nothing in the corner does. It does not change any more.
+    const news = () => screen.queryByText(/new generations/)?.textContent
+    expect(news()).toBe('3 new generations, AI average 1,000')
+    learn(2, 'fresh:')
+    expect(news()).toBe('3 new generations, AI average 1,000')
+    expect(progress()).toEqual([undefined, undefined])
     waitAMoment()
     click('Play again')
     await load()
@@ -1024,7 +1093,7 @@ describe('arena', () => {
     game.player().score = 700
     press('Escape')
     click('End game')
-    expect(title()).toBe('New high score')
+    expect(title()).toBe('Result')
     press('a', 'c', 'e', 'ArrowDown', 'Enter')
     expect(title()).toBe('Arena')
     expect(screen.getByText('Score 700, new best')).toBeInTheDocument()
@@ -1069,6 +1138,163 @@ describe('arena', () => {
     engine.tick({}, 600)
     frames(40)
     expect(state.rocks.size).toBeLessThan(13)
+  })
+})
+
+describe('overseer', () => {
+  const openOverseer = () => press('ArrowDown', 'ArrowDown', 'Enter')
+  const word = (name: string) => screen.getByRole('spinbutton', { name })
+  /** Everything in the world that has a place, in a form that a test can compare. */
+  const placesIn = ({ state }: Game) =>
+    [...state.ships.values(), ...state.rocks.values()].map(
+      ({ id, x, y, z }) => ({ id, x, y, z })
+    )
+
+  it('has a short screen, where one key starts the game', async () => {
+    const game = await start()
+    openOverseer()
+    expect(title()).toBe('Overseer')
+    expect(row('Play')).toHaveFocus()
+    expect(word('Ships')).toHaveAttribute('aria-valuetext', '30')
+    expect(word('Rocks')).toHaveAttribute('aria-valuetext', 'Medium')
+
+    press(' ')
+    expect(menuIsOpen()).toBe(false)
+    expect(game.state.mode).toBe('overseer')
+    expect(game.state.players.size).toBe(31)
+    expect(game.state.globeRocks).toBe(32)
+    game.frames(400)
+    // Some are lost by now, and nothing has happened to the overseer.
+    expect(game.state.ships.size).toBeGreaterThan(20)
+    expect(game.player().alive).toBe(true)
+  })
+
+  it('remembers the ships and the rocks, and leaves those of the arena alone', async () => {
+    await start()
+    openOverseer()
+    click('Next Ships')
+    click('Previous Rocks')
+
+    cleanUpGame()
+    const { state } = await start()
+    openOverseer()
+    expect(word('Ships')).toHaveAttribute('aria-valuetext', '60')
+    expect(word('Rocks')).toHaveAttribute('aria-valuetext', 'Low')
+    press('Enter')
+    expect(state.players.size).toBe(61)
+    // Low is 20, and a crowd has more.
+    expect(state.globeRocks).toBe(28)
+    press('Escape')
+    click('Leave')
+    click('Arena')
+    expect(word('Rocks')).toHaveAttribute('aria-valuetext', 'Medium')
+  })
+
+  it('shows no score and no lives', async () => {
+    const game = await start()
+    press(' ')
+    game.frames()
+    expect(game.lists.words.count).toBeGreaterThan(0)
+    press('Escape')
+    click('End game')
+
+    click('Overseer')
+    press('Enter')
+    // The first picture is still where the title was.
+    game.frames(2)
+    expect(game.lists.words.count).toBe(0)
+    expect(screen.queryByRole('list', { name: 'Opponents' })).toBeNull()
+  })
+
+  it('goes on in the same world after another game', async () => {
+    const game = await start()
+    openOverseer()
+    press(' ')
+    down('ArrowUp')
+    game.frames(400)
+    up('ArrowUp')
+    const { now } = game.state
+    const places = placesIn(game)
+
+    press('Escape')
+    expect(rows()).toEqual(['Resume', 'Leave', 'High scores', 'Settings'])
+    click('Leave')
+    // No result, and the menu is on the row where the world is.
+    expect(title()).toBe('Hexagonoids')
+    expect(row('Overseer')).toHaveFocus()
+    expect(screen.queryByText(/^Score/)).toBeNull()
+    expect(game.state.players.size).toBe(0)
+    game.frames(50)
+
+    click('Play')
+    game.frames(50)
+    press('Escape')
+    click('End game')
+    click('Overseer')
+    press('Enter')
+    expect(game.state.now).toBe(now)
+    expect(placesIn(game)).toEqual(places)
+    game.frames(5)
+    expect(game.state.now).toBe(now + 80)
+  })
+
+  it('changes the world that is there, and starts no new one', async () => {
+    const game = await start()
+    openOverseer()
+    press('Enter')
+    game.frames(400)
+    const before = new Set(placesIn(game).map(({ id }) => id))
+    press('Escape')
+    click('Leave')
+
+    click('Overseer')
+    click('Previous Ships')
+    click('Next Rocks')
+    click('Play')
+    expect(game.state.players.size).toBe(11)
+    const after = placesIn(game).map(({ id }) => id)
+    expect(after.length).toBeGreaterThan(20)
+    expect(after.filter((id) => !before.has(id))).toEqual([])
+    const rocks = game.state.rocks.size
+    game.frames(2)
+    expect(game.state.rocks.size).toBeGreaterThan(rocks)
+  })
+
+  it('has the pilots that go on from visit to visit, and they learn', async () => {
+    const { startPopulations, closePopulations } = mocks
+    const { frames } = await start()
+    // What the arena flies does not matter here.
+    click('Arena')
+    click('Next Population')
+    press('Escape')
+    startPopulations.mockClear()
+    closePopulations.mockClear()
+
+    click('Overseer')
+    expect(startPopulations).toHaveBeenCalledOnce()
+    press('Enter')
+    frames()
+    expect([...mocks.evolving.keys()].sort()).toEqual([
+      'generalist',
+      'hunter',
+      'miner',
+    ])
+    act(() => {
+      for (const goal of ['generalist', 'hunter', 'miner']) {
+        mocks.reportGeneration(goal, {
+          champion: { generation: 5, fitness: 0 },
+          elapsedMs: 100,
+        })
+      }
+    })
+    expect(screen.getByText('15 generations')).toBeInTheDocument()
+
+    press('Escape')
+    expect(mocks.evolving.size).toBe(0)
+    click('Leave')
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(closePopulations).toHaveBeenCalledOnce()
+    expect(screen.queryByText(/ generations$/)).toBeNull()
   })
 })
 

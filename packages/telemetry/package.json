@@ -1,0 +1,54 @@
+{
+  "name": "@heygrady/telemetry",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Records what happens in an app, as OpenTelemetry logs",
+  "type": "module",
+  "sideEffects": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/heygrady/hexagonoids.git"
+  },
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./browser": {
+      "types": "./dist/types/browser.d.ts",
+      "import": "./dist/esm/browser.js",
+      "require": "./dist/cjs/browser.js"
+    },
+    "./node": {
+      "types": "./dist/types/node/index.d.ts",
+      "import": "./dist/esm/node/index.js",
+      "require": "./dist/cjs/node/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vp run pack",
+    "dev": "vp pack --watch --no-clean",
+    "check": "yarn build && vp check",
+    "format": "yarn build && vp check --fix",
+    "lint": "yarn build && vp lint",
+    "test": "yarn build && vp test"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.303.0",
+    "@opentelemetry/resources": "^3.2.0",
+    "@opentelemetry/sdk-logs": "^3.2.0"
+  },
+  "devDependencies": {
+    "typescript": "~7.1.2",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

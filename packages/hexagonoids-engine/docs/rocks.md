@@ -50,11 +50,41 @@ within 16° of the ship, and a calm moment is three seconds or more with at most
 | **32 (Medium)** | hunts                      | 1.3             | 64%         | 0%            | 4.3                   | 4 s, 15 s                              |
 |                 | stays in one place, shoots | 1.3             | 64%         | 0.1%          | 3.7                   | 5 s, 15 s                              |
 |                 | flies at top speed         | 1.5             | 57%         | 0%            | 4.5                   | 7 s, 19 s                              |
-| 48 (High)       | hunts                      | 1.8             | 49%         | 0.1%          | 3.9                   | 7 s, 23 s                              |
+| 48              | hunts                      | 1.8             | 49%         | 0.1%          | 3.9                   | 7 s, 23 s                              |
 | Play            | hunts                      | 1.4             | 59%         | 0%            | 4.3                   | 4 s, 17 s                              |
 
+High was 48 at first, and that was too gentle. So this is with 8 opponents, in one game of four hours for each line. A
+rule-based pilot flies the person's ship and hunts. "Lives" is how long it keeps its four ships, against pilots after 500 and after
+20 generations:
+
+| Large rocks     | Rocks on screen | At most one | Eight or more | Calm moments a minute | Between them, median and longest tenth | Lives       |
+| --------------- | --------------- | ----------- | ------------- | --------------------- | -------------------------------------- | ----------- |
+| **32 (Medium)** | 1.2             | 66%         | 0%            | 4.8                   | 4 s, 13 s                              | 80 s, 156 s |
+| 48              | 1.7             | 52%         | 0.1%          | 3.9                   | 7 s, 22 s                              | 82 s        |
+| 64              | 2.3             | 37%         | 0.7%          | 2.8                   | 11 s, 40 s                             | 88 s, 155 s |
+| **80 (High)**   | 3.1             | 21%         | 2.2%          | 1.2                   | 36 s, 107 s                            | 69 s, 122 s |
+| 96              | 3.7             | 14%         | 4.9%          | 0.6                   | 72 s, 232 s                            | 70 s, 93 s  |
+
+Up to 64, more rocks kill opponents sooner too, and that makes up for them. From 80 on a person lives shorter. At 96 there is
+hardly a breath.
+
+People who play well still found High easy, so there is Max. This is with 8 opponents after 300 to 800 generations, and the same
+rule-based pilot for the person, in 55 games or more for each line. "Lost at once" is how many ships are gone within three seconds:
+
+| Large rocks    | Rocks on screen | Eight or more | Calm moments a minute | Lives | Lost at once |
+| -------------- | --------------- | ------------- | --------------------- | ----- | ------------ |
+| **80 (High)**  | 2.9             | 2%            | 1.3                   | 67 s  | 5%           |
+| 96             | 3.4             | 4%            | 0.8                   | 63 s  | 5%           |
+| 112            | 4.1             | 8%            | 0.5                   | 58 s  | 10%          |
+| **128 (Max)**  | 4.7             | 13%           | 0.3                   | 52 s  | 8%           |
+| 160            | 5.9             | 27%           | 0.2                   | 46 s  | 16%          |
+| 200            | 7.3             | 47%           | 0.1                   | 46 s  | 20%          |
+
+From 160 on, a new ship is often lost before anybody can fly it. That is not hard, but unfair.
+
 With 10 to 30 ships it is the same, give or take a tenth of a rock. The mix of sizes after ten minutes is still there
-after an hour.
+after an hour. With 60 ships and 45 large rocks there are 1.7 on the screen. With 112 it is a
+swarm: 4.6 on the screen, and eight or more for a seventh of the time. Max is that full on purpose, with any number of ships.
 
 ## The numbers
 
@@ -67,7 +97,7 @@ They are in `src/features/engine/constants.ts`. The waves are for Play, and the 
 | `WAVE_FIRST_ROCKS`    | 3     | a harder start                                                          |
 | `WAVE_MOST_ROCKS`     | 12    | a harder end: this is where the climb stops                             |
 | `WAVE_LEFTOVER_ROCKS` | 2     | the next wave comes sooner, so there is less of a breath between two    |
-| `GLOBE_ROCKS`         | 32    | more rock on the globe of the arena. The app has 20, 32 and 48          |
+| `GLOBE_ROCKS`         | 32    | more rock on the globe of the arena. The app has 20, 32, 80 and 128          |
 | `GLOBE_SMALL_SHARE`   | 1/3   | more small pieces there, and fewer large rocks                          |
 
 `ROCK_RANGE` must stay larger than the view. On a 16:9 screen the corners are about 29° from the middle,

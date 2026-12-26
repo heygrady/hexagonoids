@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vite-plus/test'
 import {
   type GameSettings,
   loadSettings,
+  rocksOfWorld,
   saveSettings,
   SETTINGS_KEY,
 } from '../../src/components/hexagonoids/menu/settings'
@@ -14,6 +15,8 @@ const FIRST: GameSettings = {
   opponents: 8,
   rocks: 'medium',
   population: 'current',
+  ships: '30',
+  overseerRocks: 'medium',
   lastGame: 'play',
 }
 
@@ -27,7 +30,9 @@ it('remembers what the player changes', () => {
     opponents: 1,
     rocks: 'high',
     population: 'fresh',
-    lastGame: 'arena',
+    ships: '10',
+    overseerRocks: 'low',
+    lastGame: 'overseer',
   }
   saveSettings(changed)
   expect(loadSettings()).toEqual(changed)
@@ -44,6 +49,9 @@ it.each([
   '{"rocks":12}',
   '{"rocks":"toString"}',
   '{"population":"old"}',
+  '{"ships":30}',
+  '{"ships":"20"}',
+  '{"overseerRocks":"none"}',
   '{"lastGame":"chess"}',
 ])('reads %j as if nothing was saved', (text) => {
   stubStorage(new Map([[SETTINGS_KEY, text]]))
@@ -58,6 +66,18 @@ it('keeps what is good', () => {
     sound: false,
     population: 'heroes',
   })
+})
+
+it('has more rock for a crowd of ships, but no swarm', () => {
+  const levels = ['low', 'medium', 'high', 'max'] as const
+  for (const ships of ['10', '30'] as const) {
+    expect(levels.map((level) => rocksOfWorld(ships, level))).toEqual([
+      20, 32, 80, 128,
+    ])
+  }
+  expect(levels.map((level) => rocksOfWorld('60', level))).toEqual([
+    28, 45, 80, 128,
+  ])
 })
 
 it('works when storage is blocked', () => {

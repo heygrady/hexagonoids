@@ -4,7 +4,7 @@ import { createEffect, createMemo, createSignal, flush } from 'solid-js'
 import { useEngine } from '../engine/EngineProvider'
 import { onTick } from '../engine/FrameProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
-import { isInArena } from '../menu/screenState'
+import { gameWithPilots } from '../menu/screenState'
 import type { PopulationChoice } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { type ArenaPilots, createArenaPilots, goalsOf } from './arenaPilots'
@@ -13,7 +13,16 @@ import { clearPopulations } from './savedPopulations'
 
 const [fleetProgress, setFleetProgress] = createSignal<FleetProgress>({})
 
-/** How far the pilots of the arena are, for so many opponents. */
+/** How many generations the pilots for each goal have had by now. */
+export const generationsByGoal = (): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(fleetProgress()).map(([goal, { generations }]) => [
+      goal,
+      generations,
+    ])
+  )
+
+/** How far the pilots are, for so many opponents. Undefined without any. */
 export const arenaProgress = (opponents: number): Progress | undefined =>
   together(fleetProgress(), goalsOf(opponents))
 
@@ -22,8 +31,8 @@ const [clearing, setClearing] = createSignal(false)
 let ended = Promise.resolve()
 
 /**
- * The pilots of the arena, while the player is there. They learn while their ships are away. Returns what picks a
- * network for the next ship of an opponent.
+ * The pilots of the arena or of the overseer's world, while the player is there. They learn while their ships are away.
+ * Returns what picks a network for the next ship of an opponent.
  */
 export function useArenaPilots(): (
   playerId: string
@@ -41,9 +50,12 @@ export function useArenaPilots(): (
     pilots = undefined
   }
 
-  const population = createMemo(() =>
-    isInArena(screen()) && !clearing() ? settings().population : undefined
-  )
+  /** The overseer always watches over the populations that go on from visit to visit. */
+  const population = createMemo(() => {
+    const game = gameWithPilots(screen())
+    if (game === null || clearing()) return undefined
+    return game === 'arena' ? settings().population : 'current'
+  })
   createEffect(population, (choice) => {
     if (choice === undefined) return undefined
     begin(choice)

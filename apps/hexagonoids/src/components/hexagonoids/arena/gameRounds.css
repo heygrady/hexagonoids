@@ -1,0 +1,22 @@
+/* A font size is the height of a capital letter. */
+.game-rounds {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 3);
+}
+
+.game-rounds :is(td, th) {
+  height: 1.9em;
+  padding: 0 1.4em;
+  vertical-align: top;
+}
+
+.game-rounds :is(tbody td, thead th) .vector-text svg {
+  margin-left: auto;
+}
+
+.game-rounds :is(th, p) {
+  opacity: 0.75;
+}

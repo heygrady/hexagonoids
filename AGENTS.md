@@ -76,6 +76,14 @@ yarn vp run --filter '...@heygrady/hexagonoids-engine' pack   # engine and what 
 yarn vp run --last-details                                    # why each task was cached or not
 ```
 
+What happened in the play sessions on this computer, and a finished build that records them
+([how](packages/hexagonoids-telemetry/README.md)):
+
+```sh
+yarn telemetry        # the list; `yarn telemetry 1` describes the newest one
+LOCAL_TELEMETRY=1 yarn build && yarn playtest apps/hexagonoids/dist 4331
+```
+
 Builds are cached and tests never are. The build's inputs are listed in `pack.config.ts`; a build
 that starts to read another file must list it there.
 
@@ -93,6 +101,9 @@ bring with them. Add a row with every new package.
 | `tictactoe-game`             | Tic-tac-toe rules and simple players                   | —                                                          |
 | `tictactoe-environment`      | Tic-tac-toe matches, and an exact exam of a player     | tictactoe-game                                             |
 | `tictactoe-demo`             | Tic-tac-toe training and play in the terminal          | tictactoe-environment, tictactoe-game, tournament-strategy |
+| `telemetry`                  | Recording events, and keeping them in files            | —                                                          |
+| `astro-telemetry`            | The same for the pages of an Astro site                | telemetry                                                  |
+| `hexagonoids-telemetry`      | What the game records, and which question it answers   | telemetry                                                  |
 | `template-ts`                | The starting point for a new package                   | —                                                          |
 | `apps/hexagonoids` (private) | The site: rendering, input, game modes, both demos     | every package except template-ts and tournament-strategy   |
 

@@ -121,6 +121,7 @@ describe('learning on a death', () => {
     const close = vi.fn(async () => {})
     let report: Report = () => {}
     const onGeneration = vi.fn()
+    const onLesson = vi.fn()
     const learning = learnOnDeath<Name>({
       start: (hear) => {
         report = hear
@@ -128,6 +129,7 @@ describe('learning on a death', () => {
       },
       populationOf,
       onGeneration,
+      onLesson,
     })
     /** A generation is done, so long after the start of the lesson. */
     const generation = (name: Name, elapsedMs: number, champion = {}) =>
@@ -144,6 +146,7 @@ describe('learning on a death', () => {
       generation,
       lessons,
       onGeneration,
+      onLesson,
       isRunning: (name: Name) => running.has(name),
     }
   }
@@ -151,7 +154,7 @@ describe('learning on a death', () => {
 
   it('begins when a ship is lost, and lasts until it is back', async () => {
     const state = arena()
-    const { look, lessons, finish } = start()
+    const { look, lessons, finish, generation } = start()
     look(state)
     expect(lessons()).toEqual([])
 
@@ -160,6 +163,7 @@ describe('learning on a death', () => {
     look(state)
     expect(lessons()).toEqual([['red', 4]])
 
+    generation('red', 300)
     await finish('red')
     state.now += ARENA_RETURN_PERIOD
     look(state)
@@ -209,6 +213,116 @@ describe('learning on a death', () => {
     look(state)
     // No time is left after the first one.
     expect(lessons().at(-1)).toEqual(['blue', -2])
+  })
+
+  describe('on a slow computer', () => {
+    /** Loses a ship again, a moment after it was back. */
+    const crashAgain = (
+      state: GameState,
+      id: string,
+      look: (state: GameState) => void
+    ) => {
+      comeBack(state, id)
+      look(state)
+      crash(state, id)
+      look(state)
+    }
+
+    it('gives each lost ship its generation, and then rests', async () => {
+      const state = arena()
+      const { look, evolve, finish, generation, onLesson } = start()
+      look(state)
+      // Three are lost while the first generation runs, which takes six seconds.
+      crash(state, 'opponent-1')
+      look(state)
+      state.now += 1000
+      crash(state, 'opponent-2')
+      look(state)
+      state.now += 4500
+      crashAgain(state, 'opponent-1', look)
+      state.now += 500
+
+      for (let i = 0; i < 3; i++) {
+        expect(evolve).toHaveBeenCalledTimes(i + 1)
+        generation('red', 6000)
+        await finish('red')
+        look(state)
+        state.now += 6000
+      }
+      look(state)
+      expect(evolve).toHaveBeenCalledTimes(3)
+      const lesson = { generations: 1, milliseconds: expect.any(Number) }
+      expect(onLesson.mock.calls).toEqual([
+        ['red', { ...lesson, owed: 1 }],
+        ['red', { ...lesson, owed: 2 }],
+        ['red', { ...lesson, owed: 1 }],
+      ])
+    })
+
+    it('catches up in one go, and owes no more than ten', async () => {
+      const state = arena()
+      const { look, evolve, finish, generation } = start()
+      for (let i = 0; i < 15; i++) {
+        state.now++
+        crashAgain(state, 'opponent-3', look)
+      }
+      state.now += 6000
+      generation('blue', 6000)
+      await finish('blue')
+      look(state)
+      expect(evolve).toHaveBeenCalledTimes(2)
+      expect(evolve).toHaveBeenLastCalledWith('blue', { generations: 9 })
+    })
+
+    it('owes nothing any more after a pause', async () => {
+      const state = arena()
+      const { look, rest, evolve, finish } = start()
+      look(state)
+      crash(state, 'opponent-1')
+      crash(state, 'opponent-2')
+      look(state)
+      state.now += ARENA_RETURN_PERIOD
+      rest()
+      await finish('red')
+      look(state)
+      expect(evolve).toHaveBeenCalledOnce()
+    })
+
+    it('owes nothing for the ships that come in at the start of a game', async () => {
+      const state = arena()
+      const { look, evolve, finish } = start()
+      look(state)
+      const { state: next, rng } = createGame({ seed: 'next' })
+      startArena(next, 'player-1', 3, rng)
+      look(next)
+      expect(evolve).toHaveBeenCalledTimes(2)
+      next.now += ARENA_ENTRY_PERIOD
+      await finish('red')
+      await finish('blue')
+      look(next)
+      expect(evolve).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it('gives a fast computer nothing more to do for several lost ships', async () => {
+    const state = arena()
+    const { look, lessons, finish, generation, onLesson } = start()
+    look(state)
+    crash(state, 'opponent-1')
+    crash(state, 'opponent-2')
+    look(state)
+    for (let i = 1; i <= 13; i++) generation('red', i * 300)
+    state.now += 3900
+    await finish('red')
+    look(state)
+    state.now += 1000
+    look(state)
+    expect(lessons()).toEqual([['red', 4]])
+    expect(onLesson).toHaveBeenCalledExactlyOnceWith('red', {
+      owed: 2,
+      generations: 13,
+      milliseconds: expect.any(Number),
+    })
   })
 
   it('lets several populations learn at once', () => {

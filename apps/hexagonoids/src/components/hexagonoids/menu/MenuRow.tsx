@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js'
 
-import { TEXT_HEIGHT, textToPath } from '../hud/textPath'
+import { TEXT_HEIGHT } from '../hud/glyphs'
+import { textToPath } from '../hud/textPath'
 import { ShipMarker } from './ShipMarker'
 import { VectorText } from './VectorText'
 

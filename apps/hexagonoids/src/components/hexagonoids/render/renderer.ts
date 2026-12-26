@@ -240,9 +240,14 @@ async function createDrawing(
   const markers = addList('markers', triangleShape(), marked, lists.markers)
   markers.renderOrder = 202
 
-  // One white material for everything that flies, and for the score.
+  // One white material for everything that flies, and for the hud.
   const common = createStandardMaterial()
   for (const list of lists.white) addList(list.name, list.shape, common, list)
+  const words = addList('words', triangleShape(), common, lists.words)
+  words.renderOrder = 203
+  // Without this, Lite does not look at the opacity.
+  words.hasVertexAlpha = true
+  setThinInstanceColors(words, lists.words.colors)
 
   let sent: SpotColor | undefined
   let frame: Frame | undefined
@@ -269,6 +274,7 @@ async function createDrawing(
         if (count > 0) setThinInstanceCount(mesh, count)
       }
       setThinInstanceColors(cells, lists.cells.colors)
+      setThinInstanceColors(words, lists.words.colors)
 
       const nudge = nudgeAt(distance)
       camera.position.set(...turn(rotation, 0, distance, nudge))

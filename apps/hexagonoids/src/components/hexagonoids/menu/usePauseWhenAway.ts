@@ -4,7 +4,7 @@ import { useGameScreen } from './GameScreenProvider'
 
 /**
  * Pauses the game when the player goes to another window or tab. It stays paused until the player goes on. The world behind the
- * result of the arena stands still too, or the pilots there would learn all day. It goes on when the player is back.
+ * result of a game stands still too, or the pilots there would learn all day. It goes on when the player is back.
  *
  * Without a game to pause, nothing happens.
  */

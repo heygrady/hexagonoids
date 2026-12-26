@@ -20,14 +20,14 @@ export const MainMenu: Component = () => {
     const opens = event.type === 'open' ? event.sub : null
     const { from } = screen()
     if (from !== null) return opens === from
-    return !paused() && opens === 'arena' && settings().lastGame === 'arena'
+    return !paused() && opens === settings().lastGame
   }
 
   return (
     <MenuScreen title="Hexagonoids" large>
       <LastScore game="play" />
       <div class="game-menu-rows">
-        <For each={mainMenuEntries(paused())}>
+        <For each={mainMenuEntries(paused() ? screen().game : undefined)}>
           {({ label, event }) => (
             <MenuRow
               label={label}

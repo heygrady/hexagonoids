@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import {
   cellMatrices,
-  DIGITS,
   FLAME_SHAPE,
   latLngToPoint,
   ROCKS,
@@ -75,14 +74,6 @@ describe('shapes', () => {
       expect(coveredBy(shape) / area).toBeCloseTo(1, 5)
     }
   )
-
-  it('has a shape for each digit, wider ones further apart', () => {
-    expect(DIGITS).toHaveLength(10)
-    for (const { shape, advance } of DIGITS) {
-      expect(shape.indices.length).toBeGreaterThan(0)
-      expect(advance).toBeGreaterThan(0)
-    }
-  })
 })
 
 describe('cellMatrices', () => {

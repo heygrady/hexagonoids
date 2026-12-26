@@ -1,10 +1,11 @@
 import { vi } from 'vite-plus/test'
 
-/** jsdom has no layout, so tests say how large the canvas is, and whether it is in view. */
+/** jsdom has no layout, so tests say how large the canvas is, and whether it is in view. Nobody here minds motion. */
 export function stubLayout() {
   let reportView = (_part: number) => {}
   let reportSize = () => {}
   const size = { width: 1280, height: 720 }
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
 
   vi.stubGlobal(
     'IntersectionObserver',

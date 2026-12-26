@@ -1,8 +1,5 @@
-/*
- * It lies over the canvas and scales with it. A font size is the height of a capital letter. The player's score and lives are a
- * part of the picture, and end 26 percent from the top.
- */
-.scoreboard {
+/* It lies over the canvas and scales with it. A font size is the height of a capital letter. */
+.round-countdown {
   position: absolute;
   inset: 0;
   container-type: size;
@@ -11,78 +8,7 @@
   pointer-events: none;
 }
 
-/* The lines get smaller when there are many, so that they never reach the middle. */
-.scoreboard ul {
-  position: absolute;
-  top: 28cqh;
-  left: 7.5cqh;
-  margin: 0;
-  padding: 0;
-  font-size: min(2.2cqh, 22cqh / 1.6 / var(--lines));
-  list-style: none;
-  transition:
-    top 0.6s,
-    font-size 0.6s;
-}
-
-/* A line knows how many are above it. After a round they glide to their places. */
-.scoreboard li {
-  position: absolute;
-  top: calc(var(--place) * 1.6em);
-  display: flex;
-  width: 7.5em;
-  align-items: flex-start;
-  justify-content: space-between;
-  opacity: 0.7;
-  transition:
-    top 0.6s,
-    opacity 0.3s;
-}
-
-.scoreboard .scoreboard-away {
-  opacity: 0.25;
-}
-
-.scoreboard .ship-outline {
-  height: 1.15em;
-}
-
-/* The result of a round: the same lines, larger. The player has lost all lives, so their place is free. */
-.scoreboard-open ul {
-  top: 29cqh;
-  font-size: min(3.4cqh, 52cqh / 1.6 / var(--lines));
-}
-
-.scoreboard h3 {
-  position: absolute;
-  top: 20cqh;
-  left: 7.5cqh;
-  margin: 0;
-  font-size: 4.5cqh;
-}
-
-.scoreboard-open .scoreboard-away {
-  opacity: 0.7;
-}
-
-.scoreboard .scoreboard-player {
-  opacity: 1;
-}
-
-.scoreboard-player path {
-  stroke-width: 2.5px;
-}
-
-.scoreboard .scoreboard-growth {
-  top: calc(var(--lines) * 1.6em + 1cqh);
-  width: max-content;
-}
-
-.scoreboard-growth .vector-text {
-  font-size: 2.2cqh;
-}
-
-.scoreboard-countdown {
+.round-countdown div {
   position: absolute;
   top: 12cqh;
   right: 0;
@@ -90,31 +16,24 @@
   font-size: 4.5cqh;
 }
 
-.scoreboard-countdown .vector-text svg {
+.round-countdown .vector-text svg {
   margin-inline: auto;
 }
 
-.scoreboard-countdown .vector-text + .vector-text {
+.round-countdown .vector-text + .vector-text {
   margin-top: 0.6em;
   font-size: 3em;
+  animation: round-countdown-appear 0.4s;
 }
 
-.scoreboard h3,
-.scoreboard-player,
-.scoreboard-growth,
-.scoreboard-countdown .vector-text + .vector-text {
-  animation: scoreboard-appear 0.4s;
-}
-
-@keyframes scoreboard-appear {
+@keyframes round-countdown-appear {
   from {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scoreboard * {
+  .round-countdown * {
     animation: none;
-    transition: none;
   }
 }

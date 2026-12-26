@@ -3,6 +3,7 @@ import {
   SUPPORTED_ALGORITHMS,
 } from '@heygrady/hexagonoids-demo'
 import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
+import { recordToPage } from '@heygrady/telemetry'
 import {
   type Champion,
   type EvolutionSession,
@@ -12,6 +13,8 @@ import {
 import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 import { createRNG } from '@neat-evolution/utils'
 
+import { recordTrial } from '../telemetry/recordLesson'
+import { watchPopulations } from '../telemetry/watchPopulations'
 import { type Hero, tryOut } from './heroes'
 import {
   loadHeroes,
@@ -25,7 +28,7 @@ import type { GenerationReport } from './startPopulations'
 
 /**
  * Half of the cores, and at most six. The pilots of more workers are no harder to beat, and every worker takes about
- * 150 MB of memory.
+ * 150 MB of memory while it trains.
  */
 const WORKERS = Math.min(
   6,
@@ -70,7 +73,7 @@ interface Records {
 function arenaTraining(
   goal: GoalName,
   records: Records,
-  checkpoint?: unknown
+  { checkpoint, name = goal }: { checkpoint?: unknown; name?: string } = {}
 ): EvolutionSession {
   const session = newPopulation(goal, checkpoint)
   let trials = 0
@@ -80,6 +83,9 @@ function arenaTraining(
     )
     records.heroes = heroes
     records.averages = [average, ...records.averages].slice(0, RECENT_AVERAGES)
+    if (import.meta.env.TELEMETRY) {
+      recordTrial(name, champion.generation, average)
+    }
   }
 
   let trial: Promise<void> | undefined
@@ -103,7 +109,8 @@ async function savedTraining(goal: GoalName) {
     averages: (await loadNewest(goal))?.averages ?? [],
     heroes: await loadHeroes(goal),
   }
-  const session = arenaTraining(goal, records, await loadPopulation(goal))
+  const checkpoint = await loadPopulation(goal)
+  const session = arenaTraining(goal, records, { checkpoint })
   const evolve = session.evolve.bind(session)
   session.evolve = async (limits) => {
     const before = session.checkpoint
@@ -119,8 +126,11 @@ async function savedTraining(goal: GoalName) {
 }
 
 /** A population for one game. It starts from nothing, and nothing of it is saved. */
-const freshTraining = (goal: GoalName) =>
-  [`fresh:${goal}`, arenaTraining(goal, { averages: [], heroes: [] })] as const
+const freshTraining = (goal: GoalName) => {
+  const name = `fresh:${goal}`
+  const records: Records = { averages: [], heroes: [] }
+  return [name, arenaTraining(goal, records, { name })] as const
+}
 
 /** A population for observe mode. It always starts from nothing. */
 const observedTraining = (method: AlgorithmName) => {
@@ -137,6 +147,10 @@ async function serve() {
   const arena = await Promise.all(GOAL_NAMES.map(savedTraining))
   const observed = SUPPORTED_ALGORITHMS.map(observedTraining)
   const fresh = GOAL_NAMES.map(freshTraining)
+  if (import.meta.env.TELEMETRY) {
+    recordToPage()
+    watchPopulations([...arena, ...fresh], WORKERS)
+  }
   servePopulations(Object.fromEntries([...arena, ...fresh, ...observed]))
 }
 

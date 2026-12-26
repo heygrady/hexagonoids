@@ -17,6 +17,7 @@ import {
   type ShipState,
   type SpatialPoint,
   spawnRock,
+  setOpponents,
   startOverseer,
   unitPointToQuaternion,
   Vector3,
@@ -126,17 +127,13 @@ describe('the overseer', () => {
 })
 
 describe('the pilots', () => {
-  it('come in one after another, all over the globe, off screen and with room', () => {
-    const seen = pointAround({ x: 0, y: 1, z: 0 }, 0, 0)
-    const isRockOnScreen = (point: SpatialPoint) =>
-      angleBetween(point, seen) < 30 * DEG
+  it('come in one after another, all over the globe and with room', () => {
     startOverseer(state, ME, 30, engine.rng)
     const cameAt = new Set<number>()
     const places: SpatialPoint[] = []
     const room: number[] = []
     const apart: number[] = []
     play(ARENA_ENTRY_PERIOD + TICK, {
-      isRockOnScreen,
       verifyCollision: () => false,
       onPlayerRegenerated: (id) => {
         cameAt.add(state.now)
@@ -146,17 +143,41 @@ describe('the pilots', () => {
           room.push(angleBetween(ship, rock))
         }
         for (const other of state.ships.values()) {
-          if (other !== ship) apart.push(angleBetween(ship, other))
+          if (other !== ship && other !== shipOf(ME))
+            apart.push(angleBetween(ship, other))
         }
       },
     })
     expect(cameAt.size).toBe(30)
-    expect(places.some(isRockOnScreen)).toBe(false)
     expect(Math.min(...room)).toBeGreaterThan(7.9 * DEG)
     expect(Math.min(...apart)).toBeGreaterThan(14 * DEG)
     // All eight eighths of the globe have some.
     const eighths = places.map(({ x, y, z }) => `${x > 0}${y > 0}${z > 0}`)
     expect(new Set(eighths).size).toBe(8)
+  })
+
+  it('come in as often around the overseer as anywhere else', () => {
+    const near = 40 * DEG
+    const isRockOnScreen = (point: SpatialPoint) =>
+      angleBetween(point, shipOf(ME)) < near
+    startCalm(30)
+    let [all, here] = [0, 0]
+    for (let i = 0; i < 20; i++) {
+      for (const id of state.players.keys()) {
+        if (id !== ME) killPlayer(state, id)
+      }
+      engine.tick({}, ARENA_RETURN_PERIOD, {
+        isRockOnScreen,
+        onPlayerRegenerated: (id) => {
+          all++
+          if (isRockOnScreen(shipOf(id))) here++
+        },
+      })
+    }
+    expect(all).toBe(600)
+    const shareOfGlobe = (1 - Math.cos(near)) / 2
+    expect(here / all / shareOfGlobe).toBeGreaterThan(0.85)
+    expect(here / all / shareOfGlobe).toBeLessThan(1.15)
   })
 
   it('come back after a while, wherever the overseer is', () => {
@@ -181,4 +202,20 @@ it('leaves nothing behind for other games', () => {
   spawnRock(state, shipOf(ME), ROCK_LARGE_SIZE, engine.rng)
   engine.tick({}, 0)
   expect(state.players.get(ME)?.alive).toBe(false)
+})
+
+it('gets more and fewer pilots while it goes on', () => {
+  startCalm(5)
+  const five = [...state.ships.values()]
+  setOpponents(state, 8)
+  expect([...state.ships.values()]).toEqual(five)
+  expect(state.players.size).toBe(9)
+  play(ARENA_ENTRY_PERIOD + TICK)
+  expect(state.ships.size).toBe(9)
+
+  setOpponents(state, 2)
+  expect([...state.players.keys()]).toEqual([ME, 'opponent-1', 'opponent-2'])
+  expect([...state.ships.values()]).toEqual(five.slice(0, 3))
+  setOpponents(state, 2)
+  expect(state.ships.size).toBe(3)
 })

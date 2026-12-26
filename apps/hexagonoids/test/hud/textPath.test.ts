@@ -1,8 +1,6 @@
 import { expect, it } from 'vite-plus/test'
-import {
-  TEXT_HEIGHT,
-  textToPath,
-} from '../../src/components/hexagonoids/hud/textPath'
+import { TEXT_HEIGHT } from '../../src/components/hexagonoids/hud/glyphs'
+import { textToPath } from '../../src/components/hexagonoids/hud/textPath'
 
 it('turns the outlines upside down, with y going down the page', () => {
   // The font draws an L from the top left (0, 1042) down to the base line at 0.

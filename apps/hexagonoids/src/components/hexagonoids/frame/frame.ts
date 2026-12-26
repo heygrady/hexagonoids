@@ -51,11 +51,12 @@ import type { SpotColor } from '../render/renderer'
 import { ROCK_SHAPES } from '../rock/rockShapes'
 import { lookOf } from '../ship/lookOf'
 import { SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
+import { createRockArrivals, grownAfter } from './arrivals'
 import { createCells } from './cells'
 import { isHit, isTouching, type Placed, placeShip } from './crashCheck'
 import { createDebris } from './debris'
+import { createHudDrawing, type HudNotes } from './drawHud'
 import { colorOfLatitude, createLight } from './light'
-import { addScore } from './score'
 import {
   createDrawnTest,
   createHorizonFade,
@@ -64,7 +65,6 @@ import {
   leanAhead,
   lookAt,
   pointUnderCamera,
-  tiltAt,
   type View,
   wouldSeeRock,
 } from './view'
@@ -111,6 +111,8 @@ export interface GameFrame {
   readonly view: View
   /** The colour of the light over the camera. Another object only when it changes. */
   readonly spot: SpotColor
+  /** What the page knows about the hud. Change it here. */
+  readonly hud: HudNotes
   /** What the engine asks and says in the middle of a tick. Give them to it. */
   readonly hooks: FrameHooks
   /**
@@ -168,6 +170,9 @@ export function createFrame(
     looks.set(id, look)
     return look
   }
+
+  const arrivals = createRockArrivals()
+  const hud = createHudDrawing()
 
   // Where things were in the last picture, and what it left out because it was too far from the screen.
   //
@@ -238,6 +243,8 @@ export function createFrame(
     },
     onCollision(a, b, type) {
       const { now, rocks, ships } = engine.state
+      // In every pair with a rock, the rock is the second.
+      arrivals.hit(b.id)
       if (type === 'bullet-rock') {
         const rock = rocks.get(b.id)
         if (rock === undefined) return
@@ -268,24 +275,28 @@ export function createFrame(
       const player = players.get(ship.playerId)
       const sinceNew = now - (player?.regeneratedAt ?? Number.NEGATIVE_INFINITY)
       const isNew = sinceNew < SHIP_REGENERATION_GRACE_PERIOD
-      if (isNew && !isLit(sinceNew, SHIP_REGENERATION_GRACE_PERIOD / 5)) {
+      // Other ships can come in where one sees it. They grow, and then they blink.
+      const size = player?.opponent === true ? grownAfter(sinceNew) : 1
+      const isBlinking = isNew && size === 1
+      if (isBlinking && !isLit(sinceNew, SHIP_REGENERATION_GRACE_PERIOD / 5)) {
         continue
       }
+      const scale = SHIP_SCALE * size
       const look = lookOfShip(ship)
       const q = ship.orientation
       // Shapes point along x, and a ship with yaw 0 points along z.
       const yaw = ship.yaw - Math.PI / 2
-      addInstance(lists[look].whole, q, 0, RADIUS, 0, yaw, SHIP_SCALE)
+      addInstance(lists[look].whole, q, 0, RADIUS, 0, yaw, scale)
 
       const thrustSince = player?.thrustPressedAt
       if (thrustSince == null) continue
       if (!isLit(now - thrustSince, TAIL_BLINK_DURATION)) continue
-      const forward = SHIP_SHAPES[look].flameShift * SHIP_SCALE
+      const forward = SHIP_SHAPES[look].flameShift * scale
       const [x, z] = [
         forward * Math.sin(ship.yaw),
         forward * Math.cos(ship.yaw),
       ]
-      addInstance(flames, q, x, RADIUS, z, yaw, SHIP_SCALE)
+      addInstance(flames, q, x, RADIUS, z, yaw, scale)
     }
   }
 
@@ -294,9 +305,12 @@ export function createFrame(
     get spot() {
       return spot
     },
+    hud: hud.notes,
     hooks,
     startGame() {
-      for (const byId of [rockShapes, looks, shown, hidden]) byId.clear()
+      for (const each of [rockShapes, looks, shown, hidden, arrivals, hud]) {
+        each.clear()
+      }
       nextShip = undefined
       const ship = ownShip()
       if (ship !== undefined) lookAt(view, ship)
@@ -305,15 +319,17 @@ export function createFrame(
       marked = triangles
     },
     fill(lists) {
-      const { bullets, now, players, rocks, ships } = engine.state
+      const { bullets, now, ships } = engine.state
       const before = lastNow ?? now
-      // Observe mode starts each game with a clock of its own.
+      // Observe mode starts each game with a clock of its own, and the overseer's world goes on where it stood still.
       if (now < before) {
         cells.clear()
         debris.resetClock(before, now)
       }
       const milliseconds = Math.max(0, now - before)
       lastNow = now
+      arrivals.look(engine.state.rocks, now)
+      const rocks = new Map([...engine.state.rocks, ...arrivals.leaving])
       forgetLost(rockShapes, rocks)
       forgetLost(looks, ships)
 
@@ -351,8 +367,8 @@ export function createFrame(
       addShips(lists, drawnShips)
       for (const { id, orientation, size } of drawnRocks) {
         const list = lists.rocks[rockShape(id)]
-        const { scale } = ROCK_LOOKS[size]
         if (list === undefined) continue
+        const scale = ROCK_LOOKS[size].scale * arrivals.sizeOf(id, now)
         addInstance(list, orientation, 0, RADIUS, 0, ROCK_YAW, scale)
       }
       for (const { orientation } of drawnBullets) {
@@ -360,9 +376,7 @@ export function createFrame(
       }
       debris.fill(lists, now)
 
-      const player = players.get(DEFAULT_PLAYER_ID)
-      if (player?.startedAt != null)
-        addScore(lists, player, { ...view, tilt: tiltAt(view) })
+      hud.fill(lists.words, engine.state, view, milliseconds)
       cells.fill(lists.cells, now, isDrawn, createHorizonFade(view))
       for (const triangles of marked) addTriangles(lists.markers, triangles)
     },

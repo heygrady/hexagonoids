@@ -19,11 +19,13 @@ import { findRoom } from './findRoom.js'
 const GUN_RANGE_DOT = Math.cos(ARENA_GUN_RANGE)
 
 /**
- * Bring an opponent's ship in. It rests, off screen and with room around it, and it is safe for a moment, like a person's
- * new ship.
+ * Bring an opponent's ship in. It rests, with room around it, and it is safe for a moment, like a person's new ship.
  *
- * In the arena it comes in on the person's side of the globe. If there are several people, it picks one at random. For an
- * overseer, or while no person has a ship, it comes in anywhere.
+ * In the arena it comes in off screen, on the person's side of the globe. If there are several people, it picks one at
+ * random. While no person has a ship, it comes in anywhere off screen.
+ *
+ * An overseer sees ships come in everywhere, also on the screen. They live for seconds, so there would always be too few
+ * where none may come in.
  */
 export function bringInOpponent(
   game: GameState,
@@ -36,7 +38,7 @@ export function bringInOpponent(
   const point = findRoom(game, rng, {
     clearOfRocks: true,
     near: centre && { centre, distance: ARENA_COMPANY_RANGE },
-    isRockOnScreen,
+    isRockOnScreen: game.mode === 'overseer' ? undefined : isRockOnScreen,
   })
   const ship = spawnShip(game, player.id, point, rng)
   ship.yaw = rng.gen() * Math.PI * 2
