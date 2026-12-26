@@ -22,5 +22,117 @@
         }
       }
     }
+  },
+  "bias": {
+    "from": 1001,
+    "runs": 12,
+    "common": {
+      "budget": 30000000,
+      "at": [5000000, 15000000]
+    },
+    "conditions": {
+      "links 4, steps 1.5, bias 1 in 8 of 10": {
+        "neat": {
+          "initialLinkWeightSize": 4,
+          "mutateLinkWeightSize": 1.5,
+          "mutateBiasProbability": 0.8,
+          "mutateBiasSize": 1
+        }
+      },
+      "links 4, steps 1.5, bias 3 in 8 of 10": {
+        "neat": {
+          "initialLinkWeightSize": 4,
+          "mutateLinkWeightSize": 1.5,
+          "mutateBiasProbability": 0.8,
+          "mutateBiasSize": 3
+        }
+      },
+      "links 1, steps 0.2 on all links, bias 1 in 8 of 10": {
+        "neat": {
+          "initialLinkWeightSize": 1,
+          "mutateLinkWeightSize": 0.2,
+          "mutateLinkWeightShare": 1,
+          "mutateBiasProbability": 0.8,
+          "mutateBiasSize": 1
+        }
+      }
+    }
+  },
+  "luck": {
+    "from": 2001,
+    "runs": 10,
+    "common": {
+      "budget": 30000000,
+      "at": [5000000, 15000000],
+      "neat": {
+        "initialLinkWeightSize": 4,
+        "mutateLinkWeightSize": 1.5
+      }
+    },
+    "conditions": {
+      "as now: 8 flights, best 20 breed": {},
+      "24 flights": {
+        "games": 24
+      },
+      "best 50 breed": {
+        "pop": {
+          "survivalRatio": 0.5
+        }
+      },
+      "best 20 fly 24 more": {
+        "again": {
+          "best": 20,
+          "games": 24
+        }
+      },
+      "best 20 fly 24 more, best 50 breed": {
+        "again": {
+          "best": 20,
+          "games": 24
+        },
+        "pop": {
+          "survivalRatio": 0.5
+        }
+      },
+      "CMA-ES": {
+        "algorithm": "CMA-ES"
+      }
+    }
+  },
+  "algorithms": {
+    "from": 3001,
+    "runs": 12,
+    "common": {
+      "seconds": 90,
+      "at": [15, 45]
+    },
+    "conditions": {
+      "NEAT": {},
+      "CPPN": {
+        "algorithm": "CPPN"
+      },
+      "HyperNEAT, inputs on a map": {
+        "algorithm": "HyperNEAT",
+        "map": true
+      }
+    }
+  },
+  "try": {
+    "from": 1,
+    "runs": 1,
+    "common": {
+      "seconds": 4,
+      "at": [2]
+    },
+    "conditions": {
+      "NEAT": {},
+      "CPPN": {
+        "algorithm": "CPPN"
+      },
+      "HyperNEAT, inputs on a map": {
+        "algorithm": "HyperNEAT",
+        "map": true
+      }
+    }
   }
 }

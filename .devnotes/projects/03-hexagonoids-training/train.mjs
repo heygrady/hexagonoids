@@ -1,4 +1,5 @@
-// One training run in this thread, for a fixed number of simulated game ticks. The same options and seed give the same run.
+// One training run in this thread. It lasts for `budget` simulated game ticks, and then the same options and seed give the
+// same run. Or it lasts for `seconds` of this thread's computing time, to compare methods that need more time for a tick.
 import {
   createReproducer,
   defaultPopulationOptions,
@@ -35,7 +36,7 @@ const createPopulation = async (o, seed) => {
   const population = algorithm.createPopulation(
     createReproducer,
     { environment: { description: { inputs: 90, outputs: 4 } } },
-    { neat: o.neat },
+    { neat: o.neat, ...o.config },
     {
       ...defaultPopulationOptions,
       ...o.pop,
@@ -96,17 +97,23 @@ export const exam = (o, network, n = 100, from = 100000) =>
     play({ agent: () => newAgent(o), executor: network }, examSeeds(n, from))
   )
 
-/** When to look how good the best agent is, in ticks. */
+/** When to look how good the best agent is, in the unit of the budget. */
 export const marks = (o, budget) => [
   ...(o.at ?? Array.from({ length: 6 }, (_, i) => (i * budget) / 6)),
+  Number.POSITIVE_INFINITY,
 ]
 
 export const train = async (o, seed, keep) => {
   const started = performance.now(),
     { population, rng, algorithm } = await createPopulation(o, seed),
-    budget = o.budget ?? 30e6,
+    budget = o.seconds ?? o.budget ?? 30e6,
     at = marks(o, budget),
-    rows = []
+    rows = [],
+    computing = () => {
+      const { user, system } = process.threadCpuUsage()
+      return (user + system) / 1e6
+    },
+    first = computing()
   let ticks = 0,
     examTime = 0
   for (let g = 0; ; g++) {
@@ -125,21 +132,23 @@ export const train = async (o, seed, keep) => {
     organisms.forEach((x, i) => {
       x.fitness = fitness[i]
     })
-    const done = ticks >= budget
-    if (ticks < at[0] && !done) continue
-    while (ticks >= at[0]) at.shift()
-    const t = performance.now(),
+    const seconds = computing() - first - examTime,
+      spent = o.seconds ? seconds : ticks,
+      done = spent >= budget
+    if (spent < at[0] && !done) continue
+    while (spent >= at[0]) at.shift()
+    const t = computing(),
       best = organisms[order[0]].genome,
       e = exam(o, networks[order[0]], done ? 100 : 50),
       // The list of heroes is the ten best of the last generation.
       heroes = order
         .slice(0, 10)
         .map((i) => exam(o, networks[i], done ? 20 : 5, 200000).points)
-    examTime += performance.now() - t
+    examTime += computing() - t
     rows.push({
       g,
       ticks,
-      train: (performance.now() - started - examTime) / 1000,
+      computing: seconds,
       fitness: fitness[order[0]],
       meanFitness: mean(fitness),
       points: e.points,
