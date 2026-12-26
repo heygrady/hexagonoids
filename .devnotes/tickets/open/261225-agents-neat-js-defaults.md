@@ -36,7 +36,14 @@ score 2,861 there, over 240 games.
 The change for HyperNEAT, which observe mode uses, is within chance. It still plays about as well as random
 buttons.
 
-DES-HyperNEAT got much slower. Four generations of tic-tac-toe took 197 seconds instead of 9 with one seed.
+ES-HyperNEAT and DES-HyperNEAT grow larger networks now, and those take longer to build. The next release of
+neat-js builds them faster, with the same result. All five methods stay in both games. Seconds for four
+generations of tic-tac-toe, the average of two runs of one seed, with four threads on a busy machine:
+
+| Method        | evolution-session 0.3.0 | evolution-session 0.4.0 |
+| ------------- | ----------------------: | ----------------------: |
+| ES-HyperNEAT  |                     50.1 |                     17.0 |
+| DES-HyperNEAT |                    216.7 |                     66.9 |
 
 ## Done when
 
@@ -48,3 +55,4 @@ DES-HyperNEAT got much slower. Four generations of tic-tac-toe took 197 seconds 
 
 - 2026-12-25: filed and built. No input needed a change: in 200 whole games every number was between -1
   and 1, and tic-tac-toe has only 0 and 1.
+- 2026-12-25: moved on to the next release of neat-js. The same seed gives the same champions as before.
