@@ -7,7 +7,7 @@
 import earcut from 'earcut'
 import { cellToLatLng, cellToVertexes, vertexToLatLng } from 'h3-js'
 
-import fontData from '../hud/AsteroidsFont.json'
+import { FONT_SIZE, glyphOf, type Ring, signedArea } from '../hud/glyphs'
 import { ROCK_SHAPES } from '../rock/rockShapes'
 import { FLAME, SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
 import type { Outline } from '../types'
@@ -53,40 +53,16 @@ export function bulletShape(): Shape {
 
 /** A digit of the score. The font draws y up and x right; on screen those are -z and -x. */
 export function digitShape(digit: string): { shape: Shape; advance: number } {
-  const glyph = (fontData.glyphs as Record<string, { ha: number; o: string }>)[
-    digit
-  ]
-  if (glyph === undefined) throw new Error(`No glyph for ${digit}`)
-  const rings: Array<Array<[number, number]>> = []
-  const words = glyph.o.trim().split(' ')
-  for (let i = 0; i < words.length;) {
-    const word = words[i++]
-    if (word !== 'm' && word !== 'l') continue
-    if (word === 'm') rings.push([])
-    rings
-      .at(-1)
-      ?.push([
-        Number(words[i++]) / -fontData.resolution,
-        Number(words[i++]) / -fontData.resolution,
-      ])
-  }
-  const outer = rings.filter((ring) => signedArea(ring) <= 0)
+  const { rings, advance } = glyphOf(digit)
+  const flip = (ring: Ring): Ring =>
+    ring.map(([x, y]) => [x / -FONT_SIZE, y / -FONT_SIZE])
+  const [outline] = rings.filter((ring) => signedArea(ring) < 0)
   const holes = rings.filter((ring) => signedArea(ring) > 0)
-  const [outline, inside] = outer.length > 0 ? [outer, holes] : [holes, []]
-  if (outline[0] === undefined) throw new Error(`Empty glyph for ${digit}`)
+  if (outline === undefined) throw new Error(`No outline for ${digit}`)
   return {
-    shape: flatShape(outline[0], inside),
-    advance: glyph.ha / fontData.resolution,
+    shape: flatShape(flip(outline), holes.map(flip)),
+    advance: advance / FONT_SIZE,
   }
-}
-
-function signedArea(ring: Array<[number, number]>): number {
-  let sum = 0
-  for (const [i, [x, y]] of ring.entries()) {
-    const [px, py] = ring.at(i - 1) ?? [0, 0]
-    sum += px * y - x * py
-  }
-  return sum / 2
 }
 
 const RAD = Math.PI / 180

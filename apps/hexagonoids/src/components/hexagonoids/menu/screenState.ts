@@ -36,8 +36,10 @@ export interface ScreenState {
   from: SubScreen | null
   /** Shown where the game was started, until the next one. Null when nothing was scored. */
   lastGame: LastGame | null
-  /** Menus ignore keys until this time. */
+  /** The menu ignores Escape until this time, */
   quietUntil: number
+  /** and all other keys, clicks and taps until this one. */
+  lockedUntil: number
 }
 
 export type ScreenEvent =
@@ -45,15 +47,30 @@ export type ScreenEvent =
   | { type: 'pause' | 'resume' | 'back' }
   | { type: 'open'; sub: Exclude<SubScreen, 'initials'> }
   /** `row` is the one that the score gets on the high-score list, or null. */
-  | { type: 'end'; score: number; row: number | null; at: number }
+  | {
+      type: 'end'
+      score: number
+      row: number | null
+      at: number
+      /** When nobody presses keys any more that were meant for the ship. */
+      unlockAt: number
+    }
   | { type: 'initials-saved'; row: number | null; next: AfterInitials }
   | { type: 'close-tool' }
 
-/** How long the menu ignores keys that were meant for the game. */
+/** How long a new menu ignores an Escape that was meant for the game. */
 export const QUIET_MS = 500
 
 export function screenAt(phase: Phase, game: GameType = 'play'): ScreenState {
-  return { phase, game, sub: null, from: null, lastGame: null, quietUntil: 0 }
+  return {
+    phase,
+    game,
+    sub: null,
+    from: null,
+    lastGame: null,
+    quietUntil: 0,
+    lockedUntil: 0,
+  }
 }
 
 /** The screen that starts a game: the main menu, or a screen of its own. */
@@ -110,6 +127,7 @@ export function nextScreen(
           event.score > 0 ? { score: event.score, row: event.row } : null,
         // In a pause nobody is flying, so no key can be meant for the game.
         quietUntil: phase === 'playing' ? event.at + QUIET_MS : 0,
+        lockedUntil: phase === 'playing' ? event.unlockAt : 0,
       }
     }
     case 'initials-saved':

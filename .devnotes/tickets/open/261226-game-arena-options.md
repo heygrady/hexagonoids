@@ -16,8 +16,12 @@ works is in [how the game is put together](../../../apps/hexagonoids/docs/struct
   training there is.
 - **A generation begins only if it should be done before the ship is back,** but there is always one after each death.
 - **The corner counts only pilots that fly.** With one opponent it shows the generations of the hunters.
+- **The board is a part of the picture,** and not of the page. So the lights colour it like the score, and it needs no dark edge. It
+  stands at the top right, as far from the edge and as high as the score at the left. Lines that are away have 75% of the
+  brightness of the others: with 55% they were hard to read on a lit cell.
+- **Four seconds without keys after the last crash.** One second was too short: people still press thrust and fire, and that skipped
+  the result. The same lock holds for the rows and letters after the last round, and after a game of Play.
 - **Fresh keeps its last numbers on the screen** after a game, until the next one starts.
-
 - **Everybody has as many ships as the player:** the one that flies and three more. An opponent's points go back to 0 at the
   crash of its last one, and that is all that it loses.
 - **Nothing ends a round but the player's last ship,** and a game always has three rounds. Who has won a round is one small function,
@@ -46,3 +50,4 @@ works is in [how the game is put together](../../../apps/hexagonoids/docs/struct
   [Recorded sessions](261226-repo-telemetry.md) say how long a round takes and what each pilot makes, also in a game with Heroes.
 - 2026-12-26: every lost ship is worth a generation now. A slow computer owes them, ten at most for a population, and goes on after the ships are
   back.
+- 2026-12-26: the board moved into the picture, to the top right. High went from 48 to 80 large rocks.

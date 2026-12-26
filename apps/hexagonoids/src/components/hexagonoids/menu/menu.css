@@ -34,12 +34,12 @@
   gap: calc(var(--u) * 4);
 }
 
-/* At the right, above the corner with the progress of the pilots. */
+/* At the left, below the player's score. The board of the last round is at the right. */
 .game-menu-aside {
   width: calc(var(--u) * 60);
-  height: 84%;
-  margin-right: calc(var(--u) * 3);
-  margin-left: auto;
+  height: 78%;
+  margin-top: calc(var(--u) * 20);
+  margin-left: calc(var(--u) * 3);
   gap: calc(var(--u) * 3);
 }
 

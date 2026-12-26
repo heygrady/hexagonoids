@@ -46,6 +46,11 @@ export const GameMenu: Component = () => {
     }
   })
 
+  /** Taps and clicks that were meant for the game must not choose anything either. */
+  const dropWhileLocked = (event: Event) => {
+    if (performance.now() < screen().lockedUntil) event.stopPropagation()
+  }
+
   const isOver = () => screen().phase === 'over'
   const shows = (sub: string | null) => !isOver() && screen().sub === sub
 
@@ -55,6 +60,8 @@ export const GameMenu: Component = () => {
         <div
           ref={(element) => {
             menu = element
+            // Before any row hears of it.
+            element.addEventListener('click', dropWhileLocked, true)
           }}
           role="presentation"
           class={[

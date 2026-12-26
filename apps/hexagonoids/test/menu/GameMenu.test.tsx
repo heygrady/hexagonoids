@@ -152,7 +152,7 @@ const leaveWindow = () => act(() => fireEvent.blur(window))
 
 /** Wait until menus listen to keys again after a game. */
 const waitAMoment = () => {
-  const later = performance.now() + 501
+  const later = performance.now() + 4001
   vi.spyOn(performance, 'now').mockReturnValue(later)
 }
 
@@ -676,7 +676,7 @@ describe('arena', () => {
 
   it.each([
     [0, 32],
-    [1, 48],
+    [1, 80],
     [2, 20],
   ])('begins with the rocks of the %ith word', async (steps, rocks) => {
     const { state } = await start()

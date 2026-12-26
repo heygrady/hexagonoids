@@ -26,9 +26,9 @@ the world works is in [the engine's docs](../../../packages/hexagonoids-engine/d
 
 ## Choices
 
-- **Low is 20, Medium is 32 and High is 48** (`rocks` of `startOverseer`, in large rocks for the whole globe). Medium
-  looks like Play. High could have been 64, twice as much as Medium, as in the arena. That was 2.9 rocks on the
-  screen, and half as many calm moments.
+- **Low is 20, Medium is 32 and High is 80** (`rocks` of `startOverseer`, in large rocks for the whole globe). Medium
+  looks like Play. High was 48 at first, and that was too gentle to play. [The numbers](../../../packages/hexagonoids-engine/docs/rocks.md#the-rocks-of-the-globe)
+  are in the engine's docs.
 - **Every gun works everywhere.** Learned pilots then shoot 40 times a minute. Near a person in the arena it is just
   as many, so on the screen nothing changes.
 - **Ships are not often on the screen.** A cruising overseer sees one 14, 24 or 33% of the time with 10, 20 or 30

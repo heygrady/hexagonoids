@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
 import { expect, it } from 'vite-plus/test'
 
 import { CAMERA_RADIUS } from '../../src/components/hexagonoids/constants'
+import { hudAt } from '../../src/components/hexagonoids/frame/hud'
 import { addScore } from '../../src/components/hexagonoids/frame/score'
 import { nudgeAt } from '../../src/components/hexagonoids/render/camera'
 import { createLists } from '../../src/components/hexagonoids/render/instances'
@@ -15,7 +16,7 @@ const show = (
   tilt = Quaternion.Identity()
 ) => {
   const lists = createLists()
-  addScore(lists, { score, lives }, { rotation, tilt, distance })
+  addScore(lists, { score, lives }, hudAt({ rotation, tilt, distance }))
   return lists
 }
 

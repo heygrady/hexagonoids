@@ -1,6 +1,7 @@
 import { type Component, createMemo } from 'solid-js'
 
-import { TEXT_HEIGHT, textToPath } from '../hud/textPath'
+import { TEXT_HEIGHT } from '../hud/glyphs'
+import { textToPath } from '../hud/textPath'
 
 export interface VectorTextProps {
   text: string

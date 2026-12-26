@@ -72,6 +72,9 @@ Two folders have plain functions and no Solid:
 | `debris.ts`       | sparks, and the pieces of a broken ship                                     |
 | `light.ts`        | the colour of the light over the camera                                     |
 | `score.ts`        | the score and the lives                                                     |
+| `board.ts`        | the points of the opponents, and the result of a round                      |
+| `lines.ts`        | words and ships in lines, for the board                                     |
+| `hud.ts`          | where the score and the board hang, right under the camera                  |
 | `crashCheck.ts`   | whether two outlines touch                                                  |
 | `spawnMarkers.ts` | the red cells of spawn debug                                                |
 
@@ -172,10 +175,13 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
 - **Looks.** Opponents fly several kinds of ship, another mix in each game (`ship/lookOf.ts`). No ship has a line in
   front of a pointed stern: that looks like a flame. All ships are in `ship/shipShapes.ts`: the outline that
   counts for hits, the pieces they break into, and where the flame goes.
-- **Colours.** Ships, rocks, bullets and digits share one white material, and the lights colour it. The player's ship
-  looks white where the spotlight is strong.
+- **Colours.** Ships, rocks, bullets, the score and the board share one white material, and the lights colour it. The player's
+  ship looks white where the spotlight is strong. No words of the game have a shadow, an edge or a box behind them.
+- **The board** at the top right has a line for each opponent with its points, always in the same order. It is dimmer while that ship is away. After a round it
+  opens into the result, and then it folds up again (`arena/roundFlow.ts` says when). It is a part of the picture, so
+  `arena/Scoreboard.tsx` has the same in words for screen readers. That also gives it what the page knows: how much the
+  pilots have learned.
 - **Sound.** Other ships are quiet when they are near, and silent when they are far. See [Sound](#sound).
-- **Points.** `arena/Scoreboard.tsx` has a line for each opponent, always in the same order. It is dim while that ship is away.
 
 ### Between two rounds
 
@@ -251,8 +257,9 @@ rounds, and its own screen after that, or at once after End game. The first row 
 and Back, and either of them saves the score with the letters that are there. In the arena the score is the points of all rounds
 together, also when the game was ended early. Developer tools never count.
 
-After a crash the menu ignores keys for half a second (`QUIET_MS`), so a key that was meant for the game
-does not start a new one.
+**After the last crash** people still press all keys. So for four seconds (`KEY_LOCK_DURATION`) no key, click or tap goes on
+to the next round, chooses a row or changes a letter. It is dropped, and a key that is held must be pressed again. Only Escape works.
+A menu that has just opened ignores that too, for half a second (`QUIET_MS`).
 
 ## Input
 
