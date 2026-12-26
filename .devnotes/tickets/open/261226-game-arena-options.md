@@ -18,15 +18,28 @@ works is in [how the game is put together](../../../apps/hexagonoids/docs/struct
 - **The corner counts only pilots that fly.** With one opponent it shows the generations of the hunters.
 - **Fresh keeps its last numbers on the screen** after a game, until the next one starts.
 
+- **Everybody has as many ships as the player:** the one that flies and three more. An opponent's points go back to 0 at the
+  crash of its last one, and that is all that it loses.
+- **Nothing ends a round but the player's last ship,** and a game always has three rounds. Who has won a round is one small function,
+  `winnerOf` in the engine. With equal points it is the player.
+- **No menu between the rounds.** The rounds happen to the scoreboard, and the world never stops.
+- **The first round starts without a countdown,** because one has just pressed Play.
+- **One press flies again,** also after a new high score. The initials from the last time are filled in, and both rows save them.
+
 ## Done when
 
 - [x] The arena's screen has 1 to 10 opponents, three words for the rocks, and Current, Heroes and Fresh.
 - [x] A population learns only while one of its ships is away.
 - [x] Heroes are picked by new games, and not by their training score.
-- [ ] It is measured how many generations fit into a death, and how fast pilots get better like this.
-- [ ] The scores of all opponents are on the screen, and a game has three rounds.
+- [x] It is measured [how many generations fit into a death](../../projects/04-living-world/README.md#what-was-measured), and how fast
+      pilots get better like this.
+- [ ] The same, with pilots that grew up on the globe and with the new goals.
+- [ ] It is measured whether the heroes that the app picks are better than the newest pilots.
+- [x] The scores of all opponents are on the screen, and a game has three rounds.
 - [ ] The owner has played it.
 
 ## Log
 
 - 2026-12-26: filed. The options and learning on death are built.
+- 2026-12-26: the scoreboard, lives for opponents and the three rounds are built. A first plan had a target of 10,000 points and a menu
+  after each round. The owner wanted neither: it is a game of survival, and nobody should have to confirm things.

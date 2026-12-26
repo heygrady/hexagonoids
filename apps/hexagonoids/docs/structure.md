@@ -14,12 +14,13 @@ EngineProvider                 the game engine and its hooks
   FrameProvider                works out each picture, and calls who moves the game on
     AppModeProvider            play, observe or spawn-debug, from the URL
       InputBridgeProvider      which flight keys are down
-        SettingsProvider       sound on or off, and the choices for the arena
+        SettingsProvider       sound on or off, the choices for the arena, and the game played last
           GameScreenProvider   which screen is open, and the high scores
             GameCanvas         the canvas and the renderer; decides when a picture is drawn
               ModeGameLoop     moves the game on, one way per mode
               GameSound        plays sounds as things happen
               ObserveOverlay   what observe mode is doing, in words
+              Scoreboard       the points in the arena, the result of a round, and the countdown
               ArenaProgress    how far the pilots of the arena are by now
               GameMenu         every menu, and the keyboard
 ```
@@ -173,6 +174,27 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
 - **Colours.** Ships, rocks, bullets and digits share one white material, and the lights colour it. The player's ship
   looks white where the spotlight is strong.
 - **Sound.** Other ships are quiet when they are near, and silent when they are far. See [Sound](#sound).
+- **Points.** `arena/Scoreboard.tsx` has a line for each opponent, always in the same order. It is dim while that ship is away.
+
+### Between two rounds
+
+A game in the arena has [three rounds](../../../packages/hexagonoids-engine/docs/arena.md#rounds). No menu opens between them,
+and nobody has to press a key. The world goes on, the pilots learn, and what changes is the scoreboard. `arena/roundFlow.ts` is the
+plan: a plain function of the engine's state, so a pause stops it too.
+
+| Stage       | How long  | What one sees                                                                              |
+| ----------- | --------- | ------------------------------------------------------------------------------------------ |
+| `crash`     | 1.5 s     | the ship breaks apart                                                                      |
+| `board`     | 8 s       | the scoreboard opens up into the result: the most points first, and what the pilots learned |
+| `countdown` | 3 s       | 3, 2, 1, and the new ship, which nothing can hit yet                                       |
+
+- **The camera** glides to the pilot with the most points and stays until that one is lost too (`arena/watchPilots.ts`). Then it goes
+  to the next best. The new ship comes in near the place under the camera, where no rock comes close during the countdown.
+- **In a hurry.** A new press of thrust, fire or Enter, or a tap, goes to the countdown at once. In the first second it does nothing,
+  because one dies with keys held down.
+- **After the third round** the scoreboard stays open, and `arena/GameResult.tsx` has the result of the game next to it, with Play again and
+  Back. This is the only place in the game where rows stand next to a world that goes on. It stops while the player is in another window.
+- **The line on what the pilots learned** and the corner get their words from `training/progressWords.ts`, and only from there.
 
 ## Screens and menus
 
@@ -186,7 +208,7 @@ of Play and Arena. High scores, Settings, the arena's screen and the initials sc
 content and lead back to it. If a new screen needs a menu of its own, look for a simpler way first.
 
 **One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
-(`title`, `playing`, `paused`, or `tool` for a developer tool), the game (`play` or `arena`) and the open
+(`title`, `playing`, `paused`, `over` for the result of a game in the arena, or `tool` for a developer tool), the game (`play` or `arena`) and the open
 sub-screen (`arena`, `high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
 makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
 starts, pauses or ends a game, and it lets go of every key on the way. Another mode always starts from its
@@ -194,7 +216,7 @@ own first screen: the title, or the tool.
 
 **Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
 entry. It starts at once, like Play, or opens a screen if there is something to choose first, like Arena.
-Add it to `GameType`, and it gets high scores of its own.
+Add it to `GameType`, and it gets high scores of its own. The menu starts on the game that was played last.
 
 **Pause.** While a game is paused, nothing is drawn and nothing calls `engine.tick()`, so `engine.state.now`
 stands still. Sparks, explosions and the camera run on that clock, so they stop
@@ -206,9 +228,11 @@ pause.
 
 **The end of a game.** A game ends with the last crash, or with End game during a pause. After a crash the
 explosion plays out first. Then the screen opens that started the game, with the score on a line under the
-title until the next one. For Play that is the main menu, for the arena its own screen. On both, Play is the
-first row, so one key starts the next game. A score that makes the list asks for the initials on the way, and the line then says its place too.
-There is no game-over screen. Developer tools never count.
+title until the next one. For Play that is the main menu. The arena first shows [the result](#between-two-rounds) of its three
+rounds, and its own screen after that, or at once after End game. The first row always starts the next game, so
+**it takes one press to fly again**. That goes for a score that makes the list, too: the initials are on the same screen as Play again
+and Back, and either of them saves the score with the letters that are there. In the arena the score is the points of all rounds
+together, also when the game was ended early. Developer tools never count.
 
 After a crash the menu ignores keys for half a second (`QUIET_MS`), so a key that was meant for the game
 does not start a new one.
@@ -224,6 +248,7 @@ does not start a new one.
 | view    | V, while playing and in the developer tools: how far away the camera is         |
 | menu    | arrows, W A S D, Space and Enter, and letters on the initials screen            |
 | back    | Escape: one step back, pause or resume                                          |
+| round   | Enter, or a new press of thrust or fire, between two rounds of the arena: go on |
 | nobody  | a held key that repeats, or any menu key just after a game                      |
 | page    | everything else, shortcuts, and keys for a link or field elsewhere on the page  |
 
@@ -240,7 +265,7 @@ Two small keys in `localStorage`. The pilots of the arena are in IndexedDB: see 
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
-| `hexagonoids:settings`   | sound on or off, and the choices for the arena                                | about 80 bytes |
+| `hexagonoids:settings`   | sound on or off, the choices for the arena, and the game played last          | about 100 bytes |
 | `hexagonoids:high-scores` | the last initials used, and the best 10 scores of each game with their initials and date | under 2 KB    |
 
 A list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
@@ -259,7 +284,7 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
 - **Other ships** have voices of their own, so ten of them never cut off a sound of the player's. The closer
   they are, the louder, up to 0.4 of the player's own shots (`sound/loudness.ts`). From 28° away nothing is
   heard. All their engines share one quiet sound. A ship that the player shoots down is as loud as the
-  player's own.
+  player's own. After a round one hears what is near the camera.
 - **When audio fails,** the page says so in the console and the game goes on in silence. That covers a
   browser without Web Audio, sounds that do not download and a sound that breaks while it plays.
 
@@ -313,11 +338,12 @@ for each method, always a new one.
     first one after a death always runs, or a slow computer would never finish any. So a slow one can
     still compute for a moment after the ship is back.
   - **In a pause nobody learns**, because the game stands still. What a population was doing is dropped, and it goes on with the
-    time that was left. After a game and in the menus nobody learns either.
+    time that was left. In the menus nobody learns either.
+  - **Between rounds they go on,** and next to the result of the game, because their world does.
 - **Which population.** The arena's menu has three choices, and `createArenaPilots` in `training/arenaPilots.ts` is where they differ:
   - *Current* goes on from the last visit. Its workers start when the arena's screen opens, and end when the player leaves.
-  - *Fresh* starts from nothing in each game, and nothing of it is saved. At the end of a game, the workers start again at once,
-    so that they are warm for the next one.
+  - *Fresh* starts from nothing in each game of three rounds, and nothing of it is saved. When the player
+    leaves its result or plays again, the workers start again at once.
   - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A goal that has no heroes yet
     gets the newest pilot of its population. If there is none of these either, the rule-based pilot flies.
 - **Heroes.** What a champion scored in training is mostly luck, so that does not make it a hero. At each death, the newest

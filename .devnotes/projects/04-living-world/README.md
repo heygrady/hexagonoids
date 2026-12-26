@@ -29,6 +29,43 @@ after another, and that wait counts as a death.
 **Heroes** need a fair choice. A champion's training score is the luckiest of 100 networks, so it says little. Whoever is to be a
 hero flies again in many new games first.
 
+**A scoreboard and three rounds.** The points of all opponents are in the corner. A round ends when the person has lost the last
+ship, and the world goes on: the camera follows the best pilot, the scoreboard opens up into the result, and the next round
+begins by itself ([how it goes](../../../apps/hexagonoids/docs/structure.md#between-two-rounds)).
+
+### What was measured
+
+`grow.mjs` trains the three populations as the app does and keeps what each generation cost. `living.mjs` then plays the arena with
+those pilots and the app's own code for learning on a death. That takes about a minute, without workers. The numbers are for two seeds,
+8 opponents and Medium rocks.
+
+**The pilots grew up in the arena before it was a globe,** and played here in the new one. The goals change soon too. So read these as
+sizes, and run both scripts again after that.
+
+How many generations of a population fit into 4 seconds with 6 workers, when it learns alone, and when all three learn at once:
+
+| Generation | Hunter   | Miner    | Generalist |
+| ---------- | -------- | -------- | ---------- |
+| 1 to 5     | 3.3, 1.1 | 7.7, 2.6 | 2.9, 1.0   |
+| 6 to 20    | 1.6, 0.5 | 3.3, 1.1 | 0.6, 0.2   |
+| 21 to 40   | 1.1, 0.4 | 2.5, 0.8 | 0.4, 0.1   |
+| 41 to 70   | 0.8, 0.3 | 1.8, 0.6 | 0.3, 0.1   |
+| 71 to 100  | 0.7, 0.2 | 1.4, 0.5 | 0.2, 0.1   |
+
+A generation takes longer when its pilots live longer, above all for generalists. These times are the work of each network, on a
+free core, shared out over 6 workers. A busy computer is slower.
+
+Learning on a death costs little with 8 opponents. 19 ships a minute are lost, so somebody is away 74% of the time:
+
+| Minute of play            | 1    | 2    | 3    | 4    | 5    |
+| ------------------------- | ---- | ---- | ---- | ---- | ---- |
+| Strength, on a death      | -1.9 | -1.8 | -1.7 | -1.6 | -1.5 |
+| Strength, all the time    | -1.9 | -1.7 | -1.6 | -1.5 | -1.4 |
+| Generations, on a death   | 34   | 52   | 69   | 84   | 97   |
+| Generations, all the time | 41   | 64   | 84   | 102  | 119  |
+
+The generations are those of all three together. The strength comes from games that no pilot has seen.
+
 ## 2. Overseer: a mode of its own
 
 A world full of pilots that live, die and evolve, for as long as one likes. A person flies through it as the overseer.

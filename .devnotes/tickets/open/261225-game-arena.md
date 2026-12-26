@@ -15,10 +15,11 @@ What it does, and the numbers that tune it, are in
 
 Choices made here, for the owner to confirm by playing:
 
-- Ships can shoot each other and crash into each other. The player has three lives, and opponents always come
-  back.
+- Ships can shoot each other and crash into each other. All have the same number of ships. Opponents always come
+  back, but after the last one they start again at 0 points.
 - A kill is worth 1000 points.
-- After a game the arena's own screen opens, not the main menu, so that one key plays again.
+- After a game of three rounds its result has a row to play again, so that takes one key
+  ([261226-game-arena-options](261226-game-arena-options.md)).
 - High scores shows two tables next to each other, one for each game.
 - Opponents fly seven kinds of ship, which the owner picked from several rounds of designs: a diamond, a fork, a
   wing, a glider, a swallow, a ray and a manta. Dropped: the saucer of 1979, a kite with a line across it, whose

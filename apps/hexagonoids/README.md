@@ -15,7 +15,7 @@ A 3D Asteroids clone rendered on a spherical surface using H3 hexagonal grids:
 - Keyboard controls for movement and shooting
 - Pause with Esc, or by going to another window or tab
 - One main menu, with settings
-- An arena, with 1 to 10 other ships that shoot back and that learn when they die
+- An arena, with 1 to 10 other ships that shoot back and that learn when they die, in games of three rounds
 - The best 10 scores of each game, kept in your own browser
 - Sound effects, which start with the first key press and can be turned off in the settings
 - Needs a browser with WebGPU, and says so in one that has none
