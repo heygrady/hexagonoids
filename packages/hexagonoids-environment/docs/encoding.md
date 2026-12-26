@@ -71,8 +71,8 @@ learned with.
 
 - It looks and decides ten times a second (`DECISION_PERIOD`), and the keys follow one decision later, 100 to
   165 ms after the look.
-- It shoots at most once in 0.6 seconds, and its aim at a ship is up to 80° off, in the same way for 0.6 seconds
-  (`PILOT_HANDS`). With the ship's own trigger and an exact aim, four agents shoot down a person every few seconds.
+- It shoots at most once in 1.2 seconds, and its aim at a ship is up to 12° off, in the same way for 0.6 seconds
+  (`PILOT_HANDS`). With the ship's own trigger, four agents shoot down a person every few seconds.
 - When it gets a new ship, it lets go of all keys.
 
 ## Outputs
@@ -99,13 +99,18 @@ An agent is trained for one of three goals. A flight is scored in points of the 
 crash, and the score of a network is the average of 8 flights. All networks of a generation play the same games,
 and the next generation plays others. The code is `src/evaluation/goals.ts`.
 
-| Goal           | Flies in                 | A rock     | A ship      | A second in motion | Counts in full from |
-| -------------- | ------------------------ | ---------- | ----------- | ------------------ | ------------------- |
-| **hunter**     | the arena, with 2 others | a tenth    | 1000 points | 45 points          | 30 seconds          |
-| **miner**      | Play, alone              | its points | nothing     | nothing            | 60 seconds          |
-| **generalist** | the arena, with 2 others | its points | 1000 points | 60 points          | 30 seconds          |
+| Goal           | Flies in                 | A rock     | A ship      | A second near ships | Counts in full from |
+| -------------- | ------------------------ | ---------- | ----------- | ------------------- | ------------------- |
+| **hunter**     | the arena, with 2 others | a tenth    | 1000 points | 30 points           | 30 seconds          |
+| **miner**      | Play, alone              | its points | nothing     | nothing             | 60 seconds          |
+| **generalist** | the arena, with 2 others | its points | 1000 points | 60 points           | 30 seconds          |
 
-The others in the arena are rule-based pilots, and one of them has the place of the person.
+The others in the arena are rule-based pilots, and one of them has the place of the person. All rules of
+[the arena](../../hexagonoids-engine/docs/arena.md) hold in training too: the agent's gun works only near that one, and it
+comes in again when it wanders off.
+
+A second pays when the ship moves and another ship is within 14°. If every second paid, agents would learn to stay
+away from the others, where they live longest.
 
 **Flying in a natural way is a part of every goal**, in four ways:
 

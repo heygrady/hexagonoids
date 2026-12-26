@@ -43,8 +43,8 @@ describe('examine', () => {
 
     expect(result.crashes).toBe(4)
     expect(result.killsPerMinute).toBeGreaterThan(0)
-    // It comes in with some speed, and then it drifts.
-    expect(result.moving).toBeLessThan(0.5)
+    // It comes in with some speed, again when it has wandered off, and drifts in between.
+    expect(result.moving).toBeLessThan(0.75)
   })
 
   it('says when a game ran out of time', () => {

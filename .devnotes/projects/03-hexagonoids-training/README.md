@@ -181,7 +181,7 @@ training never saw. "The person" is played by the rule-based pilot, which makes 
 rows are only 3 or 4 runs, so small differences mean nothing.
 
 The settings were found one after the other, in the order of the sections. So the first tables are not what the game does
-today. "The three pilots" and "How they fight" are.
+today. [Near a person](#near-a-person) is.
 
 ### They did not dodge
 
@@ -214,7 +214,8 @@ together with an aim that is off, in the same way for 0.6 seconds:
 | 0.6 s, up to 40° off              | 20 s             | 1.1            | 14 s           |
 
 These are after 100 seconds of training. After 300 seconds, hunters with 40° made 2.5 to 6.6 kills a minute, so the game
-uses up to 80°. It costs the miner points: its trigger is as slow as everybody's.
+used up to 80°, until [the guns worked only near a person](#near-a-person). It costs the miner points: its trigger is as
+slow as everybody's.
 
 ### A score that makes them fly
 
@@ -270,59 +271,154 @@ keeps them peaceful. It is the dial for how hard they are. With 0.5 and the defa
 | 35                  | 1.8, 28 s                    | 1.7, 24 s                        | 15 and 17 s                    |
 | 60 (large weights)  | 0.5, 32 s                    | 0.6, 34 s                        | 35 and 35 s                    |
 
-Four rule-based pilots give the person 33 seconds. The game uses **45 for the hunter and 60 for the generalist**, so that the
-hunter is the one to fear.
+Four rule-based pilots give the person 33 seconds.
+
+**With too much pay, a hunter hunts less the longer it trains**, because staying alive pays better. Four hunters against the
+person, 24 games for each run. The times are those of the game with 13 workers and three populations:
+
+| Points for a second | Runs | After        | A hunter's kills a minute | A hunter lives | The person lives |
+| ------------------- | ---- | ------------ | ------------------------- | -------------- | ---------------- |
+| **30**              | 3    | 15 seconds   | 3.2                       | 10 s           | 12 s             |
+|                     |      | one minute   | 2.8                       | 13 s           | 13 s             |
+|                     |      | two minutes  | 3.1                       | 12 s           | 12 s             |
+|                     |      | five minutes | 3.1                       | 13 s           | 12 s             |
+| 35                  | 3    | 15 seconds   | 2.5                       | 11 s           | 14 s             |
+|                     |      | one minute   | 1.6                       | 20 s           | 18 s             |
+|                     |      | two minutes  | 1.2                       | 24 s           | 20 s             |
+|                     |      | five minutes | 0.9                       | 31 s           | 25 s             |
+
+After 60 generations, which is most of a minute, 40 gave anything from tame to deadly (the person lived 10 to 52 seconds, 6 runs), 45 gave
+0.4 kills a minute, and 20 gave 3.7.
+
+The game uses **30 for the hunter**, the highest pay that does not make it tamer. Four of them are too much for a person, but
+in the mix mostly one or two ships of four have a hunter. With 35 the mix gets easier than an arena of rule-based pilots within
+five minutes. Pay that stops after half a minute in the air does the same as a lower pay, so it is not worth a rule of its own.
+
+The generalist stays at 60. It gets tamer too, and that keeps the mix bearable: with 30 it is almost as hard as a hunter with 20.
 
 ### The three pilots
 
-The goals and hands of the game, on 4 new seeds each, after 300 seconds of computing:
+The goals and hands of the game on 3 new seeds, after as much training as the game does in five minutes with 13 workers:
 
 | Pilot             | In motion      | Shots that hit | Turns back and forth | Key presses  | Lives | Ships a minute |
 | ----------------- | -------------- | -------------- | -------------------- | ------------ | ----- | -------------- |
 | Rule-based, Play  | 60%            | 66%            | 1.9 a second         | 4.4 a second | 160 s |                |
-| Miner, Play       | 78% (62 to 93) | 31%            | 0.9                  | 3.4          | 77 s  |                |
+| Miner, Play       | 74% (64 to 79) | 33%            | 0.7                  | 3.0          | 129 s |                |
 | Rule-based, arena | 73%            | 72%            |                      | 4.6          | 33 s  | 1.1            |
-| Hunter, arena     | 90% (85 to 92) | 10%            | 2.2                  | 5.0          | 37 s  | 0.9            |
-| Generalist, arena | 88% (79 to 93) | 10%            | 2.3                  | 5.2          | 42 s  | 0.5            |
+| Hunter, arena     | 84% (76 to 94) | 19%            | 1.6                  | 3.8          | 23 s  | 3.8            |
+| Generalist, arena | 84% (79 to 92) | 15%            | 0.9                  | 3.6          | 52 s  | 0.4            |
 
-They fly like this early. After 15 seconds of computing the miner is in motion 63% of the time, and the others 85%. What
-grows after that is how long they live: hunters from 18 to 37 seconds, generalists from 18 to 42, miners from 44 to 77.
+They fly like this early. After 15 seconds the miner is in motion 70% of the time, and the others 85%. What grows after that is how
+long they live: miners from 55 to 129 seconds, generalists from 23 to 52, hunters from 17 to 23. They also press fewer keys.
 
 ![The first 20 seconds of three flights of each pilot](flight-paths.svg)
 
-Always the first seed and the first three games, so these are not the best ones.
+The first seed and the first three games of an earlier hunter, miner and generalist, so these are not the best ones.
 
-### How they fight
+### What a person meets
 
-Four opponents of one kind, 24 games of three minutes. "The person" is the rule-based pilot.
+An arena with four opponents, as in the game: the newest three networks of each population take turns. "The person" is the
+rule-based pilot. 3 runs with 40 games of three minutes each:
 
-| Opponents            | The person lives | The person's kills a minute | An opponent lives | Its kills a minute | Of these the person |
-| -------------------- | ---------------- | --------------------------- | ----------------- | ------------------ | ------------------- |
-| rule-based           | 34 s             | 1.0                         | 33 s              | 1.1                | 0.3                 |
-| hunters              | 30 s             | 0.5                         | 38 s              | 0.6                | 0.4                 |
-| miners               | 49 s             | 0.6                         | 24 s              | 0.3                | 0.2                 |
-| generalists          | 42 s             | 0.3                         | 49 s              | 0.3                | 0.2                 |
-| **all three, mixed** | **31 s**         | **0.4**                     | **30 s**          | **0.5**            | **0.3**             |
+| After                    | The person lives | The person's kills a minute | An opponent lives | Its kills a minute | Of these the person |
+| ------------------------ | ---------------- | --------------------------- | ----------------- | ------------------ | ------------------- |
+| rule-based pilots        | **34 s**         | 1.1                         | 34 s              | 1.0                | 0.3                 |
+| 13 workers, 15 seconds   | **19 s**         | 0.5                         | 16 s              | 1.3                | 0.7                 |
+| one minute               | **24 s**         | 0.5                         | 25 s              | 0.8                | 0.5                 |
+| two minutes              | **25 s**         | 0.6                         | 28 s              | 0.9                | 0.5                 |
+| five minutes             | **26 s**         | 0.5                         | 33 s              | 0.7                | 0.4                 |
+| 6 workers, 15 seconds    | **20 s**         | 0.5                         | 16 s              | 1.2                | 0.6                 |
+| one minute               | **22 s**         | 0.6                         | 26 s              | 1.0                | 0.6                 |
+| two minutes              | **24 s**         | 0.5                         | 27 s              | 0.8                | 0.5                 |
+| five minutes             | **29 s**         | 0.5                         | 35 s              | 0.6                | 0.4                 |
 
-- **For the person, a mixed arena is about as hard as today's.** The hunter is the dangerous one.
-- **They are harder to hit than rule-based pilots.** The person shoots down half as many.
-- **Most opponents are lost to rocks**, not to shots.
-- **They get more careful with time.** The hunter makes 2.0 kills a minute after 60 seconds and 0.9 after 300. If hunters turn out
-  too tame in long games, lower the pay for each second.
+- **6 or 13 workers make no difference that a player could see.** Between the runs of one row, the person's life differs by up
+  to 13 seconds.
+- **It is harder than an arena of rule-based pilots**, by about a quarter. With 2 opponents it is the same (33 and 36
+  seconds), and with 8 it is much harder (16 and 29 seconds).
+- **They are harder to hit.** The person shoots down half as many.
 
-Against a gun that never moves (`arena.mjs --still`):
+The training ran with four workers, which make the same networks, only later. One minute with 13 workers is 111 seconds with
+4, and 74 with 6. `learn.mjs` trains, now with three workers, and `heroes.mjs` prints the table.
 
-| Opponents            | It lives | Its kills a minute | It is shot down, a minute | An opponent lives |
-| -------------------- | -------- | ------------------ | ------------------------- | ----------------- |
-| rule-based           | 17 s     | 6.1                | 0.5                       | 18 s              |
-| hunters              | 17 s     | 3.3                | 0.9                       | 32 s              |
-| miners               | 19 s     | 4.0                | 0.3                       | 19 s              |
-| generalists          | 23 s     | 1.0                | 0.2                       | 60 s              |
-| **all three, mixed** | 19 s     | 2.6                | 0.4                       | 29 s              |
+After one minute, with four opponents of one kind:
 
-So standing still pays less than half as much against them, because they are hard to hit. But only the hunter goes for a ship
-that stands still, and rocks still end most of its lives. The gun's aim is exact here and its trigger is free, which no
-person has.
+| Opponents            | The person lives | An opponent lives | Its kills a minute |
+| -------------------- | ---------------- | ----------------- | ------------------ |
+| hunters              | 13 s             | 13 s              | 2.8                |
+| miners               | 47 s             | 29 s              | 0.2                |
+| generalists          | 38 s             | 39 s              | 0.4                |
+
+Against a gun that never moves (`--person still`), the mix is shot down 3.0 times a minute in place of 5.4 for rule-based pilots.
+So standing still pays about half as much, because they are hard to hit. The gun lives 17 seconds, and rocks end most of its
+lives. Its aim is exact here and its trigger is free, which no person has.
+
+### The first seconds
+
+The same table, for the first generations. The times are the average of the three populations:
+
+| Generation | With 13 workers | With 6 workers | The person lives | An opponent lives | In motion |
+| ---------- | --------------- | -------------- | ---------------- | ----------------- | --------- |
+| 1          | under a second  | under a second | 13 s             | 5 s               | 95%       |
+| 5          | 2 s             | 3 s            | 16 s             | 8 s               | 83%       |
+| 10         | 4 s             | 5 s            | 19 s             | 12 s              | 81%       |
+| 20         | 9 s             | 11 s           | 19 s             | 15 s              | 83%       |
+| 30         | 16 s            | 19 s           | 19 s             | 15 s              | 85%       |
+| 50         | 32 s            | 40 s           | 23 s             | 22 s              | 84%       |
+
+**Beginners are the hardest opponents, and not good ones.** They fly at full speed into everything and shoot on the way, so
+both sides die all the time.
+
+### Near a person
+
+The owner played the arena with these pilots: "You tend not to see agents very often. They pop in and out. They shoot a lot."
+That is right, and the rules and the goals have changed since. After 60 generations, about a minute with six workers, 3 runs with 20 games
+of three minutes, four opponents, and the camera of the game on a screen of 1600 by 900:
+
+| Opponents and person                | On screen | A visit (median) | Under 1 s | A ship shoots  | At something | Hits on the person from off screen | An opponent lives | Explosions on screen |
+| ----------------------------------- | --------- | ---------------- | --------- | -------------- | ------------ | ---------------------------------- | ----------------- | -------------------- |
+| before, the person cruises          | 26%       | 1.7 s            | 32%       | 70 a minute    | 69%          | 66%, 0.7 a minute                  | 23 s              | 1.6 a minute         |
+| **now**                             | **67%**   | **2.1 s**        | **27%**   | **4**          | **84%**      | **14%, 0.1**                       | **15 s**          | **7.6**              |
+| rule-based, with the rules of now   | 82%       | 2.5 s            | 18%       | 2              | 96%          | 10%, 0.1                           | 35 s              | 4.0                  |
+| before, the person is rule-based    | 30%       | 1.7 s            | 31%       | 72             | 70%          | 54%, 0.8                           | 19 s              | 2.3                  |
+| **now**                             | **69%**   | **2.1 s**        | **24%**   | **6**          | **82%**      | **10%, 0.2**                       | **12 s**          | **10.0**             |
+| rule-based, with the rules of now   | 82%       | 2.4 s            | 20%       | 3              | 95%          | 8%, 0.2                            | 24 s              | 5.9                  |
+
+"On screen" is the share of the time with at least one opponent in view. A shot is "at something" if it comes within 3° of a ship or rock. A
+rule-based person lives 11 seconds now, 19 before, and 14 among rule-based ships. All three kinds of pilots are
+seen equally often now, 66 to 68% of the time each. Before, it was 39% for miners, 33% for hunters and 17% for generalists.
+
+What did it, with the cruising person. Each was measured on the way, with the other settings of that moment:
+
+- **Opponents that wander off come in again** (`ARENA_RANGE`). On screen: 28% to 59%, trained for 20 generations.
+- **An opponent's gun works only near a person** (`ARENA_GUN_RANGE`). Hits from off screen: 0.7 a minute to 0.2 with 14°, and to 0.1 with 11°. It
+  also ends most of the shots at nothing.
+- **An opponent that comes in is safe for two seconds**, as a person's new ship is. Before, 16% were gone within two seconds, three
+  in four of them on large rocks: those come in off screen as well, so they wait along its edge.
+- **A second pays only near another ship.** Without that, a gun that seldom works makes pilots stay away: after 60 generations
+  hunters lived 36 seconds and were on screen 41% of the time.
+- **An aim that is up to 12° off, and 1.2 seconds between two shots.** The aim was up to 80° off, so lining up a shot paid no
+  better than spraying. With 80° and all the other rules, pilots fly faster and live 9 seconds, not 14.
+
+What did nothing:
+
+- **A shorter sight.** Agents see ships over a quarter of the globe. Trained with 30° or 21°, they were on screen as often, 28%.
+- **A price for a shot that misses.** 20 points changed nothing, because a blind shot at a ship worth 1,000 still pays. 100 points
+  changed nothing either, once guns worked only near a person.
+- **A higher price for a crash.** With hits in full from 90 seconds on, they lived one or two seconds longer and hunted less. Pilots that were paid only
+  for staying alive lived 13 seconds, before ships came in safely.
+
+**More training keeps them near.** One run went on to 150 generations: somebody is in view 65% of the time. But a ship lives 11 seconds
+then, not 13, because learned ships crash into each other. In training the others are rule-based pilots, who get out of the way.
+
+**What it costs: more explosions.** The dial for that is the number of opponents. With three there are 5.3 a minute on the screen of a cruising person,
+and somebody is in view 62% of the time. With two it is 3.0 and 51%. A longer way back after a crash, 8 seconds in place of 4, makes it 6.3 and 63%.
+
+**A new player** meets the first opponent after 3.3 seconds (2.3 to 5 in eight of ten games). In the first 40 seconds, when the pilots are as old
+as the game, somebody is in view 61% of the time. They shoot 4 times a minute, and live 13 seconds.
+
+`company.mjs` measures all of this: `node company.mjs --person slow rule g60`, and `new` with `--seconds 40` for a new player.
+`strength.mjs` measures the scale for the strength that the arena shows.
 
 ### Settings that were looked at again
 
@@ -371,15 +467,11 @@ cores that other programs were using too:
 
 `pool.mjs` measures this. In a browser it is not measured with nothing else running.
 
-## What to build
+## What the game does with it
 
-The pilots are done, and they fly behind the same interface as the rule-based pilot (`createHeroPilot`). Next is
-[training them while a person plays](../../tickets/open/261225-agents-learning-pilots.md):
-
-1. **Three populations** in the background, with one shared set of workers. NEAT for all three, until HyperNEAT and CPPN are
-   compared for the same computing time.
-2. **The best networks of the last generation** as the heroes that fly in the arena. A ship that comes back takes the
-   newest. Until there is one, a rule-based pilot flies.
+In the arena, three populations train while a person plays, and the ships get the best networks of their newest three generations
+([how](../../../apps/hexagonoids/docs/structure.md#pilots-that-learn)). What is open is in
+[the ticket](../../tickets/open/261225-agents-learning-pilots.md).
 
 **The owner decides** whether a search that changes only the weights goes into neat-js, next to NEAT and with the same
 workers and sessions. It is about 60 lines here (`es.mjs`).
@@ -391,9 +483,10 @@ doubles the speed of training on a busy computer, measured with 90 inputs. It is
 
 - NEAT, CPPN and HyperNEAT for the same computing time: `node run.mjs algorithms`. It waits for settings that fit HyperNEAT
   and CPPN. `layout.mjs` says what kind of number each input is, so that each kind can get a layer or a plane of its own.
-- Points after 1, 2, 5 and 10 minutes from nothing, in a browser, with three populations. Seconds for each generation, frames
-  per second and the longest pause on the page.
-- Whether pilots that train against heroes get better, or only learn to beat each other.
+- The training in a browser with nothing else running: seconds for each generation, frames per second and the longest pause on
+  the page.
+- Whether pilots that train against heroes get better, or only learn to beat each other. They should at least learn not to crash into
+  each other.
 
 ## Not checked
 
@@ -407,6 +500,9 @@ doubles the speed of training on a busy computer, measured with 90 inputs. It is
 Build the packages first. Some experiments above ran with inputs, hands or goals that are gone, and only their results
 are kept. Results go to `out/`, which git ignores.
 
+`run.mjs`, `train.mjs`, `es.mjs` and `paths.mjs` need neat-js 0.8, because they call a part of it that is gone. Run them in commit
+`2821194d`. `learn.mjs` runs with the neat-js of today, and trains in the same way as the game.
+
 | File                    | What it does                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------------- |
 | `layout.mjs`            | what each of the 30 inputs is, and a place on a map for every input and button        |
@@ -416,7 +512,12 @@ are kept. Results go to `out/`, which git ignores.
 | `train.mjs`             | one training run with neat-js, for a number of ticks or for a computing time          |
 | `es.mjs`                | one training run with CMA-ES                                                          |
 | `flight.mjs`            | one flight, and what a person would notice about it                                   |
-| `arena.mjs`             | what a person meets in the arena: `node arena.mjs "<experiment>/<condition>"`          |
+| `arena.mjs`             | a whole arena, and what happens to everybody in it                                    |
+| `learn.mjs`             | trains the three populations of the arena as the game does, a minute at a time        |
+| `heroes.mjs`            | what a person meets after so much of that: `node heroes.mjs rule 60@13 300@13`         |
+| `company.mjs`           | how much of the opponents a person sees, and who shoots from where                    |
+| `strength.mjs`          | how the rule-based pilot scores for each goal, and how much of a score is luck        |
+| `fleet.mjs`, `screen.mjs` | the pilots of a run in the order of the arena, and the camera of the game            |
 | `paths.mjs`             | pictures of flight paths                                                              |
 | `pilots.mjs`, `fast.mjs` | pilots that never learn, and a faster way to run a network                           |
 | `still.mjs`             | what it pays to stand still ([ticket](../../tickets/open/261225-game-standing-still.md)) |

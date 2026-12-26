@@ -4,6 +4,8 @@ import {
   createRulePilot,
   MAX_DELTA,
 } from '@heygrady/hexagonoids-engine'
+import { createHeroPilot } from '@heygrady/hexagonoids-environment'
+import type { StaticExecutor } from '@neat-evolution/executor'
 
 import { useEngine } from './EngineProvider'
 import { onTick } from './FrameProvider'
@@ -11,11 +13,18 @@ import { onTick } from './FrameProvider'
 /**
  * Moves the game on before each picture, with the keys that the player holds.
  *
- * Pilots press the keys of the opponents in the arena. Other games have none.
+ * Pilots press the keys of the opponents in the arena. Other games have none. Each new ship asks `pickHero` for a
+ * network to fly it. When there is none, it follows fixed rules.
  */
-export function useGameLoop(inputs: PlayerInputState, playerId: string): void {
+export function useGameLoop(
+  inputs: PlayerInputState,
+  playerId: string,
+  pickHero: () => StaticExecutor | undefined = () => undefined
+): void {
   const engine = useEngine()
-  const flyOpponents = createOpponentPilots(() => createRulePilot(engine.rng))
+  const flyOpponents = createOpponentPilots(() =>
+    createHeroPilot(pickHero, createRulePilot(engine.rng), engine)
+  )
 
   onTick((milliseconds) => {
     const keys = { ...flyOpponents(engine.state), [playerId]: inputs }

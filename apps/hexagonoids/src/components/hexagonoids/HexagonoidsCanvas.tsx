@@ -15,6 +15,8 @@ import { ObserveController } from './modes/ObserveController'
 import { ObserveOverlay } from './modes/ObserveOverlay'
 import { SpawnDebugController } from './modes/SpawnDebugController'
 import { GameSound } from './sound'
+import { ArenaProgress } from './training/ArenaProgress'
+import { useArenaPilots } from './training/useArenaPilots'
 import type { AppMode } from './types'
 
 export interface HexagonoidsCanvasProps extends Omit<
@@ -26,7 +28,7 @@ export interface HexagonoidsCanvasProps extends Omit<
 
 /** Normal play and the arena, from the player's keys. */
 function PlayModeGameLoop() {
-  useGameLoop(useInputs(), DEFAULT_PLAYER_ID)
+  useGameLoop(useInputs(), DEFAULT_PLAYER_ID, useArenaPilots())
   return null
 }
 
@@ -63,6 +65,7 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
                   <ModeGameLoop />
                   <GameSound />
                   <ObserveOverlay />
+                  <ArenaProgress />
                   <GameMenu />
                 </GameCanvas>
               </GameScreenProvider>

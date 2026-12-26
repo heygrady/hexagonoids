@@ -20,6 +20,7 @@ EngineProvider                 the game engine and its hooks
               ModeGameLoop     moves the game on, one way per mode
               GameSound        plays sounds as things happen
               ObserveOverlay   what observe mode is doing, in words
+              ArenaProgress    how far the learning pilots are by now
               GameMenu         every menu, and the keyboard
 ```
 
@@ -63,6 +64,7 @@ Two folders have plain functions and no Solid:
 | ----------------- | --------------------------------------------------------------------------- |
 | `frame.ts`        | one picture: ships, flames, rocks and bullets, and what the parts below add |
 | `view.ts`         | where the camera is, what it sees, and how it follows the ship              |
+| `zoom.ts`         | how far away the camera is, in the steps of the view key                    |
 | `cells.ts`        | which hexagons are lit, and how they fade                                   |
 | `debris.ts`       | sparks, and the pieces of a broken ship                                     |
 | `light.ts`        | the colour of the light over the camera                                     |
@@ -75,6 +77,11 @@ Two folders have plain functions and no Solid:
 **What is drawn.** `createDrawnTest` in `view.ts` says yes to all of which a part can be in the picture, and to
 some things around it. It needs the radius of the thing. A new kind of thing has to give one, or it vanishes while
 its edge is still in view.
+
+**Further away.** The V key makes the camera go from its normal distance to one that shows twice as much, then to one that
+shows the whole globe, and back. It is there to look at how the game works, and no screen speaks of it. It changes only the picture:
+`view.distance`. The engine's hooks and `follow` do not look at that, so the same keys give the same game at each
+distance. A test plays a game from all three. The light keeps its place behind the camera, and the score in front of it.
 
 **Shapes.** The outlines are plain pairs of numbers in `ship/shipShapes.ts` and `rock/rockShapes.ts`. What is drawn,
 the crash check and the menu's ship all come from them.
@@ -91,7 +98,7 @@ engine:
 | ------------------------- | ---------------------------------------------------------------------------- |
 | `getRegenerationPosition` | puts the player's new ship at the centre of the camera, where they can see it |
 | `verifyCollision`         | compares the drawn outlines before a ship crashes or is shot down            |
-| `isRockOnScreen`          | says whether the camera would see a rock, so that none appears in view       |
+| `isRockOnScreen`          | says whether the camera would see a rock from its normal distance, so that none appears in view |
 | `onCollision`             | shows sparks for a hit rock and an explosion for a lost ship; visual only    |
 
 `engine/useTitleRocks.ts` keeps rocks around the title screen while the game has no players. How rocks come
@@ -143,8 +150,9 @@ These are two games in the same `play` mode of the page. `restartGame` starts Pl
 the arena, where other ships fly. The rules of the arena, its pilots and the numbers that tune it are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
 
-- **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. To let trained agents fly,
-  give `createOpponentPilots` another pilot there.
+- **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. The pilots are networks that
+  [learn while the arena is open](#pilots-that-learn), and each new ship gets one of the newest. Until there is one,
+  the ship flies by the engine's fixed rules.
 - **Looks.** Opponents fly several kinds of ship, another mix in each game (`ship/lookOf.ts`). No ship has a line in
   front of a pointed stern: that looks like a flame. All ships are in `ship/shipShapes.ts`: the outline that
   counts for hits, the pieces they break into, and where the flame goes.
@@ -199,6 +207,7 @@ does not start a new one.
 | Goes to | When                                                                            |
 | ------- | ------------------------------------------------------------------------------- |
 | ship    | a flight key, while playing                                                     |
+| view    | V, while playing and in the developer tools: how far away the camera is         |
 | menu    | arrows, W A S D, Space and Enter, and letters on the initials screen            |
 | back    | Escape: one step back, pause or resume                                          |
 | nobody  | a held key that repeats, or any menu key just after a game                      |
@@ -259,17 +268,43 @@ ampersand.
 
 ## Training in the browser
 
-Observe mode and tic-tac-toe train in web workers. Each has one worker file, `train.worker.ts`, that says
-which methods and which game its workers know:
+The arena, observe mode and tic-tac-toe train in web workers. Nothing is trained before, and only tic-tac-toe saves
+anything. Each page has a file `train.worker.ts` that says which methods and which game its workers know:
 
-- `src/components/hexagonoids/modes/training/`, started in `createObserveTrainingAdapter.ts`
+- `src/components/hexagonoids/training/`, for the arena and observe mode
 - `src/components/tictactoe/`, started in `stores/game/actions/training.ts`
 
 Vite makes a bundle of its own for each worker file. It finds them by the text
 `new Worker(new URL('./train.worker.ts', import.meta.url), { type: 'module' })`, so write that in one piece.
 Nothing about workers or their packages belongs in `astro.config.js`. The `yarn test:browser` command
-checks that both pages train, in the dev server from a cold start and in the production build, and that no
-code of the page ends up in a worker.
+checks that all three train, in the dev server from a cold start and in the production build, that the arena leaves no
+worker behind and goes on after a reload, and that no code of the page ends up in a worker.
+
+### Pilots that learn
+
+The page only plays. `startPopulations()` in `training/startPopulations.ts` starts one more worker, `population.worker.ts`.
+It holds the populations, and starts the workers that do the work for all of them: `WORKERS` in that file says how many. A
+population begins when the page asks for it. The arena has three, a hunter, a miner and a generalist. Observe mode has one
+for each method, always a new one.
+
+- **How.** `METHODS` in `population.worker.ts` has a method for each population of the arena. All three use NEAT.
+- **When.** `useArenaPilots` trains them from the moment the arena's screen opens. It goes on in a pause and between two
+  games. While the page is hidden it rests. Back in the main menu, all workers end.
+- **Saved.** The populations of the arena go on from the last visit. `population.worker.ts` saves each one every five seconds,
+  and reads them when it starts, so a player loses five seconds at most. `training/savedPopulations.ts` keeps them in
+  IndexedDB, with the browser's own gzip: 130 kB each, down from 650. A browser without storage trains all the
+  same, until the page closes. What this neat-js cannot read is ignored. **Raise `VERSION` in that file** when a pilot sees,
+  presses or scores something else, so that nobody goes on with pilots that learned another game.
+- **Cleared.** "Clear population" in the settings forgets the saved populations and the heroes, on a second press. In the
+  arena, new ones start at once.
+- **Heroes.** `training/fleet.ts` keeps the best networks of the last three generations of each population, nine in all. A
+  ship that comes back gets the next one, and the populations take turns. A ship in flight keeps its pilot.
+- **Progress.** `ArenaProgress` shows how many generations the three populations have evolved, all together, and how
+  good the heroes are. That is a z-score: 0 is as good as the rule-based pilot. `strength` in
+  `training/fleet.ts` works it out from what the champions of the last ten generations scored in training, less the part
+  that is luck. A change of a goal, of the games or of the population size needs new numbers there.
+- **Memory.** A worker holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot
+  make that smaller, and a worker that only waits holds it too. That is why they end with the arena.
 
 **What it costs.** A bundle shares nothing with the page, so what both use is downloaded twice
 ([vitejs/vite#16719](https://github.com/vitejs/vite/issues/16719)): at most the

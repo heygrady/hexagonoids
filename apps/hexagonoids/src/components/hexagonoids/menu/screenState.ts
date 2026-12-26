@@ -122,6 +122,12 @@ export function stepBack({ phase, sub }: ScreenState): ScreenEvent | null {
   }
 }
 
+/** Whether the player is in the arena: before a game there, in one, in its pause and after it. */
+export function isInArena({ phase, game, sub }: ScreenState): boolean {
+  if (sub === 'arena') return true
+  return game === 'arena' && (phase !== 'title' || sub === 'initials')
+}
+
 /** Whether the keys fly the ship. Otherwise a menu is open and gets them. */
 export function isFlying({ phase }: ScreenState): boolean {
   return phase === 'playing' || phase === 'tool'

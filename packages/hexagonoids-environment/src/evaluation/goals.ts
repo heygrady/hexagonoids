@@ -8,7 +8,10 @@ export interface Goal {
   rock: number
   /** What a point for a ship is worth. */
   ship: number
-  /** Points for each second that the ship moves. */
+  /**
+   * Points for each second that the ship moves near another ship. Were every second paid, the pilots would learn to stay
+   * away from the others, where they live longest and nobody meets them.
+   */
   second: number
   /** Hits count in full only in a flight of at least so many seconds. */
   lasts: number
@@ -16,7 +19,7 @@ export interface Goal {
 
 export const GOALS = {
   /** Shoots down ships. Rocks count a little, because at first an agent hardly ever hits a ship. */
-  hunter: { others: 2, rock: 0.1, ship: 1, second: 45, lasts: 30 },
+  hunter: { others: 2, rock: 0.1, ship: 1, second: 30, lasts: 30 },
   /** Shoots rocks, alone. */
   miner: { others: 0, rock: 1, ship: 0, second: 0, lasts: 60 },
   /** Plays for the score of the arena, where a ship is worth as much as 20 large rocks. */
@@ -53,6 +56,6 @@ export function scoreFlight(goal: Goal, flight: GameMetrics): number {
       Math.min(1, travel / FULL_TRAVEL) *
       Math.min(1, aim / FULL_AIM) *
       care +
-    (goal.second * flight.timeMoving) / 1000
+    (goal.second * flight.timeNearShips) / 1000
   )
 }

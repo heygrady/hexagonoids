@@ -4,11 +4,13 @@ import {
   createRulePilot,
   type EngineHooks,
   type EngineInstance,
+  type GameState,
   MAX_SPEED,
   PLAYER_STARTING_LIVES,
   type PlayerInputs,
   type PlayerState,
   RADIUS,
+  type ShipState,
   startArena,
   startPlayer,
 } from '@heygrady/hexagonoids-engine'
@@ -53,6 +55,18 @@ export interface Hit {
 /** A ship that flies at least this share of the top speed counts as moving. */
 export const MOVING_SPEED = 0.2
 
+/** Another ship is near within 14 degrees. That is about what a player sees around the ship. */
+const NEAR_DOT = Math.cos((14 / 180) * Math.PI)
+
+/** Whether another ship is that near. */
+function hasCompany({ ships }: GameState, ship: ShipState): boolean {
+  for (const other of ships.values()) {
+    const dot = other.x * ship.x + other.y * ship.y + other.z * ship.z
+    if (other !== ship && dot > NEAR_DOT) return true
+  }
+  return false
+}
+
 /** What a pilot did in one game. */
 export interface GameMetrics {
   /** Points. */
@@ -70,6 +84,8 @@ export interface GameMetrics {
   aliveFrames: number
   /** Milliseconds in which it moved, see `MOVING_SPEED`. */
   timeMoving: number
+  /** Milliseconds of those in which another ship was near. */
+  timeNearShips: number
   /** Steps of those in which the button was down. */
   thrustFrames: number
   fireFrames: number
@@ -129,6 +145,7 @@ export function simulateGame(
     elapsedTicks: 0,
     aliveFrames: 0,
     timeMoving: 0,
+    timeNearShips: 0,
     thrustFrames: 0,
     fireFrames: 0,
     leftFrames: 0,
@@ -162,7 +179,10 @@ export function simulateGame(
     if (flying != null) {
       speed = flying.angularVelocity.length() / MAX_SPEED
       metrics.aliveFrames++
-      if (speed >= MOVING_SPEED) metrics.timeMoving += dtMs
+      if (speed >= MOVING_SPEED) {
+        metrics.timeMoving += dtMs
+        if (hasCompany(state, flying)) metrics.timeNearShips += dtMs
+      }
       if (pressed.thrust) metrics.thrustFrames++
       if (pressed.fire) metrics.fireFrames++
       if (pressed.left) metrics.leftFrames++

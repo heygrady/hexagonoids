@@ -2,11 +2,13 @@
 
 Open work, one row for each ticket. The details are in the ticket. The tracks are in [`tracks/`](tracks/).
 
-**Now:** opponents that learn while a person plays. The three pilots fly, and next they learn in the browser ([ticket](tickets/open/261225-agents-learning-pilots.md), [project](projects/03-hexagonoids-training/README.md)).
+**Now:** opponents that learn while a person plays. They do, and the owner has to play them ([ticket](tickets/open/261225-agents-learning-pilots.md), [project](projects/03-hexagonoids-training/README.md)).
 
 **Running:** nothing.
 
-**Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; whether
+**Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; who flies in
+the first seconds of its [training](tickets/open/261225-agents-learning-pilots.md#the-first-seconds); how many explosions are
+[too many](tickets/open/261225-agents-learning-pilots.md#open-questions); whether
 [standing still](tickets/open/261225-game-standing-still.md) should pay less; what else a complete game needs, and where the training gym fits
 ([261225-game-complete-game](tickets/open/261225-game-complete-game.md)); two choices for
 [the move to Babylon Lite](projects/01-babylon-lite/README.md#open-decisions).
