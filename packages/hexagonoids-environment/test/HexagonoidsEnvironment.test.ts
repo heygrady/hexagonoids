@@ -32,7 +32,7 @@ describe('HexagonoidsEnvironment', () => {
         simulateGame(
           createNeatAgent(),
           { spareShips: 0 },
-          `${rng.toSeed()}:${game}`,
+          rng.derive(`game:${game}`).toSeed(),
           sprinkler
         ).score
     )
@@ -42,6 +42,30 @@ describe('HexagonoidsEnvironment', () => {
 
     expect(score).toBeGreaterThan(0)
     expect(score).toBe(points.reduce((sum, x) => sum + x, 0) / games)
+  })
+
+  it('flies another game each time, also in a training session', () => {
+    // A session gives each evaluation a seed that another random number generator made.
+    const rng = createRNG(createRNG('session').derive('evaluation').toSeed())
+    const maxTicks = 200
+    const seen: number[] = []
+    const watcher: StaticExecutor = {
+      forward: (inputs) => {
+        const rocks = Array.from(inputs).slice(2, 66)
+        seen.push(rocks.reduce((sum, x) => sum + x, 0))
+        return [0, 0, 0, 0]
+      },
+      forwardBatch: () => [],
+    }
+    new HexagonoidsEnvironment({ games: 8, maxTicks }).evaluate(watcher, {
+      rng,
+    })
+
+    expect(seen).toHaveLength(8 * maxTicks)
+    const flights = Array.from({ length: 8 }, (_, game) =>
+      seen.slice(game * maxTicks, (game + 1) * maxTicks).join()
+    )
+    expect(new Set(flights).size).toBe(8)
   })
 
   it('gives nothing to a network that hits nothing', () => {

@@ -4,6 +4,7 @@ import type {
 } from '@neat-evolution/environment'
 import type { PartialEvaluationContext } from '@neat-evolution/evaluation-runtime'
 import type { StaticExecutor } from '@neat-evolution/executor'
+import { createRNG } from '@neat-evolution/utils'
 
 import { createNeatAgent } from './agents/neatAgent.js'
 import { INPUT_COUNT, OUTPUT_COUNT } from './encoding/encodingPresets.js'
@@ -37,13 +38,14 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
     context?: PartialEvaluationContext
   ): number {
     const { games, maxTicks } = this.config
-    const seed = context?.rng?.toSeed() ?? 'default-seed'
+    const rng = context?.rng ?? createRNG('default-seed')
     let points = 0
     for (let game = 0; game < games; game++) {
       points += simulateGame(
         createNeatAgent(),
         { maxTicks, spareShips: 0 },
-        `${seed}:${game}`,
+        // Not text after `toSeed()`: createRNG ignores that, and all games would be the same one.
+        rng.derive(`game:${game}`).toSeed(),
         executor
       ).score
     }

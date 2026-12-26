@@ -19,6 +19,8 @@ person plays. What is known about training them is in
   last generation.
 - **Natural flying counts more than points.** A gun that never moves gets the most points and is no opponent.
 - All training runs in web workers, and leaves one core for the game.
+- **Give each population its own random numbers** with `rng.derive(name).toSeed()`. Text after a seed that came from
+  `toSeed()` is ignored, and the three would be one population three times.
 
 ## Done when
 
