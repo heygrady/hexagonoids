@@ -3,67 +3,34 @@ import { type Browser, chromium, type Page } from 'playwright-core'
 /** Any page on this address is made up by the test. WebGPU needs a page that counts as secure. */
 export const ADDRESS = 'http://localhost/'
 
-const SOFTWARE = [
+/** WebGPU in software, so that it needs no graphics card. */
+const FLAGS = [
   '--enable-unsafe-webgpu',
   '--use-webgpu-adapter=swiftshader',
   '--use-angle=swiftshader',
   '--enable-unsafe-swiftshader',
-]
-/** On Linux, showing a WebGPU canvas on the page can need Vulkan for the rest of the browser too. */
-const VULKAN = [
+  // A Mac does not need these. On Linux, WebGPU does not reach the page without them.
   '--enable-features=Vulkan',
   '--use-vulkan=swiftshader',
   '--disable-vulkan-fallback-to-gl-for-testing',
   '--ignore-gpu-blocklist',
 ]
 
-/** From the smallest download and the fewest flags to the most. */
-let ways = [
-  { name: 'headless shell', args: SOFTWARE },
-  { name: 'headless shell, Vulkan', args: [...SOFTWARE, ...VULKAN] },
-  { name: 'full Chromium', channel: 'chromium', args: SOFTWARE },
-  {
-    name: 'full Chromium, Vulkan',
-    channel: 'chromium',
-    args: [...SOFTWARE, ...VULKAN],
-  },
-]
-
-/**
- * Start Chromium with WebGPU in software, so that it needs no graphics card. Which flags work differs
- * between systems, so this takes the first way that puts a red canvas on a page, and keeps to it.
- */
+/** Start Chromium and check that it can show a picture. Without that, every test would fail in its own way. */
 export async function launchWithWebGpu(): Promise<Browser> {
-  const problems: string[] = []
-  for (const way of ways) {
-    const { name, ...options } = way
-    let browser: Browser | undefined
-    try {
-      browser = await chromium.launch(options)
-      const result = await tryRedCanvas(await browser.newPage())
-      if (result === 'red') {
-        if (ways.length > 1) {
-          console.info(`WebGPU in software: ${name}, ${browser.version()}`)
-          ways = [way]
-        }
-        return browser
-      }
-      problems.push(`${name}, ${browser.version()}: ${result}`)
-    } catch (error) {
-      problems.push(`${name}: ${String(error).split('\n')[0]}`)
-    }
-    await browser?.close()
-  }
+  const browser = await chromium.launch({ args: FLAGS })
+  const problem = await tryRedCanvas(await browser.newPage())
+  if (problem === undefined) return browser
+  const version = browser.version()
+  await browser.close()
   throw new Error(
-    [
-      `No WebGPU on ${process.platform} ${process.arch}, so the renderer was not tested. Tried:`,
-      ...problems.map((problem) => `- ${problem}`),
-      'What to try next is in .devnotes/projects/01-babylon-lite/browser-test.md.',
-    ].join('\n')
+    `Chromium ${version} on ${process.platform} draws nothing with WebGPU: ${problem}. ` +
+      'What to try is in apps/hexagonoids/docs/testing.md.'
   )
 }
 
-async function tryRedCanvas(page: Page): Promise<string> {
+/** What goes wrong with one red picture, or nothing. */
+async function tryRedCanvas(page: Page): Promise<string | undefined> {
   await page.route('**/*', (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -107,9 +74,8 @@ async function tryRedCanvas(page: Page): Promise<string> {
   const { pixels } = await readPicture(page)
   const middle = pixels.slice(0, 3).join(', ')
   await page.close()
-  return middle === '255, 0, 0'
-    ? 'red'
-    : `there is an adapter, but the canvas shows ${middle} and not 255, 0, 0`
+  if (middle === '255, 0, 0') return undefined
+  return `there is an adapter, but the canvas shows ${middle} and not 255, 0, 0`
 }
 
 /** What a person would see, as red, green, blue and opacity for each pixel. */

@@ -61,8 +61,8 @@ that goes away, a pause, another size, and a page that scrolls. It uses the same
 `test/frame/` tests how each picture is worked out, without a page or a graphics card. `frame.test.ts` plays games
 with `createGame` and looks at the lists that come out.
 
-To see that a change leaves the pictures as they were, play the same game in two builds of the site and compare every
-pixel, with [`compare.mjs`](../../../.devnotes/projects/01-babylon-lite/compare.mjs).
+To see that a change leaves the pictures as they were, play the same game in two builds of the site and
+[compare every pixel](babylon-lite.md#compare-the-pictures).
 
 ## Sound
 
@@ -71,7 +71,7 @@ which pitch. `test/sound/GameSound.test.tsx` checks which sound the game asks fo
 
 ## The game loop
 
-`test/engine/useGameLoop.test.ts` replaces only `onTick` and `useGameState`. The stand-in for `onTick` keeps the
+`test/engine/useGameLoop.test.ts` replaces only `onTick` and `useEngine`. The stand-in for `onTick` keeps the
 function that it gets, and the test calls that function to play one frame. `FrameProvider.test.tsx` checks the
 order: everything moves before the sound looks.
 
@@ -105,4 +105,13 @@ Test modes through `AppModeProvider`, not by calling a mode's component. See
 - `test/training/browser/`: the training on both pages.
 
 It takes about three minutes, so it is not part of `yarn test`. CI runs it in jobs of its own. The first time, install
-the browser: `yarn workspace @heygrady/hexagonoids-app playwright-core install chromium`.
+the browser: `yarn workspace @heygrady/hexagonoids-app playwright-core install --only-shell chromium`.
+
+Chromium draws in software there, so it needs no graphics card. `test/render/browser/launchWithWebGpu.ts` has the flags.
+They work on a Mac, and on the Linux machines of CI. It first puts one red picture on a page. If that fails, the error
+says why:
+
+- **"there is an adapter, but the canvas shows …"**: drawing works, and showing does not. Try the full Chromium
+  (`channel: 'chromium'`), or a screen: `xvfb-run -a yarn test:browser` with `headless: false`.
+- **"no adapter"** or **"navigator.gpu is missing"**: a new Chromium may have renamed a flag. Look at how
+  [Babylon Lite](https://github.com/BabylonJS/Babylon-Lite/blob/master/scripts/bundle-scenes-core.ts) starts it.

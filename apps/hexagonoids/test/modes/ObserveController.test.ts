@@ -1,13 +1,10 @@
-import {
-  createReactiveEngine,
-  type ReactiveEngine,
-} from '@heygrady/hexagonoids-engine/solid'
+import { createGame, type EngineInstance } from '@heygrady/hexagonoids-engine'
 import { createRoot } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 let onFrame = () => {}
 let frameMs = 0
-let game: ReactiveEngine
+let game: EngineInstance
 const onGenerationBest = vi.fn()
 
 vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
@@ -17,11 +14,8 @@ vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
   },
 }))
 
-vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('@heygrady/hexagonoids-engine/solid')
-  >()),
-  useGameState: () => game,
+vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
+  useEngine: () => game,
 }))
 
 vi.mock('../../src/components/hexagonoids/modes/AppModeProvider', () => ({
@@ -64,7 +58,7 @@ describe('ObserveController', () => {
         .findLast((generation) => generation != null)
     createRoot((disposeRoot) => {
       dispose = disposeRoot
-      game = createReactiveEngine({ mode: 'single' }, {})
+      game = createGame()
       ObserveController()
     })
     onFrame()

@@ -1,32 +1,21 @@
-// Measures pages that show the game: what they download, when the first picture is there, and what a
-// frame costs. The pages take turns, because the machine may be busy with other work.
+// Measures builds of the site: what the page downloads, when the first picture is there, and what a frame
+// costs. The builds take turns, because the machine may be busy with other work.
 //
-//   node measure.mjs <runs> <folder> <page> [<folder> <page> ...]
+//   node measure.mjs <runs> <build> [<build> ...]
 //
-// A folder holds a built site, and a page is `mode/play` or `mode/observe`. With LOAD_ONLY=1 only the download and
-// the first picture are measured, and with PLAY_ONLY=1 only the frames. With GAME=arena the game has 10 opponents.
-// See browser.mjs for the settings.
+// GAME says what to play: `play`, `arena` or `observe`. With LOAD_ONLY=1 it measures only the download and the
+// first picture, and with PLAY_ONLY=1 only the frames.
 /* oxlint-disable unbound-method -- it wraps the browser's own methods to count calls */
-import { basename, dirname } from 'node:path'
+import { game, launch, open, serve, settle } from './browser.mjs'
 
-import { isReady, launch, open, serve, settle } from './browser.mjs'
-
-const [runs, ...places] = process.argv.slice(2)
+const [runs, ...builds] = process.argv.slice(2)
 const loadOnly = process.env.LOAD_ONLY === '1'
 const playOnly = process.env.PLAY_ONLY === '1'
-const { GAME: game = 'play' } = process.env
 const WARM_UP = 300
 const FRAMES = 900
 
-const servers = []
 const pages = []
-for (let i = 0; i < places.length; i += 2) {
-  const [folder, path] = places.slice(i, i + 2)
-  const server = await serve(folder)
-  servers.push(server)
-  const name = `${basename(dirname(folder))}/${basename(folder)} ${path}`
-  pages.push({ name, url: `${server.url}/${path}` })
-}
+for (const build of builds) pages.push({ name: build, ...(await serve(build)) })
 const results = Object.fromEntries(pages.map(({ name }) => [name, {}]))
 const note = ({ name: page }, values) => {
   for (const [name, value] of Object.entries(values)) {
@@ -47,7 +36,7 @@ try {
   }
 } finally {
   await browser.close()
-  for (const server of servers) server.close()
+  for (const page of pages) page.close()
 }
 for (const [page, values] of Object.entries(results)) {
   console.log(`\n${page}`)
@@ -94,7 +83,7 @@ async function load(url) {
       }
     }
   })
-  await page.goto(url)
+  await page.goto(`${url}/${game.path}`)
   await page.waitForFunction(() => window.firstDraw, null, {
     timeout: 60_000,
     polling: 50,
@@ -123,12 +112,10 @@ async function metrics(client) {
 
 /** The same scripted game on both pages: processor time a frame, and memory. */
 async function play(url) {
-  const { context, page } = await open(browser, url, {
-    game,
-  })
+  const { context, page } = await open(browser, url)
   const client = await context.newCDPSession(page)
   await client.send('Performance.enable', { timeDomain: 'threadTicks' })
-  await settle(page, isReady)
+  await settle(page)
   await page.evaluate((n) => window.clock.play(n, 1000 / 60), WARM_UP)
   const heap = async () => {
     await client.send('HeapProfiler.collectGarbage')
@@ -161,64 +148,58 @@ async function play(url) {
 
 /** Counts what goes to the graphics card. Kept apart, since counting costs time. */
 async function count(url) {
-  const { context, page } = await open(browser, url, {
-    game,
-    before: () => {
-      const totals = { draws: 0, writes: 0, bytes: 0, buffers: 0, pipelines: 0 }
-      window.totals = totals
-      const live = new Map()
-      window.held = () => [...live.values()].reduce((a, b) => a + b, 0)
-      const wrap = (type, name, before) => {
-        const original = type.prototype[name]
-        type.prototype[name] = function (...args) {
-          before.call(this, ...args)
-          return original.apply(this, args)
-        }
+  const { context, page } = await open(browser, url, () => {
+    const totals = { draws: 0, writes: 0, bytes: 0, buffers: 0, pipelines: 0 }
+    window.totals = totals
+    const live = new Map()
+    window.held = () => [...live.values()].reduce((a, b) => a + b, 0)
+    const wrap = (type, name, before) => {
+      const original = type.prototype[name]
+      type.prototype[name] = function (...args) {
+        before.call(this, ...args)
+        return original.apply(this, args)
       }
-      const inBundle = new WeakMap()
-      for (const name of [
-        'draw',
-        'drawIndexed',
-        'drawIndexedIndirect',
-        'drawIndirect',
-      ]) {
-        wrap(GPURenderPassEncoder, name, () => totals.draws++)
-        wrap(GPURenderBundleEncoder, name, function () {
-          inBundle.set(this, (inBundle.get(this) ?? 0) + 1)
-        })
-      }
-      const finish = GPURenderBundleEncoder.prototype.finish
-      GPURenderBundleEncoder.prototype.finish = function (...args) {
-        const bundle = finish.apply(this, args)
-        inBundle.set(bundle, inBundle.get(this) ?? 0)
-        return bundle
-      }
-      wrap(GPURenderPassEncoder, 'executeBundles', (bundles) => {
-        for (const bundle of bundles) totals.draws += inBundle.get(bundle) ?? 0
+    }
+    const inBundle = new WeakMap()
+    for (const name of [
+      'draw',
+      'drawIndexed',
+      'drawIndexedIndirect',
+      'drawIndirect',
+    ]) {
+      wrap(GPURenderPassEncoder, name, () => totals.draws++)
+      wrap(GPURenderBundleEncoder, name, function () {
+        inBundle.set(this, (inBundle.get(this) ?? 0) + 1)
       })
-      wrap(GPUQueue, 'writeBuffer', (_buffer, _at, data, _from, size) => {
-        totals.writes++
-        totals.bytes += size ?? data.byteLength
-      })
-      for (const name of [
-        'createRenderPipeline',
-        'createRenderPipelineAsync',
-      ]) {
-        wrap(GPUDevice, name, () => totals.pipelines++)
-      }
-      const createBuffer = GPUDevice.prototype.createBuffer
-      GPUDevice.prototype.createBuffer = function (options) {
-        totals.buffers++
-        const buffer = createBuffer.call(this, options)
-        live.set(buffer, options.size)
-        return buffer
-      }
-      wrap(GPUBuffer, 'destroy', function () {
-        live.delete(this)
-      })
-    },
+    }
+    const finish = GPURenderBundleEncoder.prototype.finish
+    GPURenderBundleEncoder.prototype.finish = function (...args) {
+      const bundle = finish.apply(this, args)
+      inBundle.set(bundle, inBundle.get(this) ?? 0)
+      return bundle
+    }
+    wrap(GPURenderPassEncoder, 'executeBundles', (bundles) => {
+      for (const bundle of bundles) totals.draws += inBundle.get(bundle) ?? 0
+    })
+    wrap(GPUQueue, 'writeBuffer', (_buffer, _at, data, _from, size) => {
+      totals.writes++
+      totals.bytes += size ?? data.byteLength
+    })
+    for (const name of ['createRenderPipeline', 'createRenderPipelineAsync']) {
+      wrap(GPUDevice, name, () => totals.pipelines++)
+    }
+    const createBuffer = GPUDevice.prototype.createBuffer
+    GPUDevice.prototype.createBuffer = function (options) {
+      totals.buffers++
+      const buffer = createBuffer.call(this, options)
+      live.set(buffer, options.size)
+      return buffer
+    }
+    wrap(GPUBuffer, 'destroy', function () {
+      live.delete(this)
+    })
   })
-  await settle(page, isReady)
+  await settle(page)
   await page.evaluate((n) => window.clock.play(n, 1000 / 60), WARM_UP)
   const read = () =>
     page.evaluate(() => ({ ...window.totals, held: window.held() }))

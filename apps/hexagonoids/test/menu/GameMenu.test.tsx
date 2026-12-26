@@ -1,11 +1,15 @@
-import { Quaternion, spawnRock, Vector3 } from '@heygrady/hexagonoids-engine'
-import type { ReactiveEngine } from '@heygrady/hexagonoids-engine/solid'
+import {
+  type EngineInstance,
+  Quaternion,
+  spawnRock,
+  Vector3,
+} from '@heygrady/hexagonoids-engine'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { fireEvent, screen, within } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
-  engine: undefined as ReactiveEngine | undefined,
+  engine: undefined as EngineInstance | undefined,
   reportBest: (_event: unknown) => {},
   reportStatus: (_event: unknown) => {},
   hold: vi.fn(),
@@ -14,18 +18,14 @@ const mocks = vi.hoisted(() => ({
   mountAudio: false,
 }))
 
-vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => {
+vi.mock('@heygrady/hexagonoids-engine', async (importOriginal) => {
   const original =
-    await importOriginal<typeof import('@heygrady/hexagonoids-engine/solid')>()
-  const createReactiveEngine: typeof original.createReactiveEngine = (
-    options,
-    hooks
-  ) => {
-    const seeded = { ...options, seed: 'menu' }
-    mocks.engine = original.createReactiveEngine(seeded, hooks)
+    await importOriginal<typeof import('@heygrady/hexagonoids-engine')>()
+  const createGame: typeof original.createGame = (options) => {
+    mocks.engine = original.createGame({ ...options, seed: 'menu' })
     return mocks.engine
   }
-  return { ...original, createReactiveEngine }
+  return { ...original, createGame }
 })
 vi.mock('@heygrady/solid-tone', async (importOriginal) => {
   const { LazyAudio } =
@@ -766,7 +766,7 @@ describe('developer tools', () => {
 
     act(() => mocks.reportBest({ generation: 1, fitness: 2, organism: {} }))
     frames(10)
-    expect(words()).toEqual(['Generation 1, Fitness 2.00'])
+    expect(words()).toEqual(['Generation 1, score 2'])
     expect(player().alive).toBe(true)
 
     act(() => mocks.reportStatus({ phase: 'completed', generationTarget: 1 }))
@@ -774,7 +774,7 @@ describe('developer tools', () => {
     frames(2)
     expect(words()).toEqual([
       expect.stringMatching(
-        /^Trained \d+ generations\. Best fitness 2\.00 at generation 1\.$/
+        /^Trained \d+ generations\. Best score: 2, in generation 1\.$/
       ),
       'Press Esc for the main menu',
     ])
@@ -797,16 +797,17 @@ describe('developer tools', () => {
   })
 
   it("follow the browser's Back button", async () => {
-    const { state, frames } = await start()
+    const { state, player, frames } = await start()
     const goTo = (path: string) => {
       window.history.replaceState({}, '', path)
       act(() => fireEvent.popState(window))
     }
     press(' ')
     frames(2)
+    const { shipId } = player()
     goTo('/mode/spawn-debug')
     expect(menuIsOpen()).toBe(false)
-    expect(state.players.size).toBe(0)
+    expect(player().shipId).not.toBe(shipId)
     frames()
     expect(state.players.size).toBe(1)
 

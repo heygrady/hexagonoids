@@ -1,23 +1,19 @@
-import type { ReactiveEngine } from '@heygrady/hexagonoids-engine/solid'
+import type { EngineInstance } from '@heygrady/hexagonoids-engine'
 import { fireEvent, screen, waitFor } from '@testing-library/dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
-  engine: undefined as ReactiveEngine | undefined,
+  engine: undefined as EngineInstance | undefined,
 }))
 
-vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => {
+vi.mock('@heygrady/hexagonoids-engine', async (importOriginal) => {
   const original =
-    await importOriginal<typeof import('@heygrady/hexagonoids-engine/solid')>()
-  const createReactiveEngine: typeof original.createReactiveEngine = (
-    options,
-    hooks
-  ) => {
-    const seeded = { ...options, seed: 'canvas' }
-    mocks.engine = original.createReactiveEngine(seeded, hooks)
+    await importOriginal<typeof import('@heygrady/hexagonoids-engine')>()
+  const createGame: typeof original.createGame = (options) => {
+    mocks.engine = original.createGame({ ...options, seed: 'canvas' })
     return mocks.engine
   }
-  return { ...original, createReactiveEngine }
+  return { ...original, createGame }
 })
 vi.mock('@heygrady/solid-tone', () => ({
   play: vi.fn(),

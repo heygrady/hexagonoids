@@ -30,37 +30,28 @@
   // The engine takes its seed from here.
   crypto.getRandomValues = (array) => array.fill(12345)
 
-  /** Let everything that waits for a frame draw again. No time passes. */
-  const redraw = () => {
-    const callbacks = [...waiting.values()]
-    waiting.clear()
-    for (const callback of callbacks) callback(now)
-  }
-
+  /** One frame. Time passes only as much as this says. */
   const step = (milliseconds) => {
     now += milliseconds
     frames++
     // Start each frame's random numbers afresh. One extra call then spoils one frame, not the game. Loading takes
     // a different number of frames each time, so they all get the same numbers.
     random = playing ? frames * 7919 : 1
-    redraw()
+    const callbacks = [...waiting.values()]
+    waiting.clear()
+    for (const callback of callbacks) callback(now)
   }
 
   window.clock = {
-    real,
     step,
-    redraw,
-    get frames() {
-      return frames
-    },
-    /** Play frames, pressing the keys that `keys(frame)` asks for. One frame per real one. */
+    /** Play frames, pressing the keys that `keysAt(frame)` asks for. One frame per real one. */
     async play(count, milliseconds, afterEach) {
       // Waiting for a page to load takes a different number of frames each time.
       if (!playing) frames = 0
       playing = true
       const start = frames
       while (frames - start < count) {
-        const wanted = window.keysAt(frames)
+        const wanted = keysAt(frames)
         for (const key of [
           'ArrowLeft',
           'ArrowRight',
@@ -84,7 +75,7 @@
 
   // Someone who turns, thrusts and fires. The space bar at frame 40 starts the game. The arena is the second
   // row of the menu, and has a menu of its own.
-  window.keysAt = (frame) => {
+  const keysAt = (frame) => {
     const isArena = window.game === 'arena'
     if (isArena && frame === 32) return new Set(['ArrowDown'])
     if (frame === 40 || (isArena && frame === 48)) return new Set([' '])

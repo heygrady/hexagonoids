@@ -66,9 +66,8 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
-      # Both the small headless Chromium and the full one: the test takes the first that works.
       - name: Install Chromium
-        run: yarn workspace @heygrady/hexagonoids-app playwright-core install --with-deps chromium
+        run: yarn workspace @heygrady/hexagonoids-app playwright-core install --with-deps --only-shell chromium
 
       - name: Test in the browser
         run: yarn test:browser ${{ matrix.part }}/browser

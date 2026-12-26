@@ -7,9 +7,9 @@ import {
   spawnWave,
   Vector3,
 } from '@heygrady/hexagonoids-engine'
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 
 import { pointUnderCamera } from '../frame/view'
+import { useEngine } from './EngineProvider'
 import { onTick, useFrame } from './FrameProvider'
 
 /** How many rocks drift past behind the title. About half of them are on screen. */
@@ -19,7 +19,7 @@ const TITLE_CHECK_PERIOD = 500
 
 /** Behind the title: rocks that nobody shoots. As in a game, the ones that drift away come back. */
 export function useTitleRocks(): void {
-  const engine = useGameState()
+  const engine = useEngine()
   const { view, hooks } = useFrame()
 
   let checkedAt = Number.NEGATIVE_INFINITY

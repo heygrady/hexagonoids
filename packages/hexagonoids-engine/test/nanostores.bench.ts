@@ -20,7 +20,7 @@ import { type MapStore, map } from 'nanostores'
 import { describe, test } from 'vite-plus/test'
 
 // ---------------------------------------------------------------------------
-// Types mirroring the hexagonoids entity state (simplified, no Babylon refs)
+// Types mirroring the hexagonoids entity state (simplified)
 // ---------------------------------------------------------------------------
 interface ShipState {
   id: string

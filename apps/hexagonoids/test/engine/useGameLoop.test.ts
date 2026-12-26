@@ -11,8 +11,8 @@ vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
     mocks.move = move
   },
 }))
-vi.mock('@heygrady/hexagonoids-engine/solid', () => ({
-  useGameState: () => mocks.engine,
+vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
+  useEngine: () => mocks.engine,
 }))
 
 import { useGameLoop } from '../../src/components/hexagonoids/engine/useGameLoop'

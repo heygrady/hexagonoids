@@ -1,7 +1,7 @@
 // Plays the same games with two builds of the packages, and compares every number to the last bit. Then it
 // times a step with each. For a change that must not change the game, such as new maths.
 //
-//   node .devnotes/projects/01-babylon-lite/check-maths.mjs <old> [games]
+//   node packages/hexagonoids-engine/scripts/check-same-game.mjs <old> [games]
 //
 // <old> is a folder with the old packages, `hexagonoids-engine` and `hexagonoids-environment`, each with its
 // `dist` and `package.json`. To make one from the old code, build it with `yarn build:packages` and copy the
@@ -22,7 +22,7 @@ if (words[0] === 'play') {
 }
 
 async function compare(old, games) {
-  const now = fileURLToPath(new URL('../../../packages', import.meta.url))
+  const now = fileURLToPath(new URL('../..', import.meta.url))
   const run = (folder, kind, seed, timed = '') => {
     const child = spawnSync(
       process.execPath,

@@ -432,13 +432,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babylonjs/core@npm:^9.40.0":
-  version: 9.40.0
-  resolution: "@babylonjs/core@npm:9.40.0"
-  checksum: 10/af78ff97e0398976029ee5b9e9ace647001ddbc618bcb9c76299cabb83702ece5963c6838eeb731704e2e41aaa160c4d1867313f785c75570b84dc8c17c43083
-  languageName: node
-  linkType: hard
-
 "@babylonjs/lite@npm:1.48.0":
   version: 1.48.0
   resolution: "@babylonjs/lite@npm:1.48.0"
@@ -1206,17 +1199,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/h3-babylon@workspace:packages/h3-babylon":
-  version: 0.0.0-use.local
-  resolution: "@heygrady/h3-babylon@workspace:packages/h3-babylon"
-  dependencies:
-    "@babylonjs/core": "npm:^9.40.0"
-    h3-js: "npm:^4.5.0"
-    typescript: "npm:~7.1.2"
-    vite-plus: "catalog:"
-  languageName: unknown
-  linkType: soft
-
 "@heygrady/hexagonoids-app@workspace:apps/hexagonoids":
   version: 0.0.0-use.local
   resolution: "@heygrady/hexagonoids-app@workspace:apps/hexagonoids"
@@ -1287,17 +1269,9 @@ __metadata:
   resolution: "@heygrady/hexagonoids-engine@workspace:packages/hexagonoids-engine"
   dependencies:
     "@neat-evolution/utils": "npm:^0.7.1"
-    "@solidjs/diagnostics": "npm:^2.0.5"
-    "@solidjs/web": "npm:^2.0.5"
     quick-lru: "npm:^8.0.0"
-    solid-js: "npm:^2.0.5"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
-  peerDependencies:
-    solid-js: ^2.0.0
-  peerDependenciesMeta:
-    solid-js:
-      optional: true
   languageName: unknown
   linkType: soft
 

@@ -20,7 +20,6 @@ play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are 
 | [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-lite-switch](tickets/open/261225-game-lite-switch.md)         | Lite, phase 6: built, and waits for the owner to play it  |
-| [261225-game-no-engine-store](tickets/open/261225-game-no-engine-store.md) | Lite, phase 7: take the game out of the Solid store       |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
 
 ## agents
@@ -41,7 +40,6 @@ play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are 
 | [261225-repo-old-mode-redirects](tickets/open/261225-repo-old-mode-redirects.md) | Remove two redirects that nobody needs           |
 | [261225-repo-oversized-files](tickets/open/261225-repo-oversized-files.md)       | Split the longest files                          |
 | [261225-repo-node-crashes](tickets/open/261225-repo-node-crashes.md)             | Node itself sometimes crashes while tests run    |
-| [261225-repo-babylon-cleanup](tickets/open/261225-repo-babylon-cleanup.md)       | Lite, phase 8: remove the last of Babylon.js     |
 
 ## Parked
 

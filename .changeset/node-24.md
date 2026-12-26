@@ -1,5 +1,4 @@
 ---
-'@heygrady/h3-babylon': minor
 '@heygrady/hexagonoids-demo': minor
 '@heygrady/hexagonoids-engine': minor
 '@heygrady/hexagonoids-environment': minor

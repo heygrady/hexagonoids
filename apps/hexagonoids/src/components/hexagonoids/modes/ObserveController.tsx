@@ -3,7 +3,6 @@ import {
   SUPPORTED_ALGORITHMS,
 } from '@heygrady/hexagonoids-demo'
 import { MAX_DELTA } from '@heygrady/hexagonoids-engine'
-import { useGameState } from '@heygrady/hexagonoids-engine/solid'
 import {
   type AgentContext,
   createNeatAgent,
@@ -14,6 +13,7 @@ import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { onCleanup, onSettled } from 'solid-js'
 import { DEFAULT_PLAYER_ID } from '../constants'
+import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
 import { useAppMode } from './AppModeProvider'
 import {
@@ -29,7 +29,7 @@ import {
 /** Trains agents from nothing, and lets the best one of the newest generation fly. */
 export function ObserveController() {
   const frame = useFrame()
-  const engine = useGameState()
+  const engine = useEngine()
   const {
     setObserveTrainingGeneration,
     setObserveTrainingElapsedSeconds,
