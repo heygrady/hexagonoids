@@ -22,13 +22,6 @@ export const start = async ($game: GameStore) => {
   setStatus($game, GameStatus.InProgress)
   gameSetters.setEvolutionStatus(EvolutionStatus.Running)
 
-  if ($game.get().committed == null) {
-    // The champion of the first generation is the first opponent
-    startBackgroundEvolution($game, 1)
-    await $game.get().evolutionPromise
-    commitPending($game)
-  }
-
   const gameLoop = async () => {
     while ($game.get().evolutionStatus !== EvolutionStatus.Ended) {
       // 1. Pause Check

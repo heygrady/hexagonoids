@@ -7,10 +7,12 @@ import {
   type AlgorithmName,
   algorithms,
 } from '@neat-evolution/evolution-session/algorithms'
+import { createInlineWorker } from '@neat-evolution/worker-runtime'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { createSession } from '../src/createSession.js'
 import { Training } from '../src/index.js'
+import { trainPopulation } from '../src/trainPopulation.js'
 
 const names = Object.keys(algorithms) as AlgorithmName[]
 const quick = { algorithm: 'NEAT', populations: 2, seed: 'test' } as const
@@ -91,18 +93,34 @@ describe('Training', { timeout: 60_000 }, () => {
     expect(second.generation).toBe(2)
   })
 
-  it('keeps what it learned when it is stopped', async () => {
+  it('keeps the last champion when it is stopped', async () => {
     const training = new Training({
       ...quick,
       onGeneration: (generation) => {
-        if (generation === 2) void training.stop()
+        if (generation === 11) void training.stop()
       },
     })
     await training.evolve(50)
 
-    expect(training.generation).toBeGreaterThanOrEqual(2)
-    expect(training.generation).toBeLessThan(5)
+    expect(training.generation).toBe(10)
+    expect(training.saved?.populations).toHaveLength(2)
     expect(training.champion).toBeDefined()
+  })
+
+  it('stops in the middle of a generation that never ends', async () => {
+    const training = new Training({
+      ...quick,
+      createWorker: () =>
+        createInlineWorker((handler) => {
+          handler.register(trainPopulation, () => new Promise(() => {}))
+          handler.ready()
+        }),
+    })
+    const evolving = training.evolve(1)
+    await training.stop()
+    await evolving
+
+    expect(training.saved).toBeUndefined()
   })
 
   it('starts fresh with something else from storage, and says why', async () => {

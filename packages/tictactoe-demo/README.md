@@ -101,7 +101,8 @@ if (training.champion !== undefined) {
 | `onGeneration`     | called when all populations have finished a generation                                    |
 
 `training.evolve(generations)` trains more. `training.champion` is the strongest network so far, and
-`training.generation` counts all generations. `training.stop()` ends it early, and keeps what was learned.
+`training.generation` counts all generations. `training.stop()` ends it at once, and
+keeps the last champion and its populations. That loses 10 generations at most.
 
 `InteractiveGame` is one board with a person on one side and a network on the other. It tells its
 listeners about moves and about the end of the game.

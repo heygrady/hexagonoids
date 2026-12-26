@@ -43,6 +43,9 @@ export function TrainingStats() {
         <div class="stat">
           <div class="stat-title">
             {isTraining() ? 'Training' : 'Next Opponent'}
+            {isTraining() && (
+              <span class="loading loading-dots loading-xs ml-2" />
+            )}
           </div>
           <div class="stat-value text-accent">
             {isTraining()

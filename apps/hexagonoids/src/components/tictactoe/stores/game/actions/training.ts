@@ -1,6 +1,7 @@
 import { Training } from '@heygrady/tictactoe-demo'
 import { championExecutor } from '@neat-evolution/evolution-session'
 import { algorithms } from '@neat-evolution/evolution-session/algorithms'
+import type { StaticExecutor } from '@neat-evolution/executor'
 
 import { rateOpponent } from '../../../rateOpponent.js'
 import { bindGameSetters } from '../GameSetters.js'
@@ -11,6 +12,12 @@ import {
   pruneOldPopulations,
   savePopulationToStorage,
 } from '../PopulationPersistence.js'
+
+/** The first opponent, before any training. It likes no square best, so it takes any free one. */
+const untrained: StaticExecutor = {
+  forward: () => new Array(9).fill(Number.NaN),
+  forwardBatch: (batch) => batch.map(untrained.forward),
+}
 
 /**
  * Sets up the training for the chosen algorithm and activation. It goes on from the saved training
@@ -35,13 +42,15 @@ export const openTraining = async ($game: GameStore) => {
     console.warn(`The saved opponent is not used. ${training.ignored}`)
   }
 
-  const takeSnapshot = (): GenerationSnapshot | undefined => {
+  const takeSnapshot = (): GenerationSnapshot => {
     const { champion, generation } = training
-    if (champion === undefined) return undefined
-    const executor = championExecutor(algorithms[algorithm], champion)
+    const executor =
+      champion === undefined
+        ? untrained
+        : championExecutor(algorithms[algorithm], champion)
     const { rating, lossToRandom } = rateOpponent(executor)
     return {
-      generation: champion.generation,
+      generation: champion?.generation ?? 0,
       trainedTo: generation,
       glickoData: rating,
       lossToRandom,
@@ -57,9 +66,11 @@ export const openTraining = async ($game: GameStore) => {
   gameSetters.setTrainingRun({
     evolve: async (generations) => {
       await training.evolve(generations)
-      gameSetters.setPending(takeSnapshot())
       gameSetters.setTrainingGeneration(undefined)
-      await savePopulationToStorage(algorithm, activation, training.saved)
+      const { saved } = training
+      if (saved === undefined) return
+      gameSetters.setPending(takeSnapshot())
+      await savePopulationToStorage(algorithm, activation, saved)
       await pruneOldPopulations(5)
     },
     stop: () => training.stop(),

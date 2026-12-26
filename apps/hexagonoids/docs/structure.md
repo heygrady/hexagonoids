@@ -236,8 +236,13 @@ code of the page ends up in a worker.
 
 **What it costs.** A bundle shares nothing with the page, so what both use is downloaded twice
 ([vitejs/vite#16719](https://github.com/vitejs/vite/issues/16719)): at most the
-28 kB (gzip) of tic-tac-toe's worker.
+34 kB (gzip) of tic-tac-toe's worker.
 
 **Saved opponents.** Tic-tac-toe keeps its training in IndexedDB, one record for each pair of algorithm and
-activation, five at most. The session checks a record when it loads it. A damaged one, or one from an
+activation, five at most. `Training` checks a record when it loads it. A damaged one, or one from an
 earlier version, is ignored, and the training starts fresh.
+
+**Slow methods.** The page offers all five methods, and a generation of DES-HyperNEAT can take a minute. So the game
+never needs the training to play on. The first opponent is untrained and there at once, "Keep Playing" plays the next
+match against the same opponent, and a change of the settings stops the workers without waiting for them. Only the
+opponent itself, and the exam that rates it, are made on the page's own thread, once after each training.

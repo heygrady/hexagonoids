@@ -65,7 +65,7 @@ const savePopulationMetadata = async (
 export const savePopulationToStorage = async (
   algorithm: AlgorithmName,
   activation: Activation,
-  training: SavedTraining | undefined
+  training: SavedTraining
 ): Promise<void> => {
   try {
     await set(getPopulationStorageKey(algorithm, activation), training)

@@ -108,18 +108,18 @@ describe.each([
 
   it('trains tic-tac-toe players, and goes on after a reload', async () => {
     await page.goto(`${site.url}/experiments/tictactoe/`)
-    await trainedTo(11)
+    await trainedTo(10)
     // A dependency that Vite finds late makes the page load again.
     expect(loads).toBe(1)
 
     await page.reload()
-    await trainedTo(21)
+    await trainedTo(20)
     expect(problems).toEqual([])
   })
 
   it('starts fresh over a saved opponent that it cannot read', async () => {
     await page.goto(`${site.url}/experiments/tictactoe/`)
-    await trainedTo(11)
+    await trainedTo(10)
 
     const saved = [
       // What the versions before `EvolutionSession` saved.
@@ -148,7 +148,7 @@ describe.each([
         open.result.close()
       }, value)
       await page.reload()
-      await trainedTo(11)
+      await trainedTo(10)
     }
     expect(log.join()).toContain('The saved opponent is not used.')
     expect(problems).toEqual([])

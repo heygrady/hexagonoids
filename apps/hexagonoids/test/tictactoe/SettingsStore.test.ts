@@ -71,17 +71,4 @@ describe('createSettingsStore', () => {
     setDraftAlgorithm(AlgorithmType.HyperNEAT)
     expect($settings.get().draft.activation).toBe(Activation.GELU)
   })
-
-  it('starts with NEAT when the stored method is not in the list', async () => {
-    storage.set('tictactoe-settings', {
-      committed: { algorithm: 'DES-HyperNEAT', generationsPerMatch: 50 },
-    })
-    const [$settings, loaded] = createSettingsStore()
-    await loaded
-
-    expect($settings.get().committed).toEqual({
-      ...defaultSettingsState.committed,
-      generationsPerMatch: 50,
-    })
-  })
 })

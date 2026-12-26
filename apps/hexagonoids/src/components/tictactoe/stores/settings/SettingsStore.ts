@@ -7,12 +7,12 @@ import {
   saveSettingsToStorage,
 } from './SettingsPersistence.js'
 
-/** The methods to choose from. DES-HyperNEAT is left out: one generation can take a minute. */
 export enum AlgorithmType {
   NEAT = 'NEAT',
   CPPN = 'CPPN',
   HyperNEAT = 'HyperNEAT',
   ES_HyperNEAT = 'ES-HyperNEAT',
+  DES_HyperNEAT = 'DES-HyperNEAT',
 }
 
 // Settings that auto-apply immediately (non-destructive)
@@ -86,10 +86,6 @@ export const createSettingsStore = (): [SettingsStore, Promise<void>] => {
         const loaded = {
           ...defaultSettingsState.committed,
           ...stored.committed,
-        }
-        // A method that is not in the list (any more) would train without a way to see it.
-        if (!Object.values(AlgorithmType).includes(loaded.algorithm)) {
-          Object.assign(loaded, defaultManualApplySettings)
         }
         store.set({
           committed: loaded,

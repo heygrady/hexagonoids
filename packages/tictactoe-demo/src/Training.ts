@@ -1,4 +1,3 @@
-import { createMover } from '@heygrady/tictactoe-environment'
 import type { Activation } from '@neat-evolution/core'
 import {
   type Champion,
@@ -19,9 +18,9 @@ import {
 } from '@neat-evolution/worker-runtime'
 
 import { createSession } from './createSession.js'
-import { playoff } from './playoff.js'
 import {
   finishedGeneration,
+  holdPlayoff,
   registerTraining,
   trainPopulation,
 } from './trainPopulation.js'
@@ -71,7 +70,7 @@ export class Training {
   private readonly count: number
   private last: SavedTraining | undefined
   private running: Promise<void> | undefined
-  private stopping = false
+  private workers: Dispatcher | undefined
 
   constructor(options: TrainingOptions) {
     this.options = options
@@ -110,7 +109,6 @@ export class Training {
     if (this.running !== undefined) {
       throw new Error('This training is already running')
     }
-    this.stopping = false
     this.running = this.run(generations)
     try {
       await this.running
@@ -119,10 +117,15 @@ export class Training {
     }
   }
 
-  /** Ends `evolve` early. What the populations have learned until now is kept. */
+  /**
+   * Ends `evolve` at once, also in the middle of a slow generation. What was learned since the
+   * champion was last chosen is lost, 10 generations at most.
+   */
   async stop(): Promise<void> {
-    this.stopping = true
-    await this.running?.catch(() => undefined)
+    const { workers, running } = this
+    this.workers = undefined
+    await workers?.terminate()
+    await running?.catch(() => undefined)
   }
 
   private async run(generations: number): Promise<void> {
@@ -134,24 +137,25 @@ export class Training {
         threadCount: this.count,
       })
     )
+    this.workers = workers
+    const wasStopped = () => this.workers !== workers
     const reached = new Array<number>(this.count).fill(0)
     workers.addMessageHandler(finishedGeneration, ({ payload }) => {
       const before = Math.min(...reached)
       reached[payload.index] = payload.done
       const all = Math.min(...reached)
       if (all > before) onGeneration?.(this.generation + all)
-      return !this.stopping
     })
 
     try {
-      let left = generations
-      while (left > 0 && !this.stopping) {
+      for (let left = generations; left > 0; left -= ROUND) {
         reached.fill(0)
         const round = Math.min(left, ROUND)
         const populations = await this.trainAll(workers, round)
-        this.last = this.choose(populations, Math.min(...reached))
-        left -= round
+        this.last = await this.choose(workers, populations, round)
       }
+    } catch (error) {
+      if (!wasStopped()) throw error
     } finally {
       await workers.terminate()
     }
@@ -191,14 +195,16 @@ export class Training {
 
   /**
    * Picks the champion again.
+   * @param {Dispatcher} workers - One of them holds the playoff. Some networks take long to build.
    * @param {EvolutionCheckpoint[]} populations - The trained populations
    * @param {number} trained - How many generations they have just trained
-   * @returns {SavedTraining} What to go on from
+   * @returns {Promise<SavedTraining>} What to go on from
    */
-  private choose(
+  private async choose(
+    workers: Dispatcher,
     populations: EvolutionCheckpoint[],
     trained: number
-  ): SavedTraining {
+  ): Promise<SavedTraining> {
     const generation = this.generation + trained
     const candidates = populations.map(({ champion }) => ({
       ...champion,
@@ -207,16 +213,14 @@ export class Training {
     // The champion from before must be beaten, in the same matches.
     if (this.champion !== undefined) candidates.push(this.champion)
 
-    const algorithm = algorithms[this.options.algorithm]
-    const champion =
-      candidates[
-        playoff(
-          candidates.map((one) =>
-            createMover(championExecutor(algorithm, one))
-          ),
-          this.derive('playoff')
-        )
-      ]
+    const place = await workers.call(
+      holdPlayoff({
+        algorithm: this.options.algorithm,
+        candidates,
+        seed: this.derive('playoff'),
+      })
+    )
+    const champion = candidates[place]
     if (champion === undefined) {
       throw new Error('No population finished a generation')
     }
