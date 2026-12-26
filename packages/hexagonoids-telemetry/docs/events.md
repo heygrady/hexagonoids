@@ -21,7 +21,7 @@ here. All names begin with `hexagonoids.`.
 
 - **Trials, not training.** `best` and `average` of a `generation` are what training paid, and training changes from generation to generation. Only
   `trial` can be compared: the points of a pilot in games that had no part in its training. There is one for each lesson. It is one pilot in four
-  worlds, and off by 340 to 540 points, so look at several. The first builds repeated the last trial in each `generation`, and the report leaves
+  worlds, and off by 350 to 550 points (the standard deviation), so look at several. The first builds repeated the last trial in each `generation`, and the report leaves
   that out.
 - **Owed.** Each lost ship is worth a generation. A lesson with more `owed` than `generations` means that the computer is behind. At the start
   of a game nothing is owed, but the pilots learn until their ships have come in.

@@ -33,6 +33,7 @@ them. So OpenTelemetry is loaded once, and nothing gets lost in a worker when th
 `startTelemetry({ endpoint, headers, facts })` sends to `<endpoint>/v1/logs` every five seconds, and when the page is hidden or closed. The
 facts are what is true for the whole session, such as the version of the app. It also records errors that nothing has caught, each message once.
 
+- When a tab closes, the last events still arrive. When the whole browser is killed in the same moment, those of up to five seconds are missing.
 - If the server is away, it tries again for some seconds and then drops those events. When 2,048 are waiting, new ones are dropped.
 - It uses the official SDK and exporter. The SDK for logs is stable, but the exporter for OTLP over HTTP is still 0.x, so both are used in
   `src/browser.ts` only.

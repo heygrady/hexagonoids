@@ -134,7 +134,7 @@ function describeLearning(session: StoredSession): string {
   ]
   return `${table([head, ...rows])}
   Points: what a pilot makes in games that had no part in its training. The mean of the first five trials, and of the last five.
-  With fewer than ten, it is each half of them. One trial is off by 340 to 540 points, so a mean of five still is by 150 to 240.${all.length === 0 ? '' : `\n  ${debt}`}`
+  With fewer than ten, it is each half of them. One trial is off by 350 to 550 points, so a mean of five still is by 150 to 250.${all.length === 0 ? '' : `\n  ${debt}`}`
 }
 
 /** What everybody dies of, and what they do before that. */
