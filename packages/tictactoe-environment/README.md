@@ -1,22 +1,7 @@
 # @heygrady/tictactoe-environment
 
-A NEAT environment adapter for training neural network agents to play Tic-Tac-Toe. This package implements the `@neat-evolution/environment` interface, providing evaluation methods for both individual genomes (gauntlet matches against AI) and head-to-head matches between genomes.
-
-The environment includes configurable scoring based on game outcomes, move confidence, and player position (first vs second), enabling nuanced fitness evaluation beyond simple win/loss counting.
-
-## Purpose
-
-- **NEAT Integration**: Implement the `Environment` interface for use with `@neat-evolution` training systems
-- **Gauntlet Evaluation**: Test genomes against multiple AI opponents (minimax, heuristic, random)
-- **Head-to-Head Matches**: Evaluate pairs of genomes playing against each other
-- **Configurable Scoring**: Fine-tune fitness calculation with outcome weights, confidence multipliers, and position bonuses
-
-## How it Fits into the Ecosystem
-
-- **@heygrady/tictactoe-game**: Uses game logic and AI players from this package
-- **@heygrady/tournament-strategy**: Works with evaluation strategies to run tournaments
-- **@heygrady/tictactoe-demo**: Creates and configures this environment for training runs
-- **@neat-evolution/environment**: Implements the standard environment interface
+Tic-tac-toe as a task for neural networks: matches that can be played again exactly, and an exam that says
+how good a player really is. [@heygrady/tictactoe-demo](../tictactoe-demo/README.md) trains with it.
 
 ## Installation
 
@@ -53,158 +38,50 @@ Then install:
 npm install @heygrady/tictactoe-environment
 ```
 
-## Key Components
+## The network
 
-### Classes
+A network has 18 inputs and 9 outputs. The inputs are the 9 squares with its own pieces and the 9 squares
+with the opponent's. The outputs are a number for each square, and the highest free one is its move. Boards
+that are the same after a turn or a mirror look the same to it.
 
-- **`TicTacToeEnvironment`**: Main environment class implementing `Environment<TicTacToeEnvironmentConfig>`
-
-### Factory Functions
-
-- **`createEnvironment(options?)`**: What a worker file gives to `serveWorker`
-
-### Configuration Types
-
-- **`TicTacToeEnvironmentConfig`**: Complete environment configuration
-- **`GameOutcomeScores`**: Base scores for win/loss/draw outcomes
-- **`ConfidenceMultiplierConfig`**: Min/max multipliers based on move confidence
-- **`PositionWeights`**: Weights for first-player vs second-player positions
-- **`MoveWeightingConfig`**: Strategy for weighting moves by game position
-
-### Scoring Utilities
-
-- **`calculateNormalizationBounds()`**: Compute score normalization ranges
-- **`calculateOpponentNormalizationBounds()`**: Opponent-specific normalization based on expected difficulty
-
-## Usage
-
-### Basic Environment Setup
-
-```typescript
-import {
-  TicTacToeEnvironment,
-  type TicTacToeEnvironmentConfig,
-} from '@heygrady/tictactoe-environment'
-
-// 1. Create environment with default configuration
-const environment = new TicTacToeEnvironment()
-
-// 2. Or customize the configuration
-const customEnvironment = new TicTacToeEnvironment({
-  gameOutcomeScores: {
-    win: 1.0,
-    loss: 0.1,
-    draw: 0.33,
-  },
-  confidenceMultiplier: {
-    min: 0.5, // Penalty for uncertain moves
-    max: 1.5, // Bonus for confident moves
-  },
-  positionWeights: {
-    firstPlayer: 0.4,  // Going first is easier
-    secondPlayer: 0.6, // Going second is harder
-  },
-})
-
-// 3. Get environment description for NEAT configuration
-console.log(environment.description)
-// { inputs: 18, outputs: 9 }
-// 18 inputs = 9 squares for player's pieces + 9 for opponent's pieces
-// 9 outputs = one for each possible move
-```
-
-### Scoring a network
-
-`evaluate` plays one network against the built-in players. `evaluateGroup` plays two networks against
-each other. A tournament strategy calls both.
+## Matches
 
 ```ts
-// score.ts
-import { TicTacToeEnvironment } from '@heygrady/tictactoe-environment'
-import { createRNG } from '@neat-evolution/utils'
+// match.ts
+import { createMover, playMatch } from '@heygrady/tictactoe-environment'
 
-const environment = new TicTacToeEnvironment({
-  gauntletOpponents: [
-    { opponent: 'minimaxAI', numGames: 5, weight: 0.4 },
-    { opponent: 'heuristicAI', numGames: 5, weight: 0.3 },
-    { opponent: 'sleeperAI', numGames: 25, weight: 0.3 },
-  ],
-})
-
-// Any network with 18 inputs and 9 outputs. This one likes the first free square.
+// Any network. This one likes the first free square.
 const forward = () => [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
-const network = {
+const player = createMover({
   forward,
   forwardBatch: (batch: ArrayLike<number>[]) => batch.map(forward),
-}
+})
 
-const rng = createRNG('any text') // the same text gives the same games
-console.log(environment.evaluate(network, { rng }))
-const [scoreA, scoreB] = environment.evaluateGroup([network, network], { rng })
-console.log(scoreA, scoreB)
+// It starts, against somebody who takes any free square.
+console.log(playMatch([player], { seed: 'any text', seat: 0 }))
+// It is second, against itself.
+console.log(playMatch([player], { seed: 'any text', seat: 1, opponent: player }))
 ```
 
-### In a worker
+- `createMover(network)` remembers the network's answer to each position, which makes matches about 18 times
+  faster.
+- `playMatch(players, match)` plays the same match with each player, and gives 1 for a win, 0.8 for a draw
+  and 0 for a loss. The seed decides all the luck.
+- A network as the opponent takes any free square a quarter of the time. Otherwise two networks would play
+  the same game again and again.
 
-```ts
-// train.worker.ts
-import { createEnvironment } from '@heygrady/tictactoe-environment'
-import { serveWorker } from '@neat-evolution/evolution-session'
-import { NEATAlgorithm } from '@neat-evolution/neat'
+## The exam
 
-serveWorker({ algorithms: [NEATAlgorithm], createEnvironment })
-```
+`takeExam(player)` follows every reply that an opponent could make, and gives the exact chance to lose to a
+random and to a perfect opponent. It is for measuring, not for training. See [the exam](docs/exam.md).
 
-The worker makes the same environment again from what `environment.toFactoryOptions()` returned.
+`playEveryGame(first, second)` gives the exact chance of each result between two players.
 
-### Custom Gauntlet Configuration
+## For neat-js
 
-```typescript
-import {
-  TicTacToeEnvironment,
-  type OpponentConfig,
-} from '@heygrady/tictactoe-environment'
-
-// 1. Define opponent lineup with custom weights
-const gauntletOpponents: OpponentConfig[] = [
-  // Perfect player - best possible is draw
-  { opponent: 'minimaxAI', numGames: 10, weight: 0.4 },
-  // Strong player - can sometimes beat
-  { opponent: 'heuristicAI', numGames: 10, weight: 0.3 },
-  // Weak players - should consistently beat
-  { opponent: 'randomAI', numGames: 20, weight: 0.2 },
-  { opponent: 'simpleAI', numGames: 10, weight: 0.1 },
-]
-
-const environment = new TicTacToeEnvironment({ gauntletOpponents })
-```
-
-## Scoring System
-
-### Game Outcome Scores
-
-Base scores awarded for game results:
-
-| Outcome | Default Score | Description |
-|---------|---------------|-------------|
-| Win | 1.0 | Maximum base score for winning |
-| Draw | 0.33 | Partial credit for draw |
-| Loss | 0.1 | Small credit to reward playing moves |
-
-### Confidence Multipliers
-
-Scores are adjusted based on the neural network's decisiveness:
-
-- **Low confidence** (uncertain about move): Score × 0.5 (default min)
-- **High confidence** (decisive about move): Score × 1.5 (default max)
-
-### Position Weights
-
-Accounts for first-move advantage in Tic-Tac-Toe:
-
-- **First player**: Weight 0.4 (easier position)
-- **Second player**: Weight 0.6 (harder position, so scores weighted more)
+`createEnvironment()` gives the `Environment` that an `EvolutionSession` needs. On its own, it scores a
+network by 400 games against somebody who takes any free square.
 
 ## License
 
-MIT License - see [LICENSE](../../LICENSE) for details.
+MIT. See [LICENSE](../../LICENSE).

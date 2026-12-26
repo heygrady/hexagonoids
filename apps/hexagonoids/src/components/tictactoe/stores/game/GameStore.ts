@@ -32,12 +32,11 @@ export const createGameStore = (
 
     // Generation entities
     committed: undefined,
-    training: undefined,
     pending: undefined,
     opponent: undefined,
-    best: undefined,
+    trainingGeneration: undefined,
 
-    // Glicko-2 rating system (matches GlickoStrategy settings)
+    // Glicko-2 rating system
     glicko: new Glicko2(GLICKO_SETTINGS),
     playerGlickoData: { ...DEFAULT_PLAYER_GLICKO_DATA },
     matchHistory: [],

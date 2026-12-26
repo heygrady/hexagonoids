@@ -28,9 +28,11 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | [261225-agents-observe-beats-random](tickets/open/261225-agents-observe-beats-random.md) | Agents in observe mode play no better than random             |
 | [261225-agents-far-rocks-hidden](tickets/open/261225-agents-far-rocks-hidden.md)         | Agents do not see rocks beyond the range of a bullet          |
 | [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |
+| [261225-agents-neat-js-defaults](tickets/open/261225-agents-neat-js-defaults.md)         | Use neat-js's new defaults, together with the retraining      |
 | [261225-agents-retrain](tickets/open/261225-agents-retrain.md)                           | Train the hexagonoids agents again, under the new rules       |
 | [261225-agents-training-tools-drift](tickets/open/261225-agents-training-tools-drift.md) | Help text, scripts and comments that no longer match the code |
-| [261225-agents-tournament-ids](tickets/open/261225-agents-tournament-ids.md)             | Two faults with player ids in tournaments                     |
+| [261225-agents-time-des-hyperneat](tickets/open/261225-agents-time-des-hyperneat.md)     | Time DES- and ES-HyperNEAT again on the page        |
+| [261225-agents-seed-suffix](tickets/open/261225-agents-seed-suffix.md)                   | Text added to a random seed does nothing                      |
 
 ## repo
 

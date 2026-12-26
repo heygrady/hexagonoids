@@ -2,48 +2,21 @@ import { writeFileSync } from 'node:fs'
 import { Worker } from 'node:worker_threads'
 
 import { algorithm, championFile } from './championFile.js'
-import { createTraining } from './createTraining.js'
-import {
-  clearObservedRanges,
-  handleObservedRangeUpdate,
-  readObservedRanges,
-} from './utils/normalizationRange.js'
+import { Training } from './Training.js'
 
-await clearObservedRanges()
-const observedRanges = await readObservedRanges()
+/** The champion of 100 generations rarely has a hole left. More only makes it rarer. */
+const GENERATIONS = 200
 
-const session = createTraining({
+const training = new Training({
   algorithm,
   createWorker: () => new Worker(new URL('./train.worker.js', import.meta.url)),
-  environment: {
-    gauntletOpponents: [
-      { opponent: 'minimaxAI', numGames: 5, weight: 1 / 3 },
-      { opponent: 'heuristicAI', numGames: 5, weight: 1 / 3 },
-      { opponent: 'sleeperAI', numGames: 25, weight: 1 / 3 },
-    ],
-  },
-  strategy: {
-    numSeedTournaments: 10,
-    onObservedRangeUpdate: (ranges) => {
-      handleObservedRangeUpdate(ranges, observedRanges)
-    },
-  },
-  onGeneration: ({ number, champion }, { rating }) => {
-    console.log(
-      `Generation ${number}: fitness ${champion.fitness.toFixed(4)}, rating ${rating.toFixed(0)}`
-    )
+  onGeneration: (generation) => {
+    if (generation % 10 === 0) console.log(`Generation ${generation}`)
   },
 })
 
-process.once('SIGINT', () => void session.stop())
-const reason = await session.evolve({
-  generations: 10_000,
-  secondsLimit: 10_800,
-  patience: 150,
-})
+process.once('SIGINT', () => void training.stop())
+await training.evolve(GENERATIONS)
 
-const best = session.checkpoint?.best
-if (best != null) {
-  writeFileSync(championFile, JSON.stringify(best, null, 2))
-  console.log(`Training ended (${reason}). Saved ${championFile.pathname}`)
-}
+writeFileSync(championFile, JSON.stringify(training.champion, null, 2))
+console.log(`Saved ${championFile.pathname}`)

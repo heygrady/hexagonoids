@@ -12,7 +12,6 @@ import { bindGameSetters } from '../GameSetters.js'
 import {
   EvolutionStatus,
   type GameOutcome,
-  type GenerationSnapshot,
   type MatchRecord,
 } from '../GameState.js'
 import type { GameStore } from '../GameStore.js'
@@ -25,27 +24,6 @@ import { savePlayerDataToStorage } from '../PlayerPersistence.js'
  */
 export const playerToToken = (player: 1 | -1): PlayerToken => {
   return player === 1 ? PlayerToken.X : PlayerToken.O
-}
-
-/**
- * Get the opponent snapshot based on the useBestOpponent setting.
- * @param {GameStore} $game - The game store
- * @returns {GenerationSnapshot} The opponent snapshot to use
- */
-export const getOpponent = (
-  $game: GameStore
-): GenerationSnapshot | undefined => {
-  const state = $game.get()
-  const useBestOpponent = state.$settings.get().committed.useBestOpponent
-
-  if (useBestOpponent && state.best != null) {
-    return { ...state.best }
-  }
-
-  // Fall back to committed, or opponent if committed is not set
-  const committed =
-    state?.committed != null ? { ...state.committed } : undefined
-  return committed ?? state.opponent
 }
 
 /**

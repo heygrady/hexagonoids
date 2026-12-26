@@ -15,7 +15,6 @@ in each place, with their line counts:
   `src/encoding/collectObservations.ts` (756), `src/scenarios/codec.ts` (549)
 - **`packages/hexagonoids-engine`:** `src/features/spatial-index/index.ts` (553),
   `test/nanostores.bench.ts` (483)
-- **`packages/tournament-strategy`:** `src/GlickoStrategy.ts` (678), `src/SwissTournamentStrategy.ts` (483)
 - **`apps/hexagonoids/src/components`:** `hexagonoids/modes/ObserveController.tsx` (568),
   `tictactoe/SettingsPanel.tsx` (479)
 
@@ -31,3 +30,4 @@ Split by subject, not by length. A file about one thing can stay long.
 - 2026-12-25: filed.
 - 2026-12-25: the move to the neat-js release deleted `algorithmRegistry.ts` and tic-tac-toe's
   `EvolutionManager.ts`, and halved `shared.ts`. No branch is in the way of the other files now.
+- 2026-12-25: the new tournament replaced both long files of `packages/tournament-strategy`.

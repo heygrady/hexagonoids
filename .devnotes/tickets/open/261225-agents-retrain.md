@@ -23,3 +23,5 @@ what the tic-tac-toe study finds comes first.
 - 2026-12-25: training runs on the released neat-js now
   ([261225-agents-neat-js-release](../closed/261225-agents-neat-js-release.md)), so only the study is left to
   wait for.
+- 2026-12-25: neat-js has new defaults, and older networks are refused. The retraining takes them over from
+  [261225-agents-neat-js-defaults](261225-agents-neat-js-defaults.md).
