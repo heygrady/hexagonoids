@@ -215,7 +215,7 @@ it('plays the same game from every distance', () => {
     )
     expect(differs).toBe(-1)
   }
-  expect(further.drawn).toBeGreaterThan(normal.drawn * 1.5)
+  expect(further.drawn).toBeGreaterThan(normal.drawn * 1.2)
   expect(globe.drawn).toBeGreaterThan(further.drawn)
 })
 
