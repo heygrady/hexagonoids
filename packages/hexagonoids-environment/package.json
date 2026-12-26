@@ -42,10 +42,10 @@
   "dependencies": {
     "@babylonjs/core": "^9.40.0",
     "@heygrady/hexagonoids-engine": "workspace:^",
-    "@neat-evolution/environment": "^0.6.1",
-    "@neat-evolution/evaluation-runtime": "^0.2.1",
-    "@neat-evolution/executor": "^0.4.1",
-    "@neat-evolution/utils": "^0.7.0"
+    "@neat-evolution/environment": "^0.6.2",
+    "@neat-evolution/evaluation-runtime": "^0.2.2",
+    "@neat-evolution/executor": "^0.4.2",
+    "@neat-evolution/utils": "^0.7.1"
   },
   "devDependencies": {
     "typescript": "~7.1.2",

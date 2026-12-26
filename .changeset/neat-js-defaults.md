@@ -2,6 +2,7 @@
 '@heygrady/hexagonoids-demo': minor
 '@heygrady/tictactoe-demo': minor
 '@heygrady/hexagonoids-app': patch
+'@heygrady/hexagonoids-engine': patch
 '@heygrady/hexagonoids-environment': patch
 '@heygrady/tictactoe-environment': patch
 '@heygrady/tictactoe-game': patch
