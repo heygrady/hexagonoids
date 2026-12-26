@@ -92,6 +92,26 @@ it('sends the events of some seconds together', async () => {
   expect(readFileSync(join(folder, file), 'utf8').match(/\n/g)).toHaveLength(1)
 })
 
+it.each([
+  ['a program drives', { webdriver: true, userAgent: 'Chrome' }],
+  ['has no window', { webdriver: false, userAgent: 'HeadlessChrome/149' }],
+])('leaves out a browser that %s, unless it is told to', async (_, browser) => {
+  setSink(undefined)
+  vi.stubGlobal('navigator', { ...browser, hardwareConcurrency: 8 })
+  const { port } = server.address() as AddressInfo
+  const endpoint = `http://localhost:${port}`
+  const options = { endpoint, headers: { origin: endpoint }, facts: {} }
+  startTelemetry(options)
+  record(said, { text: 'a' })
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(readdirSync(folder)).toEqual([])
+
+  startTelemetry({ ...options, recordsAutomation: true })
+  record(said, { text: 'b' })
+  const { events } = await arrived()
+  expect(events.map(({ fields }) => fields)).toEqual([{ text: 'b' }])
+})
+
 it('writes nothing for a page that was only opened', async () => {
   await vi.advanceTimersByTimeAsync(60_000)
   expect(readdirSync(folder)).toEqual([])

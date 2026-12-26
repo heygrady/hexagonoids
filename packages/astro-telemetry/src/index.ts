@@ -28,12 +28,11 @@ function nameOf(root: URL): string {
 
 /**
  * Whether the pages record. In `astro dev` they do, unless `LOCAL_TELEMETRY` is 0. In a build they do not, unless it is 1:
- * that is a build for a play test on this computer.
+ * that is a build for a play test on this computer. With `all`, both also record the browsers of tests.
  */
-function isRecorded(command: string): boolean {
-  const { LOCAL_TELEMETRY: setting } = process.env
+function isRecorded(command: string, setting: string | undefined): boolean {
   if (command === 'dev') return setting !== '0'
-  return command === 'build' && setting === '1'
+  return command === 'build' && (setting === '1' || setting === 'all')
 }
 
 /**
@@ -55,7 +54,8 @@ export default function telemetry(): AstroIntegration {
         updateConfig,
         injectScript,
       }) => {
-        isOn = isRecorded(command)
+        const { LOCAL_TELEMETRY: setting } = process.env
+        isOn = isRecorded(command, setting)
         const define = { 'import.meta.env.TELEMETRY': JSON.stringify(isOn) }
         updateConfig({ vite: { define } })
         if (!isOn) return
@@ -65,10 +65,11 @@ export default function telemetry(): AstroIntegration {
           'vcs.ref.head.revision': commitOf(root),
           'deployment.environment.name': command,
         }
+        const recordsAutomation = setting === 'all'
         injectScript(
           'before-hydration',
           `import { startTelemetry } from '@heygrady/telemetry/browser'
-startTelemetry(${JSON.stringify({ endpoint: '', facts })})`
+startTelemetry(${JSON.stringify({ endpoint: '', facts, recordsAutomation })})`
         )
       },
       'astro:server:setup': ({ server }) => {

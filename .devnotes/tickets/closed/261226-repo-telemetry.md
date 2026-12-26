@@ -38,3 +38,5 @@ whether anybody was near, and whether it ran smoothly. Measuring that by itself 
   the window and the camera, and counts what is within 16° of the ship besides, as the simulations do.
 - 2026-12-26: a trial of a pilot is an event of its own. Before, each generation repeated the last one, and the report took means of the same trial.
 - 2026-12-26: closed. Done.
+- 2026-12-26: a browser that a program drives, or that has no window, records nothing any more. Pictures for a change to the game had
+  put 13 sessions among the real ones. `LOCAL_TELEMETRY=all` records those browsers too.

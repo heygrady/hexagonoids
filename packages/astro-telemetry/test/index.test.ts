@@ -48,12 +48,21 @@ it('records in a build for a play test', () => {
   expect(flag).toBe('true')
   expect(script?.[0]).toBe('before-hydration')
   expect(script?.[1]).toMatch(
-    /^import \{ startTelemetry \} from '.+'\nstartTelemetry\(\{"endpoint":"","facts":\{.+\}\}\)$/
+    /^import \{ startTelemetry \} from '.+'\nstartTelemetry\(\{"endpoint":"","facts":\{.+\},"recordsAutomation":false\}\)$/
   )
   expect(script?.[1]).toContain('"service.name":"@heygrady/astro-telemetry"')
   expect(script?.[1]).toMatch(
     /"vcs.ref.head.revision":"([0-9a-f]+\+?|unknown)"/
   )
+})
+
+it('records the browsers of tests only when it is told to', () => {
+  vi.stubEnv('LOCAL_TELEMETRY_DIR', '/nowhere/telemetry')
+  expect(setUp('dev').script?.[1]).toContain('"recordsAutomation":false')
+  vi.stubEnv('LOCAL_TELEMETRY', 'all')
+  for (const command of ['dev', 'build'] as const) {
+    expect(setUp(command).script?.[1]).toContain('"recordsAutomation":true')
+  }
 })
 
 it('records in the dev server, unless the variable says no', () => {

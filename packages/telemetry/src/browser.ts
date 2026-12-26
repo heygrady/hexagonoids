@@ -32,14 +32,22 @@ export interface TelemetryOptions {
   headers?: Record<string, string>
   /** What is true for the whole session, such as the version of the app. */
   facts: Record<string, string | number | boolean>
+  /** Also record a browser that nobody sits in front of. Otherwise the runs of a test mix with what people did. */
+  recordsAutomation?: boolean
 }
 
-/** Sends everything that this page and its workers record, as OpenTelemetry logs. */
+/** Whether a program drives this browser, or it has no window. */
+const isAutomated = () =>
+  navigator.webdriver || navigator.userAgent.includes('Headless')
+
+/** Sends everything that this page and its workers record, as OpenTelemetry logs. In a browser of a test it does nothing. */
 export function startTelemetry({
   endpoint,
   headers = {},
   facts,
+  recordsAutomation = false,
 }: TelemetryOptions): void {
+  if (isAutomated() && !recordsAutomation) return
   const session = crypto.randomUUID()
   const exporter = new OTLPLogExporter({ url: `${endpoint}/v1/logs`, headers })
   const provider = new LoggerProvider({
