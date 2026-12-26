@@ -102,6 +102,12 @@ the old one after each picture. Babylon.js rounds the numbers of its nodes to 32
 two cameras drift apart, by a seventh of a pixel after four seconds. Nobody can see that. But a new ship appears under
 the camera, so without this step two arena games are no longer the same after the first crash.
 
+**One difference is on purpose**, and came after that comparison. The old game hid a rock once its middle was a little
+way out of the picture, even if a part of it was still to be seen in a corner. Now a rock, a ship, a bullet or a lit cell
+is drawn as long as any part of it can be seen. In an arena with 10 opponents, a rock was missing in 1.2% of the
+pictures, and on a canvas as narrow as a phone in 4.8%. It was up to 93 pixels inside the picture. Now none is. It costs
+about 0.002 ms for each picture in Play and 0.015 ms in the arena, and about 2% more rocks, ships and bullets.
+
 Facts about the old picture that the new game keeps:
 
 - The last picture decides much of the next one: where the ship was for the camera, what is too far from the

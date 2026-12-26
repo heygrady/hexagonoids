@@ -162,12 +162,14 @@ function fitBox(view: View): void {
 /** Room for rounding at the edges of the box. */
 const SLACK = 0.001
 
+/** Whether something is drawn: a thing around a point of the globe, and the radius of it in the globe's units. */
+export type DrawnTest = (point: SpatialPoint, radius: number) => boolean
+
 /**
- * A test for "drawn": whether a point of the globe is in the upright box round the turned box. That is mostly
- * more than what is in view. Only the middle of a thing counts, so a rock can go while a corner of the screen
- * still shows a part of it.
+ * A test for "drawn". Everything of which a part can be in view is, and also what is in the upright box round the
+ * turned box. That is mostly more than what is in view. A cell that is lit there still glows when the camera comes.
  */
-export function createDrawnTest(view: View): (point: SpatialPoint) => boolean {
+export function createDrawnTest(view: View): DrawnTest {
   const { boxMin, boxMax, rotation } = view
   const corners = Array.from({ length: 8 }, (_, i) =>
     new Vector3(
@@ -184,41 +186,50 @@ export function createDrawnTest(view: View): (point: SpatialPoint) => boolean {
   const [minX, maxX] = range(corners.map(({ x }) => x))
   const [minY, maxY] = range(corners.map(({ y }) => y))
   const [minZ, maxZ] = range(corners.map(({ z }) => z))
-  return ({ x, y, z }) =>
+  const isInBox = ({ x, y, z }: SpatialPoint) =>
     x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ
+  const isInSight = createSight(view)
+  return (point, radius) => isInBox(point) || isInSight(point, radius)
 }
 
-/**
- * Room around the middle of a rock, in the globe's units: the rock itself, and half as much again. The rock is
- * first drawn one frame later, and by then it and the camera have moved a little.
- */
-const ROCK_ROOM = ROCK_LARGE_RADIUS * 1.5
+/** Whether the camera would see any of a large rock at a point. */
+export const wouldSeeRock = (view: View, point: SpatialPoint): boolean =>
+  createSight(view)(point, ROCK_LARGE_RADIUS)
 
 /** The camera in its own space, and the way it looks. */
 const EYE = new Vector3(0, CAMERA_RADIUS, NUDGE)
 const EYE_DISTANCE = EYE.length()
 const AHEAD = EYE.scale(-1 / EYE_DISTANCE)
 const UPWARD = new Vector3(0, -AHEAD.z, AHEAD.y)
+const HORIZON = Math.acos(RADIUS / EYE_DISTANCE)
 
-/** Whether the camera would see any of a large rock at a point. */
-export function wouldSeeRock(view: View, point: SpatialPoint): boolean {
-  const place = toCameraSpace(view, point)
+/**
+ * Room around a thing: its radius, and half as much again. It is first drawn one frame later, and by then it and the
+ * camera have moved a little.
+ */
+const ROOM = 1.5
 
-  // Behind the horizon?
-  const cosine = Vector3.Dot(place, EYE) / (RADIUS * EYE_DISTANCE)
-  const angleFromEye = Math.acos(Math.max(-1, Math.min(1, cosine)))
-  const horizon = Math.acos(RADIUS / EYE_DISTANCE)
-  if (angleFromEye > horizon + ROCK_ROOM / RADIUS) return false
-
-  // Past an edge of the screen?
-  const fromEye = place.subtract(EYE)
-  const depth = Vector3.Dot(fromEye, AHEAD)
+/** A test for "a part of it can be in view": behind no horizon, and past no edge of the screen. */
+function createSight(view: View): DrawnTest {
   const half = FIELD_OF_VIEW / 2
   const halfAcross = Math.atan(Math.tan(half) * (view.width / view.height))
-  const pastEdge = (sideways: number, angle: number) =>
+  const pastEdge = (sideways: number, depth: number, angle: number) =>
     Math.abs(sideways) * Math.cos(angle) - depth * Math.sin(angle)
-  return (
-    pastEdge(fromEye.x, halfAcross) < ROCK_ROOM &&
-    pastEdge(Vector3.Dot(fromEye, UPWARD), half) < ROCK_ROOM
-  )
+
+  // Most of the world is behind the horizon, so look at that first.
+  const eye = EYE.applyRotationQuaternion(view.rotation)
+
+  return (point, radius) => {
+    const { x, y, z } = point
+    const reach = radius * ROOM
+    const cosine = (x * eye.x + y * eye.y + z * eye.z) / EYE_DISTANCE
+    if (cosine < Math.cos(HORIZON + reach / RADIUS)) return false
+
+    const fromEye = toCameraSpace(view, point).subtract(EYE)
+    const depth = Vector3.Dot(fromEye, AHEAD)
+    return (
+      pastEdge(fromEye.x, depth, halfAcross) < reach &&
+      pastEdge(Vector3.Dot(fromEye, UPWARD), depth, half) < reach
+    )
+  }
 }

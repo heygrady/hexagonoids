@@ -47,3 +47,4 @@ What was compared and measured is in the project.
 - 2026-12-25: added the arena's ships.
 - 2026-12-25: phase 5 is done. Added how to use the frame, and what else goes.
 - 2026-12-25: built. The site draws with Babylon Lite. The owner has to play it.
+- 2026-12-25: rocks and lit cells no longer vanish in the corners while a part of them is in view.

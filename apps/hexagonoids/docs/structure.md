@@ -68,6 +68,10 @@ Two folders have plain functions and no Solid:
 
 **A new game** has to call `frame.startGame()`, right after the engine starts it. That puts the camera over the ship.
 
+**What is drawn.** `createDrawnTest` in `view.ts` says yes to all of which a part can be in the picture, and to
+some things around it. It needs the radius of the thing. A new kind of thing has to give one, or it vanishes while
+its edge is still in view.
+
 **Shapes.** The outlines are plain pairs of numbers in `ship/shipShapes.ts` and `rock/rockShapes.ts`. What is drawn,
 the crash check and the menu's ship all come from them.
 

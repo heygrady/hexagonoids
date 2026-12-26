@@ -7,11 +7,16 @@
  */
 
 import {
+  BULLET_RADIUS,
   type EngineHooks,
   type GameState,
+  ROCK_LARGE_RADIUS,
   ROCK_LARGE_SIZE,
+  ROCK_MEDIUM_RADIUS,
   ROCK_MEDIUM_SIZE,
+  ROCK_SMALL_RADIUS,
   ROCK_SMALL_SIZE,
+  SHIP_RADIUS,
   type ShipState,
   type SpatialPoint,
 } from '@heygrady/hexagonoids-engine'
@@ -61,16 +66,19 @@ import {
 /** How large a rock is drawn, and the sparks that it leaves. */
 const ROCK_LOOKS = {
   [ROCK_LARGE_SIZE]: {
+    radius: ROCK_LARGE_RADIUS,
     scale: ROCK_LARGE_SCALE,
     speed: EXPLOSION_LARGE_SPEED,
     lifetime: EXPLOSION_LARGE_LIFETIME,
   },
   [ROCK_MEDIUM_SIZE]: {
+    radius: ROCK_MEDIUM_RADIUS,
     scale: ROCK_MEDIUM_SCALE,
     speed: EXPLOSION_MEDIUM_SPEED,
     lifetime: EXPLOSION_MEDIUM_LIFETIME,
   },
   [ROCK_SMALL_SIZE]: {
+    radius: ROCK_SMALL_RADIUS,
     scale: ROCK_SMALL_SCALE,
     speed: EXPLOSION_SMALL_SPEED,
     lifetime: EXPLOSION_SMALL_LIFETIME,
@@ -289,12 +297,13 @@ export function createFrame(
       const nextShown = new Map<string, SpatialPoint>()
       const nextHidden = new Set<string>()
       const drawn = <Thing extends SpatialPoint & { id: string }>(
-        things: Map<string, Thing>
+        things: Map<string, Thing>,
+        radiusOf: (thing: Thing) => number
       ): Thing[] => {
         const list: Thing[] = []
         for (const thing of things.values()) {
           const { id, x, y, z } = thing
-          if (isDrawn(shown.get(id) ?? thing)) {
+          if (isDrawn(shown.get(id) ?? thing, radiusOf(thing))) {
             list.push(thing)
             nextShown.set(id, { x, y, z })
           } else nextHidden.add(id)
@@ -302,19 +311,23 @@ export function createFrame(
         return list
       }
 
+      const drawnShips = drawn(ships, () => SHIP_RADIUS)
+      const drawnRocks = drawn(rocks, ({ size }) => ROCK_LOOKS[size].radius)
+      const drawnBullets = drawn(bullets, () => BULLET_RADIUS)
+      shown = nextShown
+      hidden = nextHidden
+
       emptyLists(lists)
-      addShips(lists, drawn(ships))
-      for (const { id, orientation, size } of drawn(rocks)) {
+      addShips(lists, drawnShips)
+      for (const { id, orientation, size } of drawnRocks) {
         const list = lists.rocks[rockShape(id)]
         const { scale } = ROCK_LOOKS[size]
         if (list === undefined) continue
         addInstance(list, orientation, 0, RADIUS, 0, ROCK_YAW, scale)
       }
-      for (const { orientation } of drawn(bullets)) {
+      for (const { orientation } of drawnBullets) {
         addInstance(lists.bullets, orientation, 0, RADIUS, 0, 0, BULLET_SCALE)
       }
-      shown = nextShown
-      hidden = nextHidden
       debris.fill(lists, now)
 
       const player = players.get(DEFAULT_PLAYER_ID)

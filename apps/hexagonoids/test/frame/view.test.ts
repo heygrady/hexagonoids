@@ -3,12 +3,17 @@ import {
   ROCK_LARGE_RADIUS,
   Vector3,
 } from '@heygrady/hexagonoids-engine'
+import { cellToVertexes } from 'h3-js'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
   CAMERA_RADIUS,
   RADIUS,
 } from '../../src/components/hexagonoids/constants'
+import {
+  cellAt,
+  createCells,
+} from '../../src/components/hexagonoids/frame/cells'
 import {
   createDrawnTest,
   createView,
@@ -20,6 +25,7 @@ import {
   wouldSeeRock,
 } from '../../src/components/hexagonoids/frame/view'
 import { FIELD_OF_VIEW } from '../../src/components/hexagonoids/render/camera'
+import { createLists } from '../../src/components/hexagonoids/render/instances'
 
 /**
  * A point of the globe that is `across` and `upward` of the middle of the screen, as shares of the way out. It
@@ -81,9 +87,53 @@ describe.each(windows)('in %s', (_name, width, height) => {
         .map(([x, y]) => pointOnScreen(view, x, y))
         .filter(({ x }) => !Number.isNaN(x))
       expect(seen.length).toBeGreaterThan(9)
-      expect(seen.every((point) => isDrawn(point))).toBe(true)
-      expect(isDrawn(place.scale(-1))).toBe(false)
-      expect(isDrawn(pointOnScreen(view, 0, 0).scale(-1))).toBe(false)
+      expect(seen.every((point) => isDrawn(point, 0))).toBe(true)
+      expect(isDrawn(place.scale(-1), ROCK_LARGE_RADIUS)).toBe(false)
+      expect(isDrawn(pointOnScreen(view, 0, 0).scale(-1), 0)).toBe(false)
+    }
+  })
+
+  const corners = [
+    [-1, -1],
+    [-1, 1],
+    [1, -1],
+    [1, 1],
+  ] as const
+
+  it('draws a rock while a part of it is in a corner', () => {
+    const view = createView(width, height)
+    for (const place of places) {
+      lookAt(view, place)
+      const isDrawn = createDrawnTest(view)
+      const middle = pointOnScreen(view, 0, 0)
+      for (const [x, y] of corners) {
+        const corner = pointOnScreen(view, x, y)
+        // In a very wide window the corners show the sky.
+        if (Number.isNaN(corner.x)) continue
+        const axis = Vector3.Cross(middle, corner).normalize()
+        const turn = Quaternion.RotationAxis(axis, ROCK_LARGE_RADIUS / RADIUS)
+        expect(
+          isDrawn(corner.applyRotationQuaternion(turn), ROCK_LARGE_RADIUS)
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('draws a lit cell while a part of it is in view', () => {
+    const view = createView(width, height)
+    for (const place of places) {
+      lookAt(view, place)
+      const seen = onScreen
+        .map(([x, y]) => pointOnScreen(view, x, y))
+        .filter(({ x }) => !Number.isNaN(x))
+      const cells = createCells()
+      for (const point of seen) cells.visit(point, 0)
+      const { cells: list } = createLists()
+      cells.fill(list, 0, createDrawnTest(view))
+
+      const all = new Set(seen.map((point) => cellAt(point)))
+      const triangles = [...all].map((cell) => cellToVertexes(cell).length)
+      expect(list.count).toBe(triangles.reduce((sum, n) => sum + n, 0))
     }
   })
 
@@ -119,9 +169,9 @@ it('sees more after the window gets wider', () => {
   const view = createView(720, 720)
   const wide = createView(1440, 720)
   const right = pointOnScreen(wide, 0.95, 0)
-  expect(createDrawnTest(view)(right)).toBe(false)
+  expect(createDrawnTest(view)(right, 0)).toBe(false)
   resize(view, 1440, 720)
-  expect(createDrawnTest(view)(right)).toBe(true)
+  expect(createDrawnTest(view)(right, 0)).toBe(true)
   expect(view).toEqual(wide)
 })
 
