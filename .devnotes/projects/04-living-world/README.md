@@ -53,10 +53,8 @@ A world full of pilots that live, die and evolve, for as long as one likes. A pe
 
 A few minutes of play make thousands of generations. Do pilots still learn then, and what helps?
 
-Known: in three runs of 800 generations for each goal, they got better until the end, but ever more slowly. They do not learn the games
-by heart, because each generation plays eight new ones. What does hold them back, probably:
+They do not learn the games by heart, because each generation plays new ones. What does hold them back, probably:
 
-- **The world stays the same.** The others are always the same rule-based pilots.
 - **Luck.** The better the pilots, the smaller the difference between them, and the more games it takes to see it.
 - **The search.** A search that changes only the weights made 2.6 times NEAT's points for the same work.
 - **One species, one set of mutation numbers**, for ever.
@@ -68,6 +66,48 @@ To try, each against today's training, for the same computing time, and judged i
 3. **More games for each network** as the pilots get better.
 4. **A polish of the weights** of the best network, between generations.
 5. **More species**, or fresh blood when nothing gets better.
+
+### What came out so far
+
+**Points only, and a generation that flies together** (2026-12-26). That is how the game trains now
+([what a pilot is rewarded for](../../../packages/hexagonoids-environment/docs/goals.md)). In new worlds with eight rule-based
+pilots, with a full turn of four ships:
+
+| Pilot (seed)    | Points at 200 generations | At 500 | A ship lives, at 500 | Hit, at 500 |
+| --------------- | ------------------------- | ------ | -------------------- | ----------- |
+| Hunter (1)      | 3,338                     | 4,507  | 20 s                 | 26%         |
+| Hunter (2)      | 3,998                     | 4,564  | 21 s                 | 26%         |
+| Generalist (1)  | 3,915                     | 4,175  | 19 s                 | 27%         |
+| Rule-based      | 5,396                     |        | 28 s                 | 58%         |
+
+**What was tried before that**, with the same goals in an older build of the world. These points are for **three** ships, so they are
+about a quarter lower. The rule-based pilot made 3,692 there.
+
+| Training of a generalist                                   | Generations | Points with three ships | A ship lives |
+| ---------------------------------------------------------- | ----------- | ----------------------- | ------------ |
+| A second near ships pays 60 points                         | 60          | 418                     | 37 s         |
+| Points only                                                | 500         | 3,389 and 3,408         | 18 to 19 s   |
+
+| The same, but the company in the exam is the pilot's own kind       | Generations | Points with three ships | A ship lives |
+| ------------------------------------------------------------------- | ----------- | ----------------------- | ------------ |
+| Points only                                                         | 500         | 2,081 and 2,171         | 13 to 14 s   |
+| Hunger too: who hits nothing for 25 seconds is out                  | 500         | 2,342                   | 10 s         |
+| Points only, and half of the shots must hit for all of them to count | 310         | 2,323                   | 26 s         |
+
+- **Hunger brings nothing** once time does not pay any more. What it does is make them die sooner.
+- **Each network alone among rule-based pilots** took about 30 s of one core for a generation, and together it takes about 1 s.
+
+The scripts are in `deep/`. They need the packages packed, and frozen with `freeze.sh`.
+
+| Script          | What it does                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------- |
+| `train.mjs`     | trains one population, and goes on where it stopped. `deep.sh` works through a list of them           |
+| `variants.mjs`  | the ways to train                                                                                     |
+| `progress.sh`   | how far each run is                                                                                   |
+| `scorecard.mjs` | how good the pilots of a run are in new worlds, and whether that is for the right reasons             |
+| `average.mjs`   | how honest "AI average" is, and what each limit of a goal takes away                                  |
+| `arena.mjs`     | what a person meets, and what the opponents die of                                                    |
+| `population.mjs` | how large the networks of a population are, and how different they still are                          |
 
 **What pilots see** is part of it. They look all around, see rocks 29° away and ships 90° away. A person sees 12° up and down and 21° to
 the sides, a little more ahead when fast. So pilots see more than a person, and do not see shots. The owner asked if a fair view, only what a person's
