@@ -8,6 +8,7 @@ interface Pilot {
 
 /** A game began, or a world of the overseer. */
 export const gameStarted = defineEvent<{
+  /** `single`, `arena` or `overseer`, or the name of a developer tool. */
   game: string
   opponents?: number
   rocks?: string

@@ -8,11 +8,13 @@ The tools and their settings, releases, hosting, file upkeep across packages, an
 
 Read first: [AGENTS.md](../../AGENTS.md) and [development.md](../../development.md).
 
-Code: everything at the root, `packages/template-ts`, `apps/hexagonoids/astro.config.js` and
+Code: everything at the root, `packages/template-ts`, `packages/telemetry`, `packages/astro-telemetry`, `apps/hexagonoids/astro.config.js` and
 `apps/hexagonoids/public`.
 
 ## Now
 
+- Play sessions on this computer leave a record, and `yarn telemetry` reads it
+  ([261226-repo-telemetry](../tickets/open/261226-repo-telemetry.md)).
 - The move to Vite+, one tool for formatting, linting, tests and builds, is in
   [pull request 26](https://github.com/heygrady/hexagonoids/pull/26).
 - The home page no longer downloads the training data

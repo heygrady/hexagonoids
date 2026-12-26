@@ -1,0 +1,44 @@
+# The events of the game
+
+The definitions are in [`src/events.ts`](../src/events.ts), with a comment for each field. An event that answers no question does not belong
+here. All names begin with `hexagonoids.`.
+
+| Event        | When                                                          | Which question it answers                                       |
+| ------------ | ------------------------------------------------------------- | --------------------------------------------------------------- |
+| `game`       | a game or a world begins                                      | what was played, with which settings, and how far the pilots were |
+| `generation` | each of the first 50 of a population, then every tenth        | do the pilots get better, and how fast?                         |
+| `lesson`     | a population has learned while its ships were away            | does the computer keep up with the deaths?                      |
+| `champion`   | every 50 generations; the network is the attachment           | what does such a pilot do in a test?                            |
+| `death`      | a ship is lost                                                | what do they die of, what did they do before, and did the player see it? |
+| `round`      | a round of the arena is over                                  | how long does it last, and who has the most points?             |
+| `world`      | every ten seconds of play                                     | too many rocks or too few, and is anybody there?                |
+| `frames`     | every ten seconds of play                                     | does it run smoothly?                                           |
+
+`exception` is for errors that nothing has caught. The general package records it.
+
+## Reading them
+
+- **Trials, not training.** `best` and `average` of a `generation` are what training paid, and training changes from generation to generation. Only
+  `trial` can be compared: the points of a pilot in games that had no part in its training. It is one pilot in four worlds, so look at several.
+- **Owed.** Each lost ship is worth a generation. A lesson with more `owed` than `generations` means that the computer is behind. At the start
+  of a game nothing is owed, but the pilots learn until their ships have come in.
+- **A life** goes from when a ship comes in until it is lost. `points`, `shots` and the hits are of that life only.
+- **Seen** means in the picture, also far away. Rocks and ships of `world` are counted four times a second.
+- **Dropped** pictures are guessed: a picture that took twice the median counts as one left out.
+
+## Flying a champion
+
+The attachment is the champion as `@neat-evolution/evolution-session` gives it:
+
+```js
+const champion = JSON.parse(readFileSync(file, 'utf8'))
+const network = championExecutor(NEATAlgorithm, champion)
+```
+
+## Size and cost
+
+An hour in the arena with 10 opponents is about 1.8 MB of events, and an hour with 30 ships of the overseer 2.3 MB. On the disk that is at
+most 1 MB while it runs, and about 100 kB when it is compressed. A champion takes 7 kB at generation 50, and more later.
+
+Looking at the game takes 0.4 µs for a picture, and 50 µs for each fifteenth, when it counts what is on the screen. That is the same with 10
+opponents and with 30 ships. Measured in Node, on an M4 Pro. The page sends every five seconds.

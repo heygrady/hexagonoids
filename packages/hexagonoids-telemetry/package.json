@@ -26,8 +26,7 @@
     "check": "yarn build && vp check",
     "format": "yarn build && vp check --fix",
     "lint": "yarn build && vp lint",
-    "test": "yarn build && vp test",
-    "telemetry": "node ./dist/esm/cli.js"
+    "test": "yarn build && vp test"
   },
   "dependencies": {
     "@heygrady/telemetry": "workspace:^"

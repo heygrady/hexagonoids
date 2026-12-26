@@ -46,8 +46,8 @@ export interface GameWatcherOptions {
   zoom: () => number
   /** Which network flies this player's ship now. */
   pilotOf: (playerId: string) => Life['pilot']
-  /** What the player chose for the game that begins. */
-  choices: () => Omit<FieldsOf<typeof gameStarted>, 'game'>
+  /** Which game this is, and what the player chose for it. */
+  describeGame: () => FieldsOf<typeof gameStarted>
 }
 
 export interface GameWatcher {
@@ -80,7 +80,7 @@ export function watchGame({
   isOnScreen,
   zoom,
   pilotOf,
-  choices,
+  describeGame,
 }: GameWatcherOptions): GameWatcher {
   const lives = new Map<string, Life>()
   /** How a ship is being lost, by its id. The engine says what touched before it says who is lost. */
@@ -104,11 +104,7 @@ export function watchGame({
     lives.clear()
     rounds = 0
     isRoundOn = false
-    const isAlone = state.mode === 'single'
-    record(gameStarted, {
-      game: isAlone ? 'play' : state.mode,
-      ...(isAlone ? {} : choices()),
-    })
+    record(gameStarted, describeGame())
   }
 
   const lookForRounds = () => {

@@ -322,6 +322,19 @@ to `hud/AsteroidsFont.json` with [facetype.js](http://gero3.github.io/facetype.j
 on the page. The font has no parentheses, slash or
 ampersand.
 
+## Telemetry
+
+What happens in a game is recorded in `astro dev`, and in a build that was made for a play test. A normal build has nothing of it, and
+`test/render/browser/normalBuild.browser.ts` looks for it there. `yarn telemetry` reads it.
+
+- `telemetry/watchGame.ts` watches ships, rounds, the screen and the pictures. It only reads the engine's state. `GameTelemetry.tsx`
+  connects it to the page.
+- `telemetry/watchPopulations.ts` runs in the population worker, and `telemetry/recordLesson.ts` on the page.
+- All of them call `record`, and nothing else. Where that goes is not their business.
+
+To record something new, first find the question that it answers, then add it to
+[the events](../../../packages/hexagonoids-telemetry/docs/events.md).
+
 ## Training in the browser
 
 The arena, the overseer's world, observe mode and tic-tac-toe train in web workers. Nothing is trained before, and only tic-tac-toe saves
@@ -351,11 +364,11 @@ for each method, always a new one.
   at the start of a game until its last ship comes in. `training/learnOnDeath.ts` decides that. It knows nothing of the page,
   and any game that has pilots can use it: give it who belongs to which population, and call `look` after each step.
   - Populations that learn at the same moment share the workers, so each is slower.
-  - A generation begins only if it should be done before the ship is back, going by how long the last one took. The
-    first one after a death always runs, or a slow computer would never finish any. So a slow one can
-    still compute for a moment after the ship is back.
+  - A generation begins only if it should be done before the ship is back, going by how long the last one took.
+  - **Every lost ship is worth a generation.** A computer that needs longer for one owes the rest, ten at most for a population, and goes
+    on after the ships are back until it has caught up. They fly with the newest pilot that there is by then.
   - **In a pause nobody learns**, because the game stands still. What a population was doing is dropped, and it goes on with the
-    time that was left. In the menus nobody learns either.
+    time that was left. It owes nothing any more. In the menus nobody learns either.
   - **Between rounds they go on,** and next to the result of the game, because their world does.
 - **Which population.** The arena's menu has three choices, and `createArenaPilots` in `training/arenaPilots.ts` is where they differ:
   - *Current* goes on from the last visit. Its workers start when the arena's screen opens, and end when the player leaves.

@@ -1,0 +1,233 @@
+import type { EventType } from '@heygrady/telemetry'
+import type { StoredEvent, StoredSession } from '@heygrady/telemetry/node'
+import { expect, it } from 'vite-plus/test'
+
+import {
+  type FieldsOf,
+  framesDrawn,
+  gameStarted,
+  generationDone,
+  lessonDone,
+  roundDone,
+  shipLost,
+  worldSeen,
+} from '../src/index.js'
+import { list, report } from '../src/report.js'
+
+const START = new Date('2026-12-26T14:03:00').getTime()
+
+/** A session with an event for each second. */
+function session(...events: Array<Omit<StoredEvent, 'at'>>): StoredSession {
+  return {
+    session: 'one',
+    name: '2026-12-26T14-03-00-000-abcdef',
+    facts: {
+      'vcs.ref.head.revision': 'abc1234',
+      'deployment.environment.name': 'build',
+      'browser.cores': 8,
+      'browser.window': '1280x720',
+    },
+    bytes: 12_345,
+    events: events.map((event, i) => ({ ...event, at: START + i * 1000 })),
+  }
+}
+const event = <Fields extends object>(
+  { name }: EventType<Fields>,
+  fields: Fields
+) => ({ name, fields: { ...fields } })
+
+const lost = (fields: Partial<FieldsOf<typeof shipLost>>) =>
+  event(shipLost, {
+    who: 'opponent-1',
+    goal: 'hunter',
+    generation: 1,
+    cause: 'rock',
+    seconds: 10,
+    points: 100,
+    shots: 4,
+    rocksHit: 1,
+    shipsHit: 0,
+    speed: 0.5,
+    ...fields,
+  })
+const generation = (number: number, trial: number) =>
+  event(generationDone, {
+    goal: 'hunter',
+    fresh: false,
+    generation: number,
+    best: 1,
+    trial,
+    species: 5,
+    links: 100 + number,
+    ms: 100,
+    workers: 6,
+  })
+const world = { seconds: 10, zoom: 1 }
+const frames = { pictures: 600, median: 16.7, slowest: 20, dropped: 0 }
+
+/** The cells of the line that begins with a word. */
+const cells = (page: string, start: string) => {
+  const line = page.split('\n').find((each) => each.trim().startsWith(start))
+  return line?.trim().split(/\s{2,}/)
+}
+
+const page = report(
+  session(
+    event(gameStarted, { game: 'arena', opponents: 8, rocks: 'high' }),
+    ...[100, 200, 300, 400, 500, 900, 1000, 1100, 1200, 1300].map((trial, i) =>
+      generation(i + 1, trial)
+    ),
+    event(lessonDone, {
+      goal: 'hunter',
+      fresh: false,
+      owed: 1,
+      generations: 9,
+      ms: 3600,
+    }),
+    event(lessonDone, {
+      goal: 'hunter',
+      fresh: false,
+      owed: 3,
+      generations: 1,
+      ms: 400,
+    }),
+    lost({ seen: 0.5, seenLast: true, cause: 'shot', by: 'me' }),
+    lost({ seen: 0, seenLast: false, seconds: 30, points: 300 }),
+    event(shipLost, {
+      who: 'me',
+      cause: 'shot',
+      by: 'opponent-1',
+      seconds: 60,
+      points: 2000,
+      shots: 50,
+      rocksHit: 20,
+      shipsHit: 5,
+    }),
+    event(worldSeen, {
+      ...world,
+      rocks: 5,
+      fewest: 0,
+      most: 9,
+      ships: 1,
+      company: 0.5,
+    }),
+    event(worldSeen, {
+      ...world,
+      rocks: 7,
+      fewest: 2,
+      most: 14,
+      ships: 0,
+      company: 0,
+    }),
+    event(framesDrawn, { ...frames, ships: 9, memory: 50 }),
+    event(framesDrawn, {
+      ...frames,
+      slowest: 80,
+      dropped: 12,
+      ships: 9,
+      memory: 70,
+    }),
+    event(roundDone, {
+      number: 1,
+      seconds: 200,
+      points: { me: 2000, 'opponent-1': 400, 'opponent-2': 900 },
+    }),
+    { name: 'exception', fields: { 'exception.message': 'It broke' } }
+  )
+)
+
+it('says which session it was', () => {
+  expect(page).toMatch(
+    /^2026-12-26 14:03, 0 minutes\nCommit abc1234 \(build\), 8 cores, window 1280x720\n/
+  )
+})
+
+it('compares the first trials of the pilots with the last ones', () => {
+  expect(cells(page, 'hunter')).toEqual([
+    'hunter',
+    '1 to 10',
+    '300',
+    '1,100',
+    '110',
+    '5',
+    '2',
+    '5',
+    '400',
+  ])
+  expect(page).toContain('The computer was behind after 1 of 2 lessons.')
+})
+
+it('says what everybody dies of', () => {
+  expect(cells(page, 'the player')).toEqual([
+    'the player',
+    '1',
+    '0%',
+    '100%',
+    '0%',
+    '60 s',
+    '2,000',
+    '50',
+    '50%',
+    '0',
+  ])
+  const [, losses = ''] = page.split('What do they die of?')
+  expect(cells(losses, 'hunter')).toEqual([
+    'hunter',
+    '2',
+    '50%',
+    '50%',
+    '0%',
+    '30 s',
+    '200',
+    '4',
+    '25%',
+    '0.5',
+  ])
+})
+
+it('says whether the player met them', () => {
+  expect(page).toContain(
+    'Of 2 lost opponents, the player had seen 1 at some time, and 1 at the end.'
+  )
+  expect(page).toContain(
+    'The player shot or rammed 1. Opponents shot the player 1 time.'
+  )
+})
+
+it('says how much was on the screen, for each kind of game', () => {
+  expect(cells(page, 'arena, 8 opponents, high rocks')).toEqual([
+    'arena, 8 opponents, high rocks',
+    '0.3',
+    '6',
+    '14',
+    '50%',
+    '0.5',
+    '25%',
+  ])
+})
+
+it('says how smoothly it ran, the rounds and the errors', () => {
+  expect(page).toContain('60 pictures a second. 1.0% were left out.')
+  expect(page).toContain('The worst was 80 ms, at 14:03 with 9 ships.')
+  expect(page).toContain('50 MB at first, 70 at last, 70 at most.')
+  expect(page).toContain('200 s: the player 2,000, the best opponent 900')
+  expect(page).toMatch(/Errors\n {2}It broke$/)
+})
+
+it('has something to say about a session in which nothing happened', () => {
+  const short = report(session(event(gameStarted, { game: 'single' })))
+  expect(short).toContain('No pilots have learned.')
+  expect(short).toContain('Nobody has died.')
+  expect(short).not.toMatch(/NaN|undefined|Infinity/)
+})
+
+it('lists the sessions, the newest first', () => {
+  const [head, ...rows] = list([
+    session(event(gameStarted, { game: 'single' })),
+    session(event(gameStarted, { game: 'arena', opponents: 3 }), lost({})),
+  ]).split('\n')
+  expect(head).toContain('deaths')
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toMatch(/^ {2}1 .* 1 .* 12 +arena, 3 opponents$/)
+  expect(rows[1]).toMatch(/^ {2}2 .* 0 .* 12 +single$/)
+})

@@ -8,6 +8,7 @@ import {
 } from '../engine/EngineProvider'
 import { onPicture, onTick, useFrame } from '../engine/FrameProvider'
 import { useSettings } from '../menu/SettingsProvider'
+import { useAppMode } from '../modes/AppModeProvider'
 import { goalOf } from '../training/arenaPilots'
 import { generationsByGoal } from '../training/useArenaPilots'
 import { watchGame } from './watchGame'
@@ -17,6 +18,7 @@ const Watcher: Component = () => {
   const hooks = useEngineHooks()
   const { view } = useFrame()
   const { settings } = useSettings()
+  const { appMode } = useAppMode()
 
   const { hooks: listeners, look } = watchGame({
     state,
@@ -28,10 +30,15 @@ const Watcher: Component = () => {
       const generation = generationsByGoal()[goal]
       return { goal, ...(generation !== undefined && { generation }) }
     },
-    choices: () => {
-      const { opponents, rocks, population } = settings()
+    describeGame: () => {
+      const { mode } = state
+      const game = appMode() === 'play' ? mode : appMode()
+      if (mode === 'single') return { game }
+      const { opponents, rocks, population, ships, overseerRocks } = settings()
       const generations = generationsByGoal()
-      return { opponents, rocks, population, generations }
+      return mode === 'arena'
+        ? { game, opponents, rocks, population, generations }
+        : { game, opponents: Number(ships), rocks: overseerRocks, generations }
     },
   })
   useEngineEvent('onCollision', listeners.onCollision)

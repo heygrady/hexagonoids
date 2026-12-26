@@ -97,8 +97,10 @@ export function learnOnDeath<Name extends string>({
   onLesson,
 }: LearnOnDeathOptions<Name>): LearnOnDeath {
   const lessons = new Map<Name, Lesson>()
-  /** When each ship was lost that is away now, by its player. */
-  const losses = new Map<string, number>()
+  /** The players whose ships flew at the last look. */
+  const flying = new Set<string>()
+  /** The time of the game at the last look. */
+  let last = 0
   let ended = false
 
   const lessonOf = (name: Name): Lesson => {
@@ -151,18 +153,19 @@ export function learnOnDeath<Name extends string>({
     }
   }
 
-  /** Each ship that has been lost since the last look is worth a generation. */
-  const count = ({ players }: GameState) => {
-    for (const { id, alive, diedAt } of players.values()) {
-      if (alive || diedAt === null) {
-        losses.delete(id)
-        continue
+  /** Each ship that has been lost since the last look is worth a generation. One that comes in for the first time is not. */
+  const count = ({ players, now }: GameState) => {
+    // Only a new game sets the clock back. Its ships are new, too.
+    if (now < last) flying.clear()
+    last = now
+    for (const { id, alive } of players.values()) {
+      if (alive) flying.add(id)
+      else if (flying.delete(id)) {
+        const name = populationOf(id)
+        if (name === undefined) continue
+        const lesson = lessonOf(name)
+        lesson.owed = Math.min(MOST_OWED, lesson.owed + 1)
       }
-      const name = populationOf(id)
-      if (name === undefined || losses.get(id) === diedAt) continue
-      losses.set(id, diedAt)
-      const lesson = lessonOf(name)
-      lesson.owed = Math.min(MOST_OWED, lesson.owed + 1)
     }
   }
 

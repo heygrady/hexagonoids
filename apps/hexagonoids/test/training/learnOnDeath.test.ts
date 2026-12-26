@@ -217,14 +217,21 @@ describe('learning on a death', () => {
 
   describe('on a slow computer', () => {
     /** Loses a ship again, a moment after it was back. */
-    const crashAgain = (state: GameState, id: string) => {
+    const crashAgain = (
+      state: GameState,
+      id: string,
+      look: (state: GameState) => void
+    ) => {
       comeBack(state, id)
+      look(state)
       crash(state, id)
+      look(state)
     }
 
     it('gives each lost ship its generation, and then rests', async () => {
       const state = arena()
       const { look, evolve, finish, generation, onLesson } = start()
+      look(state)
       // Three are lost while the first generation runs, which takes six seconds.
       crash(state, 'opponent-1')
       look(state)
@@ -232,8 +239,7 @@ describe('learning on a death', () => {
       crash(state, 'opponent-2')
       look(state)
       state.now += 4500
-      crashAgain(state, 'opponent-1')
-      look(state)
+      crashAgain(state, 'opponent-1', look)
       state.now += 500
 
       for (let i = 0; i < 3; i++) {
@@ -258,8 +264,7 @@ describe('learning on a death', () => {
       const { look, evolve, finish, generation } = start()
       for (let i = 0; i < 15; i++) {
         state.now++
-        crashAgain(state, 'opponent-3')
-        look(state)
+        crashAgain(state, 'opponent-3', look)
       }
       state.now += 6000
       generation('blue', 6000)
@@ -272,6 +277,7 @@ describe('learning on a death', () => {
     it('owes nothing any more after a pause', async () => {
       const state = arena()
       const { look, rest, evolve, finish } = start()
+      look(state)
       crash(state, 'opponent-1')
       crash(state, 'opponent-2')
       look(state)
@@ -281,11 +287,27 @@ describe('learning on a death', () => {
       look(state)
       expect(evolve).toHaveBeenCalledOnce()
     })
+
+    it('owes nothing for the ships that come in at the start of a game', async () => {
+      const state = arena()
+      const { look, evolve, finish } = start()
+      look(state)
+      const { state: next, rng } = createGame({ seed: 'next' })
+      startArena(next, 'player-1', 3, rng)
+      look(next)
+      expect(evolve).toHaveBeenCalledTimes(2)
+      next.now += ARENA_ENTRY_PERIOD
+      await finish('red')
+      await finish('blue')
+      look(next)
+      expect(evolve).toHaveBeenCalledTimes(2)
+    })
   })
 
   it('gives a fast computer nothing more to do for several lost ships', async () => {
     const state = arena()
     const { look, lessons, finish, generation, onLesson } = start()
+    look(state)
     crash(state, 'opponent-1')
     crash(state, 'opponent-2')
     look(state)

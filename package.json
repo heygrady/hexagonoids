@@ -34,6 +34,7 @@
     "preview": "yarn workspace @heygrady/hexagonoids-app preview",
     "release": "yarn build && changeset publish",
     "playtest": "node packages/telemetry/dist/esm/node/serve.js",
+    "telemetry": "node packages/hexagonoids-telemetry/dist/esm/cli.js",
     "test": "yarn build:packages && vp test",
     "test:browser": "yarn build && vp test --run --config apps/hexagonoids/test/browser.config.ts",
     "vercel-build": "vp run --no-cache --filter '!@heygrady/hexagonoids-repo' pack",

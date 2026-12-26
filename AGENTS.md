@@ -76,6 +76,14 @@ yarn vp run --filter '...@heygrady/hexagonoids-engine' pack   # engine and what 
 yarn vp run --last-details                                    # why each task was cached or not
 ```
 
+What happened in the play sessions on this computer, and a finished build that records them
+([how](packages/hexagonoids-telemetry/README.md)):
+
+```sh
+yarn telemetry        # the list; `yarn telemetry 1` describes the newest one
+LOCAL_TELEMETRY=1 yarn build && yarn playtest apps/hexagonoids/dist 4331
+```
+
 Builds are cached and tests never are. The build's inputs are listed in `pack.config.ts`; a build
 that starts to read another file must list it there.
 

@@ -29,7 +29,6 @@ import {
 } from '../../src/components/hexagonoids/telemetry/watchGame'
 
 const TICK = 16
-const choices = { opponents: 1, rocks: 'low', population: 'current' }
 
 let engine: EngineInstance
 let events: RecordedEvent[]
@@ -79,7 +78,7 @@ beforeEach(() => {
     zoom: () => 1,
     pilotOf: (playerId) =>
       playerId === DEFAULT_PLAYER_ID ? {} : { goal: 'hunter', generation: 7 },
-    choices: () => choices,
+    describeGame: () => ({ game: engine.state.mode }),
   })
 })
 afterEach(() => setSink(undefined))
@@ -89,16 +88,13 @@ it('records nothing before a game', () => {
   expect(events).toEqual([])
 })
 
-it('records each game once, with what the player chose for an arena', () => {
+it('records each game once', () => {
   const { state, rng } = engine
   restartGame(state, DEFAULT_PLAYER_ID, rng)
   play(200)
   startArena(state, DEFAULT_PLAYER_ID, 1, rng)
   play(200)
-  expect(recorded(gameStarted)).toEqual([
-    { game: 'play' },
-    { game: 'arena', ...choices },
-  ])
+  expect(recorded(gameStarted)).toEqual([{ game: 'single' }, { game: 'arena' }])
 })
 
 describe('a lost ship', () => {
