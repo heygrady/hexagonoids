@@ -104,16 +104,16 @@ export function returnLostOpponents(
 }
 
 /**
- * Whether a player's gun works. An opponent's only works near a person, so nobody is hit by a ship that is not on
- * the screen.
+ * Whether a shot of this ship comes from an opponent that no person sees. Such a shot does people no harm, so nobody is
+ * hit by a ship that is not on the screen.
  */
-export function canShoot(
+export function isAfar(
   game: GameState,
   player: PlayerState,
   ship: ShipState
 ): boolean {
-  if (game.mode !== 'arena' || !isOpponent(player)) return true
-  return findPeople(game).some((person) => dot(ship, person) >= GUN_RANGE_DOT)
+  if (!isOpponent(player)) return false
+  return findPeople(game).every((person) => dot(ship, person) < GUN_RANGE_DOT)
 }
 
 /**

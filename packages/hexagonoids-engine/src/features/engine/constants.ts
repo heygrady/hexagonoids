@@ -115,8 +115,8 @@ export const ARENA_ENTRY_PERIOD = 1000 * 5
 export const ARENA_RANGE = 26 * DEG_TO_RAD
 
 /**
- * An opponent's gun works only this close to a person, in radians. It is a little less than what a wide window shows
- * up and down, so a person sees who shoots.
+ * What an opponent fires does people harm only when it was this close to one of them, in radians. It is a little less than
+ * what a wide window shows up and down, so a person sees who shoots.
  */
 export const ARENA_GUN_RANGE = 11 * DEG_TO_RAD
 

@@ -51,6 +51,7 @@ function makeBullet(overrides: Partial<BulletState> = {}): BulletState {
     ...pointFromLatLng(0, 0),
     angularVelocity: Vector3.Zero(),
     firedAt: null,
+    isFromAfar: false,
     ...overrides,
   }
 }

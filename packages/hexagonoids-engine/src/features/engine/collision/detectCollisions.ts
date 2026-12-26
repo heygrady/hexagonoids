@@ -10,6 +10,7 @@ import {
 import { elapsed } from '../gameTime.js'
 import { dot, type SpatialPoint } from '../maths/points.js'
 import { isUnseen } from '../overseer/isUnseen.js'
+import { isOpponent } from '../player/isOpponent.js'
 import type {
   CollisionType,
   EntityRef,
@@ -91,12 +92,18 @@ function findRock(
   return undefined
 }
 
+function isOpponentShip(state: GameState, { playerId }: ShipState): boolean {
+  const player = state.players.get(playerId)
+  return player !== undefined && isOpponent(player)
+}
+
 /** Only with other ships in the game: ships that touch another ship, or a bullet that is not their own. */
 function checkShipCollisions(state: GameState, pairs: CollisionPair[]): void {
   for (const bullet of state.bullets.values()) {
     for (const ship of state.ships.values()) {
       if (dot(bullet, ship) < BULLET_TOUCHES_SHIP) continue
       if (bullet.playerId === ship.playerId || !canBeHit(state, ship)) continue
+      if (bullet.isFromAfar && !isOpponentShip(state, ship)) continue
       pairs.push({
         a: { id: bullet.id, type: 'bullet' },
         b: { id: ship.id, type: 'ship' },
