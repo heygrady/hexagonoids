@@ -176,7 +176,8 @@ it('fills every list in 20 seconds of play', () => {
 it('has room for an arena with 10 opponents', () => {
   const game = start(10)
   game.player().lives = 1000
-  const { most, faults } = play(game, 60)
+  // Long enough for every kind of ship to break where the camera sees it.
+  const { most, faults } = play(game, 100)
   expect(faults).toEqual([])
   for (const [look, { pieces }] of Object.entries(SHIP_SHAPES)) {
     expect(most.get(look)).toBeGreaterThan(0)
