@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+
 import {
   createGame,
   createOpponentPilots,
@@ -201,8 +203,12 @@ it('plays the same game from every distance', () => {
     return { seconds, drawn }
   }
   const [normal, further, globe] = [record(0), record(1), record(2)]
-  expect(further.seconds).toEqual(normal.seconds)
-  expect(globe.seconds).toEqual(normal.seconds)
+  for (const { seconds } of [further, globe]) {
+    const differs = seconds.findIndex(
+      (second, i) => !isDeepStrictEqual(second, normal.seconds[i])
+    )
+    expect(differs).toBe(-1)
+  }
   expect(further.drawn).toBeGreaterThan(normal.drawn * 1.5)
   expect(globe.drawn).toBeGreaterThan(further.drawn)
 })
