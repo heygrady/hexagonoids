@@ -5,6 +5,7 @@ import {
   type EngineHooks,
   type EngineInstance,
   type GameState,
+  headingToAngularVelocity,
   MAX_SPEED,
   PLAYER_STARTING_LIVES,
   type PlayerInputs,
@@ -14,6 +15,7 @@ import {
   startArena,
   startPlayer,
 } from '@heygrady/hexagonoids-engine'
+import type { RNG } from '@neat-evolution/utils'
 
 import { createNeatAgent } from '../agents/neatAgent.js'
 import type { AgentContext, AgentFn, StaticExecutor } from '../agents/types.js'
@@ -33,6 +35,13 @@ export interface SimulationConfig {
    * person.
    */
   others: number
+  /**
+   * The agent's ships come in at a speed up to this share of the top speed, in any direction. With 0 they rest, as in the
+   * game. A pilot that learns has to fly from the first second.
+   */
+  startSpeed: number
+  /** The game also stops when this says so. It is asked after each step. */
+  isOver?: (metrics: GameMetrics, state: GameState) => boolean
 }
 
 /** A whole game, or ten minutes of it: a good pilot can fly for longer. */
@@ -42,6 +51,7 @@ export const DEFAULT_SIMULATION: SimulationConfig = {
   useFastThrust: true,
   spareShips: PLAYER_STARTING_LIVES,
   others: 0,
+  startSpeed: 0,
 }
 
 /** Something that a pilot's bullet destroyed. */
@@ -93,6 +103,16 @@ export interface GameMetrics {
   rightFrames: number
 }
 
+/** Lets a ship fly off somewhere, up to a share of the top speed. */
+function push(ship: ShipState, startSpeed: number, rng: RNG): void {
+  ship.yaw = rng.gen() * Math.PI * 2
+  ship.angularVelocity = headingToAngularVelocity(
+    ship.orientation,
+    rng.gen() * Math.PI * 2,
+    rng.gen() * startSpeed * MAX_SPEED
+  )
+}
+
 const PERSON_ID = 'player-1'
 const OPPONENT_ID = 'opponent-1'
 
@@ -123,10 +143,15 @@ export function simulateGame(
   seed: string,
   executor?: StaticExecutor
 ): GameMetrics {
-  const { maxTicks, dtMs, useFastThrust, spareShips, others } = {
-    ...DEFAULT_SIMULATION,
-    ...config,
-  }
+  const {
+    maxTicks,
+    dtMs,
+    useFastThrust,
+    spareShips,
+    others,
+    startSpeed,
+    isOver,
+  } = { ...DEFAULT_SIMULATION, ...config }
 
   const engine = createGame({ seed, useFastThrust })
   const { state, rng } = engine
@@ -152,6 +177,11 @@ export function simulateGame(
     rightFrames: 0,
   }
   let speed = 0
+  const begin = () => {
+    const ship = state.ships.get(player.shipId ?? '')
+    if (startSpeed > 0 && ship != null) push(ship, startSpeed, rng)
+  }
+  begin()
   const hooks: EngineHooks = {
     onScoreChanged: (playerId, _score, points) => {
       if (playerId !== player.id) return
@@ -164,6 +194,9 @@ export function simulateGame(
     onPlayerDied: (playerId) => {
       if (playerId === player.id) metrics.deaths++
     },
+    onPlayerRegenerated: (playerId) => {
+      if (playerId === player.id) begin()
+    },
   }
   const context: AgentContext = {
     rng,
@@ -173,7 +206,11 @@ export function simulateGame(
   const inputs: PlayerInputs = {}
   let firedAt: number | null = null
 
-  while (metrics.deaths <= spareShips && metrics.elapsedTicks < maxTicks) {
+  while (
+    metrics.deaths <= spareShips &&
+    metrics.elapsedTicks < maxTicks &&
+    isOver?.(metrics, state) !== true
+  ) {
     const pressed = agent(state, player.id, context)
     const flying = player.shipId == null ? null : state.ships.get(player.shipId)
     if (flying != null) {
@@ -211,6 +248,9 @@ export function simulateGame(
   return metrics
 }
 
+/** Pilots learn from ships that come in at up to half of the top speed. */
+const LEARNING_SPEED = 0.5
+
 /** What a network's flight in one game is worth for a goal. It ends at the first crash. */
 export function flyForGoal(
   executor: StaticExecutor,
@@ -218,7 +258,12 @@ export function flyForGoal(
   seed: string,
   maxTicks = DEFAULT_SIMULATION.maxTicks
 ): number {
-  const config = { others: goal.others, spareShips: 0, maxTicks }
+  const config = {
+    others: goal.others,
+    spareShips: 0,
+    startSpeed: LEARNING_SPEED,
+    maxTicks,
+  }
   return scoreFlight(
     goal,
     simulateGame(createNeatAgent(), config, seed, executor)

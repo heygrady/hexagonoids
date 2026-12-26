@@ -106,6 +106,32 @@ describe('simulateGame', () => {
     expect(flown).toEqual(fly(6000))
   })
 
+  it('can push each new ship of the agent, in Play and in the arena', () => {
+    for (const others of [0, 2]) {
+      const config = { others, spareShips: 3, maxTicks: 4000 }
+      const flown = (startSpeed: number) =>
+        simulateGame(doNothingAgent, { ...config, startSpeed }, 'push')
+      expect(flown(0).distanceTraveled).toBe(0)
+      const { deaths, distanceTraveled, timeMoving } = flown(0.5)
+      expect(deaths).toBeGreaterThan(0)
+      expect(distanceTraveled).toBeGreaterThan(1)
+      // Friction stops a ship that does nothing.
+      expect(timeMoving).toBeGreaterThan(0)
+      expect(timeMoving).toBeLessThan((deaths + 1) * 4000)
+    }
+  })
+
+  it('stops when `isOver` says so', () => {
+    const { score, elapsedTicks } = simulateGame(
+      randomAgent,
+      { isOver: ({ hits }, { now }) => hits.length > 1 || now > 60_000 },
+      'over'
+    )
+    expect(score).toBeGreaterThan(0)
+    const whole = simulateGame(randomAgent, {}, 'over')
+    expect(elapsedTicks).toBeLessThan(whole.elapsedTicks)
+  })
+
   it('says how long the ship moved', () => {
     const { timeMoving } = simulateGame(
       hold({ thrust: true }),
@@ -119,8 +145,8 @@ describe('simulateGame', () => {
   it('says how long another ship was near', () => {
     const near = (others: number) =>
       simulateGame(hold({ thrust: true }), { others, maxTicks: 1200 }, 'near')
-    // It comes in out of sight, and flies past the person.
-    const { timeMoving, timeNearShips } = near(1)
+    // It comes in out of sight, and somebody comes near now and then.
+    const { timeMoving, timeNearShips } = near(4)
     expect(timeNearShips).toBeGreaterThan(300)
     expect(timeNearShips).toBeLessThan(timeMoving / 2)
     expect(near(0).timeNearShips).toBe(0)

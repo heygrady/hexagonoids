@@ -1,16 +1,11 @@
 import type { RNG } from '@neat-evolution/utils'
 
-import {
-  bringInOpponent,
-  isAfar,
-  returnLostOpponents,
-} from './arena/arenaGame.js'
+import { bringInOpponent, isAfar } from './arena/arenaGame.js'
 import { expireBullets } from './bullet/bulletActions.js'
 import { detectCollisions, handleCollisions } from './collision/index.js'
 import { BULLET_LIFETIME, RADIUS } from './constants.js'
 import { advanceGameTime } from './gameTime.js'
 import type { EngineHooks } from './hooks.js'
-import { bringInPilot } from './overseer/overseerGame.js'
 import { accelerateShip } from './physics/accelerateShip.js'
 import { moveBullet } from './physics/moveBullet.js'
 import { moveRock } from './physics/moveRock.js'
@@ -121,7 +116,7 @@ function moveEntities(state: GameState, dtMs: number): void {
  * 5. Detect collisions
  * 6. Handle collisions (split rocks, kill players, score points)
  * 7. Regenerate dead players (if respawn delay elapsed and lives > 0)
- * 8. Bring in rocks, and opponents that have wandered off
+ * 8. Bring in rocks
  * 9. Game over — endedAt set by killPlayer; onGameOver hook fired by handleCollisions
  */
 /**
@@ -160,9 +155,7 @@ export function step(
     for (const player of state.players.values()) {
       if (!player.alive && canRegenerate(state, player.id)) {
         if (isOpponent(player)) {
-          const bringIn =
-            state.mode === 'overseer' ? bringInPilot : bringInOpponent
-          bringIn(state, player, rng, hooks?.isRockOnScreen)
+          bringInOpponent(state, player, rng, hooks?.isRockOnScreen)
         } else {
           const pos = hooks?.getRegenerationPosition?.(player.id)
           regeneratePlayer(state, player.id, rng, pos)
@@ -172,11 +165,8 @@ export function step(
     }
   }
 
-  // 8. Bring in rocks, and opponents that have wandered off
-  if (!gameOver) {
-    returnLostOpponents(state, rng, hooks?.isRockOnScreen)
-    supplyRocks(state, rng, hooks?.isRockOnScreen)
-  }
+  // 8. Bring in rocks
+  if (!gameOver) supplyRocks(state, rng, hooks?.isRockOnScreen)
 }
 
 /**

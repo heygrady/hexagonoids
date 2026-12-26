@@ -163,7 +163,7 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
 
 - **Choices.** `menu/ArenaScreen.tsx` has 1 to 10 opponents, how many rocks there are, and who flies. The engine takes a number
-  of rocks. The three words for it are only here: `ROCKS` in `menu/settings.ts`.
+  of rocks for the whole globe. The three words for it are only here: `ROCKS` in `menu/settings.ts`.
 - **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. The pilots are networks that
   [learn when they lose a ship](#pilots-that-learn), and each new ship gets the newest. Until there is one, the ship
   flies by the engine's fixed rules.

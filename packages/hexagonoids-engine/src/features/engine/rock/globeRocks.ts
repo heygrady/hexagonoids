@@ -1,25 +1,41 @@
 import type { RNG } from '@neat-evolution/utils'
 
+import { findRoom } from '../arena/findRoom.js'
 import {
   GLOBE_SMALL_SHARE,
   ROCK_LARGE_SIZE,
+  ROCK_MEDIUM_SIZE,
   ROCK_SMALL_SIZE,
 } from '../constants.js'
 import type { EngineHooks } from '../hooks.js'
-import { randomUnitPoint } from '../maths/points.js'
-import { findRoom } from '../overseer/findRoom.js'
+import { dot, randomUnitPoint, type SpatialPoint } from '../maths/points.js'
 import type { GameState, RockState } from '../types.js'
 import { destroyRock, spawnRock } from './rockActions.js'
-import { ROCK_WORTH } from './rockHelpers.js'
+
+/** What a small, a medium and a large rock count for, in large ones. */
+const ROCK_WORTH = {
+  [ROCK_SMALL_SIZE]: 0.25,
+  [ROCK_MEDIUM_SIZE]: 0.5,
+  [ROCK_LARGE_SIZE]: 1,
+} as const
 
 /** As much rock of each size, which is what a world has that has run for a while. */
 const MIX: ReadonlyArray<RockState['size']> = [2, 1, 1, 0, 0, 0, 0]
 
+/** A world starts with no rock this near to a ship, in radians. So hardly any is on the screen, and nobody crashes at once. */
+const START_ROOM_DOT = Math.cos((20 / 180) * Math.PI)
+
 /** Fill a new world with rocks of all sizes, all over the globe. */
 export function fillGlobe(game: GameState, rng: RNG): void {
+  const ships = [...game.ships.values()]
+  const isFree = (point: SpatialPoint) =>
+    ships.every((ship) => dot(ship, point) < START_ROOM_DOT)
+
   for (let i = 0, sum = 0; sum < game.globeRocks; i++) {
     const size = MIX[i % MIX.length] ?? ROCK_LARGE_SIZE
-    spawnRock(game, randomUnitPoint(rng), size, rng)
+    let point = randomUnitPoint(rng)
+    while (!isFree(point)) point = randomUnitPoint(rng)
+    spawnRock(game, point, size, rng)
     sum += ROCK_WORTH[size]
   }
 }
@@ -58,7 +74,7 @@ export function supplyGlobe(
   }
 
   for (; all <= game.globeRocks - ROCK_WORTH[ROCK_LARGE_SIZE]; all++) {
-    const point = findRoom(game, rng, isRockOnScreen, false)
+    const point = findRoom(game, rng, { isRockOnScreen })
     spawnRock(game, point, ROCK_LARGE_SIZE, rng)
   }
 }

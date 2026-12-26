@@ -3,9 +3,11 @@ import {
   RADIUS,
   ROCK_LARGE_RADIUS,
   ROCK_MEDIUM_RADIUS,
+  ROCK_RANGE,
   ROCK_SMALL_RADIUS,
   SHIP_RADIUS,
 } from '../engine/constants.js'
+import { dot } from '../engine/maths/points.js'
 import { getShipAxes, type ShipAxes } from '../engine/physics/shipAxes.js'
 import type { GameState, RockState, ShipState } from '../engine/types.js'
 
@@ -32,6 +34,9 @@ const ROCK_ANGLES = [
 ] as const
 
 export const SHIP_ANGLE = SHIP_RADIUS / RADIUS
+
+/** A rock further away than this is left out. It could not get here in the time that a pilot thinks ahead. */
+const ROCK_SIGHT_DOT = Math.cos(ROCK_RANGE * 2)
 
 function look(
   ship: ShipState,
@@ -72,13 +77,14 @@ function look(
 }
 
 /**
- * All rocks and other ships, as a ship's pilot sees them. A ship that has just come back is left out: it
+ * The rocks on this side of the globe and all other ships, as a ship's pilot sees them. A ship that has just come back is left out: it
  * blinks, and nothing can hit it yet.
  */
 export function lookAround(state: GameState, ship: ShipState): Sighting[] {
   const axes = getShipAxes(ship)
   const sightings: Sighting[] = []
   for (const rock of state.rocks.values()) {
+    if (dot(rock, ship) < ROCK_SIGHT_DOT) continue
     sightings.push(look(ship, axes, rock, 'rock', ROCK_ANGLES[rock.size]))
   }
   for (const other of state.ships.values()) {

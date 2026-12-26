@@ -111,8 +111,8 @@ export const ARENA_RETURN_PERIOD = 1000 * 4
 /** Opponents come in one after another in the first milliseconds of a game. */
 export const ARENA_ENTRY_PERIOD = 1000 * 5
 
-/** An opponent comes in again when it is further than this from every person, in radians, and flies away. */
-export const ARENA_RANGE = 26 * DEG_TO_RAD
+/** A new opponent's ship comes in this close to a person, in radians: on the same side of the globe. */
+export const ARENA_COMPANY_RANGE = 60 * DEG_TO_RAD
 
 /**
  * What an opponent fires does people harm only when it was this close to one of them, in radians. It is a little less than
@@ -141,19 +141,7 @@ export const WAVE_MOST_ROCKS = 12
 /** The next wave comes in when this many rocks, or fewer, are left around the ship. */
 export const WAVE_LEFTOVER_ROCKS = 2
 
-/** Large rocks in the first wave of the arena, if nobody asks for another number. */
-export const ARENA_ROCKS = 8
-
-/** Waves in the arena grow by this many large rocks at most, one with each wave. */
-export const ARENA_WAVE_GROWTH = 4
-
-/**
- * The next wave of the arena comes in when this share of a first wave is left around the person. There, two medium rocks
- * count as a large one, and four small ones too. Less is more of a breath between two waves.
- */
-export const ARENA_LEFTOVER = 3 / 8
-
-// ── The overseer's world ─────────────────────────────────────────────────────
+// ── Rocks in the arena ───────────────────────────────────────────────────────
 
 /**
  * How much rock is on the globe, counted in large ones, if nobody asks for another amount. The screen then shows as many as
@@ -161,5 +149,5 @@ export const ARENA_LEFTOVER = 3 / 8
  */
 export const GLOBE_ROCKS = 32
 
-/** Small pieces make up this share of the rock in the overseer's world at most. More is a world of crumbs. */
+/** Small pieces make up this share of the rock on the globe at most. More is a world of crumbs. */
 export const GLOBE_SMALL_SHARE = 1 / 3

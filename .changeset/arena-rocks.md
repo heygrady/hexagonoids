@@ -3,12 +3,12 @@
 '@heygrady/hexagonoids-app': minor
 ---
 
-Rocks come into the arena in waves again, with a calm moment between two of them, and it no longer runs dry in a long game. The
-waves are for you, and the other ships share them. A small piece that drifts away is gone, and larger rocks come back. With waves
-for every ship, the small pieces that nobody shot kept new rocks away for ever.
+The arena is the whole globe. Before, ships and rocks that flew away came in again near you. Now nothing that lives is ever
+moved: a ship that flies out of sight is still out there, and you can go after it. A new ship comes in at rest, out of sight, on
+your side of the globe. There are 8 opponents at first, in place of 4, so that you still meet somebody.
 
-"Rocks" in the arena menu sets how many large ones the first wave brings: 4, 8 or 16 for Low, Medium and High. Medium gives about
-as many rocks on screen as Play. For code that uses the engine: that is the last argument of `startArena`. Nothing changes in Play.
+The globe always holds the same amount of rock, so the arena is never dry and never a swarm. "Rocks" in the menu sets how much: 20,
+32 or 48 large rocks for Low, Medium and High. Medium gives about as many on screen as Play. Nothing changes in Play.
 
-How far the pilots are is shown once all three populations have a champion. Before, both numbers jumped when the later ones came
-in.
+For code that uses the engine: the amount is the last argument of `startArena`. `findRoom` gives a place with room for something
+new. `ARENA_RANGE` is gone, and rule-based pilots leave out rocks on the other side of the globe, which makes them faster.

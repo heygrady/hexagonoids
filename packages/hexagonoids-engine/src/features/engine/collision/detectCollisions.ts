@@ -1,3 +1,4 @@
+import { isUnseen } from '../arena/isUnseen.js'
 import {
   BULLET_RADIUS,
   RADIUS,
@@ -9,7 +10,6 @@ import {
 } from '../constants.js'
 import { elapsed } from '../gameTime.js'
 import { dot, type SpatialPoint } from '../maths/points.js'
-import { isUnseen } from '../overseer/isUnseen.js'
 import { isOpponent } from '../player/isOpponent.js'
 import type {
   CollisionType,

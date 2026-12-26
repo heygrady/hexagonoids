@@ -12,9 +12,14 @@ The arena's screen has these rows, and nothing deeper:
 
 | Row        | Values                      | Meaning                                                                                      |
 | ---------- | --------------------------- | -------------------------------------------------------------------------------------------- |
-| Opponents  | 1 to 10                     | It starts at 4                                                                               |
-| Rocks      | Low, Medium, High           | 4, 8 and 16 large rocks in the first wave. It starts at Medium                               |
+| Opponents  | 1 to 10                     | It starts at 8                                                                               |
+| Rocks      | Low, Medium, High           | 20, 32 and 48 large rocks on the whole globe. It starts at Medium                            |
 | Population | Current, Heroes, Fresh      | **Current** goes on with the saved population. **Heroes** flies the best pilots so far, and nobody learns. **Fresh** starts a population from nothing for this game, and leaves the saved one alone |
+
+**The globe is the arena.** Opponents are permanent: a ship that flies away is still there, and nothing that lives is ever
+moved. The first arena kept ships and rocks near the person, and with 4 opponents that moved a living ship 71 times a minute.
+Now the arena is the overseer's world with a person that ships see and that can die
+([what was measured](../../tickets/open/261226-game-arena-globe.md)).
 
 **A population learns when one of its ships dies**, and not all the time. The ship is away for `ARENA_RETURN_PERIOD`, 4 seconds. In
 that time its population evolves for as many generations as fit, and then the newest pilot takes the ship. If many ships die at

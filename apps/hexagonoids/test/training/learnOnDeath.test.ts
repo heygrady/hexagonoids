@@ -82,7 +82,7 @@ describe('who learns', () => {
     )
   })
 
-  it('is nobody when a person crashes, or while a ship waits for a person', () => {
+  it('is nobody when a person crashes, or once a ship is due back', () => {
     const state = arena()
     crash(state, 'player-1')
     expect(learningUntil(state, populationOf).size).toBe(0)

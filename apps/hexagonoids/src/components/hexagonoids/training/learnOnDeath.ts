@@ -15,8 +15,7 @@ export type PopulationOf<Name extends string> = (
 
 /**
  * The populations that may learn now, and until when, in the time of the game. A population learns while one of its
- * ships is away, and that ends when the last of these is due back. A ship that is still away then only waits for a person
- * to fight, and nobody learns from that. After the game nobody learns either.
+ * ships is away, and that ends when the last of these is due back. After the game nobody learns.
  */
 export function learningUntil<Name extends string>(
   { players, now, endedAt }: GameState,

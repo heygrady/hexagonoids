@@ -1,106 +1,48 @@
 import type { RNG } from '@neat-evolution/utils'
 
 import {
+  ARENA_COMPANY_RANGE,
   ARENA_GUN_RANGE,
-  ARENA_RANGE,
-  ARENA_ROCKS,
-  MAX_SPEED,
+  GLOBE_ROCKS,
 } from '../constants.js'
 import type { EngineHooks } from '../hooks.js'
-import { dot, type SpatialPoint } from '../maths/points.js'
-import { unitPointToQuaternion } from '../physics/latLng.js'
-import { headingToAngularVelocity } from '../physics/quaternionPhysics.js'
+import { dot } from '../maths/points.js'
 import { addOpponents } from '../player/addOpponents.js'
 import { isOpponent } from '../player/isOpponent.js'
 import { restartGame } from '../player/playerActions.js'
-import { headingTowardPoint } from '../rock/rockActions.js'
-import { findEntry, isLost } from '../rock/rockSupply.js'
+import { fillGlobe } from '../rock/globeRocks.js'
 import { spawnShip } from '../ship/shipActions.js'
 import type { GameState, PlayerState, ShipState } from '../types.js'
 import { findPeople } from './findPeople.js'
+import { findRoom } from './findRoom.js'
 
-type IsRockOnScreen = EngineHooks['isRockOnScreen']
-
-const RANGE_DOT = Math.cos(ARENA_RANGE)
 const GUN_RANGE_DOT = Math.cos(ARENA_GUN_RANGE)
 
-/** The way in for an opponent: from the edge of a person's range, off screen, clear of others, and to that person. */
-function findWayIn(
-  game: GameState,
-  person: ShipState,
-  rng: RNG,
-  isRockOnScreen?: IsRockOnScreen
-) {
-  const others: SpatialPoint[] = [
-    ...game.ships.values(),
-    ...game.rocks.values(),
-  ]
-  const { x, y, z } = findEntry(others, person, rng, isRockOnScreen)
-  const orientation = unitPointToQuaternion(x, y, z)
-  const yaw = headingTowardPoint({ x, y, z }, person)
-  const angularVelocity = headingToAngularVelocity(
-    orientation,
-    yaw,
-    MAX_SPEED / 2
-  )
-  return { x, y, z, orientation, yaw, angularVelocity }
-}
-
 /**
- * Bring an opponent's ship in. It comes the way rocks do: from the edge of a person's range, off screen, and
- * away from other ships and rocks. It is already on its way, so the fight comes to the person. If there are several
- * people, it picks one at random.
+ * Bring an opponent's ship in. It rests, off screen and with room around it, and it is safe for a moment, like a person's
+ * new ship.
  *
- * Like a person's new ship it is safe for a moment. Large rocks wait just off screen, where it comes in.
- *
- * Nothing happens while no person has a ship. The opponent then comes in later.
+ * In the arena it comes in on the person's side of the globe. If there are several people, it picks one at random. For an
+ * overseer, or while no person has a ship, it comes in anywhere.
  */
 export function bringInOpponent(
   game: GameState,
   player: PlayerState,
   rng: RNG,
-  isRockOnScreen?: IsRockOnScreen
+  isRockOnScreen?: EngineHooks['isRockOnScreen']
 ): void {
-  const people = findPeople(game)
-  const person = people[Math.floor(rng.gen() * people.length)]
-  if (person === undefined) return
-  const way = findWayIn(game, person, rng, isRockOnScreen)
-  const ship = spawnShip(game, player.id, way, rng)
-  Object.assign(ship, way)
+  const people = game.mode === 'arena' ? findPeople(game) : []
+  const centre = people[Math.floor(rng.gen() * people.length)]
+  const point = findRoom(game, rng, {
+    clearOfRocks: true,
+    near: centre && { centre, distance: ARENA_COMPANY_RANGE },
+    isRockOnScreen,
+  })
+  const ship = spawnShip(game, player.id, point, rng)
+  ship.yaw = rng.gen() * Math.PI * 2
   player.shipId = ship.id
   player.alive = true
   player.regeneratedAt = game.now
-}
-
-/**
- * Bring back the opponents that have wandered off, so that a person meets them often. They come in again, like new
- * ones, while nobody sees them.
- */
-export function returnLostOpponents(
-  game: GameState,
-  rng: RNG,
-  isRockOnScreen?: IsRockOnScreen
-): void {
-  if (game.mode !== 'arena') return
-  const people = findPeople(game)
-  for (const player of game.players.values()) {
-    if (!isOpponent(player) || player.shipId == null) continue
-    const ship = game.ships.get(player.shipId)
-    if (ship === undefined) continue
-    let nearest: ShipState | undefined
-    let closeness = Number.NEGATIVE_INFINITY
-    for (const person of people) {
-      const each = dot(ship, person)
-      if (each <= closeness) continue
-      nearest = person
-      closeness = each
-    }
-    if (nearest === undefined || closeness >= RANGE_DOT) continue
-    if (!isLost(ship, nearest, closeness)) continue
-    if (isRockOnScreen?.(ship) === true) continue
-    Object.assign(ship, findWayIn(game, nearest, rng, isRockOnScreen))
-    player.regeneratedAt = game.now
-  }
 }
 
 /**
@@ -116,21 +58,47 @@ export function isAfar(
   return findPeople(game).every((person) => dot(ship, person) < GUN_RANGE_DOT)
 }
 
+/** A world with opponents and rocks all over the globe. */
+function startWorld(
+  game: GameState,
+  mode: 'arena' | 'overseer',
+  playerId: string,
+  opponents: number,
+  rng: RNG,
+  rocks: number
+): void {
+  restartGame(game, playerId, rng)
+  game.mode = mode
+  game.globeRocks = rocks
+  if (game.rockSupply) fillGlobe(game, rng)
+  addOpponents(game, opponents)
+}
+
 /**
- * Start a game against opponents. They are players too, and somebody else presses their keys.
- *
- * They come one after another, and the last after `ARENA_ENTRY_PERIOD`. `rocks` is the number of large rocks in the first
- * wave.
+ * Start a game against other ships on the whole globe. The opponents have endless lives and come in one after another, soon
+ * after the start. Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there is on the
+ * globe, counted in large ones.
  */
 export function startArena(
   game: GameState,
   playerId: string,
   opponents: number,
   rng: RNG,
-  rocks = ARENA_ROCKS
+  rocks = GLOBE_ROCKS
 ): void {
-  restartGame(game, playerId, rng)
-  game.mode = 'arena'
-  game.arenaRocks = rocks
-  addOpponents(game, opponents)
+  startWorld(game, 'arena', playerId, opponents, rng, rocks)
+}
+
+/**
+ * Start the arena's world with an overseer in place of a person. No pilot sees the overseer, and nothing hits that ship. Its
+ * shots hit rocks and ships. This game has no end.
+ */
+export function startOverseer(
+  game: GameState,
+  playerId: string,
+  opponents: number,
+  rng: RNG,
+  rocks = GLOBE_ROCKS
+): void {
+  startWorld(game, 'overseer', playerId, opponents, rng, rocks)
 }

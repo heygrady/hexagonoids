@@ -176,10 +176,7 @@ export interface GameState {
   /** Whether rocks come in by themselves. An exercise that places its own rocks turns this off. */
   rockSupply: boolean
 
-  /** Large rocks in the first wave of the arena. */
-  arenaRocks: number
-
-  /** How much rock the overseer's world holds, counted in large ones: see `supplyGlobe`. */
+  /** How much rock there is on the globe of the arena, counted in large ones: see `supplyGlobe`. */
   globeRocks: number
 
   /** Timestamp (game time ms) when the game started */

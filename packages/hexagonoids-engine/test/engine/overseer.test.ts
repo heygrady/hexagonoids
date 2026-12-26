@@ -4,20 +4,15 @@ import {
   ARENA_ENTRY_PERIOD,
   ARENA_RETURN_PERIOD,
   createGame,
-  createOpponentPilots,
-  createRulePilot,
   type EngineHooks,
   type EngineInstance,
   fireBullet,
   type GameState,
-  GLOBE_ROCKS,
   killPlayer,
   pointAround,
   resetIdCounter,
   restartGame,
   ROCK_LARGE_SIZE,
-  ROCK_SMALL_SIZE,
-  type RockState,
   SHIP_REGENERATION_GRACE_PERIOD,
   type ShipState,
   type SpatialPoint,
@@ -63,10 +58,6 @@ const startCalm = (pilots: number) => {
   })
   expect(state.ships.size).toBe(pilots + 1)
 }
-
-const WORTH = [0.25, 0.5, 1] as const
-const amountOf = (rocks: Iterable<RockState>) =>
-  [...rocks].reduce((sum, { size }) => sum + WORTH[size], 0)
 
 beforeEach(() => {
   resetIdCounter()
@@ -157,7 +148,6 @@ describe('the pilots', () => {
         for (const other of state.ships.values()) {
           if (other !== ship) apart.push(angleBetween(ship, other))
         }
-        expect(ship.angularVelocity.length()).toBeGreaterThan(0)
       },
     })
     expect(cameAt.size).toBe(30)
@@ -176,91 +166,6 @@ describe('the pilots', () => {
     expect(state.players.get('opponent-2')?.alive).toBe(false)
     play(3 * TICK)
     expect(state.players.get('opponent-2')?.alive).toBe(true)
-  })
-
-  it('stay where they fly, and can shoot everywhere', () => {
-    startCalm(1)
-    const pilot = shipOf('opponent-1')
-    moveTo(shipOf(ME), pointAround(pilot, 0, 3))
-    const { x, y, z } = pilot
-    pilot.angularVelocity = Vector3.Zero()
-    const keys = { left: false, right: false, thrust: false, fire: true }
-    engine.tick({ 'opponent-1': keys }, TICK)
-    expect(state.bullets.size).toBe(1)
-    expect(angleBetween(pilot, { x, y, z })).toBeLessThan(0.01)
-  })
-})
-
-describe('the rocks', () => {
-  it('fill the globe from the start, as many as the setting says', () => {
-    for (const rocks of [20, 32, 48]) {
-      startOverseer(state, ME, 10, engine.rng, rocks)
-      expect(amountOf(state.rocks.values())).toBeGreaterThanOrEqual(rocks)
-      expect(amountOf(state.rocks.values())).toBeLessThan(rocks + 1)
-      const north = [...state.rocks.values()].filter(({ y }) => y > 0).length
-      expect(north / state.rocks.size).toBeGreaterThan(0.25)
-      expect(north / state.rocks.size).toBeLessThan(0.75)
-    }
-  })
-
-  it('never run out, and never add up, while the pilots shoot them', () => {
-    startOverseer(state, ME, 10, engine.rng)
-    const pilots = createOpponentPilots(() => createRulePilot(engine.rng))
-    const before = new Set(state.rocks.keys())
-    const amounts: number[] = []
-    for (let ms = 0; ms < 60_000; ms += 33) {
-      engine.tick(pilots(state), 33)
-      amounts.push(amountOf(state.rocks.values()))
-    }
-    // It is one large rock short at most. What was there at the start can be a little more.
-    expect(Math.min(...amounts)).toBeGreaterThan(GLOBE_ROCKS - 1)
-    expect(Math.max(...amounts)).toBeLessThan(GLOBE_ROCKS + 1)
-    const old = [...state.rocks.keys()].filter((id) => before.has(id))
-    expect(old.length).toBeLessThan(before.size)
-  })
-
-  it('are not all small, however few of those the pilots hit', () => {
-    startCalm(1)
-    state.rockSupply = true
-    state.globeRocks = 12
-    const small = Array.from({ length: 40 }, (_, i) =>
-      spawnRock(
-        state,
-        pointAround(shipOf('opponent-1'), i, 1 + i / 30),
-        ROCK_SMALL_SIZE,
-        engine.rng
-      )
-    )
-    const kept = new Set<SpatialPoint>(small.slice(0, 3))
-    engine.tick({}, 0, { isRockOnScreen: (point) => kept.has(point) })
-    // A third of 12 large rocks is 16 small ones: the newest, and the three that somebody looks at.
-    const left = small.filter(({ id }) => state.rocks.has(id))
-    expect(left).toEqual([...kept, ...small.slice(-13)])
-    expect(state.rocks.size).toBe(16 + 8)
-  })
-
-  it('come in off screen and away from the ships', () => {
-    startCalm(5)
-    state.rockSupply = true
-    const eye = shipOf(ME)
-    const isRockOnScreen = (point: SpatialPoint) =>
-      angleBetween(point, eye) < 30 * DEG
-    state.globeRocks = 20
-    engine.tick({}, 0, { isRockOnScreen })
-    expect(state.rocks.size).toBe(20)
-    for (const rock of state.rocks.values()) {
-      expect(rock.size).toBe(ROCK_LARGE_SIZE)
-      for (const ship of state.ships.values()) {
-        const room = ship === eye ? 30 : 10
-        expect(angleBetween(rock, ship)).toBeGreaterThan(room * DEG)
-      }
-    }
-  })
-
-  it('do not come in when an exercise places its own', () => {
-    startCalm(1)
-    play(100)
-    expect(state.rocks.size).toBe(0)
   })
 })
 

@@ -1,9 +1,9 @@
-// node world.mjs [--seeds 1,2] [--at g200] [--ships 10,20,30] [--rocks 20,32,48] [--minutes 60] [--overseer cruise] [--mode overseer]
-// What happens in the overseer's world, without a page. How full the screen is along the overseer's way, and how the pilots
-// live. The heroes come from `learn.mjs` in project 03, so train those first: `node learn.mjs 1 g200`. `--at rule` lets
-// rule-based pilots fly. The overseer is a `cruise` (a third of the top speed, a turn now and then, no shots) or a `rule`,
-// which hunts and shoots. `--mode arena` measures the arena in the same way: there, the overseer is a person who cannot crash,
-// and `--rocks` is the first wave, 4, 8 or 16.
+// node world.mjs [--seeds 1,2] [--at g200] [--ships 10,20,30] [--rocks 20,32,48] [--minutes 60] [--me cruise] [--mode overseer]
+// What happens in the living world, without a page. How full my screen is on my way, and how the pilots live. The heroes
+// come from `learn.mjs` in project 03, so train those first: `node learn.mjs 1 g200`. `--at rule` lets rule-based pilots fly.
+// `--mode arena` lets the pilots see me. I cannot crash there either. I fly in one of these ways:
+// - `cruise`: a third of the top speed, a turn now and then, no shots. `fast` is the same at full thrust.
+// - `rule`: the rule-based pilot, which hunts and shoots. `still` is the same without thrust, so I clear one place.
 import { fleetAt } from '../03-hexagonoids-training/fleet.mjs'
 import { engine, env, rule } from '../03-hexagonoids-training/pilots.mjs'
 
@@ -18,7 +18,7 @@ const at = option('at', 'g200')
 const minutes = Number(option('minutes', 60))
 const shipCounts = list(option('ships', '10,20,30'))
 const levels = list(option('rocks', '20,32,48'))
-const flown = option('overseer', 'cruise')
+const flown = option('me', 'cruise')
 const mode = option('mode', 'overseer')
 const goals = option('goals', 'miner,hunter,generalist').split(',')
 
@@ -33,7 +33,7 @@ const CORNER = Math.cos(29 * DEG)
 const LOOK = 15
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z
 
-const cruise = ({ rng }) => {
+const cruise = ({ rng }, topSpeed = engine.MAX_SPEED / 3) => {
   let turn = 0
   let until = 0
   return {
@@ -43,10 +43,23 @@ const cruise = ({ rng }) => {
         turn = turn === 0 ? Math.sign(rng.gen() - 0.5) : 0
         until = state.now + (turn === 0 ? 2000 : 200) * (0.5 + rng.gen())
       }
-      const slow = ship.angularVelocity.length() < engine.MAX_SPEED / 3
+      const slow = ship.angularVelocity.length() < topSpeed
       return { left: turn < 0, right: turn > 0, thrust: slow, fire: false }
     },
   }
+}
+
+const still = (game) => {
+  const pilot = rule(game)
+  return {
+    fly: (state, id) => ({ ...pilot.fly(state, id), thrust: false }),
+  }
+}
+const FLIERS = {
+  cruise,
+  fast: (game) => cruise(game, engine.MAX_SPEED),
+  rule,
+  still,
 }
 
 /** Counts rocks on a screen, look by look, and the calm moments: three seconds or more with at most one. */
@@ -101,7 +114,7 @@ const play = (seed, ships, rocks) => {
   const { heroes } = at === 'rule' ? { heroes: [] } : fleetAt(seed, at, goals)
   let turn = 0
   const pick = () => heroes[turn++ % heroes.length]
-  const me = (flown === 'rule' ? rule : cruise)(game)
+  const me = FLIERS[flown](game)
   const pilots = engine.createOpponentPilots(() =>
     env.createHeroPilot(pick, rule(game), game)
   )
@@ -136,7 +149,10 @@ const play = (seed, ships, rocks) => {
     r.lives.push(age)
     r.early += age < 4
   }
+  const isMine = ({ id }) => state.ships.get(id)?.playerId === ME
   const hooks = {
+    // Pilots see only what they can hit, so I am not made safe in any other way.
+    verifyCollision: (a, b) => !isMine(a) && !isMine(b),
     isRockOnScreen: (point) => {
       const ship = shipOf(ME)
       return ship !== undefined && dot(ship, point) > CORNER
@@ -155,7 +171,6 @@ const play = (seed, ships, rocks) => {
   }
   const fired = new Map()
   for (let t = 0; t * STEP < minutes * 60000; t++) {
-    if (mode !== 'overseer') state.players.get(ME).regeneratedAt = state.now
     const inputs = pilots(state)
     inputs[ME] = me.fly(state, ME)
     game.tick(inputs, STEP, hooks)
@@ -212,11 +227,11 @@ for (const ships of shipCounts) {
     const life = sum('air') / lives.length
     const each = all.map((r) => f(r.air / r.lives.length, 0)).join('/')
     console.log(
-      `${mode} ${at}, ${ships} ships, rocks ${rocks}, ${seeds.length} x ${minutes} min, overseer: ${flown}
-  overseer sees ${describe(all.map((r) => r.mine))}; ${f(sum('shipsSeen') / all.reduce((s, r) => s + r.mine.looks, 0), 2)} ships, any ${f((100 * sum('withShip')) / all.reduce((s, r) => s + r.mine.looks, 0), 0)}% of the time, ${f(sum('seenDeaths') / seeds.length / minutes)} explosions/min
+      `${mode} ${at}, ${ships} ships, rocks ${rocks}, ${seeds.length} x ${minutes} min, I fly: ${flown}
+  I see          ${describe(all.map((r) => r.mine))}; ${f(sum('shipsSeen') / all.reduce((s, r) => s + r.mine.looks, 0), 2)} ships, any ${f((100 * sum('withShip')) / all.reduce((s, r) => s + r.mine.looks, 0), 0)}% of the time, ${f(sum('seenDeaths') / seeds.length / minutes)} explosions/min
   a pilot sees  ${describe(all.map((r) => r.theirs))}; another ship near ${f((100 * sum('company')) / sum('looks'), 0)}%
   a pilot lives ${f(life, 0)} s (${each}), half of them ${f(percentile(lives, 0.5), 0)} s, under 4 s ${f((100 * sum('early')) / lives.length, 0)}%; in motion ${f((100 * sum('moving')) / sum('air'), 0)}%, ${f((60 * sum('shots')) / sum('air'))} shots/min
-  a life ends by a shot ${f((100 * sum('kills')) / lives.length, 0)}%, the overseer ${f((100 * sum('killsByMe')) / lives.length, 0)}%, a rock ${f((100 * sum('byRock')) / lives.length, 0)}%, another ship ${f((100 * sum('byShip')) / lives.length, 0)}%; deaths/min in the world ${f(lives.length / seeds.length / minutes)}
+  a life ends by a shot ${f((100 * sum('kills')) / lives.length, 0)}%, my shot ${f((100 * sum('killsByMe')) / lives.length, 0)}%, a rock ${f((100 * sum('byRock')) / lives.length, 0)}%, another ship ${f((100 * sum('byShip')) / lives.length, 0)}%; deaths/min in the world ${f(lives.length / seeds.length / minutes)}
   rocks (large medium small) six times in the game: ${all.map((r) => r.bySize.map((s) => s.join(' ')).join(', ')).join(' | ')}; most bullets ${Math.max(...all.map((r) => r.bullets))}`
     )
   }

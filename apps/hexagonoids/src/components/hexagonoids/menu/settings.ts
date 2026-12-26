@@ -1,4 +1,4 @@
-import { ARENA_ROCKS } from '@heygrady/hexagonoids-engine'
+import { GLOBE_ROCKS } from '@heygrady/hexagonoids-engine'
 
 import { isRecord, readStored, writeStored } from '../utils/storage'
 
@@ -7,8 +7,8 @@ export const SETTINGS_KEY = 'hexagonoids:settings'
 export const FEWEST_OPPONENTS = 1
 export const MOST_OPPONENTS = 10
 
-/** How many large rocks the first wave of the arena brings. */
-export const ROCKS = { low: 4, medium: ARENA_ROCKS, high: 16 }
+/** How much rock there is on the globe of the arena, counted in large ones. */
+export const ROCKS = { low: 20, medium: GLOBE_ROCKS, high: 48 }
 export type RockLevel = keyof typeof ROCKS
 export const ROCK_LEVELS = Object.keys(ROCKS) as RockLevel[]
 
@@ -32,7 +32,7 @@ export interface GameSettings {
 
 const DEFAULT_SETTINGS: GameSettings = {
   sound: true,
-  opponents: 4,
+  opponents: 8,
   rocks: 'medium',
   population: 'current',
 }

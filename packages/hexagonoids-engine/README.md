@@ -76,7 +76,8 @@ const { state, rng } = createGame()
 | Player actions | `startPlayer`, `killPlayer`, `regeneratePlayer`, `scorePlayer`, `canRegenerate` |
 | Player setters | `setLives`, `setScore`, `decrementLives`, `incrementScore` |
 | Rock actions | `spawnRock`, `destroyRock`, `splitRock`, `headingTowardPoint` |
-| Rock supply | `supplyRocks`, `spawnWave`, `returnLostRocks`, `waveSize`, `pointAround` |
+| Rock supply | `supplyRocks`, `spawnWave`, `returnLostRocks`, `waveSize` |
+| Places | `findRoom(state, rng, rules)`, `pointAround(centre, bearing, distance)` |
 | Rock setters | `setRockLocation`, `setRockSize`, `setRockAngularVelocity` |
 | Ship actions | `spawnShip`, `destroyShip`, `fireBullet` |
 | Ship setters | `setShipLocation`, `setShipYaw`, `setShipFiredAt`, `setShipAngularVelocity` |
@@ -94,10 +95,10 @@ The state is a plain object that changes in place on every tick, so no framework
 
 ### More detail
 
-- [docs/arena.md](docs/arena.md): a game against other ships, and the pilots that fly them
+- [docs/arena.md](docs/arena.md): a game against other ships on the whole globe, and the pilots that fly them
 - [docs/overseer.md](docs/overseer.md): a world of pilots with one ship that nobody sees, and copies of a game
 - [docs/collisions.md](docs/collisions.md): how hits are found and handled, and the order of a tick
-- [docs/rocks.md](docs/rocks.md): where rocks come from, and the five numbers that tune them
+- [docs/rocks.md](docs/rocks.md): where rocks come from, and the numbers that tune them
 - [docs/seeding.md](docs/seeding.md): seeds, ids and repeatable games
 - [docs/testing.md](docs/testing.md): how the tests are laid out, and which hooks are never called
 

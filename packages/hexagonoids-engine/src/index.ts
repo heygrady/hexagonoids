@@ -1,7 +1,8 @@
 // Collision detection & handling
 
 // Arena — a game against other ships
-export { startArena } from './features/engine/arena/arenaGame.js'
+export { startArena, startOverseer } from './features/engine/arena/arenaGame.js'
+export { findRoom, type RoomRules } from './features/engine/arena/findRoom.js'
 // Bullet — actions & setters
 export {
   destroyBullet,
@@ -22,10 +23,10 @@ export {
 // Constants
 export {
   ACCELERATION_RATE,
+  ARENA_COMPANY_RANGE,
   ARENA_ENTRY_PERIOD,
   ARENA_GUN_RANGE,
   ARENA_KILL_VALUE,
-  ARENA_RANGE,
   ARENA_RETURN_PERIOD,
   BULLET_LIFETIME,
   BULLET_RADIUS,
@@ -68,8 +69,6 @@ export {
   SPLIT_SPEED_MIN_FACTOR,
   TURN_RATE,
   WAVE_FIRST_ROCKS,
-  ARENA_LEFTOVER,
-  ARENA_ROCKS,
   WAVE_LEFTOVER_ROCKS,
   WAVE_MOST_ROCKS,
 } from './features/engine/constants.js'
@@ -93,9 +92,8 @@ export { generateId, resetIdCounter } from './features/engine/generateId.js'
 export type { EngineHooks } from './features/engine/hooks.js'
 // Maths — the places, vectors and rotations in the state
 export type { SpatialPoint } from './features/engine/maths/points.js'
+export { pointAround } from './features/engine/maths/points.js'
 export { Quaternion, Vector3 } from './features/engine/maths/vectors.js'
-// Overseer — a world of pilots, and one ship that nobody sees
-export { startOverseer } from './features/engine/overseer/overseerGame.js'
 // Physics — quaternion spherical movement
 export { accelerateShip } from './features/engine/physics/accelerateShip.js'
 export { unitPointToQuaternion } from './features/engine/physics/latLng.js'
@@ -144,7 +142,6 @@ export {
 } from './features/engine/rock/rockSetters.js'
 export type { RockCentre } from './features/engine/rock/rockSupply.js'
 export {
-  pointAround,
   returnLostRocks,
   spawnWave,
   supplyRocks,

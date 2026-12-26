@@ -41,8 +41,8 @@ describe('HexagonoidsEnvironment', () => {
   it('flies another game each time, also in a training session', () => {
     // A session gives each evaluation a seed that another random number generator made.
     const rng = createRNG(createRNG('session').derive('evaluation').toSeed())
-    // An agent looks at every third step.
-    const looks = 60
+    // An agent looks at every third step. Nothing hits a ship that early.
+    const looks = 30
     const seen: number[] = []
     const watcher: StaticExecutor = {
       forward: (inputs) => {

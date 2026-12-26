@@ -11,7 +11,7 @@ import { blockStorage, stubStorage } from '../helpers/storage'
 /** As the game is before the player changes anything. */
 const FIRST: GameSettings = {
   sound: true,
-  opponents: 4,
+  opponents: 8,
   rocks: 'medium',
   population: 'current',
 }
