@@ -43,6 +43,7 @@ import {
   CRASH_MS,
 } from '../../src/components/hexagonoids/arena/roundFlow'
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
+import { SETTINGS_KEY } from '../../src/components/hexagonoids/menu/settings'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 import { stubStorage } from '../helpers/storage'
 
@@ -53,7 +54,7 @@ const FRAME_MS = 16
 const DEGREE = Math.PI / 180
 
 beforeEach(() => {
-  stubStorage()
+  stubStorage(new Map([[SETTINGS_KEY, '{"opponents":4}']]))
 })
 afterEach(() => {
   cleanUpGame()

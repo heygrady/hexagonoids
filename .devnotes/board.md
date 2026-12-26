@@ -20,6 +20,8 @@ the first seconds of its [training](tickets/open/261225-agents-learning-pilots.m
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
 | [261225-game-arena](tickets/open/261225-game-arena.md)                     | Arena mode, a game against other ships                    |
 | [261226-game-arena-options](tickets/open/261226-game-arena-options.md) | The arena has options, a scoreboard and rounds, and its pilots learn when they die |
+| [261226-game-arena-globe](tickets/open/261226-game-arena-globe.md)         | The whole globe is the arena, and nothing in it is moved  |
+| [261226-game-overseer](tickets/open/261226-game-overseer.md)               | A mode to watch over a world of pilots                    |
 | [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |

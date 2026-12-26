@@ -11,7 +11,7 @@ export type CollisionType =
   | 'ship-rock'
   | 'ship-ship'
 
-export type GameMode = 'single' | 'arena'
+export type GameMode = 'single' | 'arena' | 'overseer'
 
 // ── Entity references ────────────────────────────────────────────────────────
 
@@ -105,6 +105,9 @@ export interface BulletState {
 
   /** ID of the player who fired this bullet. The shot still scores when their ship is gone. */
   playerId: string
+
+  /** An opponent fired it where no person sees that ship. It flies through the ships of people. */
+  isFromAfar: boolean
 }
 
 // ── Player state ─────────────────────────────────────────────────────────────
@@ -187,8 +190,8 @@ export interface GameState {
   /** Whether rocks come in by themselves. An exercise that places its own rocks turns this off. */
   rockSupply: boolean
 
-  /** Large rocks in the first wave of the arena. */
-  arenaRocks: number
+  /** How much rock there is on the globe of the arena, counted in large ones: see `supplyGlobe`. */
+  globeRocks: number
 
   /** Timestamp (game time ms) when the game started */
   startedAt: number | null

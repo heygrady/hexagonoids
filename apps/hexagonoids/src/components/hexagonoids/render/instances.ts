@@ -63,13 +63,22 @@ export interface Lists {
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
  * - all rocks of a game, should they have the same shape;
- * - the bullets of 11 ships, 7 each, and the 6 sparks of each thing that they hit, which are about 400;
- * - a few: the player's ship and lives, 2 opponents that look the same and their wreckage, 11 flames, or the same
- *   digit again and again;
+ * - the bullets of the overseer's world, where 30 pilots shoot at most 7 each, and the 6 sparks of each thing that they
+ *   hit. With the whole globe in view and nobody ever letting go of the trigger, that is 190;
+ * - a flame for each of 31 ships;
+ * - a few: the player's ship and lives, 5 other ships that look the same and their wreckage, or the same digit again and
+ *   again;
  * - all 842 cells of the globe: 830 with 6 sides and 12 with 5;
  * - markers for 50 rocks, the ship and 64 places on the border.
  */
-const ROOM = { rocks: 256, bullets: 512, few: 16, cells: 5040, markers: 1024 }
+const ROOM = {
+  rocks: 256,
+  bullets: 512,
+  flames: 32,
+  few: 16,
+  cells: 5040,
+  markers: 1024,
+}
 
 export function createInstances(room: number): Instances {
   return { matrices: new Float32Array(room * 16), count: 0 }
@@ -92,7 +101,7 @@ export function createLists(): Lists {
     ships: Object.fromEntries(
       Object.entries(SHIPS).map(([look, ship]) => [look, addShip(look, ship)])
     ) as Lists['ships'],
-    flames: add('flame', FLAME_SHAPE, ROOM.few),
+    flames: add('flame', FLAME_SHAPE, ROOM.flames),
     bullets: add('bullet', BULLET, ROOM.bullets),
     digits: DIGITS.map(({ shape }, i) => add(`digit-${i}`, shape, ROOM.few)),
     white,

@@ -34,6 +34,7 @@ vi.mock('../../src/components/hexagonoids/training/startPopulations', () => ({
   }),
 }))
 
+import { SETTINGS_KEY } from '../../src/components/hexagonoids/menu/settings'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 import { stubStorage } from '../helpers/storage'
 
@@ -41,7 +42,7 @@ import { stubStorage } from '../helpers/storage'
 vi.setConfig({ testTimeout: 30_000 })
 
 beforeEach(() => {
-  stubStorage()
+  stubStorage(new Map([[SETTINGS_KEY, '{"opponents":4}']]))
 })
 afterEach(() => {
   cleanUpGame()

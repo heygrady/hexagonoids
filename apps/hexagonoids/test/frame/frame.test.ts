@@ -14,6 +14,7 @@ import {
   spawnRock,
   spawnShip,
   startArena,
+  startOverseer,
   unitPointToQuaternion,
   Vector3,
 } from '@heygrady/hexagonoids-engine'
@@ -52,11 +53,11 @@ const FRAME = 1000 / 60
 const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
 
 /** A game with a frame round it, as the site has it. */
-const start = (opponents = 0) => {
+const start = (opponents = 0, startWith = startArena) => {
   const game = createGame({ seed: 'frame' })
   const { state, rng, tick } = game
   if (opponents === 0) restartGame(state, DEFAULT_PLAYER_ID, rng)
-  else startArena(state, DEFAULT_PLAYER_ID, opponents, rng)
+  else startWith(state, DEFAULT_PLAYER_ID, opponents, rng)
   const pilots = createOpponentPilots(() => createRulePilot(rng))
   const frame = createFrame(game, 1280, 720, (id) => Number(id.slice(5)) % 4)
   frame.startGame()
@@ -197,6 +198,23 @@ it('has room for an arena with 10 opponents', () => {
   expect(most.get('bullet')).toBeGreaterThan(40)
   // On a busy computer this takes longer than a test may by default.
 }, 30_000)
+
+it('has room for an overseer with 30 pilots, and the whole globe in view', () => {
+  const game = start(30, startOverseer)
+  // Without the score, which hangs in front of the camera.
+  game.player().startedAt = null
+  nextZoom(game.frame.view)
+  nextZoom(game.frame.view)
+  const { most, faults } = play(game, 30)
+  expect(faults).toEqual([])
+  expect(most.get('bullet')).toBeGreaterThan(20)
+  const others = Object.keys(SHIP_SHAPES).filter((look) => look !== 'player')
+  const seen = others.reduce((sum, look) => sum + (most.get(look) ?? 0), 0)
+  expect(seen).toBeGreaterThan(8)
+  // Nothing hit the overseer.
+  expect(game.player().alive).toBe(true)
+  expect(game.player().lives).toBe(3)
+})
 
 it('plays the same game from every distance', () => {
   /** Everything about a game after each second, and how much the camera saw of it. */

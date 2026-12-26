@@ -93,14 +93,14 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     engine.mutate((state) => {
       if (game === 'arena') {
         const { opponents, rocks } = settings()
-        const first = ROCKS[rocks]
-        startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, first)
+        const amount = ROCKS[rocks]
+        startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
       } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
     })
     frame.startGame()
   }
 
-  /** Take the player out. The rocks stay and drift behind the title. */
+  /** Take the players out. The rocks stay and drift behind the title, and no more come in for the arena. */
   const clearGame = () => {
     engine.mutate((state) => {
       state.players.clear()
@@ -109,6 +109,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       state.endedAt = null
       state.rounds = []
       state.nextRoundAt = null
+      state.mode = 'single'
     })
   }
 

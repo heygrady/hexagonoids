@@ -1,7 +1,7 @@
 # The arena
 
-A game against other ships. `startArena(state, playerId, opponents, rng)` starts it, in place of
-`restartGame`. Everything else goes through `step()`, as in any game.
+A game against other ships, on the whole globe. `startArena(state, playerId, opponents, rng, rocks)` starts it, in place
+of `restartGame`. Everything else goes through `step()`, as in any game.
 
 ## The rules
 
@@ -12,24 +12,38 @@ A game against other ships. `startArena(state, playerId, opponents, rng)` starts
 2. **Ships can shoot each other and crash into each other.** A ship that is shot down is worth
    `ARENA_KILL_VALUE` to the player who fired, also if that player has crashed since. When two ships crash
    into each other, both are lost and nobody scores. A player's own bullets do no harm to them. These hits
-   count only while `state.mode` is `arena`, so nothing changes in other games or in training.
-3. **Opponents come to the fight.** The globe is large and the screen shows 3% of it, so ships that start
-   anywhere would never meet. An opponent comes in the way a rock does: just out of range of a player who is
-   not an opponent, off screen, clear of rocks and other ships, and already on its way there. It is safe for
-   `SHIP_REGENERATION_GRACE_PERIOD`, as every new ship is.
-4. **They stay near.** An opponent that is further than `ARENA_RANGE` from every such player, off screen, and
-   flies away comes in again, like a new one.
-5. **They only shoot where a player sees them.** An opponent's gun works within `ARENA_GUN_RANGE` of a player who
-   is not an opponent. That player can shoot anywhere.
-6. **They come one after another,** the last after `ARENA_ENTRY_PERIOD`. After a crash an opponent is back
-   in `ARENA_RETURN_PERIOD`. It waits while no such player has a ship.
+   count in the arena and in [the overseer's world](overseer.md), and not in a game of Play.
+3. **Nothing that lives is ever moved.** Ships and rocks are where they flew to, also on the other side of the globe. A
+   ship that flies out of sight is still there, and one can go after it.
+4. **A new ship rests.** It comes in off screen, 8° or more from every rock, and as far from the other ships as can be
+   (`findRoom`, the best of 12 random places). It points anywhere, and it is safe for `SHIP_REGENERATION_GRACE_PERIOD`,
+   as every new ship is.
+5. **It comes in on the person's side of the globe,** at most `ARENA_COMPANY_RANGE` away. The globe is large and the screen
+   shows 3% of it. If new ships came in anywhere, one would meet them seldom. From there it flies wherever it likes.
+6. **They come one after another,** the last after `ARENA_ENTRY_PERIOD`. After a crash an opponent is back in
+   `ARENA_RETURN_PERIOD`. It waits for nobody: while no person has a ship, it comes in anywhere.
+7. **Nobody is shot from off screen.** Opponents shoot rocks and each other wherever they are. But what an opponent
+   fires further than `ARENA_GUN_RANGE` from every person goes through the ships of people.
+8. **The globe holds the same amount of rock all the time.** See [the rocks of the globe](rocks.md#the-rocks-of-the-globe).
 
-"A player who is not an opponent" is a person in the game. In training nobody is there: a rule-based pilot flies that
+A person is a player who is not an opponent. In training nobody is there: a rule-based pilot flies that
 ship, and the network that learns flies an opponent's. So it learns with the same rules that it meets in the game.
 
-Rules 4 and 5 and the safe start are there for the person. Without them, learned pilots were on the screen 28% of the time,
-and more than half of the shots that hit a person came from off screen. Rocks come in off screen too, so many wait
-just outside of it, where the opponents come in. Without the safe start, one ship in six crashed within two seconds.
+## How often one meets somebody
+
+Here is what a person meets with learned pilots (60 generations) and Medium rocks, in three games of an hour for each
+line. The first number is for a person who only flies about, and the second for one who hunts. "On screen" is within 16° of
+the ship:
+
+| Opponents | A ship on screen | Explosions a minute there | A pilot lives | Deaths a minute, everywhere |
+| --------- | ---------------- | ------------------------- | ------------- | --------------------------- |
+| 4         | 14%, 30%         | 0.3, 2.3                  | 33 to 41 s    | 6                           |
+| 6         | 20%, 32%         | 0.4, 2.5                  | 30 to 35 s    | 10                          |
+| 8         | 24%, 37%         | 0.7, 3.1                  | 27 to 30 s    | 15                          |
+| 10        | 28%, 39%         | 1.0, 3.2                  | 24 to 27 s    | 20                          |
+
+About half of them die of rocks, a third are shot down, and a tenth crash into each other. With 10 opponents that came in
+anywhere on the globe, it was 18% and 32% (in shorter games).
 
 ## Rounds
 
@@ -86,8 +100,8 @@ that no two fly alike.
 | `ARENA_KILL_VALUE`    | 1000       | hunting ships pays better than shooting rocks                 |
 | `ARENA_RETURN_PERIOD` | 4 s        | more of a breath after a kill                                 |
 | `ARENA_ENTRY_PERIOD`  | 5 s        | a slower start                                                |
-| `ARENA_RANGE`         | 26°        | opponents wander further, and are on the screen less          |
-| `ARENA_GUN_RANGE`     | 11°        | more shots from ships that are not on the screen              |
+| `ARENA_COMPANY_RANGE` | 60°        | new ships come in further away, and are on the screen less    |
+| `ARENA_GUN_RANGE`     | 11°        | more harm from ships that are not on the screen               |
 | `aimError`            | 25° to 45° | opponents miss more. The first one to turn if they are too good |
 | `trigger`             | 12% to 30% | opponents shoot more                                          |
 | `nerve`               | 1.6 to 2.2 s | they dodge earlier, and live longer among rocks             |

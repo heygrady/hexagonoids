@@ -593,12 +593,12 @@ describe('arena', () => {
     openArena()
     expect(title()).toBe('Arena')
     expect(row('Play')).toHaveFocus()
-    expect(opponents()).toHaveAttribute('aria-valuenow', '4')
+    expect(opponents()).toHaveAttribute('aria-valuenow', '8')
 
     press(' ')
     expect(menuIsOpen()).toBe(false)
     expect(state.mode).toBe('arena')
-    expect(state.players.size).toBe(5)
+    expect(state.players.size).toBe(9)
     // They all fly in within five seconds, and somebody flies them.
     const came = new Set<string>()
     const pilots = new Set<string>()
@@ -610,7 +610,7 @@ describe('arena', () => {
         if (leftPressedAt !== null || rightPressedAt !== null) pilots.add(id)
       }
     }
-    expect(came.size).toBe(5)
+    expect(came.size).toBe(9)
     expect(pilots.size).toBeGreaterThan(0)
   })
 
@@ -619,11 +619,11 @@ describe('arena', () => {
     openArena()
     press('ArrowDown')
     expect(opponents()).toHaveFocus()
-    press('ArrowRight', 'd', 'ArrowLeft')
-    expect(opponents()).toHaveAttribute('aria-valuenow', '5')
+    press('ArrowLeft', 'a', 'ArrowRight')
+    expect(opponents()).toHaveAttribute('aria-valuenow', '7')
 
     // Around the end, in both directions.
-    press('Enter', 'Enter', 'Enter', 'Enter', ' ')
+    press('Enter', 'd', ' ')
     expect(opponents()).toHaveAttribute('aria-valuenow', '10')
     press('Enter')
     expect(opponents()).toHaveAttribute('aria-valuenow', '1')
@@ -675,23 +675,23 @@ describe('arena', () => {
   )
 
   it.each([
-    [0, 8],
-    [1, 16],
-    [2, 4],
+    [0, 32],
+    [1, 48],
+    [2, 20],
   ])('begins with the rocks of the %ith word', async (steps, rocks) => {
     const { state } = await start()
     openArena()
     press('ArrowDown', 'ArrowDown')
     for (let i = 0; i < steps; i++) press('Enter')
     click('Play')
-    expect(state.arenaRocks).toBe(rocks)
+    expect(state.globeRocks).toBe(rocks)
   })
 
   it('leaves left and right alone on a row without a number', async () => {
     await start()
     openArena()
     press('ArrowRight')
-    expect(opponents()).toHaveAttribute('aria-valuenow', '4')
+    expect(opponents()).toHaveAttribute('aria-valuenow', '8')
     expect(title()).toBe('Arena')
   })
 
@@ -759,7 +759,7 @@ describe('arena', () => {
     press('Escape')
     frames(2)
     expect(state.mode).toBe('arena')
-    expect(state.players.size).toBe(5)
+    expect(state.players.size).toBe(9)
   })
 
   /** The populations that learn now. */
@@ -875,10 +875,16 @@ describe('arena', () => {
     await start()
     openArena()
     learn(7)
-    for (const generations of [21, 14, 7]) {
+    const shown = Array.from({ length: 7 }, () => {
       click('Fewer Opponents')
-      expect(progress()[0]).toBe(`${generations} generations`)
-    }
+      return progress()[0]
+    })
+    expect(opponents()).toHaveAttribute('aria-valuenow', '1')
+    expect(shown.slice(-3)).toEqual([
+      '21 generations',
+      '14 generations',
+      '7 generations',
+    ])
   })
 
   it('shows at once how far the pilots of the last visit are', async () => {
@@ -1026,7 +1032,7 @@ describe('arena', () => {
     expect(game.state.players.size).toBe(0)
 
     press(' ')
-    expect(game.state.players.size).toBe(5)
+    expect(game.state.players.size).toBe(9)
     expect(game.player().score).toBe(0)
     press('Escape')
     click('End game')

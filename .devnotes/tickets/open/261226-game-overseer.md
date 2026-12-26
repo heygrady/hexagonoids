@@ -1,0 +1,63 @@
+---
+title: A mode to watch over a world of pilots
+status: open
+track: game
+created: 2026-12-26
+updated: 2026-12-26
+---
+
+A world full of pilots that live, die and evolve, for as long as one likes, and a person who flies through it as the
+overseer. The plan is in [a living world](../../projects/04-living-world/README.md#2-overseer-a-mode-of-its-own). How
+the world works is in [the engine's docs](../../../packages/hexagonoids-engine/docs/overseer.md).
+
+## Done when
+
+- [x] The engine has the world: nobody sees or hits the overseer, whose shots hit rocks and ships. It runs without a
+  page.
+- [x] Rocks are on the whole globe: busy in places, calm in others, never a swarm, and the same after an hour.
+- [x] Pilots that learned in the arena fly sensibly here, and a step with 30 of them takes well under 2 ms.
+- [x] A game can be copied, and started from a copy, also in a worker.
+- [ ] The main menu has "Overseer", with one short screen: Play, Ships, Rocks and Back.
+- [ ] The world goes on when one comes back from the menu.
+- [ ] Pilots learn when they die, with the code of the arena's [learning on
+  death](../../projects/04-living-world/README.md#1-the-arena-options-and-learning-on-death).
+- [ ] The screen shows the generations and the strength, and no score or lives.
+- [ ] The owner has played it.
+
+## Choices
+
+- **Low is 20, Medium is 32 and High is 48** (`rocks` of `startOverseer`, in large rocks for the whole globe). Medium
+  looks like Play. High could have been 64, twice as much as Medium, as in the arena. That was 2.9 rocks on the
+  screen, and half as many calm moments.
+- **Every gun works everywhere.** Learned pilots then shoot 40 times a minute. Near a person in the arena it is just
+  as many, so on the screen nothing changes.
+- **Ships are not often on the screen.** A cruising overseer sees one 14, 24 or 33% of the time with 10, 20 or 30
+  ships, and 0.2, 0.8 or 1.3 explosions a minute. In the arena with 4 it is 71%, because it keeps them near the
+  person. More ships help, and so does the V key, which shows all of the globe up to the horizon. So the app should
+  start with 30.
+
+## What it means for the learning
+
+How the pilots live, in three worlds of an hour each, with Medium rocks. They learned for 60 generations in the arena,
+where they are measured in the same way:
+
+| World                | A ship lives | In motion | Shot down | A rock | Another ship | Deaths a minute |
+| -------------------- | ------------ | --------- | --------- | ------ | ------------ | --------------- |
+| Arena with 3         | 24 s         | 84%       | 23%       | 25%    | 53%          | 6               |
+| Overseer with 10     | 29 s         | 79%       | 38%       | 52%    | 11%          | 18              |
+| Overseer with 20     | 21 s         | 78%       | 46%       | 40%    | 14%          | 48              |
+| Overseer with 30     | 17 s         | 75%       | 50%       | 34%    | 16%          | 85              |
+| Rule-based, 30 ships | 25 s         | 80%       | 83%       | 11%    | 6%           | 63              |
+
+After 150 generations (one run) it is much the same: 15 s with 30 ships, and 18 s in the arena.
+
+- **Deaths come fast.** With 30 ships somebody dies every 0.7 seconds, and each is away for 4. So with learning on
+  death, the populations would hardly ever rest. Six workers make 273 generations a minute, so that is about three for
+  each death.
+- **They die of rocks more than in the arena,** where they mostly fly into each other. Rule-based pilots seldom hit a
+  rock. So there is something to learn here, and moments before a death are the place to look.
+
+## Log
+
+- 2026-12-26: filed. The world is built and measured, without a page. The numbers come from `world.mjs` and `tick.mjs`
+  in the project.

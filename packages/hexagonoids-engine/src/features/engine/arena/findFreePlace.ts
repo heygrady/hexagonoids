@@ -5,9 +5,8 @@ import {
   ROCK_SMALL_RADIUS,
   SHIP_RADIUS,
 } from '../constants.js'
-import { dot, type SpatialPoint } from '../maths/points.js'
+import { dot, pointAround, type SpatialPoint } from '../maths/points.js'
 import { Vector3 } from '../maths/vectors.js'
-import { pointAround } from '../rock/rockSupply.js'
 import type { GameState, RockState } from '../types.js'
 
 const DEGREE = Math.PI / 180

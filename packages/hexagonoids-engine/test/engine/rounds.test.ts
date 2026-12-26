@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
+  ARENA_RETURN_PERIOD,
   ARENA_ROUNDS,
   createGame,
   type EngineInstance,
@@ -73,6 +74,25 @@ beforeEach(() => {
   state.rocks.clear()
   // None of them has just come back.
   for (const player of state.players.values()) player.regeneratedAt = null
+})
+
+it('goes on without the person: opponents come back, and rocks come in', () => {
+  state.rockSupply = true
+  loseRound(0, 0, 0)
+  killPlayer(state, 'opponent-1')
+  killPlayer(state, 'opponent-2')
+  pass(ARENA_RETURN_PERIOD + 100)
+  expect(playerOf('opponent-1').alive).toBe(true)
+  expect(playerOf('opponent-2').alive).toBe(true)
+  expect(playerOf(ME).alive).toBe(false)
+  expect(state.rocks.size).toBeGreaterThan(0)
+
+  // The next round changes nothing about them.
+  const before = [...state.rocks.keys(), shipOf('opponent-1').id]
+  goOn()
+  pass(ROUND_COUNTDOWN + 100)
+  expect(state.endedAt).toBeNull()
+  expect([...state.rocks.keys(), shipOf('opponent-1').id]).toEqual(before)
 })
 
 describe('the end of a round', () => {

@@ -6,24 +6,13 @@ import {
 } from '../constants.js'
 import { defaultPlayerState } from '../defaults.js'
 import { elapsed } from '../gameTime.js'
-import type { SpatialPoint } from '../maths/points.js'
+import { randomUnitPoint, type SpatialPoint } from '../maths/points.js'
 import { destroyShip, spawnShip } from '../ship/shipActions.js'
 import type { GameState, PlayerState } from '../types.js'
 
 import { endGame } from '../arena/rounds.js'
 import { isOpponent } from './isOpponent.js'
 import { decrementLives, incrementScore } from './playerSetters.js'
-
-function randomUnitPoint(rng: RNG): SpatialPoint {
-  const y = rng.gen() * 2 - 1
-  const theta = rng.gen() * Math.PI * 2
-  const radial = Math.sqrt(Math.max(0, 1 - y * y))
-  return {
-    x: radial * Math.cos(theta),
-    y,
-    z: radial * Math.sin(theta),
-  }
-}
 
 /**
  * Start a new game for a player.

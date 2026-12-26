@@ -70,6 +70,7 @@ describe('collision detection', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
+        isFromAfar: false,
         playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
@@ -91,6 +92,7 @@ describe('collision detection', () => {
         ...pointFromLatLng(0, 0),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
+        isFromAfar: false,
         playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
@@ -252,6 +254,7 @@ describe('collision detection', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
+        isFromAfar: false,
         playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
