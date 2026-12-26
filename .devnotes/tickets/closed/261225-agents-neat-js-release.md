@@ -12,7 +12,7 @@ training and owns its workers, its seed, stopping, and what to save. Code here d
 
 The `feat/lamarkian` branch had its own version of this move, against packages that were never released in
 that form, on the old tools and the old engine. It was not merged. What else it has, and what of that is
-worth taking, is in [261225-agents-lamarkian-ideas](../open/261225-agents-lamarkian-ideas.md).
+worth taking, is in [261225-agents-lamarkian-ideas](261225-agents-lamarkian-ideas.md).
 
 ## Done when
 

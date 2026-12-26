@@ -39,7 +39,7 @@ function createCapturingExecutor(
 
 describe('neatAgent', () => {
   it('gives its network what a ship sees', () => {
-    const { state, engine } = setupGame('sees')
+    const { state } = setupGame('sees')
     const [ship] = state.ships.values()
     if (ship == null) throw new Error('Expected a ship')
     const inputs: number[] = []
@@ -49,14 +49,12 @@ describe('neatAgent', () => {
       executor: createCapturingExecutor((seen) => {
         inputs.push(...seen)
       }),
-      spatialQueries: engine,
     }
     spawnRock(state, { x: ship.x, y: ship.y, z: ship.z }, 2, createFixedRng())
-    engine.invalidateSpatialIndex()
 
     neatAgent(state, PLAYER_ID, context)
 
-    expect(inputs).toEqual(encodeGameState(state, PLAYER_ID, engine))
+    expect(inputs).toEqual(encodeGameState(state, PLAYER_ID))
     expect(inputs.some((value) => value !== 0)).toBe(true)
   })
 
@@ -72,7 +70,6 @@ describe('neatAgent', () => {
       rng: createFixedRng(),
       memory: {},
       executor: { forward, forwardBatch: (batch) => batch.map(forward) },
-      spatialQueries: engine,
     }
     const agent = createNeatAgent()
     const fire: boolean[] = []
@@ -93,7 +90,6 @@ describe('neatAgent', () => {
       rng: createFixedRng(),
       memory: {},
       executor: { forward, forwardBatch: (batch) => batch.map(forward) },
-      spatialQueries: engine,
     }
     const agent = createNeatAgent()
     for (let i = 0; i < 6; i++) {
@@ -116,7 +112,6 @@ describe('neatAgent', () => {
         rng: createFixedRng(),
         memory: {},
         executor: { forward, forwardBatch: (batch) => batch.map(forward) },
-        spatialQueries: engine,
       }
       const firedAt = new Set<number>()
       for (let i = 0; i < 100; i++) {

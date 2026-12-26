@@ -152,7 +152,6 @@ export function simulateGame(
     rng,
     memory: {},
     executor,
-    spatialQueries: engine,
   }
   const inputs: PlayerInputs = {}
   let firedAt: number | null = null

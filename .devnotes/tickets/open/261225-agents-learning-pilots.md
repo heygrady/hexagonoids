@@ -44,6 +44,20 @@ person plays. What is known about training them is in
 - One place that trains the three populations while the arena is open, and keeps their heroes for `pick`.
 - `championExecutor(algorithms[method], champion)` makes a network of a champion. Observe mode does this already.
 
+## How many workers
+
+"One core stays free" is the plan. The numbers speak for fewer
+([measured in Node](../../projects/03-hexagonoids-training/README.md#how-fast-it-trains), 14 cores):
+
+| Workers | Generations a minute | Memory of the workers |
+| ------- | -------------------- | --------------------- |
+| 4       | 195                  | 0.6 GB                |
+| 6       | 273                  | 0.9 GB                |
+| 13      | 330                  | 2 GB                  |
+
+**Proposal: half of the cores, and at most six.** That is 83% of the learning, for less than half of the memory and of the
+computer. The owner decides.
+
 ## Open question
 
 Whether a returning visitor goes on with their own population, saved in their browser.
@@ -54,3 +68,5 @@ Whether a returning visitor goes on with their own population, saved in their br
 - 2026-12-25: the three pilots fly, and are measured in
   [the project](../../projects/03-hexagonoids-training/README.md#pilots-for-the-arena). Agents did not dodge before, because
   their inputs did not say what was about to hit them.
+- 2026-12-25: training runs faster: a hunter and a generalist learn in half the time, a miner in four fifths. The first version
+  for the page is written, but not merged yet.

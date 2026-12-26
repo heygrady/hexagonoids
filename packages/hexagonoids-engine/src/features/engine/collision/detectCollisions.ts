@@ -1,20 +1,19 @@
 import {
-  buildSpatialIndex,
-  type SpatialPoint,
-} from '../../spatial-index/index.js'
-import {
   BULLET_RADIUS,
   RADIUS,
+  ROCK_LARGE_RADIUS,
+  ROCK_MEDIUM_RADIUS,
+  ROCK_SMALL_RADIUS,
   SHIP_RADIUS,
   SHIP_REGENERATION_GRACE_PERIOD,
 } from '../constants.js'
-import type { ManagedSpatialQueries } from '../createManagedSpatialQueries.js'
 import { elapsed } from '../gameTime.js'
+import { dot, type SpatialPoint } from '../maths/points.js'
 import type {
-  BulletState,
   CollisionType,
   EntityRef,
   GameState,
+  RockState,
   ShipState,
 } from '../types.js'
 
@@ -22,7 +21,6 @@ export interface CollisionPair {
   a: EntityRef
   b: EntityRef
   type: CollisionType
-  distance: number
 }
 
 const DEG_TO_RAD = Math.PI / 180
@@ -51,15 +49,20 @@ export function greatCircleDistance(
   return radius * c
 }
 
-function dotProduct(a: SpatialPoint, b: SpatialPoint): number {
-  return a.x * b.x + a.y * b.y + a.z * b.z
-}
+/** From this dot product on, a circle of this size touches a rock: a small, a medium and a large one. */
+const touchesRock = (size: number) =>
+  [
+    Math.cos((size + ROCK_SMALL_RADIUS) / RADIUS),
+    Math.cos((size + ROCK_MEDIUM_RADIUS) / RADIUS),
+    Math.cos((size + ROCK_LARGE_RADIUS) / RADIUS),
+  ] as const
+const BULLET_TOUCHES_ROCK = touchesRock(BULLET_RADIUS)
+const SHIP_TOUCHES_ROCK = touchesRock(SHIP_RADIUS)
 
-function chordDistanceFromDot(dotValue: number, radius: number): number {
-  return (
-    Math.sqrt(Math.max(0, 2 - 2 * Math.max(-1, Math.min(1, dotValue)))) * radius
-  )
-}
+/** The same for two things that are so far apart in a straight line. */
+const touchesAt = (distance: number) => 1 - (distance / RADIUS) ** 2 / 2
+const BULLET_TOUCHES_SHIP = touchesAt(BULLET_RADIUS + SHIP_RADIUS)
+const SHIP_TOUCHES_SHIP = touchesAt(SHIP_RADIUS * 2)
 
 /** Whether a ship can be hit. One that has just come back is safe for a moment. */
 export function canBeHit(state: GameState, ship: ShipState): boolean {
@@ -71,109 +74,71 @@ export function canBeHit(state: GameState, ship: ShipState): boolean {
   )
 }
 
-function checkBulletRockCollisions(
-  bullets: Map<string, BulletState>,
-  radius: number,
-  spatialQueries: Pick<ManagedSpatialQueries, 'findFirstRockIntersect'>,
-  pairs: CollisionPair[]
-): void {
-  if (bullets.size === 0) return
-  for (const bullet of bullets.values()) {
-    const rockCandidate = spatialQueries.findFirstRockIntersect(
-      bullet,
-      BULLET_RADIUS
-    )
-    if (rockCandidate != null) {
-      const dot = dotProduct(bullet, rockCandidate.point)
-      pairs.push({
-        a: { id: bullet.id, type: 'bullet' },
-        b: { id: rockCandidate.entity.id, type: 'rock' },
-        type: 'bullet-rock',
-        distance: chordDistanceFromDot(dot, radius),
-      })
-    }
-  }
-}
-
-/**
- * Reports every rock that touches a ship, not only the first. The caller's `verifyCollision` hook can turn
- * one down, and then the next one still counts.
- */
-function checkShipRockCollisions(
+/** The first rock that a bullet touches. */
+function findRock(
   state: GameState,
-  radius: number,
-  spatialQueries: Pick<ManagedSpatialQueries, 'queryRocksIntersect'>,
-  pairs: CollisionPair[]
-): void {
-  if (state.ships.size === 0) return
-  for (const ship of state.ships.values()) {
-    if (!canBeHit(state, ship)) continue
-
-    for (const rock of spatialQueries.queryRocksIntersect(ship, SHIP_RADIUS)) {
-      const dot = dotProduct(ship, rock.point)
-      pairs.push({
-        a: { id: ship.id, type: 'ship' },
-        b: { id: rock.entity.id, type: 'rock' },
-        type: 'ship-rock',
-        distance: chordDistanceFromDot(dot, radius),
-      })
-    }
+  bullet: SpatialPoint
+): RockState | undefined {
+  for (const rock of state.rocks.values()) {
+    if (dot(rock, bullet) >= BULLET_TOUCHES_ROCK[rock.size]) return rock
   }
+  return undefined
 }
 
 /** Arena only: ships that touch another ship, or a bullet that is not their own. */
-function checkArenaCollisions(
-  state: GameState,
-  radius: number,
-  pairs: CollisionPair[]
-): void {
-  const ships = [...state.ships.values()].filter((s) => canBeHit(state, s))
-  const bulletRange = SHIP_RADIUS + BULLET_RADIUS
+function checkArenaCollisions(state: GameState, pairs: CollisionPair[]): void {
   for (const bullet of state.bullets.values()) {
-    for (const ship of ships) {
-      if (bullet.playerId === ship.playerId) continue
-      const distance = chordDistanceFromDot(dotProduct(bullet, ship), radius)
-      if (distance > bulletRange) continue
+    for (const ship of state.ships.values()) {
+      if (dot(bullet, ship) < BULLET_TOUCHES_SHIP) continue
+      if (bullet.playerId === ship.playerId || !canBeHit(state, ship)) continue
       pairs.push({
         a: { id: bullet.id, type: 'bullet' },
         b: { id: ship.id, type: 'ship' },
         type: 'bullet-ship',
-        distance,
       })
     }
   }
-  for (const [i, ship] of ships.entries()) {
-    for (const other of ships.slice(i + 1)) {
-      const distance = chordDistanceFromDot(dotProduct(ship, other), radius)
-      if (distance > SHIP_RADIUS * 2) continue
-      pairs.push({
-        a: { id: ship.id, type: 'ship' },
-        b: { id: other.id, type: 'ship' },
-        type: 'ship-ship',
-        distance,
-      })
+  for (const ship of state.ships.values()) {
+    // Each pair once: only the ships that come after this one.
+    let isAfter = false
+    for (const other of state.ships.values()) {
+      if (other === ship) isAfter = true
+      else if (isAfter && dot(ship, other) >= SHIP_TOUCHES_SHIP) {
+        if (!canBeHit(state, ship) || !canBeHit(state, other)) continue
+        pairs.push({
+          a: { id: ship.id, type: 'ship' },
+          b: { id: other.id, type: 'ship' },
+          type: 'ship-ship',
+        })
+      }
     }
   }
 }
 
-/**
- * Detect all colliding entity pairs this tick.
- * Uses great-circle distance on the sphere surface.
- */
-export function detectCollisions(
-  state: GameState,
-  radius: number = RADIUS,
-  spatialQueries?: Pick<
-    ManagedSpatialQueries,
-    'findFirstRockIntersect' | 'queryRocksIntersect'
-  >
-): CollisionPair[] {
+/** All pairs that touch now. A bullet has at most one rock, and a ship has every rock that touches it. */
+export function detectCollisions(state: GameState): CollisionPair[] {
   const pairs: CollisionPair[] = []
-  if (state.rocks.size > 0) {
-    const queries = spatialQueries ?? buildSpatialIndex(state)
-    checkBulletRockCollisions(state.bullets, radius, queries, pairs)
-    checkShipRockCollisions(state, radius, queries, pairs)
+  for (const bullet of state.bullets.values()) {
+    const rock = findRock(state, bullet)
+    if (rock === undefined) continue
+    pairs.push({
+      a: { id: bullet.id, type: 'bullet' },
+      b: { id: rock.id, type: 'rock' },
+      type: 'bullet-rock',
+    })
   }
-  if (state.mode === 'arena') checkArenaCollisions(state, radius, pairs)
+  for (const ship of state.ships.values()) {
+    if (!canBeHit(state, ship)) continue
+    // The caller's `verifyCollision` can turn a rock down, and then the next one still counts.
+    for (const rock of state.rocks.values()) {
+      if (dot(rock, ship) < SHIP_TOUCHES_ROCK[rock.size]) continue
+      pairs.push({
+        a: { id: ship.id, type: 'ship' },
+        b: { id: rock.id, type: 'rock' },
+        type: 'ship-rock',
+      })
+    }
+  }
+  if (state.mode === 'arena') checkArenaCollisions(state, pairs)
   return pairs
 }

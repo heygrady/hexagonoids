@@ -1,4 +1,4 @@
-import type { SpatialPoint } from '../spatial-index/index.js'
+import type { SpatialPoint } from './maths/points.js'
 import type { CollisionType, EntityRef } from './types.js'
 
 export interface EngineHooks {

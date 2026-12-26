@@ -67,7 +67,6 @@ export function ObserveController() {
     rng: createRNG(`${OBSERVE_SEED}:agent`),
     memory: {},
     executor: undefined,
-    spatialQueries: engine,
   }
 
   const adapter = createObserveTrainingAdapter()

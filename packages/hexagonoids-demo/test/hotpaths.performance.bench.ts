@@ -112,10 +112,9 @@ describe('hotpath performance', () => {
 
   test('detectCollisions dense scene', async ({ bench }) => {
     await bench('detectCollisions dense scene', () => {
-      const { engine, state } = createDenseScenario()
+      const { state } = createDenseScenario()
       for (let i = 0; i < 240; i++) {
-        engine.invalidateSpatialIndex()
-        detectCollisions(state, undefined, engine)
+        detectCollisions(state)
       }
     }).run({
       iterations: BENCH_ITERATIONS,
@@ -127,10 +126,9 @@ describe('hotpath performance', () => {
 
   test('detectCollisions bullet-only dense scene', async ({ bench }) => {
     await bench('detectCollisions bullet-only dense scene', () => {
-      const { engine, state } = createBulletCollisionScenario()
+      const { state } = createBulletCollisionScenario()
       for (let i = 0; i < 240; i++) {
-        engine.invalidateSpatialIndex()
-        detectCollisions(state, undefined, engine)
+        detectCollisions(state)
       }
     }).run({
       iterations: BENCH_ITERATIONS,
@@ -142,10 +140,9 @@ describe('hotpath performance', () => {
 
   test('detectCollisions ship-only dense scene', async ({ bench }) => {
     await bench('detectCollisions ship-only dense scene', () => {
-      const { engine, state } = createShipCollisionScenario()
+      const { state } = createShipCollisionScenario()
       for (let i = 0; i < 240; i++) {
-        engine.invalidateSpatialIndex()
-        detectCollisions(state, undefined, engine)
+        detectCollisions(state)
       }
     }).run({
       iterations: BENCH_ITERATIONS,
@@ -157,10 +154,10 @@ describe('hotpath performance', () => {
 
   test('encodeGameState dense scene', async ({ bench }) => {
     await bench('encodeGameState dense scene', () => {
-      const { engine, state } = createDenseScenario()
+      const { state } = createDenseScenario()
       const inputBuffer = new Array<number>(INPUT_COUNT)
       for (let i = 0; i < 240; i++) {
-        encodeGameState(state, PLAYER_ID, engine, inputBuffer)
+        encodeGameState(state, PLAYER_ID, inputBuffer)
       }
     }).run({
       iterations: BENCH_ITERATIONS,
@@ -172,10 +169,10 @@ describe('hotpath performance', () => {
 
   test('encodeGameState in-vision ring scene', async ({ bench }) => {
     await bench('encodeGameState in-vision ring scene', () => {
-      const { engine, state } = createInVisionRingScenario()
+      const { state } = createInVisionRingScenario()
       const inputBuffer = new Array<number>(INPUT_COUNT)
       for (let i = 0; i < 240; i++) {
-        encodeGameState(state, PLAYER_ID, engine, inputBuffer)
+        encodeGameState(state, PLAYER_ID, inputBuffer)
       }
     }).run({
       iterations: BENCH_ITERATIONS,

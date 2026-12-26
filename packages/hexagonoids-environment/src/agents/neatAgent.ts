@@ -78,12 +78,9 @@ export function createNeatAgent({
   aimError,
 }: Hands = PILOT_HANDS): AgentFn {
   return (state, playerId, context) => {
-    const { executor, spatialQueries } = context
+    const { executor } = context
     if (executor == null) {
       throw new Error('neatAgent requires an executor in AgentContext')
-    }
-    if (spatialQueries == null) {
-      throw new Error('neatAgent requires spatialQueries in AgentContext')
     }
 
     const memory = getMemory(context.memory)
@@ -106,7 +103,6 @@ export function createNeatAgent({
     memory.inputs = encodeGameState(
       state,
       playerId,
-      spatialQueries,
       memory.inputs,
       memory.aimsOff
     )

@@ -118,13 +118,12 @@ export function putRock(
 ) {
   const rock = spawnRock(engine.state, point, ROCK_LARGE_SIZE, engine.rng)
   rock.angularVelocity = angularVelocity
-  engine.invalidateSpatialIndex()
   return rock
 }
 
 /** What the agent sees now, by kind. The arrays have a number for each direction. */
 export function look(engine: EngineInstance) {
-  const inputs = encodeGameState(engine.state, PLAYER_ID, engine)
+  const inputs = encodeGameState(engine.state, PLAYER_ID)
   const at = (index: number) => inputs[index] ?? Number.NaN
   const directions = (start: number) =>
     inputs.slice(start, start + DIRECTION_COUNT)

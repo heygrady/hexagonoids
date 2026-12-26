@@ -27,7 +27,6 @@ play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are 
 | Ticket                                                                                   | Summary                                                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | [261225-agents-learning-pilots](tickets/open/261225-agents-learning-pilots.md) | Opponents that learn while a person plays |
-| [261225-agents-lamarkian-ideas](tickets/open/261225-agents-lamarkian-ideas.md)           | What to take over from the `feat/lamarkian` branch            |
 | [261225-agents-neat-js-defaults](tickets/open/261225-agents-neat-js-defaults.md)         | Use neat-js's new defaults, together with the retraining      |
 | [261225-agents-time-des-hyperneat](tickets/open/261225-agents-time-des-hyperneat.md)     | Time DES- and ES-HyperNEAT again on the page        |
 | [261225-agents-seed-suffix](tickets/open/261225-agents-seed-suffix.md)                   | Text added to a random seed does nothing                      |

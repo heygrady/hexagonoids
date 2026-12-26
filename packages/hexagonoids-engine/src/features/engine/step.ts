@@ -4,8 +4,6 @@ import { bringInOpponent } from './arena/arenaGame.js'
 import { expireBullets } from './bullet/bulletActions.js'
 import { detectCollisions, handleCollisions } from './collision/index.js'
 import { BULLET_LIFETIME, RADIUS } from './constants.js'
-import type { ManagedSpatialQueries } from './createManagedSpatialQueries.js'
-import { createManagedSpatialQueries } from './createManagedSpatialQueries.js'
 import { advanceGameTime } from './gameTime.js'
 import type { EngineHooks } from './hooks.js'
 import { accelerateShip } from './physics/accelerateShip.js'
@@ -126,11 +124,9 @@ export function step(
   inputs: PlayerInputs,
   dtMs: number,
   rng: RNG,
-  hooks?: EngineHooks,
-  spatialQueries?: ManagedSpatialQueries
+  hooks?: EngineHooks
 ): void {
   const gameOver = state.endedAt != null
-  const queries = spatialQueries ?? createManagedSpatialQueries(() => state)
 
   // 1. Advance game time
   advanceGameTime(state, dtMs)
@@ -148,9 +144,7 @@ export function step(
 
   // 5–6. Detect and handle collisions
   if (!gameOver) {
-    queries.invalidateSpatialIndex()
-    const collisions = detectCollisions(state, RADIUS, queries)
-    handleCollisions(state, collisions, rng, hooks)
+    handleCollisions(state, detectCollisions(state), rng, hooks)
   }
 
   // 7. Regenerate players
@@ -184,10 +178,8 @@ export function landShots(
   state: GameState,
   dtMs: number,
   rng: RNG,
-  hooks?: EngineHooks,
-  spatialQueries?: ManagedSpatialQueries
+  hooks?: EngineHooks
 ): void {
-  const queries = spatialQueries ?? createManagedSpatialQueries(() => state)
   for (
     let ms = 0;
     ms <= BULLET_LIFETIME && state.bullets.size > 0;
@@ -196,8 +188,7 @@ export function landShots(
     advanceGameTime(state, dtMs)
     moveEntities(state, dtMs)
     expireBullets(state)
-    queries.invalidateSpatialIndex()
-    const hits = detectCollisions(state, RADIUS, queries).filter(
+    const hits = detectCollisions(state).filter(
       (pair) => pair.type === 'bullet-rock'
     )
     handleCollisions(state, hits, rng, hooks)

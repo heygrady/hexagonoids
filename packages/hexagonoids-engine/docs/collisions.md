@@ -15,9 +15,10 @@ Old bullets go first, so a bullet whose time is up cannot score.
 
 ## Detecting
 
-Every object counts as a circle, and the spatial index knows where each rock is. A bullet asks it for the
-first rock that touches it, so each bullet gives **at most one pair** in a tick. A ship asks for every
-rock that touches it, so it can give several.
+Every object counts as a circle. Each bullet and each ship is compared with every rock, by the angle between
+them. There are never more than a few dozen rocks, so looking at all of them is quicker than keeping a list of
+where they are. A bullet takes the first rock that touches it, so each bullet gives **at most one pair** in a
+tick. A ship takes every rock that touches it, so it can give several.
 
 A ship that has just come back is safe for `SHIP_REGENERATION_GRACE_PERIOD` (two seconds). There is no
 flag for this. `detectCollisions` compares the clock with `player.regeneratedAt`, which is why it needs

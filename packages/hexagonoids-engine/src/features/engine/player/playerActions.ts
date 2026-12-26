@@ -1,5 +1,4 @@
 import type { RNG } from '@neat-evolution/utils'
-import type { SpatialPoint } from '../../spatial-index/index.js'
 import {
   ARENA_RETURN_PERIOD,
   PLAYER_STARTING_LIVES,
@@ -7,6 +6,7 @@ import {
 } from '../constants.js'
 import { defaultPlayerState } from '../defaults.js'
 import { elapsed } from '../gameTime.js'
+import type { SpatialPoint } from '../maths/points.js'
 import { destroyShip, spawnShip } from '../ship/shipActions.js'
 import type { GameState } from '../types.js'
 

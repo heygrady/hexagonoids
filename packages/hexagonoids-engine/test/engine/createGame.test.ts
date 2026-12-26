@@ -6,13 +6,6 @@ import { pointFromLatLng } from '../helpers/points.js'
 const PLACE = pointFromLatLng(0, 0)
 
 describe('createGame', () => {
-  it('finds what has just been added', () => {
-    const game = createGame({ seed: 'index' })
-    expect(game.queryRocksNear(PLACE, 1)).toHaveLength(0)
-    game.mutate((state) => spawnRock(state, PLACE, 2, game.rng))
-    expect(game.queryRocksNear(PLACE, 1)).toHaveLength(1)
-  })
-
   describe('hooks', () => {
     const own = { verifyCollision: vi.fn(() => false) }
     const other = { verifyCollision: vi.fn(() => false) }
@@ -68,14 +61,13 @@ describe('createGame', () => {
       const game = createGame({ seed: 'old' })
       game.mutate((state) => spawnRock(state, PLACE, 2, game.rng))
       game.tick({}, 16)
-      expect(game.queryRocksNear(PLACE, 1)).toHaveLength(1)
+      expect(game.state.rocks.size).toBeGreaterThan(0)
       const { rng } = game
       game.reseed('new', 'p')
 
       expect(game.rng).not.toBe(rng)
       expect(game.state.now).toBe(0)
       expect(game.state.rocks.size).toBe(0)
-      expect(game.queryRocksNear(PLACE, 1)).toHaveLength(0)
       expect([...game.state.players.keys()]).toEqual(['p'])
     })
   })
