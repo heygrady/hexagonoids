@@ -18,6 +18,13 @@ import {
 
 import { launchWithWebGpu } from '../../render/browser/launchWithWebGpu'
 
+declare global {
+  interface Window {
+    /** The populations that the page has heard of. */
+    learning: Set<string>
+  }
+}
+
 const app = fileURLToPath(new URL('../../..', import.meta.url))
 
 interface Site {
@@ -165,15 +172,55 @@ describe.each([
     expect(loads).toBe(1)
     expect(problems).toEqual([])
   })
+
+  it('trains the pilots of the arena, and leaves no worker behind', async () => {
+    await page.addInitScript(() => {
+      window.learning = new Set()
+      const Original = window.Worker
+      window.Worker = class extends Original {
+        constructor(...options: ConstructorParameters<typeof Worker>) {
+          super(...options)
+          this.addEventListener('message', ({ data }) => {
+            if (data.payload?.generation === undefined) return
+            window.learning.add(data.payload.name)
+          })
+        }
+      }
+    })
+    const learning = () => page.evaluate(() => [...window.learning].sort())
+    // The sound has a worker too, which the page makes from a text.
+    const workers = () =>
+      page.workers().filter((worker) => !worker.url().startsWith('blob:'))
+
+    await page.goto(site.url)
+    const arena = page.getByRole('button', { name: 'Arena' })
+    await arena.waitFor()
+    expect(workers()).toEqual([])
+    await arena.click()
+    await expect
+      .poll(learning)
+      .toEqual(['generalist:NEAT', 'hunter:NEAT', 'miner:NEAT'])
+    // One has the populations, and the others do the work.
+    expect(workers().length).toBeGreaterThan(1)
+    await page.keyboard.press('Space')
+
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'End game' }).click()
+    expect(workers().length).toBeGreaterThan(1)
+    await page.keyboard.press('Escape')
+    await expect.poll(workers).toEqual([])
+    expect(loads).toBe(1)
+    expect(problems).toEqual([])
+  })
 })
 
 describe('the files of the production build', () => {
   it('have no code of the page in a worker', async () => {
     const folder = join(app, 'dist/_astro')
     const maps = (await readdir(folder)).filter((name) =>
-      /^train\.worker.*\.js\.map$/.test(name)
+      /^(train|population)\.worker.*\.js\.map$/.test(name)
     )
-    expect(maps).toHaveLength(2)
+    expect(maps).toHaveLength(3)
 
     for (const name of maps) {
       const { sources }: { sources: string[] } = JSON.parse(
@@ -182,7 +229,9 @@ describe('the files of the production build', () => {
       const page = sources.filter((source) =>
         /\/apps\/|\/src\/components\/|solid/.test(source)
       )
-      expect(page).toEqual([expect.stringMatching(/\/train\.worker\.ts$/)])
+      expect(page).toEqual([
+        expect.stringMatching(/\/(train|population)\.worker\.ts$/),
+      ])
     }
   })
 })

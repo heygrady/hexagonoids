@@ -1,16 +1,13 @@
 import {
-  createTraining,
-  type TrainingOptions,
-} from '@heygrady/hexagonoids-demo'
-import {
   type Champion,
   championExecutor,
-  type EvolutionSession,
 } from '@neat-evolution/evolution-session'
 import {
   type AlgorithmName,
   algorithms,
 } from '@neat-evolution/evolution-session/algorithms'
+
+import { startPopulations } from './startPopulations'
 
 export interface ObserveGenerationBestEvent {
   generation: number
@@ -25,10 +22,8 @@ export interface ObserveTrainingStatusEvent {
   message?: string
 }
 
-export interface ObserveTrainingOptions extends Pick<
-  TrainingOptions,
-  'method' | 'seed'
-> {
+export interface ObserveTrainingOptions {
+  method: AlgorithmName
   generations: number
 }
 
@@ -42,7 +37,7 @@ export interface ObserveTrainingAdapter {
 
 export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
   let stopped = false
-  let session: EvolutionSession | undefined
+  let populations: ReturnType<typeof startPopulations> | undefined
   let generationTarget = 1
 
   const bestListeners = new Set<(evt: ObserveGenerationBestEvent) => void>()
@@ -57,32 +52,27 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
   }
 
   return {
-    async start({ generations, ...options }) {
+    async start({ generations, method }) {
       if (stopped) return
       emitStatus('training')
 
-      session = createTraining({
-        ...options,
-        createWorker: () =>
-          new Worker(new URL('./train.worker.ts', import.meta.url), {
-            type: 'module',
-          }),
-        // The game that plays beside the training needs some of the processor too.
-        threads: Math.max(1, navigator.hardwareConcurrency - 3),
-        onGeneration: ({ number, champion }) => {
-          generationTarget = Math.min(generations, number + 1)
-          emitStatus('training')
-          for (const listener of bestListeners) {
-            listener({
-              generation: number,
-              fitness: champion.fitness,
-              organism: champion,
-            })
-          }
-        },
+      populations = startPopulations((_name, { number, champion }) => {
+        generationTarget = Math.min(generations, number + 1)
+        emitStatus('training')
+        for (const listener of bestListeners) {
+          listener({
+            generation: number,
+            fitness: champion.fitness,
+            organism: champion,
+          })
+        }
       })
       try {
-        const reason = await session.evolve({ generations })
+        const reason = await populations.evolve(`miner:${method}`, {
+          generations,
+        })
+        // The game that plays on has the processor for itself.
+        await populations.close()
         if (reason === 'finished') emitStatus('completed')
       } catch (error) {
         emitStatus(
@@ -94,7 +84,7 @@ export function createObserveTrainingAdapter(): ObserveTrainingAdapter {
 
     async stop() {
       stopped = true
-      await session?.stop()
+      await populations?.close()
     },
 
     onGenerationBest(cb) {

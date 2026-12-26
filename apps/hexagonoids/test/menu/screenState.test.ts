@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  isInArena,
   nextScreen,
   QUIET_MS,
   type ScreenEvent,
@@ -190,6 +191,28 @@ it('is never more than one step from the main menu', () => {
     const back = saved.sub === null ? saved : escape(saved)
     expect(back).toMatchObject({ phase: state.phase, sub: null })
   }
+})
+
+it('knows when the player is in the arena', () => {
+  const inArena = (...events: ScreenEvent[]) =>
+    isInArena(after(screenAt('title'), ...events))
+  const pause: ScreenEvent = { type: 'pause' }
+  const scores: ScreenEvent = { type: 'open', sub: 'high-scores' }
+
+  expect(inArena()).toBe(false)
+  expect(inArena(start)).toBe(false)
+  expect(inArena(start, end(true))).toBe(false)
+
+  expect(inArena(openArena)).toBe(true)
+  expect(inArena(openArena, startArena)).toBe(true)
+  expect(inArena(openArena, startArena, pause, scores)).toBe(true)
+  expect(inArena(openArena, startArena, end(true))).toBe(true)
+  expect(inArena(openArena, startArena, end(false))).toBe(true)
+
+  const back: ScreenEvent = { type: 'back' }
+  expect(inArena(openArena, back)).toBe(false)
+  expect(inArena(openArena, startArena, end(false), back)).toBe(false)
+  expect(inArena(openArena, startArena, end(false), back, scores)).toBe(false)
 })
 
 describe('Escape', () => {

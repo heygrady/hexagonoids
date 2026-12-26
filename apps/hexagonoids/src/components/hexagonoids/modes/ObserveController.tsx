@@ -15,16 +15,16 @@ import { onCleanup, onSettled } from 'solid-js'
 import { DEFAULT_PLAYER_ID } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
+import {
+  createObserveTrainingAdapter,
+  organismToExecutor,
+} from '../training/createObserveTrainingAdapter'
 import { useAppMode } from './AppModeProvider'
 import {
   OBSERVE_MAX_GENERATIONS,
   OBSERVE_SEED,
   OBSERVE_WINDOW_MS,
 } from './constants'
-import {
-  createObserveTrainingAdapter,
-  organismToExecutor,
-} from './training/createObserveTrainingAdapter'
 
 /** Trains agents from nothing, and lets the best one of the newest generation fly. */
 export function ObserveController() {
@@ -284,7 +284,6 @@ export function ObserveController() {
     void adapter.start({
       method: observeMethod,
       generations: observeMaxGenerations,
-      seed: OBSERVE_SEED,
     })
   })
 

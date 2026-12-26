@@ -98,6 +98,7 @@ src/
 │   │   ├── ship/, rock/   # Outlines
 │   │   ├── menu/          # Menus, keyboard, settings and high scores
 │   │   ├── modes/         # Play, observe mode and spawn debug
+│   │   ├── training/      # Pilots that learn in the background
 │   │   └── sound/         # Sound effects
 │   └── tictactoe/         # NEAT demo components
 │       ├── stores/        # Game and training state

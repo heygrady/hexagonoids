@@ -106,8 +106,9 @@ Packages. Any package that trains or runs a network may use it.
 - **Imports:** relative imports end in `.js`. Tests import from `vite-plus/test`.
 - **Exports point at `dist/`**: ES modules in `dist/esm`, CommonJS in `dist/cjs`, types in
   `dist/types`.
-- **One small worker file for each page that trains**, `train.worker.ts`, which calls `serveWorker`. No page
-  code in it, nothing that needs Node, and no Vite settings for it
+- **Small worker files for each page that trains:** `train.worker.ts`, which calls `serveWorker`, and in the game
+  `population.worker.ts`, which calls `servePopulations`. No page code in them, nothing that needs Node, and no Vite
+  settings for them
   ([how it works](apps/hexagonoids/docs/structure.md#training-in-the-browser)).
 - **Runs repeat from a seed.** Take the RNG as an argument; do not call `Math.random()` in the
   engine, the environments or `hexagonoids-demo`.
