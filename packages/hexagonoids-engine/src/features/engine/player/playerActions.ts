@@ -10,6 +10,7 @@ import type { SpatialPoint } from '../maths/points.js'
 import { destroyShip, spawnShip } from '../ship/shipActions.js'
 import type { GameState, PlayerState } from '../types.js'
 
+import { endGame } from '../arena/rounds.js'
 import { isOpponent } from './isOpponent.js'
 import { decrementLives, incrementScore } from './playerSetters.js'
 
@@ -63,6 +64,8 @@ export function restartGame(game: GameState, playerId: string, rng: RNG): void {
   // Reset game-level state
   game.mode = 'single'
   game.endedAt = null
+  game.rounds = []
+  game.nextRoundAt = null
   game.startedAt = game.now
 
   // Start a fresh player
@@ -98,8 +101,10 @@ export function killPlayer(game: GameState, playerId: string): void {
     player.shipId = null
   }
 
+  // Between two rounds, points and lives stay as they are.
+  if (game.endedAt !== null) return
   if (isOpponent(player)) takeLife(player)
-  else if (player.lives <= 0) game.endedAt = game.now
+  else if (player.lives <= 0) endGame(game)
 }
 
 /**

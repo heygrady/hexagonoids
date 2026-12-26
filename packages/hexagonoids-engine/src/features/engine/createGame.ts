@@ -26,6 +26,7 @@ export function createGame(options?: EngineOptions): EngineInstance {
     rocks: new Map(),
     bullets: new Map(),
     players: new Map(),
+    rounds: [],
     mode: options?.mode ?? 'single',
     useFastThrust: options?.useFastThrust ?? true,
   }

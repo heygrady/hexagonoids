@@ -84,4 +84,6 @@ export const defaultGameState: GameState = {
   arenaRocks: ARENA_ROCKS,
   startedAt: null,
   endedAt: null,
+  rounds: [],
+  nextRoundAt: null,
 }

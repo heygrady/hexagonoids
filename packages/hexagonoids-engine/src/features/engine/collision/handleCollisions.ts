@@ -9,13 +9,17 @@ import type { BulletState, GameState, ShipState } from '../types.js'
 
 import type { CollisionPair } from './detectCollisions.js'
 
-/** Give points to the player who fired a bullet, also when the ship that fired it is gone. */
+/**
+ * Give points to the player who fired a bullet, also when the ship that fired it is gone. Between two rounds of the arena
+ * nobody gets any.
+ */
 function scoreForBullet(
   state: GameState,
   bullet: BulletState,
   points: number,
   hooks?: EngineHooks
 ): void {
+  if (state.mode === 'arena' && state.endedAt !== null) return
   const player = state.players.get(bullet.playerId)
   if (player == null) return
   scorePlayer(state, player.id, points)
