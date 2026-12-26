@@ -5,6 +5,7 @@ import {
   ARENA_GUN_RANGE,
   ARENA_RANGE,
   ARENA_RETURN_PERIOD,
+  ARENA_ROCKS,
   MAX_SPEED,
 } from '../constants.js'
 import { defaultPlayerState } from '../defaults.js'
@@ -18,22 +19,12 @@ import { headingTowardPoint } from '../rock/rockActions.js'
 import { findEntry, isLost } from '../rock/rockSupply.js'
 import { spawnShip } from '../ship/shipActions.js'
 import type { GameState, PlayerState, ShipState } from '../types.js'
+import { findPeople } from './findPeople.js'
 
 type IsRockOnScreen = EngineHooks['isRockOnScreen']
 
 const RANGE_DOT = Math.cos(ARENA_RANGE)
 const GUN_RANGE_DOT = Math.cos(ARENA_GUN_RANGE)
-
-/** The ships of the people in the game: of all players who are not opponents. */
-function findPeople(game: GameState): ShipState[] {
-  const ships: ShipState[] = []
-  for (const player of game.players.values()) {
-    if (isOpponent(player) || player.shipId == null) continue
-    const ship = game.ships.get(player.shipId)
-    if (ship !== undefined) ships.push(ship)
-  }
-  return ships
-}
 
 /** The way in for an opponent: from the edge of a person's range, off screen, clear of others, and to that person. */
 function findWayIn(
@@ -130,16 +121,19 @@ export function canShoot(
 /**
  * Start a game against opponents. They are players too, and somebody else presses their keys.
  *
- * They come one after another, and the last after `ARENA_ENTRY_PERIOD`.
+ * They come one after another, and the last after `ARENA_ENTRY_PERIOD`. `rocks` is the number of large rocks in the first
+ * wave.
  */
 export function startArena(
   game: GameState,
   playerId: string,
   opponents: number,
-  rng: RNG
+  rng: RNG,
+  rocks = ARENA_ROCKS
 ): void {
   restartGame(game, playerId, rng)
   game.mode = 'arena'
+  game.arenaRocks = rocks
   for (let i = 0; i < opponents; i++) {
     const id = `opponent-${i + 1}`
     const wait = ((i + 1) / opponents) * ARENA_ENTRY_PERIOD

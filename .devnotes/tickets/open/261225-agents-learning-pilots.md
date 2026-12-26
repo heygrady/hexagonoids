@@ -73,18 +73,18 @@ and of the computer.
 
 The owner asked for a number that says how good the pilots are, as a z-score. "AI strength 0.0" means: as good at their goals
 as the rule-based pilot. At -1.0 they are one standard deviation worse. Training scores a network with the average of eight
-games. The rule-based pilot, scored in the same way 160 times:
+games. The rule-based pilot, scored in the same way 300 times with the rocks of 2026-12-26:
 
 | Goal       | Average | Standard deviation | A champion keeps |
 | ---------- | ------- | ------------------ | ---------------- |
-| hunter     | 700     | 360                | 0.34             |
-| miner      | 2,960   | 1,150              | 0.52             |
-| generalist | 910     | 420                | 0.39             |
+| hunter     | 640     | 360                | 0.38             |
+| miner      | 2,990   | 1,130              | 0.58             |
+| generalist | 820     | 420                | 0.41             |
 
 **What a champion scores in training is no measure by itself.** It is the best of 100 networks in the same eight games, so most
-of the score is luck. The last column is the part of its score that it reaches again in 24 games that it has not seen, in three
-training runs. `strength` in `fleet.ts` counts only that part, and averages the last ten generations of the three
-populations. `strength.mjs` in the training project measures the table. Do that again after a change of a goal, of the arena's rules or of the
+of the score is luck. The last column is the part of its score that it reaches again in 40 games that it has not seen, for 360
+champions of three long training runs (measured before the rocks changed). `strength` in `fleet.ts` counts only that part, and
+averages the last 30 generations of the three populations. `strength.mjs` in the training project measures the table. Do that again after a change of a goal, of the arena's rules or of the
 hands.
 
 It does not say how long a person lives. Beginners fly wildly, and are the hardest to live with at a low strength.

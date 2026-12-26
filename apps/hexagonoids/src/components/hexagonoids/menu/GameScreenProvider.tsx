@@ -63,8 +63,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const startGame = (game: GameType) => {
     engine.mutate((state) => {
       if (game === 'arena') {
-        const { opponents } = settings()
-        startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng)
+        const { opponents, rocks } = settings()
+        startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, rocks)
       } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
     })
     frame.startGame()

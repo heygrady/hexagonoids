@@ -21,17 +21,33 @@ The code is `src/features/engine/rock/rockSupply.ts`. `step()` calls it once, at
 4. **A crowd of ships is not a crowd of rocks.** No wave comes while the world holds more than one wave
    for each ship. Ships that fly together share the rocks around them.
 
-5. **The arena has no waves.** A lost rock is gone there. Each ship that has too few rocks around it gets a new large one, so
-   that there are always `ARENA_ROCKS`. Two medium rocks count as a large one, and four small ones too. With waves the arena ran
-   dry: many ships leave small pieces everywhere, those came back again and again, and kept the next wave away.
-6. **In the arena a rock is lost only a little further out,** at 1.25 times `ROCK_RANGE`. A new rock starts right at the
-   range, and often another ship is nearer that it does not fly to. It used to be lost in the next tick: 550 large rocks
-   came in each minute, and 72% of them were gone at once.
+5. **The arena has waves for the person only.** The opponents stay near the person and share those rocks. A wave brings
+   `ARENA_ROCKS` large rocks, or as many as the game was started with. Each one after that brings one more, up to
+   `ARENA_WAVE_GROWTH` more. The next one comes when `ARENA_LEFTOVER` of a first wave is left, where two medium rocks count
+   as a large one, and four small ones too. So there is a breath between two waves.
+6. **In the arena a small piece that is lost is gone.** Larger rocks come in again. Many ships leave small pieces
+   everywhere. When those came back too, they kept the next wave away, and a long game ran dry.
+7. **In the arena a rock is lost only a little further out,** at 1.25 times `ROCK_RANGE`. A new rock starts right at the
+   range, and may pass the person at a distance.
+
+What that does, measured around a rule-based pilot that cannot crash, with four learned opponents. "On screen" is within 16° of
+the ship, and a calm moment is three seconds or more with at most one rock there:
+
+| Game                                       | Rocks on screen | At most one | Eight or more | Calm moments a minute | Between them, median and longest tenth |
+| ------------------------------------------ | --------------- | ----------- | ------------- | --------------------- | -------------------------------------- |
+| Play                                       | 1.4             | 60%         | 0%            | 3.9                   | 4 s, 15 s                              |
+| Arena before: always 7 around every ship   | 2.4             | 39%         | 2%            | 2.8                   | 9 s, 40 s                              |
+| Arena with 4 rocks                         | 0.8             | 81%         | 0%            | 4.0                   | 2 s, 8 s                               |
+| **Arena with 8 rocks**                     | 1.5             | 60%         | 0%            | 4.0                   | 5 s, 20 s                              |
+| Arena with 12 rocks                        | 2.0             | 51%         | 1%            | 3.7                   | 5 s, 25 s                              |
+| Arena with 16 rocks                        | 2.4             | 41%         | 3%            | 3.0                   | 7 s, 39 s                              |
+
+It stays that way for 15 minutes, and with 2 or 10 opponents.
 
 The rules are the same in the browser and in training. Only the hook differs, because an agent has no
 screen.
 
-## The six numbers
+## The numbers
 
 They are in the "Waves" part of `src/features/engine/constants.ts`.
 
@@ -42,7 +58,9 @@ They are in the "Waves" part of `src/features/engine/constants.ts`.
 | `WAVE_FIRST_ROCKS`    | 3     | a harder start                                                          |
 | `WAVE_MOST_ROCKS`     | 12    | a harder end: this is where the climb stops                             |
 | `WAVE_LEFTOVER_ROCKS` | 2     | the next wave comes sooner, so there is less of a breath between two    |
-| `ARENA_ROCKS`         | 7     | a fuller arena                                                          |
+| `ARENA_ROCKS`         | 8     | a fuller arena. The player can set it from 4 to 16                      |
+| `ARENA_WAVE_GROWTH`   | 4     | a harder end in the arena                                               |
+| `ARENA_LEFTOVER`      | 3/8   | the next wave of the arena comes sooner                                 |
 
 `ROCK_RANGE` must stay larger than the view. On a 16:9 screen the corners are about 29° from the middle,
 and the camera trails behind a fast ship. If the range is too small the game still works, but rocks start

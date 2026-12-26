@@ -64,9 +64,17 @@ export const MenuNumber: Component<MenuNumberProps> = (props) => {
       <ShipMarker />
       <VectorText text={props.label} />
       <span class="game-menu-number">
-        <Arrow side="left" name="Fewer" onPress={() => step(-1)} />
+        <Arrow
+          side="left"
+          name={`Fewer ${props.label}`}
+          onPress={() => step(-1)}
+        />
         <VectorText text={String(props.value)} />
-        <Arrow side="right" name="More" onPress={() => step(1)} />
+        <Arrow
+          side="right"
+          name={`More ${props.label}`}
+          onPress={() => step(1)}
+        />
       </span>
     </div>
   )

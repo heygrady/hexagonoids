@@ -1,11 +1,14 @@
 import type { RNG } from '@neat-evolution/utils'
 import { dot, type SpatialPoint } from '../maths/points.js'
 
+import { findPeople } from '../arena/findPeople.js'
 import {
-  ARENA_ROCKS,
+  ARENA_LEFTOVER,
+  ARENA_WAVE_GROWTH,
   ROCK_AIM_SPREAD,
   ROCK_LARGE_SIZE,
   ROCK_RANGE,
+  ROCK_SMALL_SIZE,
   WAVE_FIRST_ROCKS,
   WAVE_LEFTOVER_ROCKS,
   WAVE_MOST_ROCKS,
@@ -123,11 +126,12 @@ function countIn(
   near: number[],
   centres: readonly SpatialPoint[],
   centre: SpatialPoint,
-  point: SpatialPoint
+  point: SpatialPoint,
+  worth = 1
 ): void {
   for (const [i, other] of centres.entries()) {
     if (other === centre || dot(point, other) >= RANGE_DOT - ROUNDING) {
-      near[i] = (near[i] ?? 0) + 1
+      near[i] = (near[i] ?? 0) + worth
     }
   }
 }
@@ -189,8 +193,8 @@ const WAVE_RULES: CountRules = {
 }
 
 /**
- * The arena counts in large rocks. A new one starts right at the range, and often another ship is nearer that it does not
- * fly to. So a rock is lost only a little further out, or most of the new ones would be gone in the next tick.
+ * The arena counts in large rocks. A new one starts right at the range, and may fly past the person at a distance. It is
+ * lost only a little further out, or it would come in again and again.
  */
 const ARENA_RULES: CountRules = {
   worth: { 0: 0.25, 1: 0.5, 2: 1 },
@@ -244,6 +248,34 @@ function countRocks(
   return { near, lost }
 }
 
+/** Let a lost rock come in again around the centre with the fewest, and count it there. */
+function returnRock(
+  rock: RockState,
+  near: number[],
+  centres: readonly RockCentre[],
+  /** All the places that it should not start near. */
+  avoid: readonly SpatialPoint[],
+  rng: RNG,
+  isRockOnScreen: IsRockOnScreen,
+  worth = 1
+): void {
+  const centre = centres[near.indexOf(Math.min(...near))]
+  if (centre === undefined) return
+  const point = findEntry(avoid, centre, rng, isRockOnScreen)
+  const heading = aimAt(point, centre, rng)
+  const speed = rock.angularVelocity.length()
+  rock.x = point.x
+  rock.y = point.y
+  rock.z = point.z
+  rock.orientation = unitPointToQuaternion(point.x, point.y, point.z)
+  rock.angularVelocity = headingToAngularVelocity(
+    rock.orientation,
+    heading,
+    speed
+  )
+  countIn(near, centres, centre, point, worth)
+}
+
 /**
  * Bring back the lost rocks. Each comes in again around the centre with the fewest rocks, with the same size and
  * speed. So the world around a ship is like the screen of the old arcade game: what leaves on one side comes back
@@ -258,46 +290,44 @@ export function returnLostRocks(
   isRockOnScreen?: IsRockOnScreen
 ): number[] {
   const { near, lost } = countRocks(game, centres, isRockOnScreen, WAVE_RULES)
-
   for (const rock of lost) {
-    const centre = centres[near.indexOf(Math.min(...near))]
-    if (centre === undefined) break
-    const point = findEntry(centres, centre, rng, isRockOnScreen)
-    const heading = aimAt(point, centre, rng)
-    const speed = rock.angularVelocity.length()
-    rock.x = point.x
-    rock.y = point.y
-    rock.z = point.z
-    rock.orientation = unitPointToQuaternion(point.x, point.y, point.z)
-    rock.angularVelocity = headingToAngularVelocity(
-      rock.orientation,
-      heading,
-      speed
-    )
-    countIn(near, centres, centre, point)
+    returnRock(rock, near, centres, centres, rng, isRockOnScreen)
   }
   return near
 }
 
 /**
- * Keep the arena full. A lost rock is gone, and a new large one comes in for each ship that has too few around it.
+ * Waves in the arena are for the people in it. The opponents stay near them and share their rocks.
  *
- * Waves do not work with many ships. They leave small pieces everywhere, which nobody comes back for. If those
- * stayed in the game, there would be nothing else after a few minutes.
+ * Waves as in the other game do not work with many ships. If each ship had its own, there would be rocks everywhere all
+ * the time. And ships leave small pieces, which would come back again and again and keep the next wave away. So here a
+ * small piece that is lost is gone, and the pieces that are left count for less than a whole rock.
  */
 function supplyArena(
   game: GameState,
-  ships: readonly ShipState[],
   rng: RNG,
   isRockOnScreen: IsRockOnScreen
 ): void {
-  const { near, lost } = countRocks(game, ships, isRockOnScreen, ARENA_RULES)
-  for (const { id } of lost) game.rocks.delete(id)
-  for (const [i, ship] of ships.entries()) {
-    const missing = Math.ceil(ARENA_ROCKS - (near[i] ?? 0))
-    if (missing <= 0) continue
-    const rocks = spawnWave(game, ship, missing, rng, isRockOnScreen, ships)
-    for (const rock of rocks) countIn(near, ships, ship, rock)
+  const people = findPeople(game)
+  if (people.length === 0) return
+  const ships = [...game.ships.values()]
+  const { near, lost } = countRocks(game, people, isRockOnScreen, ARENA_RULES)
+  for (const rock of lost) {
+    if (rock.size === ROCK_SMALL_SIZE) game.rocks.delete(rock.id)
+    else {
+      const worth = ARENA_RULES.worth[rock.size]
+      returnRock(rock, near, people, ships, rng, isRockOnScreen, worth)
+    }
+  }
+
+  for (const [i, person] of people.entries()) {
+    if ((near[i] ?? 0) > game.arenaRocks * ARENA_LEFTOVER) continue
+    const player = game.players.get(person.playerId)
+    if (player === undefined) continue
+    const count = game.arenaRocks + Math.min(ARENA_WAVE_GROWTH, player.wave)
+    player.wave++
+    const wave = spawnWave(game, person, count, rng, isRockOnScreen, ships)
+    for (const rock of wave) countIn(near, people, person, rock)
   }
 }
 
@@ -309,7 +339,7 @@ function supplyArena(
  * comes while the world holds a wave's worth for every ship: those that the others have too many of soon
  * come round. So a crowd of ships is not a crowd of rocks.
  *
- * The arena has no waves, see `supplyArena`.
+ * The arena has its own waves, see `supplyArena`.
  */
 export function supplyRocks(
   game: GameState,
@@ -317,11 +347,11 @@ export function supplyRocks(
   isRockOnScreen?: IsRockOnScreen
 ): void {
   if (!game.rockSupply || game.ships.size === 0) return
-  const ships = [...game.ships.values()]
   if (game.mode === 'arena') {
-    supplyArena(game, ships, rng, isRockOnScreen)
+    supplyArena(game, rng, isRockOnScreen)
     return
   }
+  const ships = [...game.ships.values()]
   const near = returnLostRocks(game, ships, rng, isRockOnScreen)
   for (const [i, ship] of ships.entries()) {
     if ((near[i] ?? 0) > WAVE_LEFTOVER_ROCKS) continue

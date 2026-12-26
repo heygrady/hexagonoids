@@ -173,6 +173,9 @@ export interface GameState {
   /** Whether rocks come in by themselves. An exercise that places its own rocks turns this off. */
   rockSupply: boolean
 
+  /** Large rocks in the first wave of the arena. */
+  arenaRocks: number
+
   /** Timestamp (game time ms) when the game started */
   startedAt: number | null
 

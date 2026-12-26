@@ -10,9 +10,9 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('has sound on until the player turns it off, and remembers that', () => {
   stubStorage()
-  expect(loadSettings()).toEqual({ sound: true, opponents: 4 })
-  saveSettings({ sound: false, opponents: 7 })
-  expect(loadSettings()).toEqual({ sound: false, opponents: 7 })
+  expect(loadSettings()).toEqual({ sound: true, opponents: 4, rocks: 8 })
+  saveSettings({ sound: false, opponents: 7, rocks: 12 })
+  expect(loadSettings()).toEqual({ sound: false, opponents: 7, rocks: 12 })
 })
 
 it.each([
@@ -23,18 +23,22 @@ it.each([
   '{"opponents":50}',
   '{"opponents":2.5}',
   '{"opponents":"3"}',
-])('reads %j as sound on and four opponents', (text) => {
+  '{"rocks":3}',
+  '{"rocks":17}',
+])('reads %j as sound on, four opponents and eight rocks', (text) => {
   stubStorage(new Map([[SETTINGS_KEY, text]]))
-  expect(loadSettings()).toEqual({ sound: true, opponents: 4 })
+  expect(loadSettings()).toEqual({ sound: true, opponents: 4, rocks: 8 })
 })
 
 it('keeps what is good', () => {
   stubStorage(new Map([[SETTINGS_KEY, '{"sound":false}']]))
-  expect(loadSettings()).toEqual({ sound: false, opponents: 4 })
+  expect(loadSettings()).toEqual({ sound: false, opponents: 4, rocks: 8 })
 })
 
 it('works when storage is blocked', () => {
   blockStorage()
-  expect(() => saveSettings({ sound: false, opponents: 3 })).not.toThrow()
-  expect(loadSettings()).toEqual({ sound: true, opponents: 4 })
+  expect(() =>
+    saveSettings({ sound: false, opponents: 3, rocks: 8 })
+  ).not.toThrow()
+  expect(loadSettings()).toEqual({ sound: true, opponents: 4, rocks: 8 })
 })

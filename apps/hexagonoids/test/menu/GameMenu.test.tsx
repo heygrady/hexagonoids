@@ -580,7 +580,7 @@ describe('arena', () => {
     expect(opponents()).toHaveAttribute('aria-valuenow', '2')
     press('ArrowLeft')
     expect(opponents()).toHaveAttribute('aria-valuenow', '10')
-    click('Fewer')
+    click('Fewer Opponents')
     expect(opponents()).toHaveAttribute('aria-valuenow', '9')
     expect(opponents()).toHaveFocus()
 
@@ -590,6 +590,25 @@ describe('arena', () => {
     expect(opponents()).toHaveAttribute('aria-valuenow', '9')
     press('Enter')
     expect(mocks.engine?.state.players.size).toBe(10)
+  })
+
+  it('takes a number of rocks for the first wave, and remembers it', async () => {
+    const rocks = () => screen.getByRole('spinbutton', { name: 'Rocks' })
+    await start()
+    openArena()
+    expect(rocks()).toHaveAttribute('aria-valuenow', '8')
+    press('ArrowDown', 'ArrowDown', 'ArrowRight')
+    expect(rocks()).toHaveFocus()
+    expect(rocks()).toHaveAttribute('aria-valuenow', '9')
+    click('Fewer Rocks')
+    click('Fewer Rocks')
+
+    cleanUpGame()
+    const { state } = await start()
+    openArena()
+    expect(rocks()).toHaveAttribute('aria-valuenow', '7')
+    press('Enter')
+    expect(state.arenaRocks).toBe(7)
   })
 
   it('leaves left and right alone on a row without a number', async () => {
