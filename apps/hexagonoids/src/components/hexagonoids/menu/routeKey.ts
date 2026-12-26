@@ -30,8 +30,8 @@ export type KeyRoute =
   /** Our key, but it does nothing right now. */
   | { to: 'nobody' }
   | { to: 'ship' }
-  /** On to the next round. In the middle of one it does nothing. */
-  | { to: 'next-round' }
+  /** Past the board of the arena. In the middle of a round it does nothing. */
+  | { to: 'skip-board' }
   /** Look from closer or from further away. */
   | { to: 'view' }
   | { to: 'back' }
@@ -89,7 +89,7 @@ export function routeKey(
       return { to: press.repeat ? 'nobody' : 'view' }
     }
     if (press.key === 'Enter' && screen.game === 'arena') {
-      return { to: press.repeat ? 'nobody' : 'next-round' }
+      return { to: press.repeat ? 'nobody' : 'skip-board' }
     }
     if (flightControl(press.key) === undefined) return { to: 'page' }
     // A key that was already down when a menu closed must be pressed again.

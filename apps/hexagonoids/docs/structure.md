@@ -21,7 +21,7 @@ EngineProvider                 the game engine and its hooks
               GameSound        plays sounds as things happen
               ObserveOverlay   what observe mode is doing, in words
               Scoreboard       the points in the arena, the result of a round, and the countdown
-              ArenaProgress    how far the pilots are by now
+              ArenaProgress    how far the pilots are by now, in the corner
               GameMenu         every menu, and the keyboard
 ```
 
@@ -71,10 +71,13 @@ Two folders have plain functions and no Solid:
 | `cells.ts`        | which hexagons are lit, and how they fade                                   |
 | `debris.ts`       | sparks, and the pieces of a broken ship                                     |
 | `light.ts`        | the colour of the light over the camera                                     |
+| `drawHud.ts`      | all of the hud: the three below, and how it goes away at the end of a game  |
 | `score.ts`        | the score and the lives                                                     |
 | `board.ts`        | the points of the opponents, and the result of a round                      |
-| `lines.ts`        | words and ships in lines, for the board                                     |
-| `hud.ts`          | where the score and the board hang, right under the camera                  |
+| `corner.ts`       | how far the pilots are                                                      |
+| `lines.ts`        | words and ships in lines, for the hud                                       |
+| `hud.ts`          | where the hud hangs, right under the camera                                 |
+| `motion.ts`       | how the parts of the hud move and fade                                      |
 | `crashCheck.ts`   | whether two outlines touch                                                  |
 | `spawnMarkers.ts` | the red cells of spawn debug                                                |
 
@@ -175,15 +178,17 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
 - **Looks.** Opponents fly several kinds of ship, another mix in each game (`ship/lookOf.ts`). No ship has a line in
   front of a pointed stern: that looks like a flame. All ships are in `ship/shipShapes.ts`: the outline that
   counts for hits, the pieces they break into, and where the flame goes.
-- **Colours.** Ships, rocks, bullets, the score and the board share one white material, and the lights colour it. The player's
-  ship looks white where the spotlight is strong. No words of the game have a shadow, an edge or a box behind them.
+- **Colours.** Ships, rocks, bullets and the hud share one white material, and the lights colour it. The player's
+  ship looks white where the spotlight is strong. The countdown and the menus stay white. No words of the game have a shadow, an edge or
+  a box behind them.
 - **The board** at the top right has a line for each opponent with its points, always in the same order. It is dimmer while that ship is away. After a round it
-  opens into the result, and then it folds up again (`arena/roundFlow.ts` says when). It is a part of the picture, so
-  `arena/Scoreboard.tsx` has the same in words for screen readers. That also gives it what the page knows: how much the
-  pilots have learned.
+  opens into the result, and then it folds up again (`arena/roundFlow.ts` says when).
+- **The page and the hud.** The hud is a part of the picture, so `arena/Scoreboard.tsx` and `training/ArenaProgress.tsx` have the same in
+  words for screen readers. They also write into `frame.hud` what the state of the game does not say: how far the pilots are, and what
+  they have learned.
 - **Sound.** Other ships are quiet when they are near, and silent when they are far. See [Sound](#sound).
 
-### Between two rounds
+### After a round
 
 A game in the arena has [three rounds](../../../packages/hexagonoids-engine/docs/arena.md#rounds). No menu opens between them,
 and nobody has to press a key. The world goes on, the pilots learn, and what changes is the scoreboard. `arena/roundFlow.ts` is the
@@ -193,15 +198,16 @@ plan: a plain function of the engine's state, so a pause stops it too.
 | ----------- | --------- | ------------------------------------------------------------------------------------------ |
 | `crash`     | 1.5 s     | the ship breaks apart                                                                      |
 | `board`     | 8 s       | the scoreboard opens up into the result: the most points first, and what the pilots learned |
-| `countdown` | 3 s       | 3, 2, 1, and the new ship, which nothing can hit yet                                       |
+| `countdown` | 3 s       | 3, 2, 1, and the new ship, which nothing can hit yet. Not after the third round            |
 
 - **The camera** glides to the pilot with the most points and stays until that one is lost too (`arena/watchPilots.ts`). Then it goes
   to the next best. The new ship comes in near the place under the camera, where no rock comes close during the countdown.
-- **In a hurry.** A new press of thrust, fire or Enter, or a tap, goes to the countdown at once. In the first second it does nothing,
-  because one dies with keys held down.
-- **After the third round** the scoreboard stays open, and `arena/GameResult.tsx` has the result of the game next to it, with Play again and
-  Back. This is the only place in the game where rows stand next to a world that goes on. It stops while the player is in another window.
-- **The line on what the pilots learned** and the corner get their words from `training/progressWords.ts`, and only from there.
+- **In a hurry.** A new press of thrust, fire or Enter, or a tap, ends the board at once, but [not in the first four
+  seconds](#screens-and-menus).
+- **After the third round** the board has its eight seconds as well, and then [the result of the game](#screens-and-menus) opens. In
+  between nothing is different, so the player sees the last round like the others.
+- **What the pilots learned** gets its words from `training/progressWords.ts`, like the corner, and only from there. `arena/pilotNews.ts`
+  counts it for a round and for the whole game.
 
 ## Overseer
 
@@ -227,11 +233,11 @@ the menu is not on the page at all.
 
 **One menu.** The main menu is the only one. Nothing is more than one step from it, and no other screen
 offers a choice that it already has. During a pause it is the same menu, with Resume and End game in place
-of the games. High scores, Settings, the screens of the arena and the overseer, and the initials screen hold only their own
+of the games. High scores, Settings, the screens of the arena and the overseer, and the result of a game hold only their own
 content and lead back to it. If a new screen needs a menu of its own, look for a simpler way first.
 
 **One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
-(`title`, `playing`, `paused`, `over` for the result of a game in the arena, or `tool` for a developer tool), the game (`play`, `arena` or
+(`title`, `playing`, `paused`, `over` when the last ship is lost, or `tool` for a developer tool), the game (`play`, `arena` or
 `overseer`) and the open sub-screen (`arena`, `overseer`, `high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
 makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
 starts, pauses or ends a game, and it lets go of every key on the way. Another mode always starts from its
@@ -251,15 +257,19 @@ The game also pauses by itself when the window loses the focus or the tab is hid
 pause.
 
 **The end of a game.** A game ends with the last crash, or with End game during a pause. After a crash the
-explosion plays out first. Then the screen opens that started the game, with the score on a line under the
-title until the next one. For Play that is the main menu. The arena first shows [the result](#between-two-rounds) of its three
-rounds, and its own screen after that, or at once after End game. The first row always starts the next game, so
-**it takes one press to fly again**. That goes for a score that makes the list, too: the initials are on the same screen as Play again
-and Back, and either of them saves the score with the letters that are there. In the arena the score is the points of all rounds
-together, also when the game was ended early. Developer tools never count.
+explosion plays out first, and in the arena the board of the last round. Then `menu/GameResult.tsx` opens, for all games with a
+score. It is one column in the middle and nothing else: the score, its place on the list, the rounds of the arena
+(`arena/GameRounds.tsx`), the initials if the score made the list, Play again and Back. All of the hud goes away. The world goes on
+behind it, as dim as in a pause, and stops only while the player is in another window.
 
-**After the last crash** people still press all keys. So for four seconds (`KEY_LOCK_DURATION`) no key, click or tap goes on
-to the next round, chooses a row or changes a letter. It is dropped, and a key that is held must be pressed again. Only Escape works.
+**It takes one press to fly again.** Play again is the first row. That goes for a score that makes the list, too: both rows save it with
+the letters that are there. Back leads to the screen that started the game, with the score on a line under the title until the
+next one. After End game that screen opens at once, unless there are initials to ask for. In the arena the score is the points of all
+rounds together, also when the game was ended early. Developer tools never count.
+
+**After the last crash** people still press all keys. So for four seconds (`KEY_LOCK_DURATION`) no key, click or tap ends the board,
+chooses a row or changes a letter. It is dropped, and a key that is held must be pressed again. The result also does nothing in its
+first half second, or the press that ends the board would choose Play again. Only Escape works.
 A menu that has just opened ignores that too, for half a second (`QUIET_MS`).
 
 ## Input
@@ -325,7 +335,7 @@ go. They reset when the game's clock goes back to zero.
 The score and the screens use the font
 [Asteroids Display](https://fontstruct.com/fontstructions/show/1534627/asteroids-display), converted
 to `hud/AsteroidsFont.json` with [facetype.js](http://gero3.github.io/facetype.js/).
-`digitShape` in `render/shapes.ts` turns its digits into triangles for the score.
+`frame/lines.ts` turns it into triangles for the hud.
 `hud/textPath.ts` turns it into SVG paths for the menus and for observe mode's words, which `VectorText` puts
 on the page. The font has no parentheses, slash or
 ampersand.
@@ -404,8 +414,9 @@ for each method, always a new one.
     seconds into a new game, and until there are ten it is the average of those that there are. So it jumps more at first, and always
     says how good the pilots were a moment ago.
   - The words are in `training/progressWords.ts`.
-- **Memory.** A worker holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot
-  make that smaller, and a worker that only waits holds it too. That is why they end with the arena.
+- **Memory.** A worker that trains holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot
+  make that smaller. When the training stops, the browser takes most of it back: in a hidden Chromium a page with six waiting
+  workers fell from about 600 to 110 MB within 20 seconds. They end with the arena.
 
 **What it costs.** A bundle shares nothing with the page, so what both use is downloaded twice
 ([vitejs/vite#16719](https://github.com/vitejs/vite/issues/16719)): at most the

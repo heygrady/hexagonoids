@@ -18,9 +18,17 @@
   background: rgb(15 23 41 / 0.25);
 }
 
-/* The world goes on behind the result of the arena. */
-.game-menu-on-game {
-  background: none;
+/* The hud goes away behind the result of a game, and this comes in its place. */
+@media (prefers-reduced-motion: no-preference) {
+  .game-menu-fading-in {
+    animation: game-menu-fade-in 600ms ease;
+  }
+}
+
+@keyframes game-menu-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .game-menu-screen {
@@ -32,39 +40,6 @@
   align-items: center;
   justify-content: center;
   gap: calc(var(--u) * 4);
-}
-
-/* At the left, below the player's score. The board of the last round is at the right. */
-.game-menu-aside {
-  width: calc(var(--u) * 60);
-  height: 78%;
-  margin-top: calc(var(--u) * 20);
-  margin-left: calc(var(--u) * 3);
-  gap: calc(var(--u) * 3);
-}
-
-.game-menu-aside .game-menu-title {
-  font-size: calc(var(--u) * 5);
-}
-
-.game-menu-aside .game-menu-score {
-  font-size: calc(var(--u) * 3);
-}
-
-.game-menu-aside .game-menu-row {
-  font-size: calc(var(--u) * 4);
-}
-
-.game-menu-aside .game-menu-initial {
-  font-size: calc(var(--u) * 6);
-}
-
-.game-menu-aside .game-menu-initial button {
-  padding: calc(var(--u) * 1.5);
-}
-
-.game-menu-aside .game-menu-initial button svg {
-  width: calc(var(--u) * 4);
 }
 
 /* Drawn words. The font size is the height of a capital letter. */
@@ -96,6 +71,18 @@
 
 .game-menu-score {
   font-size: calc(var(--u) * 6);
+}
+
+.game-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+  font-size: calc(var(--u) * 4);
+}
+
+.game-result-score {
+  font-size: calc(var(--u) * 14);
 }
 
 .game-menu-rows {
@@ -247,4 +234,30 @@
 .game-menu-initial [role='spinbutton']:focus,
 .game-menu-initial:focus-within button {
   opacity: 1;
+}
+
+/* After a new high score in the arena there is so much that all of it is a little smaller. */
+.game-menu-screen:has(.game-rounds):has(.game-menu-initials) {
+  gap: calc(var(--u) * 3.5);
+
+  .game-result-score {
+    font-size: calc(var(--u) * 10);
+  }
+
+  .game-menu-initial {
+    font-size: calc(var(--u) * 7);
+  }
+
+  .game-menu-initial button {
+    padding: calc(var(--u) * 1.2);
+  }
+
+  .game-menu-initial button svg {
+    width: calc(var(--u) * 5);
+  }
+
+  .game-menu-row {
+    padding-block: calc(var(--u) * 1.2);
+    font-size: calc(var(--u) * 4.5);
+  }
 }

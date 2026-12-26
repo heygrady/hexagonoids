@@ -15,7 +15,8 @@ works is in [how the game is put together](../../../apps/hexagonoids/docs/struct
 - **A pause teaches nothing.** The game stands still, so the four seconds do too. Otherwise one long pause would be the best
   training there is.
 - **A generation begins only if it should be done before the ship is back,** but there is always one after each death.
-- **The corner counts only pilots that fly.** With one opponent it shows the generations of the hunters.
+- **The corner counts only pilots that fly.** With one opponent it shows the generations of the hunters. The lights colour it like the rest of
+  the hud. Only the countdown is white.
 - **The board is a part of the picture,** and not of the page. So the lights colour it like the score, and it needs no dark edge. It
   stands at the top right, as far from the edge and as high as the score at the left. Lines that are away have 75% of the
   brightness of the others: with 55% they were hard to read on a lit cell.
@@ -28,6 +29,11 @@ works is in [how the game is put together](../../../apps/hexagonoids/docs/struct
   `winnerOf` in the engine. With equal points it is the player.
 - **No menu between the rounds.** The rounds happen to the scoreboard, and the world never stops.
 - **The first round starts without a countdown,** because one has just pressed Play.
+- **The end of a game has one thing to say.** At first the result stood beside the last board, in five blocks of text and two colours. Now
+  the third round ends like the others. Then the board and all of the hud go away, and one white column has the score, the rounds, a line on
+  the AI, and what to do next. Play ends with the same column.
+- **Half a second of nothing** when the result opens, because the press that ends the board must not start a game as well.
+- **The whole hud is drawn in one way,** also the score and the ships below it. So it can fade as one.
 - **One press flies again,** also after a new high score. The initials from the last time are filled in, and both rows save them.
 
 ## Done when
@@ -51,3 +57,5 @@ works is in [how the game is put together](../../../apps/hexagonoids/docs/struct
 - 2026-12-26: every lost ship is worth a generation now. A slow computer owes them, ten at most for a population, and goes on after the ships are
   back.
 - 2026-12-26: the board moved into the picture, to the top right. High went from 48 to 80 large rocks.
+- 2026-12-26: the end of a game is one column over a dim world, for the arena and for Play. The lights colour the corner. Before the score was
+  drawn in the new way, the same paused picture was compared pixel by pixel, on a desktop and on a phone: no difference.

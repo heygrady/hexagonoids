@@ -9,6 +9,7 @@ import {
 } from '@heygrady/hexagonoids-engine'
 
 import { pointUnderCamera } from '../frame/view'
+import { useGameScreen } from '../menu/GameScreenProvider'
 import { useEngine } from './EngineProvider'
 import { onTick, useFrame } from './FrameProvider'
 
@@ -17,15 +18,21 @@ const TITLE_ROCKS = 8
 /** How often to look for title rocks that have drifted away, in milliseconds. */
 const TITLE_CHECK_PERIOD = 500
 
-/** Behind the title: rocks that nobody shoots. As in a game, the ones that drift away come back. */
+/**
+ * Behind the title, and behind the result of a game without opponents: rocks that nobody shoots. As in a game, the ones that
+ * drift away come back.
+ */
 export function useTitleRocks(): void {
   const engine = useEngine()
   const { view, hooks } = useFrame()
+  const { screen } = useGameScreen()
 
   let checkedAt = Number.NEGATIVE_INFINITY
   onTick(() => {
     const { state } = engine
-    if (state.players.size > 0) return
+    // The world of the arena goes on by itself.
+    const isOver = screen().phase === 'over' && state.mode === 'single'
+    if (state.players.size > 0 && !isOver) return
     // The clock can also go back: observe mode sets it.
     const waited = state.now - checkedAt
     if (waited >= 0 && waited < TITLE_CHECK_PERIOD) return

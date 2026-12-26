@@ -430,7 +430,9 @@ describe('End game', () => {
     const { score } = game.player()
     press('Escape')
     click('End game')
-    expect(title()).toBe('New high score')
+    expect(title()).toBe('Result')
+    expect(screen.getByText(String(score))).toBeInTheDocument()
+    expect(screen.getByText('New best')).toBeInTheDocument()
 
     // Keys work at once, because nobody was flying.
     press('m', 'a', 'x', 'ArrowDown')
@@ -453,8 +455,8 @@ describe('End game', () => {
 })
 
 describe('after the last crash', () => {
-  it('opens the menu when the explosion is over', async () => {
-    const { state, frames, lastCrash } = await start()
+  it('opens the result when the explosion is over', async () => {
+    const { state, frames, lastCrash, lists } = await start()
     press(' ')
     lastCrash(0)
     // The explosion lasts 900 ms at most.
@@ -462,32 +464,45 @@ describe('after the last crash', () => {
     expect(state.endedAt).not.toBeNull()
     expect(menuIsOpen()).toBe(false)
     frames(10)
-    expect(row('Play')).toHaveFocus()
+    expect(rows()).toEqual(['Play again', 'Back'])
+    expect(row('Play again')).toHaveFocus()
 
-    // The rocks drift on behind the title.
-    expect(state.players.size).toBe(0)
+    // The rocks drift on behind it, and the score at the edge goes away.
     const { now } = state
-    frames(5)
+    expect(lists.words.count).toBeGreaterThan(0)
+    frames(45)
     expect(state.now).toBeGreaterThan(now)
+    expect(lists.words.count).toBe(0)
+  })
+
+  it('has rocks behind the result, however long it is open', async () => {
+    const { engine, state, frames, lastCrash } = await start()
+    press(' ')
+    lastCrash(0)
+    engine.mutate((draft) => draft.rocks.clear())
+    frames(100)
+    expect(rows()).toEqual(['Play again', 'Back'])
+    expect(state.rocks.size).toBeGreaterThan(5)
   })
 
   it.each([
     ['Escape', () => press('Escape')],
     ['leaving the window', () => leaveWindow()],
-  ])('opens the menu at once with %s, not a pause', async (_, act) => {
+  ])('opens the result at once with %s, not a pause', async (_, act) => {
     const { lastCrash } = await start()
     press(' ')
     lastCrash(0)
     act()
-    expect(rows()[0]).toBe('Play')
+    expect(rows()).toEqual(['Play again', 'Back'])
   })
 
   it('takes the initials, and shows the score and its place', async () => {
     const game = await start()
     press(' ')
     endGame(game, 4200)
-    expect(title()).toBe('New high score')
-    expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
+    expect(title()).toBe('Result')
+    expect(screen.getByText('4200')).toBeInTheDocument()
+    expect(screen.getByText('New best')).toBeInTheDocument()
 
     // A player who is still flying with W does not type a W.
     press('w', ' ', 'Enter')
@@ -517,7 +532,7 @@ describe('after the last crash', () => {
     for (const [i, score] of [300, 200, 100].entries()) {
       endGame(game, score)
       waitAMoment()
-      expect(title()).toBe('New high score')
+      expect(screen.getAllByRole('spinbutton')).toHaveLength(3)
       if (i === 1) press('m', 'a', 'x')
       press(' ')
       expect(menuIsOpen()).toBe(false)
@@ -541,6 +556,27 @@ describe('after the last crash', () => {
     press('Escape')
     click('High scores')
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('AAA')
+  })
+
+  it('asks for no initials when the score is not on the list', async () => {
+    const scores = Array.from({ length: 10 }, () => ({
+      initials: 'ACE',
+      score: 9000,
+      date: '2026-12-01',
+    }))
+    localStorage.setItem(HIGH_SCORES_KEY, JSON.stringify({ scores }))
+    const game = await start()
+    press(' ')
+    endGame(game, 4200)
+    expect(screen.getByText('4200')).toBeInTheDocument()
+    expect(screen.queryByText(/best/)).toBeNull()
+    expect(screen.queryAllByRole('spinbutton')).toEqual([])
+    expect(screen.queryByRole('table')).toBeNull()
+    waitAMoment()
+    press('Escape')
+    expect(title()).toBe('Hexagonoids')
+    expect(row('Play')).toHaveFocus()
+    expect(game.state.players.size).toBe(0)
   })
 
   it('does not start a game from a key that was held', async () => {
@@ -724,7 +760,7 @@ describe('arena', () => {
   it('gives the player their own ship again after every crash', async () => {
     const { engine, state, lists, player, frames, safeFrames } = await start()
     /** How many ships like the player's are drawn, without the lives that are left. */
-    const ownShips = () => lists.ships.player.whole.count - player().lives
+    const ownShips = () => lists.ships.player.whole.count
     openArena()
     press(' ')
     safeFrames(330)
@@ -787,7 +823,7 @@ describe('arena', () => {
       }
     })
   const progress = () => [
-    screen.queryByText(/ generations$/)?.textContent,
+    screen.queryByText(/^\d+ generations$/)?.textContent,
     screen.queryByText(/^AI average/)?.textContent,
   ]
 
@@ -870,6 +906,30 @@ describe('arena', () => {
     expect(progress()).toEqual([undefined, undefined])
   })
 
+  it('has in the picture how far they are, and what they learned in a round', async () => {
+    const { state, frames, lists } = await start()
+    openArena()
+    press(' ')
+    frames()
+    const without = lists.words.count
+    learn(7)
+    frames()
+    expect(lists.words.count).toBeGreaterThan(without + 200)
+
+    /** How much is drawn when the board is open after a round in which nobody made points. */
+    const openBoard = () => {
+      for (const player of state.players.values()) player.score = 0
+      loseRound(state)
+      frames(200)
+      return lists.words.count
+    }
+    learn(8)
+    const withNews = openBoard()
+    frames(800)
+    expect(state.endedAt).toBeNull()
+    expect(withNews).toBeGreaterThan(openBoard() + 200)
+  })
+
   it('counts only the pilots that the player meets', async () => {
     await start()
     openArena()
@@ -930,6 +990,7 @@ describe('arena', () => {
 
     press(' ')
     expect(progress()).toEqual([undefined, undefined])
+    frames()
     learn(1, 'fresh:')
     expect(progress()[0]).toBe('3 generations')
     expect(newest).not.toHaveBeenCalled()
@@ -940,6 +1001,12 @@ describe('arena', () => {
       frames(800)
     }
     expect(startPopulations).toHaveBeenCalledOnce()
+    // The result says what they have learned in the game, and nothing in the corner does. It does not change any more.
+    const news = () => screen.queryByText(/new generations/)?.textContent
+    expect(news()).toBe('3 new generations, AI average 1,000')
+    learn(2, 'fresh:')
+    expect(news()).toBe('3 new generations, AI average 1,000')
+    expect(progress()).toEqual([undefined, undefined])
     waitAMoment()
     click('Play again')
     await load()
@@ -1024,7 +1091,7 @@ describe('arena', () => {
     game.player().score = 700
     press('Escape')
     click('End game')
-    expect(title()).toBe('New high score')
+    expect(title()).toBe('Result')
     press('a', 'c', 'e', 'ArrowDown', 'Enter')
     expect(title()).toBe('Arena')
     expect(screen.getByText('Score 700, new best')).toBeInTheDocument()
@@ -1080,8 +1147,6 @@ describe('overseer', () => {
     [...state.ships.values(), ...state.rocks.values()].map(
       ({ id, x, y, z }) => ({ id, x, y, z })
     )
-  const drawnDigits = ({ lists }: Game) =>
-    lists.digits.reduce((sum, { count }) => sum + count, 0)
 
   it('has a short screen, where one key starts the game', async () => {
     const game = await start()
@@ -1127,8 +1192,7 @@ describe('overseer', () => {
     const game = await start()
     press(' ')
     game.frames()
-    expect(drawnDigits(game)).toBeGreaterThan(0)
-    expect(game.lists.ships.player.whole.count).toBeGreaterThan(1)
+    expect(game.lists.words.count).toBeGreaterThan(0)
     press('Escape')
     click('End game')
 
@@ -1136,8 +1200,7 @@ describe('overseer', () => {
     press('Enter')
     // The first picture is still where the title was.
     game.frames(2)
-    expect(drawnDigits(game)).toBe(0)
-    expect(game.lists.ships.player.whole.count).toBe(1)
+    expect(game.lists.words.count).toBe(0)
     expect(screen.queryByRole('list', { name: 'Opponents' })).toBeNull()
   })
 

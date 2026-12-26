@@ -6,7 +6,6 @@
 import type { ShipLook } from '../ship/shipShapes'
 import {
   BULLET,
-  DIGITS,
   FLAME_SHAPE,
   ROCKS,
   type Shape,
@@ -32,7 +31,7 @@ export interface ColoredInstances extends Instances {
   colors: Float32Array
 }
 
-/** Every place where one shape is drawn, in the white material that ships, rocks and the score share. */
+/** Every place where one shape is drawn, in the white material that ships and rocks share. */
 export interface ShapeInstances extends Instances {
   readonly name: string
   readonly shape: Shape
@@ -50,13 +49,11 @@ export interface Lists {
   readonly flames: ShapeInstances
   /** Bullets, and the sparks that look like them. */
   readonly bullets: ShapeInstances
-  /** The digits 0 to 9 of the score. */
-  readonly digits: ShapeInstances[]
   /** All of the lists above, in one row. */
   readonly white: ShapeInstances[]
   /** The triangles of the lit cells. See `cellMatrices` and `addCell`. */
   readonly cells: ColoredInstances
-  /** The triangles of the words and ships of the hud. See `frame/lines.ts`. */
+  /** The triangles of the hud: the score, all words, and the ships beside them. See `frame/lines.ts`. */
   readonly words: ColoredInstances
   /** The triangles of the cells that spawn debug marks in red. Empty in play. */
   readonly markers: Instances
@@ -68,8 +65,7 @@ export interface Lists {
  * - the bullets of the overseer's world, where 60 pilots shoot at most 7 each, and the 6 sparks of each thing that they
  *   hit;
  * - a flame for each of 61 ships;
- * - a few: the player's ship and lives, 12 other ships that look the same and their wreckage, or the same digit again and
- *   again;
+ * - a few: the player's ship, 12 other ships that look the same and their wreckage;
  * - all 842 cells of the globe: 830 with 6 sides and 12 with 5;
  * - the triangles of the board of the arena, when it is open and has 10 opponents with many points: 1600;
  * - markers for 50 rocks, the ship and 64 places on the border.
@@ -112,7 +108,6 @@ export function createLists(): Lists {
     ) as Lists['ships'],
     flames: add('flame', FLAME_SHAPE, ROOM.flames),
     bullets: add('bullet', BULLET, ROOM.bullets),
-    digits: DIGITS.map(({ shape }, i) => add(`digit-${i}`, shape, ROOM.few)),
     white,
     cells: createColoredInstances(ROOM.cells),
     words: createColoredInstances(ROOM.words),

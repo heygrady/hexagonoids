@@ -31,7 +31,7 @@ hero flies again in many new games first.
 
 **A scoreboard and three rounds.** The points of all opponents are in the corner. A round ends when the person has lost the last
 ship, and the world goes on: the camera follows the best pilot, the scoreboard opens up into the result, and the next round
-begins by itself ([how it goes](../../../apps/hexagonoids/docs/structure.md#between-two-rounds)).
+begins by itself ([how it goes](../../../apps/hexagonoids/docs/structure.md#after-a-round)).
 
 ### What was measured
 

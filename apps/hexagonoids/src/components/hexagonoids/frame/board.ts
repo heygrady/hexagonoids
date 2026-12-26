@@ -7,14 +7,15 @@ import { ARENA_ROUNDS, type GameState } from '@heygrady/hexagonoids-engine'
 
 import { roundStage } from '../arena/roundFlow'
 import { scoreLines } from '../arena/scoreLines'
-import { CAPITAL, FONT_SIZE } from '../hud/glyphs'
-import { HALF_SCREEN, SCORE_SIZE } from './hud'
+import type { HudNotes } from './drawHud'
+import { HALF_SCREEN } from './hud'
 import type { Pen } from './lines'
+import { after, APPEAR_MS, GLIDE_MS } from './motion'
 import { SCORE } from './score'
 
 /** As far from the right as the player's score is from the left, and as high. */
-const RIGHT = SCORE.x
-const TOP = -SCORE.z + (SCORE_SIZE * CAPITAL) / FONT_SIZE
+const RIGHT = -SCORE.left
+const TOP = SCORE.bottom + SCORE.size
 /** The corner below it belongs to the progress of the pilots. */
 const BOTTOM = -0.45
 
@@ -43,29 +44,15 @@ const AWAY = 0.75
 /** The player's line has thicker lines than the others. */
 const BOLD = 1.6
 
-/** How long the lines take to their new places, and new ones to appear, in milliseconds. */
-const GLIDE_MS = 600
-const APPEAR_MS = 400
-
 const mix = (from: number, to: number, share: number) =>
   from + (to - from) * share
 
-/** How far something is that starts quickly and stops softly: `ease` of CSS, as for all that moves on the page. */
-function ease(share: number): number {
-  if (share >= 1) return 1
-  let [low, high] = [0, 1]
-  for (let i = 0; i < 20; i++) {
-    const s = (low + high) / 2
-    if (0.75 * s * (1 - s) + s ** 3 < share) low = s
-    else high = s
-  }
-  return 0.3 * low * (1 - low) ** 2 + 3 * low ** 2 * (1 - low) + low ** 3
+export interface BoardPicture extends Omit<HudNotes, 'corner'> {
+  /** How high the screen is, in pixels. */
+  height: number
+  /** How long ago the last picture was. */
+  milliseconds: number
 }
-
-/** How far something is that takes so long. */
-const after = (since: number, duration: number) => ease(since / duration)
-
-export type Board = ReturnType<typeof createBoard>
 
 export function createBoard() {
   let isOpen = false
@@ -85,23 +72,12 @@ export function createBoard() {
   }
 
   return {
-    /** What the pilots have learned in the last round. */
-    news: undefined as string | undefined,
-    /** Whether the lines glide to their places. Not for people who want less motion. */
-    glides: true,
-    /** The menu of a pause lies over the result, so the board folds up for so long. */
-    isCovered: false,
     /** Forget it, for another game. */
     clear,
-    /** Draw it, so many milliseconds after the last picture. `height` is that of the screen in pixels. */
-    fill(
-      pen: Pen,
-      state: GameState,
-      height: number,
-      milliseconds: number
-    ): void {
-      const { glides, isCovered, news } = this
-      const isResult = roundStage(state) === 'board' && !isCovered
+    fill(pen: Pen, state: GameState, picture: BoardPicture): void {
+      const { glides, height, isAway, isCovered, milliseconds, news } = picture
+      const isDue = roundStage(state) === 'board'
+      const isResult = isDue && !isCovered && !isAway
       const lines = scoreLines(state, isResult)
       if (isResult !== isOpen) {
         isOpen = isResult

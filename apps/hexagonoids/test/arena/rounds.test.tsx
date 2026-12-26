@@ -158,6 +158,10 @@ it('plays three rounds without a key in between, and the camera never jumps', as
     expect(boardTitle()).toBeNull()
   }
   until(() => rows().length > 0)
+  // The last board has its eight seconds as well.
+  const since = state.now - (state.endedAt ?? 0)
+  expect(since).toBeGreaterThanOrEqual(CRASH_MS + BOARD_MS)
+  expect(since).toBeLessThan(CRASH_MS + BOARD_MS + 100)
 
   expect(boards).toEqual(['Round 1 of 3', 'Round 2 of 3', 'Round 3 of 3'])
   expect(counts).toEqual(['3', '2', '1', '3', '2', '1'])
@@ -165,15 +169,20 @@ it('plays three rounds without a key in between, and the camera never jumps', as
   expect(fastest).toBeGreaterThan(0)
   expect(fastest).toBeLessThan(1.5 * DEGREE)
 
-  // The end: all three rounds, all points together, and the only rows of the whole game.
-  const table = screen.getByRole('table')
-  const cells = within(table)
+  // The end: all points together, the three rounds, and the only rows of the whole game. Nothing else.
+  const cells = within(screen.getByRole('table'))
     .getAllByRole('row')
-    .slice(1)
-    .map((row) => row.textContent)
-  expect(cells).toEqual(['Round 13002000', 'Round 240002000', 'Round 3502000'])
-  expect(screen.getByText('Score 4350, new best')).toBeInTheDocument()
+    .map((row) => [...row.children].map(({ textContent }) => textContent))
+  expect(cells).toEqual([
+    ['Points', 'Round 1', 'Round 2', 'Round 3'],
+    ['You', '300', '4000', '50'],
+    ['Best AI', '2000', '2000', '2000'],
+  ])
+  expect(screen.getByText('4350')).toBeInTheDocument()
+  expect(screen.getByText('New best')).toBeInTheDocument()
   expect(rows()).toEqual(expect.arrayContaining(['Play again', 'Back']))
+  expect(boardTitle()).toBeNull()
+  expect(screen.queryByRole('list')).toBeNull()
 })
 
 it('opens the scoreboard into the result, the best first, and folds it up again', async () => {
@@ -317,7 +326,8 @@ describe('Escape between two rounds', () => {
     player().score = 50
     down('Escape')
     click('End game')
-    expect(screen.getByText('Score 450, new best')).toBeInTheDocument()
+    expect(screen.getByText('450')).toBeInTheDocument()
+    expect(screen.getByText('New best')).toBeInTheDocument()
     expect(state.players.size).toBe(0)
     framesFor(FRAME_MS)
     expect(screen.queryByRole('list')).toBeNull()
@@ -338,7 +348,7 @@ describe('after the last round', () => {
   const end = async (...points: number[]) => {
     const game = await lastRound()
     game.loseRound(...points)
-    game.framesFor(CRASH_MS + 100)
+    game.framesFor(CRASH_MS + BOARD_MS + 100)
     return game
   }
   const waitAMoment = () => {
@@ -366,10 +376,29 @@ describe('after the last round', () => {
     expect(player().alive).toBe(true)
   })
 
+  it('the board folds up, and all of the hud goes away with it', async () => {
+    const { lists, framesFor, loseRound } = await lastRound()
+    loseRound(0)
+    framesFor(CRASH_MS + 1000)
+    expect(boardTitle()).toBe('Round 3 of 3')
+    expect(lists.words.count).toBeGreaterThan(150)
+    framesFor(BOARD_MS - 900)
+    expect(rows()).toHaveLength(2)
+    expect(lists.words.count).toBeGreaterThan(50)
+    framesFor(700)
+    expect(lists.words.count).toBe(0)
+
+    // It is back in the next game.
+    waitAMoment()
+    down('Enter')
+    framesFor(FRAME_MS)
+    expect(lists.words.count).toBeGreaterThan(50)
+  })
+
   it.each([
     ['the rows', 0],
     ['the letters of a new high score', 5000],
-  ])('%s survive mashing and tapping for 4 seconds', async (_, points) => {
+  ])('%s survive the presses that end the board', async (_, points) => {
     const { state, framesFor, loseRound, mash } = await lastRound()
     // The clock of the page goes with that of the game.
     vi.spyOn(performance, 'now').mockImplementation(() => 1000 + state.now)
@@ -378,19 +407,27 @@ describe('after the last round', () => {
       screen
         .queryAllByRole('spinbutton')
         .map((letter) => letter.getAttribute('aria-valuetext'))
+    mash(3950)
+    expect(rows()).toEqual([])
+    expect(boardTitle()).toBe('Round 3 of 3')
     down('ArrowUp')
-    framesFor(CRASH_MS + 100)
+    framesFor(100)
+    // A key goes down again, and that ends the board.
+    down(' ')
+    expect(boardTitle()).toBeNull()
     const before = [rows(), letters(), document.activeElement]
     expect(letters()).toHaveLength(points > 0 ? 3 : 0)
     expect(rows()).toContain('Play again')
 
-    mash(3900)
+    // Half a second of nothing.
+    up(' ')
+    mash(4350)
     click('Play again')
     click('Back')
     expect([rows(), letters(), document.activeElement]).toEqual(before)
-    // Thrust has been down since the lock, and goes on repeating.
+    // Thrust has been down since then, and goes on repeating.
     down('ArrowUp')
-    framesFor(200)
+    framesFor(300)
     down('ArrowUp', { repeat: true })
     expect([rows(), letters(), document.activeElement]).toEqual(before)
 
@@ -399,6 +436,29 @@ describe('after the last round', () => {
     expect([letters(), document.activeElement]).not.toEqual(before.slice(1))
     click('Play again')
     expect(rows()).toEqual([])
+    expect(state.endedAt).toBeNull()
+  })
+
+  it('pauses on the last board, and has its result also from there', async () => {
+    const { state, framesFor, loseRound } = await lastRound()
+    loseRound(0)
+    framesFor(3000)
+    down('Escape')
+    expect(rows().slice(0, 2)).toEqual(['Resume', 'End game'])
+    const { now } = state
+    framesFor(20_000)
+    expect(state.now).toBe(now)
+    down('Escape')
+    framesFor(500)
+    expect(boardTitle()).toBe('Round 3 of 3')
+
+    down('Escape')
+    click('End game')
+    expect(rows()).toEqual(['Play again', 'Back'])
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    // Nobody was flying, so the keys work at once.
+    down('Enter')
+    expect(state.rounds).toEqual([])
     expect(state.endedAt).toBeNull()
   })
 

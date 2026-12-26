@@ -156,8 +156,6 @@ const play = (game: ReturnType<typeof start>, seconds: number) => {
   return { most, faults: [...faults] }
 }
 
-const isDigit = (name: string) => name.startsWith('digit')
-
 it('fills every list in 20 seconds of play', () => {
   const game = start()
   game.frame.mark(spawnMarkers(game.state))
@@ -173,16 +171,10 @@ it('fills every list in 20 seconds of play', () => {
     (name) =>
       Math.max(first.most.get(name) ?? 0, second.most.get(name) ?? 0) === 0
   )
-  // The score did not go through every digit, and there were no opponents and so no board.
+  // There were no opponents.
   expect(
-    unused.filter(
-      (name) =>
-        name !== 'words' &&
-        !isDigit(name) &&
-        !opponents.some((look) => name.startsWith(look))
-    )
+    unused.filter((name) => !opponents.some((look) => name.startsWith(look)))
   ).toEqual([])
-  expect(unused.filter(isDigit).length).toBeLessThan(9)
 })
 
 it('has room for an arena with 10 opponents', () => {
@@ -617,14 +609,12 @@ describe('a ship', () => {
   it('blinks for a while after it comes back', () => {
     const { lists, player, state, draw } = start()
     player().regeneratedAt = state.now
-    // One of the ships in the list is a life.
-    const lives = Math.min(player().lives, 3)
     const isShown = (share: number) => {
       const was = state.now
       state.now += SHIP_REGENERATION_GRACE_PERIOD * share
       draw()
       state.now = was
-      return lists.ships.player.whole.count > lives
+      return lists.ships.player.whole.count > 0
     }
     expect([0, 0.05, 0.15, 0.25, 0.35, 1.05].map(isShown)).toEqual([
       true,

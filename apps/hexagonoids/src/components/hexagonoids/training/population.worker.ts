@@ -28,7 +28,7 @@ import type { GenerationReport } from './startPopulations'
 
 /**
  * Half of the cores, and at most six. The pilots of more workers are no harder to beat, and every worker takes about
- * 150 MB of memory.
+ * 150 MB of memory while it trains.
  */
 const WORKERS = Math.min(
   6,

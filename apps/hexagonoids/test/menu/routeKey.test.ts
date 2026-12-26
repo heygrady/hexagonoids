@@ -43,9 +43,9 @@ describe('during a game', () => {
     }
   })
 
-  it('goes on to the next round with Enter in the arena, once for each press', () => {
+  it('ends the board of the arena with Enter, once for each press', () => {
     const arena = screenAt('playing', 'arena')
-    expect(route(arena, 'Enter')).toEqual({ to: 'next-round' })
+    expect(route(arena, 'Enter')).toEqual({ to: 'skip-board' })
     expect(route(arena, 'Enter', { repeat: true })).toEqual({ to: 'nobody' })
     expect(route(arena, ' ')).toEqual({ to: 'ship' })
     expect(route(arena, 'Escape')).toEqual({ to: 'back' })

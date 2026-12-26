@@ -3,12 +3,11 @@ import './menu.css'
 import { Portal } from '@solidjs/web'
 import { type Component, createEffect, Show } from 'solid-js'
 
-import { GameResult } from '../arena/GameResult'
 import { useCanvasContainer, useInView } from '../canvas/GameCanvas'
 import { ArenaScreen } from './ArenaScreen'
+import { GameResult } from './GameResult'
 import { useGameScreen } from './GameScreenProvider'
 import { HighScoresScreen } from './HighScoresScreen'
-import { InitialsScreen } from './InitialsScreen'
 import { MainMenu } from './MainMenu'
 import { focusFirstRow, pressRowKey } from './menuFocus'
 import { OverseerScreen } from './OverseerScreen'
@@ -52,7 +51,8 @@ export const GameMenu: Component = () => {
   }
 
   const isOver = () => screen().phase === 'over'
-  const shows = (sub: string | null) => !isOver() && screen().sub === sub
+  const isResult = () => isOver() || screen().sub === 'initials'
+  const shows = (sub: string | null) => !isResult() && screen().sub === sub
 
   return (
     <Portal mount={container}>
@@ -67,8 +67,8 @@ export const GameMenu: Component = () => {
           class={[
             'game-menu',
             {
-              'game-menu-on-title': screen().phase === 'title',
-              'game-menu-on-game': isOver(),
+              'game-menu-on-title': screen().phase === 'title' && !isResult(),
+              'game-menu-fading-in': isOver(),
             },
           ]}
           onFocusIn={(event) => {
@@ -94,10 +94,7 @@ export const GameMenu: Component = () => {
           <Show when={shows('settings')}>
             <SettingsScreen />
           </Show>
-          <Show when={shows('initials')}>
-            <InitialsScreen onKeys={takeInitials} />
-          </Show>
-          <Show when={isOver()}>
+          <Show when={isResult()}>
             <GameResult onKeys={takeInitials} />
           </Show>
         </div>

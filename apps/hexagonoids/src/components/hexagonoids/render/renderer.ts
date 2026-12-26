@@ -240,7 +240,7 @@ async function createDrawing(
   const markers = addList('markers', triangleShape(), marked, lists.markers)
   markers.renderOrder = 202
 
-  // One white material for everything that flies, and for the score.
+  // One white material for everything that flies, and for the hud.
   const common = createStandardMaterial()
   for (const list of lists.white) addList(list.name, list.shape, common, list)
   const words = addList('words', triangleShape(), common, lists.words)

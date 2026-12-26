@@ -136,11 +136,13 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
   createEffect(
     () => ({
       runs: status() === 'running' && inView() && !paused(),
-      isCovered: screen().phase === 'paused',
+      phase: screen().phase,
     }),
-    ({ runs, isCovered }) => {
-      const makesRoom = isCovered && !frame.board.isCovered
-      frame.board.isCovered = isCovered
+    ({ runs, phase }) => {
+      const isCovered = phase === 'paused'
+      const makesRoom = isCovered && !frame.hud.isCovered
+      frame.hud.isCovered = isCovered
+      frame.hud.isAway = phase === 'over'
       if (runs) return renderer?.start(play)
       renderer?.stop()
       // One more picture, with room for the menu.

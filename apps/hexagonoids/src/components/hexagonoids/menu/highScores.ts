@@ -25,11 +25,14 @@ export function rowFor(
   return better < HIGH_SCORES_LENGTH ? better : null
 }
 
+/** A row of the list in words, such as `New best` or `2nd best`. */
+export const describePlace = (row: number): string =>
+  `${['New', '2nd', '3rd'][row] ?? `${row + 1}th`} best`
+
 /** A finished game in a few words, such as `Score 9350, 2nd best`. */
 export function describeGame({ score, row }: LastGame): string {
   if (row === null) return `Score ${score}`
-  const place = ['new', '2nd', '3rd'][row] ?? `${row + 1}th`
-  return `Score ${score}, ${place} best`
+  return `Score ${score}, ${describePlace(row).toLowerCase()}`
 }
 
 function isHighScore(value: unknown): value is HighScore {

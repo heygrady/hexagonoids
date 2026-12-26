@@ -35,7 +35,12 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
   const { state, rng } = createGame({ seed: 'board' })
   startArena(state, DEFAULT_PLAYER_ID, opponents, rng)
   const board = createBoard()
-  board.glides = glides
+  const notes = {
+    news: undefined as string | undefined,
+    glides,
+    isCovered: false,
+    isAway: false,
+  }
   const players = [...state.players.values()]
   for (const player of players) player.alive = true
 
@@ -47,10 +52,11 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
     const pen: Pen = {
       words: (what, x, bottom, style) =>
         words.push({ what, x, bottom, ...style }),
+      wordsFrom: () => {},
       ship: (what, x, y, style) =>
         ships.push({ what, x, bottom: y - style.size / 2, ...style }),
     }
-    board.fill(pen, state, height, milliseconds)
+    board.fill(pen, state, { ...notes, height, milliseconds })
     return { words, ships }
   }
   /** Go on in pictures, and give the last one. */
@@ -60,6 +66,7 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
   }
   return {
     board,
+    notes,
     state,
     draw,
     wait,
@@ -118,8 +125,8 @@ it.each([
 ])(
   'stays between the top and the corner with %i opponents on %i pixels',
   (opponents, height) => {
-    const { board, draw, endRound, wait } = start({ opponents, height })
-    board.news = '14 new generations, AI average 700 to 1250'
+    const { notes, draw, endRound, wait } = start({ opponents, height })
+    notes.news = '14 new generations, AI average 700 to 1250'
     const check = ({ words }: { words: Drawn[] }) => {
       const byPlace = words.toSorted((a, b) => b.bottom - a.bottom)
       // The player's score begins here as well.
@@ -145,8 +152,8 @@ it.each([
 )
 
 it('opens after the crash into the result of all, without a jump, and folds up again', () => {
-  const { board, draw, endRound, score, state, wait } = start()
-  board.news = '3 new generations'
+  const { notes, draw, endRound, score, state, wait } = start()
+  notes.news = '3 new generations'
   score(300, 100, 2000, 300, 0)
   const before = draw()
   endRound()
@@ -204,16 +211,18 @@ it('opens after the crash into the result of all, without a jump, and folds up a
 })
 
 it('has room for the largest board that there can be', () => {
-  const { board, draw, endRound, score, state, wait } = start({ opponents: 10 })
+  const { board, notes, draw, endRound, score, state, wait } = start({
+    opponents: 10,
+  })
   score(...Array.from({ length: 11 }, () => 888_888))
   endRound()
   wait(CRASH_MS + 1000)
-  board.news = '8888 new generations, AI average 88,888 to 88,888'
+  notes.news = '8888 new generations, AI average 88,888 to 88,888'
   expect(draw().words).toHaveLength(13)
   const { words } = createLists()
   const turned = Quaternion.Identity()
   const pen = createPen(words, { turned, middle: Vector3.Zero() }, 720)
-  board.fill(pen, state, 720, FRAME)
+  board.fill(pen, state, { ...notes, height: 720, milliseconds: FRAME })
   expect(words.count).toBeGreaterThan(1000)
   expect(words.count).toBeLessThan(words.matrices.length / 16 / 1.5)
 })
@@ -229,15 +238,35 @@ it('does not glide for people who want less motion', () => {
 })
 
 it('makes room for the menu in a pause at once, and then opens again', () => {
-  const { board, draw, endRound, wait } = start()
+  const { notes, draw, endRound, wait } = start()
   const before = draw()
   endRound()
   const open = wait(CRASH_MS + 1000)
-  board.isCovered = true
+  notes.isCovered = true
   expect(draw(0)).toEqual(before)
-  board.isCovered = false
+  notes.isCovered = false
   expect(whats(draw().words)).toContain('Round 1 of 3')
   expect(wait(1000)).toEqual(open)
+})
+
+it('folds up in front of the result of the game as in front of the next round', () => {
+  const foldUp = (go: (game: ReturnType<typeof start>) => void) => {
+    const game = start()
+    game.score(300, 100, 2000, 300, 0)
+    game.endRound()
+    game.wait(BOARD_MS)
+    go(game)
+    return Array.from({ length: 50 }, () => game.draw())
+  }
+  const beforeRound = foldUp(({ state }) => {
+    state.nextRoundAt = state.now + 3000
+  })
+  const beforeResult = foldUp(({ notes }) => {
+    notes.isAway = true
+  })
+  expect(beforeResult).toEqual(beforeRound)
+  const heights = beforeResult.map(({ words }) => words[1]?.bottom ?? 0)
+  expect(new Set(heights).size).toBeGreaterThan(20)
 })
 
 it('is folded up at the start of the next game', () => {

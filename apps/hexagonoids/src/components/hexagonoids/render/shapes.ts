@@ -7,7 +7,6 @@
 import earcut from 'earcut'
 import { cellToLatLng, cellToVertexes, vertexToLatLng } from 'h3-js'
 
-import { FONT_SIZE, glyphOf, type Ring, signedArea } from '../hud/glyphs'
 import { ROCK_SHAPES } from '../rock/rockShapes'
 import { FLAME, SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
 import type { Outline } from '../types'
@@ -49,20 +48,6 @@ export function bulletShape(): Shape {
     ring.push([Math.cos(angle), Math.sin(angle)])
   }
   return flatShape(ring)
-}
-
-/** A digit of the score. The font draws y up and x right; on screen those are -z and -x. */
-export function digitShape(digit: string): { shape: Shape; advance: number } {
-  const { rings, advance } = glyphOf(digit)
-  const flip = (ring: Ring): Ring =>
-    ring.map(([x, y]) => [x / -FONT_SIZE, y / -FONT_SIZE])
-  const [outline] = rings.filter((ring) => signedArea(ring) < 0)
-  const holes = rings.filter((ring) => signedArea(ring) > 0)
-  if (outline === undefined) throw new Error(`No outline for ${digit}`)
-  return {
-    shape: flatShape(flip(outline), holes.map(flip)),
-    advance: advance / FONT_SIZE,
-  }
 }
 
 const RAD = Math.PI / 180
@@ -143,5 +128,3 @@ export const SHIPS = Object.fromEntries(
 export const FLAME_SHAPE = fromOutline(FLAME)
 
 export const BULLET = bulletShape()
-
-export const DIGITS = Array.from('0123456789', digitShape)

@@ -9,11 +9,11 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import {
   BOARD_MS,
-  canSkipToNextRound,
+  canSkipBoard,
   countdownOf,
   CRASH_MS,
+  isBoardDone,
   isGameOver,
-  isTimeForNextRound,
   roundStage,
 } from '../../src/components/hexagonoids/arena/roundFlow'
 
@@ -45,16 +45,18 @@ const afterRound = (round: number) => {
 
 it('shows the crash, then the board, then it counts 3, 2, 1', () => {
   const { state, at, goOn } = afterRound(1)
+  expect(isGameOver(state)).toBe(false)
   expect(at(0, roundStage)).toBe('crash')
   expect(at(CRASH_MS - 1, roundStage)).toBe('crash')
   expect(at(CRASH_MS, roundStage)).toBe('board')
-  expect(at(CRASH_MS + BOARD_MS - 1, isTimeForNextRound)).toBe(false)
-  expect(at(CRASH_MS + BOARD_MS, isTimeForNextRound)).toBe(true)
+  expect(at(CRASH_MS + BOARD_MS - 1, isBoardDone)).toBe(false)
+  expect(at(CRASH_MS + BOARD_MS, isBoardDone)).toBe(true)
   expect(countdownOf(state)).toBeNull()
 
   goOn()
   expect(roundStage(state)).toBe('countdown')
-  expect(isTimeForNextRound(state)).toBe(false)
+  expect(isBoardDone(state)).toBe(false)
+  expect(isGameOver(state)).toBe(false)
   const begins = state.nextRoundAt ?? 0
   const counts = [3000, 2001, 2000, 1000, 1].map((left) =>
     countdownOf({ ...state, now: begins - left })
@@ -64,27 +66,30 @@ it('shows the crash, then the board, then it counts 3, 2, 1', () => {
 
 it('can be skipped, but not by keys that are still down from the crash', () => {
   const { state, at, goOn } = afterRound(2)
-  expect(at(3999, canSkipToNextRound)).toBe(false)
-  expect(at(4000, canSkipToNextRound)).toBe(true)
+  expect(at(3999, canSkipBoard)).toBe(false)
+  expect(at(4000, canSkipBoard)).toBe(true)
   goOn()
-  expect(canSkipToNextRound(state)).toBe(false)
+  expect(canSkipBoard(state)).toBe(false)
 })
 
-it('stays on the board after the last round', () => {
-  const { at } = afterRound(3)
-  expect(at(CRASH_MS - 1, isGameOver)).toBe(false)
-  expect(at(CRASH_MS, isGameOver)).toBe(true)
-  const later = CRASH_MS + BOARD_MS * 10
-  expect(at(later, roundStage)).toBe('board')
-  expect(at(later, isTimeForNextRound)).toBe(false)
-  expect(at(later, canSkipToNextRound)).toBe(false)
+it('shows the board of the last round for as long, and with the same lock', () => {
+  const { state, at } = afterRound(3)
+  expect(isGameOver(state)).toBe(true)
+  expect(at(CRASH_MS - 1, roundStage)).toBe('crash')
+  expect(at(CRASH_MS, roundStage)).toBe('board')
+  expect(at(3999, canSkipBoard)).toBe(false)
+  expect(at(4000, canSkipBoard)).toBe(true)
+  expect(at(CRASH_MS + BOARD_MS - 1, isBoardDone)).toBe(false)
+  expect(at(CRASH_MS + BOARD_MS, isBoardDone)).toBe(true)
 })
 
 describe('a game without rounds, and a round that is on', () => {
   it('has nothing to show', () => {
     const { state } = createGame({ seed: 'flow' })
-    expect(roundStage({ ...state, endedAt: 0, now: 5000 })).toBe('on')
-    expect(isGameOver({ ...state, endedAt: 0, now: 5000 })).toBe(false)
+    const over = { ...state, endedAt: 0, now: 50_000 }
+    expect(roundStage(over)).toBe('on')
+    expect([isBoardDone(over), canSkipBoard(over)]).toEqual([false, false])
+    expect([isGameOver(state), isGameOver(over)]).toEqual([false, true])
     expect(roundStage({ ...state, rounds: [[]] })).toBe('on')
   })
 })

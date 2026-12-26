@@ -27,10 +27,10 @@ type Corner = [x: number, y: number]
 /** The triangles on the screen, with x to the right and y up. All must face the camera. */
 function drawn(
   draw: (pen: Pen) => void,
-  { height = 720, turned = Quaternion.Identity() } = {}
+  { height = 720, turned = Quaternion.Identity(), strength = 1 } = {}
 ) {
   const { words } = createLists()
-  draw(createPen(words, { turned, middle }, height))
+  draw(createPen(words, { turned, middle }, height, strength))
   const back = new Quaternion(-turned.x, -turned.y, -turned.z, turned.w)
   const triangles = Array.from({ length: words.count }, (_, i) => {
     const m = words.matrices.subarray(i * 16, i * 16 + 16)
@@ -112,6 +112,17 @@ function isInside(rings: Corner[][], ring: Corner[]): boolean {
   )
 }
 
+it('starts words at the left where they should start', () => {
+  for (const tabular of [false, true]) {
+    const { x } = drawn((pen) =>
+      pen.wordsFrom('80', -0.5, 0, { ...LARGE, tabular })
+    )
+    const other = drawn((pen) => pen.words('80', x[1], 0, LARGE)).x
+    expect(x[0]).toBeCloseTo(-0.5, 2)
+    expect(other[0]).toBeCloseTo(x[0], 1)
+  }
+})
+
 it('gives a 1 as much room as an 8 in a table', () => {
   const left = (text: string, tabular: boolean) =>
     drawn((pen) => pen.words(text, 0, 0, { ...LARGE, tabular })).x[0]
@@ -134,6 +145,11 @@ it('makes lines thicker where they would be too thin, and for a bold line', () =
   expect(pixels(small)).toBeCloseTo(1.65, 1)
   expect(pixels(small, 211)).toBeCloseTo(1.2, 1)
   expect(pixels({ ...small, bold: 1.5 })).toBeCloseTo(1.65 * 1.5, 1)
+  // As thick as the font has them for this size, on any screen.
+  for (const height of [720, 211]) {
+    const own = (LETTER_LINE * small.size * height) / CAPITAL / 2 / HALF_SCREEN
+    expect(pixels({ ...small, bold: 0 }, height)).toBeCloseTo(own, 2)
+  }
 })
 
 it('draws every kind of ship round its place, with its nose to the right', () => {
@@ -149,6 +165,35 @@ it('draws every kind of ship round its place, with its nose to the right', () =>
     expect(y[0] + y[1]).toBeCloseTo(0.2)
     expect(y[1] - y[0]).toBeLessThan(0.11)
   }
+})
+
+it('can turn a ship so that its nose is up', () => {
+  const style = { size: 0.1, opacity: 1 }
+  const flat = drawn((pen) => pen.ship('player', 0, 0, style))
+  const { x, y, area } = drawn((pen) =>
+    pen.ship('player', 0.5, 0.1, { ...style, isUpright: true })
+  )
+  expect(area).toBeCloseTo(flat.area)
+  expect([y[0] - 0.1, y[1] - 0.1]).toEqual([
+    expect.closeTo(flat.x[0]),
+    expect.closeTo(flat.x[1]),
+  ])
+  expect([0.5 - x[1], 0.5 - x[0]]).toEqual([
+    expect.closeTo(flat.y[0]),
+    expect.closeTo(flat.y[1]),
+  ])
+})
+
+it('fades all that it draws together', () => {
+  const { colors, count } = drawn(
+    (pen) => {
+      pen.words('8', 0, 0, { size: 0.1, opacity: 1 })
+      pen.ship('player', 0, 0, { size: 0.1, opacity: 0.5 })
+    },
+    { strength: 0.5 }
+  )
+  const opacities = Array.from({ length: count }, (_, i) => colors[i * 4 + 3])
+  expect(new Set(opacities)).toEqual(new Set([0.5, 0.25]))
 })
 
 it('gives each triangle its opacity, and turns all with the camera', () => {

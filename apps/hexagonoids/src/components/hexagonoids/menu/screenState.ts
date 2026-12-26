@@ -1,8 +1,8 @@
 import type { AfterInitials } from './initials'
 
 /**
- * What the player is doing. In `over` the last round of the arena is over, and its world goes on behind the result. `tool` is
- * observe mode or spawn debug.
+ * What the player is doing. In `over` the last ship is lost, and the world goes on behind the result. `tool` is observe mode or
+ * spawn debug.
  */
 export type Phase = 'title' | 'playing' | 'paused' | 'over' | 'tool'
 
@@ -12,7 +12,7 @@ export type GameType = 'play' | 'arena' | 'overseer'
 /** The games with a score. Each has its own high scores. */
 export type ScoredGame = Exclude<GameType, 'overseer'>
 
-/** A screen on top of the main menu. It always leads back there. The initials also come with the result of the arena. */
+/** A screen on top of the main menu. It always leads back there. `initials` is the result of a game that made the list. */
 export type SubScreen =
   | 'arena'
   | 'overseer'
@@ -49,6 +49,8 @@ export type ScreenEvent =
   /** `row` is the one that the score gets on the high-score list, or null. */
   | {
       type: 'end'
+      /** The player has lost the last ship. Otherwise the game was ended in a pause. */
+      isOver: boolean
       score: number
       row: number | null
       at: number
@@ -117,8 +119,8 @@ export function nextScreen(
       if (game === 'overseer') {
         return { ...screenAt('title', game), from: 'overseer' }
       }
-      // A game in the arena that the player has ended in a pause has no result to look at.
-      const isOver = game === 'arena' && phase === 'playing'
+      // A game that was ended in a pause has no result to look at, unless it made the list.
+      const { isOver } = event
       const plain = isOver ? null : startScreen(game)
       return {
         ...screenAt(isOver ? 'over' : 'title', game),

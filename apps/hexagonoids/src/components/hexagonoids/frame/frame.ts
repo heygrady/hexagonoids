@@ -52,14 +52,11 @@ import { ROCK_SHAPES } from '../rock/rockShapes'
 import { lookOf } from '../ship/lookOf'
 import { SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
 import { createRockArrivals, grownAfter } from './arrivals'
-import { type Board, createBoard } from './board'
 import { createCells } from './cells'
 import { isHit, isTouching, type Placed, placeShip } from './crashCheck'
 import { createDebris } from './debris'
-import { hudAt } from './hud'
+import { createHudDrawing, type HudNotes } from './drawHud'
 import { colorOfLatitude, createLight } from './light'
-import { createPen } from './lines'
-import { addScore } from './score'
 import {
   createDrawnTest,
   createHorizonFade,
@@ -68,7 +65,6 @@ import {
   leanAhead,
   lookAt,
   pointUnderCamera,
-  tiltAt,
   type View,
   wouldSeeRock,
 } from './view'
@@ -115,8 +111,8 @@ export interface GameFrame {
   readonly view: View
   /** The colour of the light over the camera. Another object only when it changes. */
   readonly spot: SpotColor
-  /** The points of the arena. The page says what it cannot know. */
-  readonly board: Pick<Board, 'news' | 'glides' | 'isCovered'>
+  /** What the page knows about the hud. Change it here. */
+  readonly hud: HudNotes
   /** What the engine asks and says in the middle of a tick. Give them to it. */
   readonly hooks: FrameHooks
   /**
@@ -176,7 +172,7 @@ export function createFrame(
   }
 
   const arrivals = createRockArrivals()
-  const board = createBoard()
+  const hud = createHudDrawing()
 
   // Where things were in the last picture, and what it left out because it was too far from the screen.
   //
@@ -309,10 +305,10 @@ export function createFrame(
     get spot() {
       return spot
     },
-    board,
+    hud: hud.notes,
     hooks,
     startGame() {
-      for (const each of [rockShapes, looks, shown, hidden, arrivals, board]) {
+      for (const each of [rockShapes, looks, shown, hidden, arrivals, hud]) {
         each.clear()
       }
       nextShip = undefined
@@ -323,7 +319,7 @@ export function createFrame(
       marked = triangles
     },
     fill(lists) {
-      const { bullets, mode, now, players, ships } = engine.state
+      const { bullets, now, ships } = engine.state
       const before = lastNow ?? now
       // Observe mode starts each game with a clock of its own, and the overseer's world goes on where it stood still.
       if (now < before) {
@@ -380,17 +376,7 @@ export function createFrame(
       }
       debris.fill(lists, now)
 
-      const hud = hudAt({ ...view, tilt: tiltAt(view) })
-      const player = players.get(DEFAULT_PLAYER_ID)
-      // The overseer plays for no points, and has endless lives.
-      if (player?.startedAt != null && mode !== 'overseer') {
-        addScore(lists, player, hud)
-      }
-      // The overseer watches over too many for a board.
-      if (mode === 'arena') {
-        const pen = createPen(lists.words, hud, view.height)
-        board.fill(pen, engine.state, view.height, milliseconds)
-      }
+      hud.fill(lists.words, engine.state, view, milliseconds)
       cells.fill(lists.cells, now, isDrawn, createHorizonFade(view))
       for (const triangles of marked) addTriangles(lists.markers, triangles)
     },

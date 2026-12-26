@@ -19,7 +19,7 @@ export function useGameKeys(
   container: HTMLElement,
   onMenuKey: (key: MenuKey) => void
 ): void {
-  const { screen, send, goToNextRound } = useGameScreen()
+  const { screen, send, skipBoard } = useGameScreen()
   const inputs = useInputs()
   const { view } = useFrame()
   const inView = useInView()
@@ -52,9 +52,9 @@ export function useGameKeys(
     if (route.to === 'ship') {
       inputs.press(event.key)
       const control = flightControl(event.key)
-      if (control === 'thrust' || control === 'fire') goToNextRound()
+      if (control === 'thrust' || control === 'fire') skipBoard()
     }
-    if (route.to === 'next-round') goToNextRound()
+    if (route.to === 'skip-board') skipBoard()
     if (route.to === 'view') nextZoom(view)
     if (route.to === 'menu') onMenuKey(route.key)
     if (route.to === 'back') {
@@ -72,13 +72,13 @@ export function useGameKeys(
   }
 
   // For a mouse or a finger.
-  container.addEventListener('pointerdown', goToNextRound)
+  container.addEventListener('pointerdown', skipBoard)
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   // The page gets no keyup for a key that is released in another window.
   window.addEventListener('blur', inputs.reset)
   onCleanup(() => {
-    container.removeEventListener('pointerdown', goToNextRound)
+    container.removeEventListener('pointerdown', skipBoard)
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
     window.removeEventListener('blur', inputs.reset)

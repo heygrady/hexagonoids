@@ -18,6 +18,7 @@ import {
   NARROW_ONE,
   signedArea,
 } from '../hud/glyphs'
+import { textToPath } from '../hud/textPath'
 import type { ColoredInstances } from '../render/instances'
 import { SHIP_LINE, SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
 import type { Outline } from '../types'
@@ -123,31 +124,40 @@ export interface LineStyle {
   /** The height of the capitals, or of the ship. */
   size: number
   opacity: number
-  /** So many times as thick as the others. */
+  /** So many times as thick as the others. With 0 they are only as thick as they were drawn for this size. */
   bold?: number
+}
+
+export interface WordStyle extends LineStyle {
+  /** All digits are equally wide. */
+  tabular?: boolean
 }
 
 /** Draws on the hud. All places are from the middle of the screen, to the right and up. */
 export interface Pen {
-  /** Words whose last letter ends at `right`, on a line at `bottom`. With `tabular` all digits are equally wide. */
-  words(
-    text: string,
-    right: number,
-    bottom: number,
-    style: LineStyle & { tabular?: boolean }
+  /** Words whose last letter ends at `right`, on a line at `bottom`. */
+  words(text: string, right: number, bottom: number, style: WordStyle): void
+  /** Words whose first letter starts at `left`. */
+  wordsFrom(text: string, left: number, bottom: number, style: WordStyle): void
+  /** A ship around a place, with its nose to the right or up. */
+  ship(
+    look: ShipLook,
+    x: number,
+    y: number,
+    style: LineStyle & { isUpright?: boolean }
   ): void
-  /** A ship with its nose to the right, around a place. */
-  ship(look: ShipLook, x: number, y: number, style: LineStyle): void
 }
 
-/** From wing to wing, in the units of the ships. */
-const SHIP_HEIGHT = 76
+/** From wing to wing of the widest ship, in the units that all of them are drawn in. */
+export const SHIP_HEIGHT = 76
 
 export function createPen(
   list: ColoredInstances,
   { turned, middle }: Hud,
   /** How high the screen is, in pixels. */
-  height: number
+  height: number,
+  /** Fades all that it draws. */
+  strength = 1
 ): Pen {
   const right = new Vector3(-1, 0, 0).applyRotationQuaternion(turned)
   const up = new Vector3(0, 0, -1).applyRotationQuaternion(turned)
@@ -156,15 +166,16 @@ export function createPen(
   const line = Math.max(LINE, (THINNEST * 2 * HALF_SCREEN) / height)
 
   const add = (
-    drawing: Drawing,
+    { corners, line: drawn }: Drawing,
     x: number,
     y: number,
     scale: number,
-    { opacity, bold = 1 }: LineStyle
+    { opacity, bold = 1 }: LineStyle,
+    /** Which way its x and its y go. */
+    [ahead, aside] = [right, up]
   ) => {
-    const { corners } = drawing
     const { matrices: m, colors } = list
-    const more = Math.max(0, (line * bold) / scale - drawing.line) / 2
+    const more = Math.max(0, (line * bold) / scale - drawn) / 2
     if ((list.count + corners.length / NUMBERS_PER_TRIANGLE) * 16 > m.length) {
       return
     }
@@ -174,42 +185,52 @@ export function createPen(
       const [ax, ay] = [at(i), at(i + 1)]
       const [bx, by] = [at(i + 4) - ax, at(i + 5) - ay]
       const [cx, cy] = [at(i + 8) - ax, at(i + 9) - ay]
-      const [px, py] = [x + ax, y + ay]
       const o = list.count * 16
-      m[o] = right.x * bx + up.x * by
-      m[o + 1] = right.y * bx + up.y * by
-      m[o + 2] = right.z * bx + up.z * by
+      m[o] = ahead.x * bx + aside.x * by
+      m[o + 1] = ahead.y * bx + aside.y * by
+      m[o + 2] = ahead.z * bx + aside.z * by
       m[o + 3] = 0
       m[o + 4] = front.x
       m[o + 5] = front.y
       m[o + 6] = front.z
       m[o + 7] = 0
-      m[o + 8] = right.x * cx + up.x * cy
-      m[o + 9] = right.y * cx + up.y * cy
-      m[o + 10] = right.z * cx + up.z * cy
+      m[o + 8] = ahead.x * cx + aside.x * cy
+      m[o + 9] = ahead.y * cx + aside.y * cy
+      m[o + 10] = ahead.z * cx + aside.z * cy
       m[o + 11] = 0
-      m[o + 12] = origin.x + right.x * px + up.x * py
-      m[o + 13] = origin.y + right.y * px + up.y * py
-      m[o + 14] = origin.z + right.z * px + up.z * py
+      m[o + 12] =
+        origin.x + right.x * x + up.x * y + ahead.x * ax + aside.x * ay
+      m[o + 13] =
+        origin.y + right.y * x + up.y * y + ahead.y * ax + aside.y * ay
+      m[o + 14] =
+        origin.z + right.z * x + up.z * y + ahead.z * ax + aside.z * ay
       m[o + 15] = 1
-      colors[list.count * 4 + 3] = opacity
+      colors[list.count * 4 + 3] = opacity * strength
       list.count++
     }
   }
 
+  const words: Pen['words'] = (text, end, bottom, style) => {
+    const scale = style.size / CAPITAL
+    let x = end + LETTER_GAP * scale
+    for (const character of [...text].toReversed()) {
+      const letter = letterOf(character)
+      x -= letter.advance * scale
+      add(letter, x, bottom, scale, style)
+      if (style.tabular && character === '1') x -= NARROW_ONE * scale
+    }
+  }
+
   return {
-    words(text, end, bottom, style) {
-      const scale = style.size / CAPITAL
-      let x = end + LETTER_GAP * scale
-      for (const character of [...text].toReversed()) {
-        const letter = letterOf(character)
-        x -= letter.advance * scale
-        add(letter, x, bottom, scale, style)
-        if (style.tabular && character === '1') x -= NARROW_ONE * scale
-      }
+    words,
+    wordsFrom(text, left, bottom, style) {
+      const { width } = textToPath(text, style.tabular)
+      words(text, left + (width * style.size) / CAPITAL, bottom, style)
     },
-    ship(look, x, y, style) {
-      add(ships[look], x, y, style.size / SHIP_HEIGHT, style)
+    ship(look, x, y, { isUpright, ...style }) {
+      const scale = style.size / SHIP_HEIGHT
+      const left = right.scale(-1)
+      add(ships[look], x, y, scale, style, isUpright ? [up, left] : undefined)
     },
   }
 }

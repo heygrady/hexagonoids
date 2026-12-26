@@ -2,7 +2,7 @@ import './scoreboard.css'
 
 import { ARENA_ROUNDS } from '@heygrady/hexagonoids-engine'
 import { Portal } from '@solidjs/web'
-import { type Component, createSignal, For, Show } from 'solid-js'
+import { type Component, createEffect, createSignal, For, Show } from 'solid-js'
 
 import { useCanvasContainer } from '../canvas/GameCanvas'
 import { useEngine } from '../engine/EngineProvider'
@@ -10,9 +10,8 @@ import { onPicture, useFrame } from '../engine/FrameProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
-import type { Progress } from '../training/fleet'
-import { describeGrowth } from '../training/progressWords'
 import { arenaProgress } from '../training/useArenaPilots'
+import { roundNews, watchNews } from './pilotNews'
 import { countdownOf, roundStage } from './roundFlow'
 import { areSameLines, type ScoreLine, scoreLines } from './scoreLines'
 
@@ -34,14 +33,12 @@ export const Scoreboard: Component = () => {
   const [isResult, setIsResult] = createSignal(false)
   const [round, setRound] = createSignal(1)
   const [count, setCount] = createSignal<number | null>(null)
-  const [news, setNews] = createSignal<string>()
 
-  frame.board.glides = !matchMedia('(prefers-reduced-motion: reduce)').matches
-
-  let startedAt: number | null = null
-  let endedAt: number | null = null
-  /** How far the pilots were at the end of the last round, or at the start of the game. */
-  let before: Progress | undefined
+  frame.hud.glides = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  createEffect(roundNews, (news) => {
+    frame.hud.news = news
+  })
+  const lookForNews = watchNews()
 
   onPicture(() => {
     const { state } = engine
@@ -56,26 +53,16 @@ export const Scoreboard: Component = () => {
     setRound(state.rounds.length)
     setCount(countdownOf(state))
 
-    const progress = arenaProgress(settings().opponents)
-    if (state.startedAt !== startedAt) {
-      startedAt = state.startedAt
-      before = progress
-    }
-    if (state.endedAt !== endedAt) {
-      endedAt = state.endedAt
-      if (endedAt === null) return
-      frame.board.news = describeGrowth(before, progress)
-      setNews(frame.board.news)
-      before = progress
-    }
+    lookForNews(state, arenaProgress(settings().opponents))
   })
 
-  // The board folds up in a pause.
-  const isOpen = () => isResult() && screen().phase !== 'paused'
+  // The board folds up in a pause, and all of it is gone behind the result of the game.
+  const isOpen = () => isResult() && screen().phase === 'playing'
+  const isThere = () => lines().length > 0 && screen().phase !== 'over'
 
   return (
     <Portal mount={container}>
-      <Show when={lines().length > 0}>
+      <Show when={isThere()}>
         <div class="sr-only">
           <Show when={isOpen()}>
             <h3>{`Round ${round()} of ${ARENA_ROUNDS}`}</h3>
@@ -91,7 +78,7 @@ export const Scoreboard: Component = () => {
             </For>
           </ul>
           <Show when={isOpen()}>
-            <p>{news()}</p>
+            <p>{roundNews()}</p>
           </Show>
         </div>
         <Show when={!paused() && count()} keyed>

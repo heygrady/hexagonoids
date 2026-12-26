@@ -94,7 +94,7 @@ type Box = [left: number, top: number, width: number, height: number]
 const PLACES = {
   ship: [345, 175, 50, 50],
   rock: [780, 145, 95, 110],
-  digit: [590, 130, 60, 80],
+  word: [590, 130, 60, 80],
 } satisfies Partial<Record<Thing, Box>>
 
 function colorAt({ pixels, width }: Picture, x: number, y: number) {
@@ -141,10 +141,10 @@ it('draws the globe, the cells and everything that flies', async () => {
   const { page, problems } = await open()
   expect(await page.evaluate(() => window.tools.start())).toBe('ok')
 
-  const all = await show(page, 'ship', 'rock', 'digit', 'cell')
+  const all = await show(page, 'ship', 'rock', 'word', 'cell')
   expect(whitePixels(all, PLACES.ship)).toBeGreaterThan(50)
   expect(whitePixels(all, PLACES.rock)).toBeGreaterThan(300)
-  expect(whitePixels(all, PLACES.digit)).toBeGreaterThan(100)
+  expect(whitePixels(all, PLACES.word)).toBeGreaterThan(100)
 
   // The same lists, now empty: what is left is the globe on its background.
   const globe = await show(page)
@@ -200,12 +200,12 @@ it('shows the whole globe from far enough away, in the same light', async () => 
 it('leans to the top of the screen, and shows the horizon there', async () => {
   const { page, problems } = await open()
   await page.evaluate(() => window.tools.start())
-  const before = whiteBox(await show(page, 'digit'))
+  const before = whiteBox(await show(page, 'word'))
   await page.evaluate(() => {
     const [x, w] = [Math.sin(0.25), Math.cos(0.25)]
     Object.assign(window.tools.tilt, { x, w })
   })
-  const picture = await show(page, 'digit')
+  const picture = await show(page, 'word')
   // The horizon is 40° from straight down, and the middle of the screen 29°.
   const sky = { red: 15, green: 23, blue: 41 }
   expect(colorAt(picture, 600, 90)).toEqual(sky)
@@ -234,7 +234,7 @@ it('stops, and can draw a single picture', async () => {
 it('draws in the size that the canvas has now, and stretches nothing', async () => {
   const { page, problems } = await open()
   await page.evaluate(() => window.tools.start())
-  const before = whiteBox(await show(page, 'digit'))
+  const before = whiteBox(await show(page, 'word'))
   expect(before.width).toBeGreaterThan(30)
   await page.evaluate(() => window.tools.stopAndDrawOne())
 
@@ -275,11 +275,11 @@ it('draws the last picture again when the device is lost in a pause', async () =
 it('goes on when the graphics device is lost', async () => {
   const { page } = await open()
   await page.evaluate(() => window.tools.start())
-  const before = await show(page, 'ship', 'rock', 'digit', 'cell')
+  const before = await show(page, 'ship', 'rock', 'word', 'cell')
 
   await crashGraphics()
   await page.waitForFunction(() => window.tools.devices === 2)
-  const after = await show(page, 'ship', 'rock', 'digit', 'cell')
+  const after = await show(page, 'ship', 'rock', 'word', 'cell')
 
   expect(await page.evaluate(() => window.tools.losses)).toEqual(['unknown'])
   expect(await page.evaluate(() => window.tools.reports)).toEqual([])
