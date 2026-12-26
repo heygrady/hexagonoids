@@ -70,7 +70,7 @@ All with a full start and one species. The sketches know only who won. Seeds 201
 
 | Score used for training                          | Loses to random     | Loses to perfect, average and middle |
 | ------------------------------------------------ | ------------------- | ------------------------------------ |
-| The page as it is today                          | 14.8% (6.2 to 23.0) | 16.7%, 16.4%                         |
+| The page as it was before                        | 14.8% (6.2 to 23.0) | 16.7%, 16.4%                         |
 | The page's score, full start, one species        | 7.8% (2.1 to 12.9)  | 8.3%, 5.6%                           |
 | Its fixed opponents only (a perfect one is among them) | 3.0% (0.8 to 4.8) | 4.5%, 5.6%                         |
 | Sketch: against other agents only                | 7.3% (1.9 to 19.7)  | 54.6%, 50.1%                         |
@@ -97,7 +97,7 @@ to 624, 24 runs each:
 - **Other agents as opponents: no clear gain** on average (p = 0.06, in the wrong direction). With them more
   runs end unbeatable, but nobody planned that comparison, so it is only a hint.
 - **It is not reliable yet.** Most runs end very strong and a few keep a hole that a perfect player finds
-  every time. Against a perfect player the average is therefore no better than the page's today (14.8%
+  every time. Against a perfect player the average is therefore no better than the old page's (14.8%
   against 16.7%, p = 0.78). Only the middle run is.
 - Random movers are also half of the exam, so the first number flatters every score that trains with them.
   The number against a perfect player does not.
