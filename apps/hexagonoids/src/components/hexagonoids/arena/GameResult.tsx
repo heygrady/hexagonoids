@@ -68,8 +68,10 @@ export const GameResult: Component<InitialsRowsProps> = (props) => {
                   <VectorText text={String(own)} tabular />
                 </td>
                 <td>
-                  <ShipOutline look={look} />
-                  <VectorText text={String(best)} tabular />
+                  <div>
+                    <ShipOutline look={look} />
+                    <VectorText text={String(best)} tabular />
+                  </div>
                 </td>
               </tr>
             )}
