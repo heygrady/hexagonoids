@@ -16,7 +16,9 @@ tic-tac-toe with the normal population, 4 threads, on a busy machine:
 
 NEAT needs about 1.5 seconds. Both stay on the page, slow or not: it is a showcase of all five. The page works while one of
 them trains. In a trial with DES-HyperNEAT the first match started at once, 29 games could be played in 45 seconds, the page
-was never busy longer than 64 ms, and a switch to NEAT in the middle of a generation took 0.7 seconds.
+was never busy longer than 64 ms, and a switch to NEAT in the middle of a generation took 0.7 seconds. That was on 0.8.0, and
+the ten generations of the first training had not ended by then. When they do, the page builds the new opponent and examines
+it on its own thread. In Node that took up to 0.5 seconds for DES-HyperNEAT, and under 0.05 to build one of the others.
 
 ## Done when
 
