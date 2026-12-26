@@ -61,7 +61,7 @@ describe('moveBullet — quantitative distance per frame', () => {
     const start = pointFromLatLng(0, 0)
     const bullet = makeBullet({ orientation, ...start, angularVelocity })
 
-    moveBullet(bullet, dtMs, RADIUS)
+    moveBullet(bullet, dtMs)
 
     const actualArcDistance = arcDistanceFromPoints(
       start.x,
@@ -85,7 +85,7 @@ describe('moveBullet — quantitative distance per frame', () => {
       ...start,
       angularVelocity: headingToAngularVelocity(orientation1, 0, BULLET_SPEED),
     })
-    moveBullet(bulletSmall, 1, RADIUS)
+    moveBullet(bulletSmall, 1)
     const distSmall = arcDistanceFromPoints(
       1,
       0,
@@ -101,7 +101,7 @@ describe('moveBullet — quantitative distance per frame', () => {
       ...start,
       angularVelocity: headingToAngularVelocity(orientation2, 0, BULLET_SPEED),
     })
-    moveBullet(bulletBig, 1000, RADIUS)
+    moveBullet(bulletBig, 1000)
     const distBig = arcDistanceFromPoints(
       1,
       0,
@@ -125,7 +125,7 @@ describe('moveBullet — distance scales correctly with dtMs', () => {
       ...start,
       angularVelocity: headingToAngularVelocity(orientation, 0, BULLET_SPEED),
     })
-    moveBullet(bullet16, 16, RADIUS)
+    moveBullet(bullet16, 16)
     const dist16 = arcDistanceFromPoints(
       1,
       0,
@@ -144,7 +144,7 @@ describe('moveBullet — distance scales correctly with dtMs', () => {
         BULLET_SPEED
       ),
     })
-    moveBullet(bullet32, 32, RADIUS)
+    moveBullet(bullet32, 32)
     const dist32 = arcDistanceFromPoints(
       1,
       0,
@@ -173,7 +173,7 @@ describe('moveBullet — distance scales correctly with dtMs', () => {
     )
     const bullet = makeBullet({ orientation, ...start, angularVelocity })
 
-    moveBullet(bullet, dtMs, RADIUS)
+    moveBullet(bullet, dtMs)
 
     const actualArcDistance = arcDistanceFromPoints(
       start.x,

@@ -38,29 +38,14 @@ export const latLngToVector3 = (
   return new Vector3(x, y, z)
 }
 
-export const latLngToUnitPoint = (
-  lat: number,
-  lng: number
-): [x: number, y: number, z: number] => {
-  const latRad = lat * DEG_TO_RAD
-  const lngRad = lng * DEG_TO_RAD
-  const cosLat = Math.cos(latRad)
-  return [
-    cosLat * Math.cos(lngRad),
-    Math.sin(latRad),
-    cosLat * Math.sin(lngRad),
-  ]
-}
-
 /**
  * Convert a quaternion orientation to [lat, lng] in degrees.
  * Uses getPositionFromQuaternion then vector3ToLatLng.
  */
 export const quaternionToLatLng = (
-  orientation: Quaternion,
-  radius: number = RADIUS
+  orientation: Quaternion
 ): [lat: number, lng: number] => {
-  const position = getPositionFromQuaternion(orientation, radius)
+  const position = getPositionFromQuaternion(orientation)
   return vector3ToLatLng(position)
 }
 
@@ -69,8 +54,7 @@ export const quaternionToLatLng = (
  * Equivalent to quaternionToLatLng but avoids Vector3 allocations.
  */
 export const quaternionToLatLngFast = (
-  orientation: Quaternion,
-  _radius: number = RADIUS
+  orientation: Quaternion
 ): [lat: number, lng: number] => {
   const { x, y, z, w } = orientation
 
@@ -85,60 +69,18 @@ export const quaternionToLatLngFast = (
 }
 
 /**
- * Fast scalar conversion that writes lat/lng into an existing target object.
- * Avoids allocating a tuple in hot movement loops.
- */
-export const quaternionToLatLngFastInPlace = (
-  orientation: Quaternion,
-  target: { lat: number; lng: number; x?: number; y?: number; z?: number },
-  _radius: number = RADIUS
-): void => {
-  const { x, y, z, w } = orientation
-  const px = 2 * (x * y - z * w)
-  const py = 1 - 2 * (x * x + z * z)
-  const pz = 2 * (y * z + x * w)
-
-  target.lat = Math.asin(Math.max(-1, Math.min(1, py))) * RAD_TO_DEG
-  target.lng = Math.atan2(pz, px) * RAD_TO_DEG
-  if ('x' in target) target.x = px
-  if ('y' in target) target.y = py
-  if ('z' in target) target.z = pz
-}
-
-/**
  * Fast scalar conversion that writes only the unit-sphere position into an
  * existing target object. Use this in hot simulation loops where lat/lng is
  * not needed.
  */
 export const quaternionToUnitPointFastInPlace = (
   orientation: Quaternion,
-  target: { x?: number; y?: number; z?: number },
-  _radius: number = RADIUS
+  target: { x?: number; y?: number; z?: number }
 ): void => {
   const { x, y, z, w } = orientation
   target.x = 2 * (x * y - z * w)
   target.y = 1 - 2 * (x * x + z * z)
   target.z = 2 * (y * z + x * w)
-}
-
-export const unitPointToLatLng = (
-  x: number,
-  y: number,
-  z: number
-): [lat: number, lng: number] => {
-  const lat = Math.asin(Math.max(-1, Math.min(1, y))) * RAD_TO_DEG
-  const lng = Math.atan2(z, x) * RAD_TO_DEG
-  return [lat, lng]
-}
-
-export const unitPointToLatLngInPlace = (
-  x: number,
-  y: number,
-  z: number,
-  target: { lat: number; lng: number }
-): void => {
-  target.lat = Math.asin(Math.max(-1, Math.min(1, y))) * RAD_TO_DEG
-  target.lng = Math.atan2(z, x) * RAD_TO_DEG
 }
 
 /**

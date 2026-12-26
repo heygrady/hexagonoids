@@ -7,7 +7,6 @@ import {
   moveRock,
   moveShip,
   Quaternion,
-  RADIUS,
   Vector3,
 } from '../../../src/index.js'
 import { pointFromLatLng } from '../../helpers/points.js'
@@ -73,8 +72,8 @@ describe('movement fast math parity', () => {
     })
 
     for (let i = 0; i < 120; i++) {
-      moveShip(fast, 16, RADIUS, true)
-      moveShip(slow, 16, RADIUS, false)
+      moveShip(fast, 16, true)
+      moveShip(slow, 16, false)
     }
 
     expect(fast.x ?? 0).toBeCloseTo(slow.x ?? 0, 5)
@@ -101,8 +100,8 @@ describe('movement fast math parity', () => {
     })
 
     for (let i = 0; i < 160; i++) {
-      moveRock(fast, 16, RADIUS, true)
-      moveRock(slow, 16, RADIUS, false)
+      moveRock(fast, 16, true)
+      moveRock(slow, 16, false)
     }
 
     expect(fast.x ?? 0).toBeCloseTo(slow.x ?? 0, 5)
@@ -129,8 +128,8 @@ describe('movement fast math parity', () => {
     })
 
     for (let i = 0; i < 90; i++) {
-      moveBullet(fast, 16, RADIUS, true)
-      moveBullet(slow, 16, RADIUS, false)
+      moveBullet(fast, 16, true)
+      moveBullet(slow, 16, false)
     }
 
     expect(fast.x ?? 0).toBeCloseTo(slow.x ?? 0, 5)

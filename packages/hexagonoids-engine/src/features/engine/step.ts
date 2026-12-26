@@ -4,7 +4,7 @@ import { bringInOpponent, isAfar } from './arena/arenaGame.js'
 import { beginRound } from './arena/rounds.js'
 import { expireBullets } from './bullet/bulletActions.js'
 import { detectCollisions, handleCollisions } from './collision/index.js'
-import { BULLET_LIFETIME, RADIUS } from './constants.js'
+import { BULLET_LIFETIME } from './constants.js'
 import { advanceGameTime } from './gameTime.js'
 import type { EngineHooks } from './hooks.js'
 import { accelerateShip } from './physics/accelerateShip.js'
@@ -98,13 +98,13 @@ function applyInputs(
  */
 function moveEntities(state: GameState, dtMs: number): void {
   for (const ship of state.ships.values()) {
-    moveShip(ship, dtMs, RADIUS, state.useFastThrust)
+    moveShip(ship, dtMs, state.useFastThrust)
   }
   for (const rock of state.rocks.values()) {
-    moveRock(rock, dtMs, RADIUS, state.useFastThrust)
+    moveRock(rock, dtMs, state.useFastThrust)
   }
   for (const bullet of state.bullets.values()) {
-    moveBullet(bullet, dtMs, RADIUS, state.useFastThrust)
+    moveBullet(bullet, dtMs, state.useFastThrust)
   }
 }
 
