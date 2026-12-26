@@ -11,6 +11,7 @@ import type {
   RockState,
   ShipState,
 } from './types.js'
+import { EARTH } from './world.js'
 
 /**
  * Default ship state. `orientation` and `angularVelocity` are omitted — callers
@@ -80,6 +81,7 @@ export const defaultGameState: GameState = {
   players: new Map(),
   now: 0,
   mode: 'single',
+  world: EARTH,
   useFastThrust: true,
   rockSupply: true,
   globeRocks: GLOBE_ROCKS,

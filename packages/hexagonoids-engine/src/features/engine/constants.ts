@@ -1,3 +1,8 @@
+/**
+ * The numbers of the game. Everything on the ground is on a globe as large as Earth here, so **angles and turns are those of
+ * Earth**. On another world the same length is another angle: see `world.ts`.
+ */
+
 // ── Frame / timing ───────────────────────────────────────────────────────────
 
 /** Maximum milliseconds between frames (30 fps) */
@@ -8,7 +13,7 @@ export const MAX_DURATION = 1000
 
 // ── Sphere ───────────────────────────────────────────────────────────────────
 
-/** Radius of the surface sphere */
+/** Radius of Earth's globe. Other worlds have their own. */
 export const RADIUS = 5
 
 // ── Ship movement ────────────────────────────────────────────────────────────
@@ -82,7 +87,7 @@ export const SPLIT_PARENT_INHERITANCE = 0.65
 export const SPLIT_BASE_SPEED_WEIGHT = 0.6
 export const SPLIT_SPEED_JITTER = 0.12
 
-// ── Collision radii, in world units. Divide by RADIUS for an angle. ──────────
+// ── Collision radii. They are lengths: divide by the radius of the world for an angle. ──
 
 export const SHIP_RADIUS = 0.11
 export const BULLET_RADIUS = SHIP_RADIUS / 12

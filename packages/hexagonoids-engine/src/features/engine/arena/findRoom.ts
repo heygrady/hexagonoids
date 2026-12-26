@@ -8,18 +8,21 @@ import {
   type SpatialPoint,
 } from '../maths/points.js'
 import type { GameState } from '../types.js'
+import { closenessOn, perWorld } from '../world.js'
 import { isUnseen } from './isUnseen.js'
 
 /** How many places to look at. More of them spread the ships and the rocks more evenly. */
 const TRIES = 12
 
 /** A ship needs this much room to the nearest rock, in radians. */
-const ROCK_ROOM_DOT = Math.cos((8 / 180) * Math.PI)
+const ROCK_ROOM = (8 / 180) * Math.PI
+
+const rockRoomDot = perWorld((world) => closenessOn(world, ROCK_ROOM))
 
 export interface RoomRules {
   /** Not near a rock, for a ship. */
   clearOfRocks?: boolean
-  /** Only places at most `distance` radians from `centre`. Without it, the whole globe. */
+  /** Only places at most `distance` radians from `centre`, on this world. Without it, the whole globe. */
   near?: { centre: SpatialPoint; distance: number } | undefined
   /** Off screen, if there is such a place. */
   isRockOnScreen?: EngineHooks['isRockOnScreen'] | undefined
@@ -38,6 +41,7 @@ export function findRoom(
     const player = game.players.get(playerId)
     return player === undefined || !isUnseen(game, player)
   })
+  const rockRoom = rockRoomDot(game.world)
   let best: SpatialPoint | undefined
   let lowest = Number.POSITIVE_INFINITY
   for (let i = 0; i < TRIES || best === undefined; i++) {
@@ -51,7 +55,7 @@ export function findRoom(
     }
     if (clearOfRocks) {
       for (const rock of game.rocks.values()) {
-        if (dot(rock, point) < ROCK_ROOM_DOT) continue
+        if (dot(rock, point) < rockRoom) continue
         badness += 2
         break
       }

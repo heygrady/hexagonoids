@@ -1,5 +1,4 @@
 import {
-  RADIUS,
   ROCK_LARGE_RADIUS,
   ROCK_MEDIUM_RADIUS,
   ROCK_SMALL_RADIUS,
@@ -54,16 +53,17 @@ export function findFreePlace(
   centre: SpatialPoint,
   milliseconds: number
 ): SpatialPoint {
+  const { radius: globe, stretch } = game.world
   const things: Array<SpatialPoint & { radius: number }> = []
   for (let time = 0; time <= milliseconds; time += LOOK_EVERY) {
     for (const rock of game.rocks.values()) {
-      const radius = (ROCK_RADII[rock.size] ?? ROCK_LARGE_RADIUS) / RADIUS
+      const radius = (ROCK_RADII[rock.size] ?? ROCK_LARGE_RADIUS) / globe
       const { x, y, z } = placeAfter(rock, time / 1000)
       things.push({ x, y, z, radius })
     }
     for (const ship of game.ships.values()) {
       const { x, y, z } = placeAfter(ship, time / 1000)
-      things.push({ x, y, z, radius: SHIP_RADIUS / RADIUS })
+      things.push({ x, y, z, radius: SHIP_RADIUS / globe })
     }
   }
 
@@ -72,14 +72,14 @@ export function findFreePlace(
   for (const [distance, count] of RINGS) {
     for (let i = 0; i < count; i++) {
       const bearing = (i / count) * Math.PI * 2
-      const place = pointAround(centre, bearing, distance * DEGREE)
+      const place = pointAround(centre, bearing, distance * DEGREE * stretch)
       let room = Number.POSITIVE_INFINITY
       for (const thing of things) {
         const away = Math.acos(Math.min(1, dot(place, thing)))
         room = Math.min(room, away - thing.radius)
       }
-      room -= SHIP_RADIUS / RADIUS
-      if (room >= ENOUGH_ROOM) return place
+      room -= SHIP_RADIUS / globe
+      if (room >= ENOUGH_ROOM * stretch) return place
       if (room <= most) continue
       most = room
       best = place

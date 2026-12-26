@@ -44,7 +44,7 @@ function applyInputs(
   rng: RNG
 ): void {
   const now = state.now
-  const useFastThrust = state.useFastThrust
+  const { useFastThrust, world } = state
   for (const playerId in inputs) {
     const input = inputs[playerId]
     if (input == null) continue
@@ -85,7 +85,14 @@ function applyInputs(
       turnShip(ship, 1, dtMs, turnEasingAt(rightDuration, dtMs))
     }
     const thrustDuration = input.thrust ? now - player.thrustPressedAt! : 0
-    accelerateShip(ship, input.thrust, dtMs, thrustDuration, useFastThrust)
+    accelerateShip(
+      ship,
+      input.thrust,
+      dtMs,
+      thrustDuration,
+      useFastThrust,
+      world.stretch
+    )
     if (input.fire) {
       const bullet = fireBullet(state, ship, rng)
       if (bullet !== null) bullet.isFromAfar = isAfar(state, player, ship)
