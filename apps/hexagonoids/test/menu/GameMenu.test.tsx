@@ -163,7 +163,7 @@ describe('main menu', () => {
     if (name === 'Arena') click('Play')
     frames()
     const ship = state.ships.get(player().shipId ?? '')
-    const rotation = lastCommit()?.[0]
+    const rotation = lastCommit()?.[0].rotation
     if (ship === undefined || rotation === undefined) throw new Error('No ship')
     const { x, y, z, w } = rotation
     const middle = Vector3.Up().applyRotationQuaternion(

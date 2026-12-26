@@ -22,6 +22,7 @@ vi.mock('@heygrady/solid-tone', () => ({
   LazyAudio: () => null,
 }))
 
+import { CAMERA_RADIUS } from '../../src/components/hexagonoids/constants'
 import { createFakeRenderer } from '../helpers/fakeRenderer'
 import { act, cleanUpGame, mountGame, renderGame } from '../helpers/renderGame'
 import { stubStorage } from '../helpers/storage'
@@ -30,9 +31,11 @@ import { stubStorage } from '../helpers/storage'
 vi.setConfig({ testTimeout: 30_000 })
 
 const start = () => renderGame(() => mocks.engine)
-const press = (key: string) => {
-  act(() => fireEvent.keyDown(document.activeElement ?? window, { key }))
-  act(() => fireEvent.keyUp(document.activeElement ?? window, { key }))
+const press = (...keys: string[]) => {
+  for (const key of keys) {
+    act(() => fireEvent.keyDown(document.activeElement ?? window, { key }))
+    act(() => fireEvent.keyUp(document.activeElement ?? window, { key }))
+  }
 }
 const menu = () => screen.queryByRole('heading', { level: 2 })
 
@@ -142,6 +145,36 @@ it('draws one picture in the new size during a pause', async () => {
   expect(state.now).toBe(now)
 })
 
+it('looks from further away with V, and from the normal place again', async () => {
+  const { state, frames, lastCommit } = await start()
+  const distance = () => lastCommit()?.[0].distance ?? Number.NaN
+  // Nobody can press it in a menu.
+  press('v')
+  frames(60)
+  expect(distance()).toBe(CAMERA_RADIUS)
+
+  press(' ')
+  press('v')
+  frames(120)
+  const further = distance()
+  press('V')
+  frames(120)
+  const globe = distance()
+  expect(further).toBeGreaterThan(CAMERA_RADIUS)
+  expect(globe).toBeGreaterThan(further)
+
+  // Nothing moves in a pause.
+  press('v', 'Escape')
+  const { now } = state
+  frames(60)
+  press('Escape')
+  frames()
+  expect(state.now).toBeGreaterThan(now)
+  expect(distance()).toBeGreaterThan((globe + further) / 2)
+  frames(120)
+  expect(distance()).toBe(CAMERA_RADIUS)
+})
+
 it('goes on after the page has hidden the canvas', async () => {
   const { lastCommit, frames, resize } = await start()
   press(' ')
@@ -151,6 +184,6 @@ it('goes on after the page has hidden the canvas', async () => {
   resize(1280, 720)
   press('Escape')
   frames(10)
-  const { x, y, z, w } = lastCommit()?.[0] ?? {}
+  const { x, y, z, w } = lastCommit()?.[0].rotation ?? {}
   expect(Math.hypot(x ?? NaN, y ?? NaN, z ?? NaN, w ?? NaN)).toBeCloseTo(1)
 })

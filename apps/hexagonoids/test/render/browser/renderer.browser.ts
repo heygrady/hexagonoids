@@ -167,6 +167,36 @@ it('draws the globe, the cells and everything that flies', async () => {
   expect(problems).toEqual([])
 })
 
+it('shows the whole globe from far enough away, in the same light', async () => {
+  const { page, problems } = await open()
+  await page.evaluate(() => window.tools.start())
+  const near = colorAt(await show(page), 600, 200)
+  await page.evaluate(() => {
+    window.tools.distance = 13.3
+  })
+  const picture = await show(page)
+  const far = colorAt(picture, 600, 200)
+  for (const part of ['red', 'green', 'blue'] as const) {
+    expect(far[part] / near[part]).toBeGreaterThan(0.7)
+    expect(far[part] / near[part]).toBeLessThan(1.1)
+  }
+
+  // It is round, and there is sky on every side. The canvas is 400 pixels high.
+  const sky = { red: 15, green: 23, blue: 41 }
+  for (const [x, y] of [
+    [0, -1],
+    [0, 1],
+    [-1, 0],
+    [1, 0],
+  ] as const) {
+    const at = (pixels: number) =>
+      colorAt(picture, 600 + x * pixels, 200 + y * pixels)
+    expect(at(170)).not.toEqual(sky)
+    expect(at(196)).toEqual(sky)
+  }
+  expect(problems).toEqual([])
+})
+
 it('stops, and can draw a single picture', async () => {
   const { page, problems } = await open()
   await page.evaluate(() => window.tools.start())
