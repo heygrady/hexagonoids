@@ -12,7 +12,7 @@ import type { Champion } from '@neat-evolution/evolution-session'
 import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
-import { onCleanup } from 'solid-js'
+import { onCleanup, onSettled } from 'solid-js'
 import { useScene } from '../../solid-babylon/hooks/useScene'
 import { DEFAULT_PLAYER_ID } from '../constants'
 import { moveCameraToShip } from '../ship/moveCameraToShip'
@@ -280,10 +280,13 @@ export function ObserveController() {
     }
   })
 
-  void adapter.start({
-    method: observeMethod,
-    generations: observeMaxGenerations,
-    seed: OBSERVE_SEED,
+  // The training reports its state as soon as it starts, and no signal may change while the component is being made.
+  onSettled(() => {
+    void adapter.start({
+      method: observeMethod,
+      generations: observeMaxGenerations,
+      seed: OBSERVE_SEED,
+    })
   })
 
   const beforeRender = scene.onBeforeRenderObservable.add(() => {
