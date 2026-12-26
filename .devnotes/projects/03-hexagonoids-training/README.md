@@ -447,6 +447,9 @@ doubles the speed of training on a busy computer, measured with 90 inputs. It is
 Build the packages first. Some experiments above ran with inputs, hands or goals that are gone, and only their results
 are kept. Results go to `out/`, which git ignores.
 
+`run.mjs`, `train.mjs`, `es.mjs` and `paths.mjs` need neat-js 0.8, because they call a part of it that is gone. Run them in commit
+`2821194d`. `learn.mjs` runs with the neat-js of today, and trains in the same way as the game.
+
 | File                    | What it does                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------------- |
 | `layout.mjs`            | what each of the 30 inputs is, and a place on a map for every input and button        |

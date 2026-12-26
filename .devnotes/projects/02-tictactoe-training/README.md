@@ -277,15 +277,17 @@ After 100 generations, measured as in "What it does":
 | ------------- | ------- | ---- | ---------------------------------- | ----------------------------------- | ---------------- |
 | NEAT          | 0.8     | 12   | 0.0%, 0.1%                         | 0.1%, 0.5%                          | 10 of 12         |
 | CPPN          | 0.8     | 4    | 0%                                 | 0%                                  | 4 of 4           |
-| HyperNEAT     | 0.8     | 4    | 10.3%, 11.8%                       | 30.8%, 72.5%                        | 0 of 4           |
-| ES-HyperNEAT  | 0.7     | 3    | 11.4%, 12.9%                       | 24.5%, 44.9%                        | 0 of 3           |
-| DES-HyperNEAT | -       | 0    | not known                          |                                     |                  |
+| NEAT          | 0.9     | 2    | 0%                                 | 0%                                  | 2 of 2           |
+| CPPN          | 0.9     | 2    | 0%                                 | 0%                                  | 2 of 2           |
+| HyperNEAT     | 0.9     | 3    | 8.3%, 9.2%                         | 11.4%, 17.9%                        | 0 of 3           |
+| ES-HyperNEAT  | 0.9     | 3    | 9.4%, 11.8%                        | 21.4%, 29.9%                        | 0 of 3           |
+| DES-HyperNEAT | 0.9     | 3    | 9.1%, 9.7%                         | 20.2%, 22.5%                        | 0 of 3           |
 
-With 0.7, CPPN had 8 of 8 and HyperNEAT 0 of 8 (9.3% to random moves). On 0.8.0, one run of ES-HyperNEAT was stopped
-after 12 minutes, and one of DES-HyperNEAT on 0.7 after 15. The release after it is about three times faster
-([261225-agents-time-des-hyperneat](../../tickets/open/261225-agents-time-des-hyperneat.md)).
+With 0.9, 100 generations take 23 to 26 seconds with NEAT, CPPN and HyperNEAT, 32 to 39 with ES-HyperNEAT and 39 to 61 with
+DES-HyperNEAT, which was stopped after 15 minutes on 0.7
+([261225-agents-time-des-hyperneat](../../tickets/closed/261225-agents-time-des-hyperneat.md)).
 
-All five stay on the page, because it is a showcase of them. The page says that HyperNEAT and ES-HyperNEAT play worse
+All five stay on the page, because it is a showcase of them. The page says that the three HyperNEAT methods play worse
 here. The game never waits for a slow one.
 
 ## Sources
@@ -313,7 +315,7 @@ here. The game never waits for a slow one.
 | 4   | [the real champion](../../tickets/closed/261225-agents-ttt-champion.md)                   | done                     |
 
 Found on the way, and fixed: [HyperNEAT cannot say no](../../tickets/closed/261225-agents-ttt-hyperneat-signs.md).
-Left: [time DES-HyperNEAT and ES-HyperNEAT again](../../tickets/open/261225-agents-time-des-hyperneat.md).
+Also done: [time DES-HyperNEAT and ES-HyperNEAT again](../../tickets/closed/261225-agents-time-des-hyperneat.md).
 
 ## In this folder
 

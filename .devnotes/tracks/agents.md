@@ -28,12 +28,11 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
   ([261225-agents-neat-js-release](../tickets/closed/261225-agents-neat-js-release.md)). The older
   `feat/lamarkian` branch will not merge. What was worth taking from it is taken
   ([261225-agents-lamarkian-ideas](../tickets/closed/261225-agents-lamarkian-ideas.md)).
-- Both games use neat-js's new defaults on a branch. It goes to `main` with the new training
-  ([261225-agents-neat-js-defaults](../tickets/open/261225-agents-neat-js-defaults.md)).
+- Both games use neat-js's new defaults
+  ([261225-agents-neat-js-defaults](../tickets/closed/261225-agents-neat-js-defaults.md)).
 
 ## Backlog
 
-- [261225-agents-time-des-hyperneat](../tickets/open/261225-agents-time-des-hyperneat.md)
 - [261225-agents-seed-suffix](../tickets/open/261225-agents-seed-suffix.md)
 - Parked: a companion pilot
   ([261225-agents-companion-pilot](../tickets/parked/261225-agents-companion-pilot.md)).

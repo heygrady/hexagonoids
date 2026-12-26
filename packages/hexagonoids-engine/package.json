@@ -36,7 +36,7 @@
     "bench": "yarn build && vp test bench"
   },
   "dependencies": {
-    "@neat-evolution/utils": "^0.7.1"
+    "@neat-evolution/utils": "^0.7.2"
   },
   "devDependencies": {
     "typescript": "~7.1.2",

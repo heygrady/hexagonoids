@@ -239,7 +239,7 @@ cells and the globe need it.
 | 4a  | [unused files](../../tickets/closed/261225-repo-unused-files.md)                    | done                                                 | files that nothing imports                      |
 | 4b  | [observe mode's words](../../tickets/closed/261225-game-observe-text.md)            | done                                                 | `modes/ObserveOverlay.tsx`, `menu/`             |
 | 5   | [plain frame](../../tickets/closed/261225-game-plain-frame.md)                      | done                                                 | new files in `frame/`, `ship/shipShapes.ts`     |
-| 6   | [the switch](../../tickets/open/261225-game-lite-switch.md)                         | built; the owner has to play it                      | most of `components/hexagonoids`                |
+| 6   | [the switch](../../tickets/closed/261225-game-lite-switch.md)                         | done                                                 | most of `components/hexagonoids`                |
 | 7   | [no store around the engine](../../tickets/closed/261225-game-no-engine-store.md)   | done                                                 | `engine/`, `hexagonoids-engine/features/solid`  |
 | 8   | [last of Babylon.js](../../tickets/closed/261225-repo-babylon-cleanup.md)           | done                                                 | `packages/h3-babylon`, docs                     |
 
