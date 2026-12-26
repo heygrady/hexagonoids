@@ -11,9 +11,14 @@ import {
   handleCollisions,
   killPlayer,
   RADIUS,
+  BULLET_RADIUS,
+  pointAround,
+  ROCK_LARGE_RADIUS,
   ROCK_LARGE_SIZE,
-  resetIdCounter,
+  ROCK_MEDIUM_RADIUS,
+  ROCK_SMALL_RADIUS,
   SHIP_RADIUS,
+  resetIdCounter,
   SHIP_REGENERATION_GRACE_PERIOD,
   spawnRock,
   spawnShip,
@@ -69,7 +74,7 @@ describe('collision detection', () => {
       }
       game.bullets.set(bullet.id, bullet)
 
-      const pairs = detectCollisions(game, RADIUS)
+      const pairs = detectCollisions(game)
       const bulletRock = pairs.filter((p) => p.type === 'bullet-rock')
       expect(bulletRock.length).toBe(1)
       expect(bulletRock[0]!.a.id).toBe('test-bullet')
@@ -90,7 +95,7 @@ describe('collision detection', () => {
       }
       game.bullets.set(bullet.id, bullet)
 
-      const pairs = detectCollisions(game, RADIUS)
+      const pairs = detectCollisions(game)
       expect(pairs.filter((p) => p.type === 'bullet-rock').length).toBe(0)
     })
   })
@@ -100,7 +105,7 @@ describe('collision detection', () => {
       const ship = spawnShip(game, 'p1', pointFromLatLng(10, 20), rng)
       spawnRock(game, entityPoint(ship), ROCK_LARGE_SIZE, rng)
 
-      const pairs = detectCollisions(game, RADIUS)
+      const pairs = detectCollisions(game)
       const shipRock = pairs.filter((p) => p.type === 'ship-rock')
       expect(shipRock.length).toBe(1)
     })
@@ -109,7 +114,7 @@ describe('collision detection', () => {
       spawnShip(game, 'p1', pointFromLatLng(0, 0), rng)
       spawnRock(game, pointFromLatLng(45, 90), ROCK_LARGE_SIZE, rng)
 
-      const pairs = detectCollisions(game, RADIUS)
+      const pairs = detectCollisions(game)
       expect(pairs.filter((p) => p.type === 'ship-rock').length).toBe(0)
     })
 
@@ -121,7 +126,7 @@ describe('collision detection', () => {
       const ship = game.ships.get(player.shipId!)!
       spawnRock(game, entityPoint(ship), ROCK_LARGE_SIZE, rng)
 
-      const pairs = detectCollisions(game, RADIUS)
+      const pairs = detectCollisions(game)
       expect(pairs.filter((p) => p.type === 'ship-rock').length).toBe(0)
     })
 
@@ -136,25 +141,40 @@ describe('collision detection', () => {
       // Advance past grace period
       advanceGameTime(game, SHIP_REGENERATION_GRACE_PERIOD + 100)
 
-      const pairs = detectCollisions(game, RADIUS)
+      const pairs = detectCollisions(game)
       expect(pairs.filter((p) => p.type === 'ship-rock').length).toBe(1)
     })
+  })
 
-    it('uses exact ship intersection radius when querying rock collisions', () => {
-      const ship = spawnShip(game, 'p1', pointFromLatLng(10, 20), rng)
-      spawnRock(game, entityPoint(ship), ROCK_LARGE_SIZE, rng)
+  describe('how close things have to come', () => {
+    const SIZES = [
+      [0, ROCK_SMALL_RADIUS],
+      [1, ROCK_MEDIUM_RADIUS],
+      [2, ROCK_LARGE_RADIUS],
+    ] as const
 
-      let queriedRadius: number | null = null
-      const spatialIndex = {
-        queryRocksIntersect(_center: unknown, radius: number) {
-          queriedRadius = radius
-          return []
-        },
-      } as unknown
-
-      detectCollisions(game, RADIUS, spatialIndex as never)
-
-      expect(queriedRadius).toBe(SHIP_RADIUS)
+    it.each(SIZES)('touches a rock of size %i at its edge', (size, radius) => {
+      const ship = spawnShip(game, 'p1', pointFromLatLng(80, 170), rng)
+      const bullet = fireBullet(game, ship, rng)
+      if (bullet == null) throw new Error('no bullet')
+      /** What a rock touches, at this distance from the ship or from the bullet. */
+      const touched = (
+        from: { x: number; y: number; z: number },
+        gap: number
+      ) => {
+        game.rocks.clear()
+        const place = pointAround(from, 1, gap / RADIUS)
+        spawnRock(game, place, size, rng)
+        return detectCollisions(game).map(({ type }) => type)
+      }
+      const reachOfShip = SHIP_RADIUS + radius
+      expect(touched(ship, reachOfShip * 0.999)).toContain('ship-rock')
+      expect(touched(ship, reachOfShip * 1.001)).not.toContain('ship-rock')
+      const reachOfBullet = BULLET_RADIUS + radius
+      expect(touched(bullet, reachOfBullet * 0.999)).toContain('bullet-rock')
+      expect(touched(bullet, reachOfBullet * 1.001)).not.toContain(
+        'bullet-rock'
+      )
     })
   })
 
@@ -176,7 +196,7 @@ describe('collision detection', () => {
 
     it('reports every rock that touches the ship', () => {
       const { ship, rocks } = startUnderRocks(3)
-      const pairs = detectCollisions(game, RADIUS)
+      const pairs = detectCollisions(game)
       expect(pairs.map((p) => [p.type, p.a.id, p.b.id])).toEqual(
         rocks.map((rock) => ['ship-rock', ship.id, rock.id])
       )
@@ -186,7 +206,7 @@ describe('collision detection', () => {
       const { ship, rocks } = startUnderRocks(3)
       game.ships.delete(ship.id)
       fireBullet(game, ship, rng)
-      const pairs = detectCollisions(game, RADIUS)
+      const pairs = detectCollisions(game)
       expect(pairs.map((p) => [p.type, p.b.id])).toEqual([
         ['bullet-rock', rocks[0]?.id],
       ])
@@ -246,7 +266,6 @@ describe('collision detection', () => {
           a: { id: 'test-bullet', type: 'bullet' },
           b: { id: rock.id, type: 'rock' },
           type: 'bullet-rock',
-          distance: 0,
         },
       ]
 
@@ -270,7 +289,7 @@ describe('collision detection', () => {
       const hooks: EngineHooks = { onScoreChanged: vi.fn() }
 
       killPlayer(game, 'p1')
-      handleCollisions(game, detectCollisions(game, RADIUS), rng, hooks)
+      handleCollisions(game, detectCollisions(game), rng, hooks)
 
       expect(player.shipId).toBeNull()
       expect(player.score).toBe(rock.value)
@@ -298,7 +317,6 @@ describe('collision detection', () => {
           a: { id: ship.id, type: 'ship' },
           b: { id: rock.id, type: 'rock' },
           type: 'ship-rock',
-          distance: 0,
         },
       ]
 
@@ -329,7 +347,6 @@ describe('collision detection', () => {
           a: { id: ship.id, type: 'ship' },
           b: { id: rock.id, type: 'rock' },
           type: 'ship-rock',
-          distance: 0,
         },
       ]
 

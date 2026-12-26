@@ -331,6 +331,46 @@ person has.
   seconds, with an older version of the goals, 100 were ahead for all three. So it stays at 100.
 - **More flights for each network, or half of them alone in Play, bring nothing** in the arena.
 
+## How fast it trains
+
+Seconds for 12 generations in one thread, after the first four:
+
+| Goal       | Before | Now  |
+| ---------- | ------ | ---- |
+| miner      | 7.9    | 6.5  |
+| hunter     | 29.6   | 14.6 |
+| generalist | 32.7   | 14.7 |
+
+More than half of the time of a hunter went to the rule-based pilots it trains against, to one function that thinks ahead.
+It now rules out what cannot matter before it does the exact sums, so an arena with four opponents runs in 11 µs a step, down
+from 31. The rest came from a list of places that the engine built in every step and hardly used: a step with ten rocks takes
+0.78 µs, down from 0.97. All games are the same as before, to the last bit: `same.mjs` compares them.
+
+The three populations share one pool of workers. First 20 seconds, one run each, on a computer with 10 fast and 4 slow
+cores that other programs were using too:
+
+| Workers | Generations a minute | A worker has work | A worker gets a core |
+| ------- | -------------------- | ----------------- | -------------------- |
+| 1       | 63                   | 99%               | 99%                  |
+| 2       | 114                  | 99%               | 99%                  |
+| 3       | 159                  | 99%               | 99%                  |
+| 4       | 195                  | 99%               | 96%                  |
+| 6       | 273                  | 99%               | 98%                  |
+| 8       | 297                  | 99%               | 94%                  |
+| 13      | 330                  | 99%               | 73%                  |
+
+- **Nobody waits.** While one population waits for its slowest flight, the workers fly for the other two. The thread that
+  breeds the populations is busy for at most a fifth of the time, and collecting garbage takes 1 to 4%.
+- **The cores run out.** From about eight workers on there is no fast core left, and the same 110 generations take 30% more
+  computing time with 13 workers than with 4. Only cheaper flights help against that.
+- **A worker holds 150 MB, and about 20 MB of that is data.** The rest is where V8, which runs the code in Node and in
+  Chrome, puts new things. It soon lets that space grow to 128 MB. In Node, `resourceLimits: { maxYoungGenerationSizeMb: 6 }` for
+  a worker brings it down to 4 MB at the same speed. A web page cannot set that, so there only fewer workers help.
+- **`close()` gives everything back.** Opened and closed four times, the workers are gone each time. The memory follows within
+  ten seconds, and what stays does not grow.
+
+`pool.mjs` measures this. In a browser it is not measured with nothing else running.
+
 ## What to build
 
 The pilots are done, and they fly behind the same interface as the rule-based pilot (`createHeroPilot`). Next is
@@ -380,4 +420,6 @@ are kept. Results go to `out/`, which git ignores.
 | `paths.mjs`             | pictures of flight paths                                                              |
 | `pilots.mjs`, `fast.mjs` | pilots that never learn, and a faster way to run a network                           |
 | `still.mjs`             | what it pays to stand still ([ticket](../../tickets/open/261225-game-standing-still.md)) |
+| `pool.mjs`              | how fast the three populations train with so many workers, and what those hold        |
+| `same.mjs`              | whether a faster engine still plays the same games                                    |
 | `browser/speed.mjs`     | how fast games run in browser workers                                                 |

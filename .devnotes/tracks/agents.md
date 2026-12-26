@@ -26,8 +26,8 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
   generations, the agent on the page usually cannot be beaten.
 - Training runs on the released neat-js, in the browser and in Node
   ([261225-agents-neat-js-release](../tickets/closed/261225-agents-neat-js-release.md)). The older
-  `feat/lamarkian` branch will not merge. What to take from it is next
-  ([261225-agents-lamarkian-ideas](../tickets/open/261225-agents-lamarkian-ideas.md)).
+  `feat/lamarkian` branch will not merge. What was worth taking from it is taken
+  ([261225-agents-lamarkian-ideas](../tickets/closed/261225-agents-lamarkian-ideas.md)).
 - Both games use neat-js's new defaults on a branch. It goes to `main` with the new training
   ([261225-agents-neat-js-defaults](../tickets/open/261225-agents-neat-js-defaults.md)).
 

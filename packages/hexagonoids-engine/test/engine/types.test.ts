@@ -5,9 +5,7 @@ import {
   createGame,
   defaultShipState,
   elapsed,
-  spawnWave,
 } from '../../src/index.js'
-import { pointFromLatLng } from '../helpers/points.js'
 
 describe('createGame', () => {
   it('accepts seed option', () => {
@@ -27,23 +25,6 @@ describe('createGame', () => {
       playerId: 'p1',
     } as ShipState)
     expect(b.ships.size).toBe(0)
-  })
-
-  it('manages a cached spatial index and invalidates it after engine mutations', () => {
-    const engine = createGame({ seed: 'test-seed' })
-
-    const before = engine.getSpatialIndex()
-    expect(engine.getSpatialIndex()).toBe(before)
-
-    engine.mutate((state) => {
-      spawnWave(state, pointFromLatLng(0, 0), 4, engine.rng)
-    })
-
-    const after = engine.getSpatialIndex()
-    expect(after).not.toBe(before)
-    expect(
-      engine.queryRocksNear(pointFromLatLng(0, 0), Math.PI).length
-    ).toBeGreaterThan(0)
   })
 })
 

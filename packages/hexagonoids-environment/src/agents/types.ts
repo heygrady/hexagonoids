@@ -1,8 +1,4 @@
-import type {
-  GameState,
-  ManagedSpatialQueries,
-  PlayerInputState,
-} from '@heygrady/hexagonoids-engine'
+import type { GameState, PlayerInputState } from '@heygrady/hexagonoids-engine'
 import type { StaticExecutor } from '@neat-evolution/executor'
 import type { RNG } from '@neat-evolution/utils'
 
@@ -22,5 +18,4 @@ export interface AgentContext {
   rng: RNG
   memory: Record<string, unknown>
   executor?: StaticExecutor | undefined
-  spatialQueries?: Pick<ManagedSpatialQueries, 'queryRocksNear'> | undefined
 }

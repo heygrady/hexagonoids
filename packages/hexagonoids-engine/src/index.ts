@@ -70,7 +70,6 @@ export {
 export type { EngineInstance } from './features/engine/createGame.js'
 // Factory
 export { createGame } from './features/engine/createGame.js'
-export type { ManagedSpatialQueries } from './features/engine/createManagedSpatialQueries.js'
 // Defaults
 export {
   defaultBulletState,
@@ -83,7 +82,8 @@ export { advanceGameTime, elapsed } from './features/engine/gameTime.js'
 // ID generation
 export { generateId, resetIdCounter } from './features/engine/generateId.js'
 export type { EngineHooks } from './features/engine/hooks.js'
-// Maths — the vectors and rotations in the state
+// Maths — the places, vectors and rotations in the state
+export type { SpatialPoint } from './features/engine/maths/points.js'
 export { Quaternion, Vector3 } from './features/engine/maths/vectors.js'
 // Physics — quaternion spherical movement
 export { accelerateShip } from './features/engine/physics/accelerateShip.js'
@@ -167,26 +167,6 @@ export type {
   RockState,
   ShipState,
 } from './features/engine/types.js'
-export type {
-  QueryCellsOptions,
-  QueryEntitiesOptions,
-  SpatialBulletEntity,
-  SpatialEntityRef,
-  SpatialIndexEntity,
-  SpatialIndexResolution,
-  SpatialPoint,
-  SpatialRockEntity,
-  SpatialShipEntity,
-} from './features/spatial-index/index.js'
-// Spatial index
-export {
-  BUCKET_SYSTEM,
-  buildSpatialIndex,
-  findBucketXYZ,
-  getSpatialBucketCount,
-  getSpatialBucketCoveringAngle,
-  SpatialIndex,
-} from './features/spatial-index/index.js'
 // Pilots — who presses the keys of a ship
 export { createOpponentPilots } from './features/pilot/createOpponentPilots.js'
 export type { PilotHabits } from './features/pilot/createRulePilot.js'

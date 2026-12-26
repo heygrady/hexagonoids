@@ -1,6 +1,5 @@
 import type { RNG } from '@neat-evolution/utils'
 
-import type { SpatialPoint } from '../../spatial-index/index.js'
 import {
   ARENA_ENTRY_PERIOD,
   ARENA_RETURN_PERIOD,
@@ -8,6 +7,7 @@ import {
 } from '../constants.js'
 import { defaultPlayerState } from '../defaults.js'
 import type { EngineHooks } from '../hooks.js'
+import type { SpatialPoint } from '../maths/points.js'
 import { headingToAngularVelocity } from '../physics/quaternionPhysics.js'
 import { isOpponent } from '../player/isOpponent.js'
 import { restartGame } from '../player/playerActions.js'

@@ -3,7 +3,6 @@ import {
   canBeHit,
   type GameState,
   getShipAxes,
-  type ManagedSpatialQueries,
   MAX_SPEED,
   RADIUS,
   ROCK_LARGE_RADIUS,
@@ -88,7 +87,6 @@ function createWatch(
 export function encodeGameState(
   state: GameState,
   playerId: string,
-  spatialQueries: Pick<ManagedSpatialQueries, 'queryRocksNear'>,
   reuse?: number[],
   aimsOff = 0
 ): number[] {
@@ -119,8 +117,7 @@ export function encodeGameState(
     ROCK_RANGE,
     0
   )
-  const near = spatialQueries.queryRocksNear(ship, SIGHT_ANGLE * RADIUS)
-  for (const { entity: rock } of near) {
+  for (const rock of state.rocks.values()) {
     if (x * rock.x + y * rock.y + z * rock.z < SIGHT_DOT) continue
     watchRock(sight(rock, ROCK_ANGLES[rock.size], ship, axes, seen))
   }

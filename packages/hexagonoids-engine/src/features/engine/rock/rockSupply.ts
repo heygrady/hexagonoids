@@ -1,5 +1,5 @@
 import type { RNG } from '@neat-evolution/utils'
-import type { SpatialPoint } from '../../spatial-index/index.js'
+import { dot, type SpatialPoint } from '../maths/points.js'
 
 import {
   ROCK_AIM_SPREAD,
@@ -30,9 +30,6 @@ const ENTRY_TRIES = 8
 /** How much further out to look each time for a place that is off screen, and how far at most. */
 const FURTHER_STEP = Math.PI / 180
 const FURTHER_LIMIT = Math.PI / 2
-
-const dot = (a: SpatialPoint, b: SpatialPoint): number =>
-  a.x * b.x + a.y * b.y + a.z * b.z
 
 /** The number of large rocks in a wave. The first wave is 1. Each brings one more, up to a limit. */
 export function waveSize(wave: number): number {

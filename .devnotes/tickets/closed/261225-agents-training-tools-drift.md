@@ -27,7 +27,7 @@ Found while checking the training notes against the code. Each is small. Paths a
   they are in world units. Divide by `RADIUS` to get an angle.
 
 The `feat/lamarkian` branch has a rebuilt command line and profiles. It will not merge as it is, but look
-there first ([261225-agents-lamarkian-ideas](../open/261225-agents-lamarkian-ideas.md)).
+there first ([261225-agents-lamarkian-ideas](261225-agents-lamarkian-ideas.md)).
 
 ## Done when
 

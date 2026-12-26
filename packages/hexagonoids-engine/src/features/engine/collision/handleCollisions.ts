@@ -40,6 +40,8 @@ export function handleCollisions(
   rng: RNG,
   hooks?: EngineHooks
 ): void {
+  if (collisions.length === 0) return
+
   // Track already-processed entities to avoid double processing
   const processedBullets = new Set<string>()
   const processedRocks = new Set<string>()

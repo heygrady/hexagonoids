@@ -3,9 +3,8 @@ import type { Pilot } from '@heygrady/hexagonoids-engine'
 import { createNeatAgent, type Hands } from './neatAgent.js'
 import type { AgentContext, StaticExecutor } from './types.js'
 
-/** The parts of an engine that an agent needs. Both `createGame` and the reactive engine have them. */
-export type PilotGame = Pick<AgentContext, 'rng'> &
-  NonNullable<AgentContext['spatialQueries']>
+/** The part of a game that an agent needs, besides its state. */
+export type PilotGame = Pick<AgentContext, 'rng'>
 
 /** A pilot for the arena that asks a network what to do. */
 export function createNetworkPilot(
@@ -18,7 +17,6 @@ export function createNetworkPilot(
     rng: game.rng,
     memory: {},
     executor,
-    spatialQueries: game,
   }
   return { fly: (state, playerId) => agent(state, playerId, context) }
 }

@@ -17,7 +17,7 @@ const nothing = new Array<number>(INPUT_COUNT).fill(0)
 describe('encodeGameState', () => {
   it('is all 0 for a still ship with nothing around', () => {
     const engine = startFlight('calm')
-    const inputs = encodeGameState(engine.state, PLAYER_ID, engine)
+    const inputs = encodeGameState(engine.state, PLAYER_ID)
     expect(inputs).toHaveLength(30)
     expect(inputs.map(Math.abs)).toEqual(nothing)
   })
@@ -26,16 +26,16 @@ describe('encodeGameState', () => {
     const engine = startFlight('dead')
     flyFar(engine)
     engine.state.ships.clear()
-    expect(encodeGameState(engine.state, PLAYER_ID, engine)).toEqual(nothing)
+    expect(encodeGameState(engine.state, PLAYER_ID)).toEqual(nothing)
   })
 
   it('uses an old array again, and nothing of it stays', () => {
     const engine = startFlight('again')
     flyFar(engine)
     const old = [1, 2, 3]
-    const inputs = encodeGameState(engine.state, PLAYER_ID, engine, old)
+    const inputs = encodeGameState(engine.state, PLAYER_ID, old)
     expect(inputs).toBe(old)
-    expect(inputs).toEqual(encodeGameState(engine.state, PLAYER_ID, engine))
+    expect(inputs).toEqual(encodeGameState(engine.state, PLAYER_ID))
   })
 
   it.each([
@@ -57,7 +57,7 @@ describe('encodeGameState', () => {
     }
     press(engine, { thrust: true }, 5)
 
-    const inputs = encodeGameState(engine.state, PLAYER_ID, engine)
+    const inputs = encodeGameState(engine.state, PLAYER_ID)
     expect(inputs.filter((value) => value !== 0).length).toBeGreaterThan(5)
     for (const value of inputs) expect(Math.abs(value)).toBeLessThanOrEqual(1)
   })

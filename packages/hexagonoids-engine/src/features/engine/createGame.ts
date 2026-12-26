@@ -1,16 +1,12 @@
 import { createRNG, type RNG } from '@neat-evolution/utils'
 
-import {
-  createManagedSpatialQueries,
-  type ManagedSpatialQueries,
-} from './createManagedSpatialQueries.js'
 import { defaultGameState } from './defaults.js'
 import type { EngineHooks } from './hooks.js'
 import { reseedGame } from './player/reseedGame.js'
 import { landShots, step } from './step.js'
 import type { EngineOptions, GameState, PlayerInputs } from './types.js'
 
-export interface EngineInstance extends ManagedSpatialQueries {
+export interface EngineInstance {
   state: GameState
   /** `reseed` replaces it. Read it when you need it, and do not keep it. */
   readonly rng: RNG
@@ -33,7 +29,6 @@ export function createGame(options?: EngineOptions): EngineInstance {
     mode: options?.mode ?? 'single',
     useFastThrust: options?.useFastThrust ?? true,
   }
-  const spatialQueries = createManagedSpatialQueries(() => state)
 
   return {
     state,
@@ -41,22 +36,17 @@ export function createGame(options?: EngineOptions): EngineInstance {
       return rng
     },
     tick(inputs, dtMs, hooks = options?.hooks): void {
-      step(state, inputs, dtMs, rng, hooks, spatialQueries)
-      spatialQueries.invalidateSpatialIndex()
+      step(state, inputs, dtMs, rng, hooks)
     },
     landShots(dtMs, hooks = options?.hooks): void {
-      landShots(state, dtMs, rng, hooks, spatialQueries)
-      spatialQueries.invalidateSpatialIndex()
+      landShots(state, dtMs, rng, hooks)
     },
     mutate(fn): void {
       fn(state)
-      spatialQueries.invalidateSpatialIndex()
     },
     reseed(seed, playerId): void {
       rng = createRNG(seed)
       reseedGame(state, playerId, rng)
-      spatialQueries.invalidateSpatialIndex()
     },
-    ...spatialQueries,
   }
 }

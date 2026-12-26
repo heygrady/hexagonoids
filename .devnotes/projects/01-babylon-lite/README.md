@@ -223,8 +223,8 @@ These are for the owner. Each phase below assumes the recommendation.
 **Not worth doing for the game: fewer vectors in the physics.** The guess was that the physics makes
 vectors on every tick. It hardly does. A tick makes 6 to 9 kB, and 76% of that is the spatial index, which
 is built again each time. Vectors are under 5%. A whole tick takes 2.4 µs of a frame's 16,700. For
-training, keeping the spatial index could save up to a fifth of a tick. Look at a profile of real training
-first.
+training it could save up to a fifth of a tick. It did: the index is gone now, because looking at every rock is
+quicker ([ticket](../../tickets/closed/261225-agents-lamarkian-ideas.md)).
 
 **Not worth doing now: replacing `h3-js`.** It is the largest thing left on the page, at 150 kB raw. The
 cells and the globe need it.

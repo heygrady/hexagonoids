@@ -6,7 +6,7 @@ const flyFirstShip = (agent, executor, seed, limit = 18000) => {
     { state, rng } = game
   engine.startPlayer(state, ID, rng)
   state.players.get(ID).lives = 0
-  const c = { rng, memory: {}, executor, spatialQueries: game },
+  const c = { rng, memory: {}, executor },
     inputs = {}
   let t = 0
   for (; t < limit && state.endedAt == null; t++) {

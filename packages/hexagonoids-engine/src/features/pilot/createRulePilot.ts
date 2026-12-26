@@ -1,17 +1,16 @@
 import type { RNG } from '@neat-evolution/utils'
 
 import {
-  ACCELERATION_RATE,
   BULLET_LIFETIME,
   BULLET_SPEED,
   RADIUS,
   ROCK_SMALL_RADIUS,
-  TURN_RATE,
 } from '../engine/constants.js'
 import { getShipAxes } from '../engine/physics/shipAxes.js'
 import type { GameState, PlayerInputState, ShipState } from '../engine/types.js'
+import { findCrash, findWayOut, type Move, TURN_SPEED } from './lookAhead.js'
 import type { Pilot } from './pilot.js'
-import { lookAround, SHIP_ANGLE, type Sighting } from './sightings.js'
+import { lookAround, type Sighting } from './sightings.js'
 
 const DEG = Math.PI / 180
 
@@ -67,78 +66,8 @@ const PIECES_DISTANCE = 8 * DEG
 /** A rock flies straight on, so the aim is off by this much less than with a ship. */
 const ROCK_AIM = 0.3
 
-/** Room to leave around anything that could be hit. */
-const MARGIN = 1.5 * DEG
-
 /** Milliseconds that a pilot stays after the same ship, at least and at most. */
 const CHASE_MS = [5000, 12000] as const
-
-/** How fast a pilot thinks that it turns, and how fast its ship picks up speed. */
-const TURN_SPEED = TURN_RATE * 0.6
-const PUSH = ACCELERATION_RATE * 0.75
-
-/** How far ahead a pilot thinks when it looks for a way out, in seconds. */
-const LOOKAHEAD = 2.4
-const LOOKAHEAD_STEP = 0.15
-
-/** The ways out it thinks of: this many directions, or no thrust at all. */
-const WAYS_OUT = 12
-
-/** A direction to turn to, from where the ship points now, and whether to thrust that way. */
-interface Move {
-  angle: number
-  thrust: boolean
-}
-
-/** How a move ends, as far as the pilot thinks ahead. */
-interface Outlook {
-  /** Seconds until the crash. Infinity if there is none. */
-  crash: number
-  /** The least room that the ship has on the way. Below zero is a crash. */
-  room: number
-}
-
-function lookAhead(
-  around: readonly Sighting[],
-  { angle, thrust }: Move,
-  delay: number
-): Outlook {
-  const pushFrom = delay + Math.abs(angle) / TURN_SPEED
-  const cos = Math.cos(angle)
-  const sin = Math.sin(angle)
-  let room = Number.POSITIVE_INFINITY
-  for (let t = LOOKAHEAD_STEP; t <= LOOKAHEAD; t += LOOKAHEAD_STEP) {
-    const pushed = thrust ? (PUSH * Math.max(0, t - pushFrom) ** 2) / 2 : 0
-    for (const { ahead, right, speedAhead, speedRight, radius } of around) {
-      const x = ahead + speedAhead * t - pushed * cos
-      const y = right + speedRight * t - pushed * sin
-      const left = Math.hypot(x, y) - radius - SHIP_ANGLE - MARGIN
-      if (left < room) room = left
-    }
-    if (room < 0) return { crash: t, room }
-  }
-  return { crash: Number.POSITIVE_INFINITY, room }
-}
-
-/** The later the crash the better, and then the more room the better. */
-function isBetter(a: Outlook, b: Outlook): boolean {
-  return a.crash === b.crash ? a.room > b.room : a.crash > b.crash
-}
-
-/** The move that keeps the ship whole. */
-function findWayOut(around: readonly Sighting[], delay: number): Move {
-  let best: Move = { angle: 0, thrust: false }
-  let outlook = lookAhead(around, best, delay)
-  for (let i = 0; i < WAYS_OUT; i++) {
-    const move = { angle: (i / WAYS_OUT - 0.5) * Math.PI * 2, thrust: true }
-    const next = lookAhead(around, move, delay)
-    if (isBetter(next, outlook)) {
-      outlook = next
-      best = move
-    }
-  }
-  return best
-}
 
 /** Where to shoot to hit something that moves, and how long the bullet takes. */
 function findShot(
@@ -172,12 +101,15 @@ function isSmall({ radius }: Sighting): boolean {
   return radius <= ROCK_SMALL_RADIUS / RADIUS
 }
 
+/** The ship flies on without a key. */
+const FLY_ON: Move = { angle: 0, thrust: false }
+
 /** The rock that hits the ship first if nobody does anything. */
 function findNextToHit(rocks: readonly Sighting[]): Sighting | undefined {
   let next: Sighting | undefined
   let soonest = Number.POSITIVE_INFINITY
   for (const rock of rocks) {
-    const { crash } = lookAhead([rock], { angle: 0, thrust: false }, 0)
+    const crash = findCrash([rock], FLY_ON, 0, soonest)
     if (crash < soonest) {
       soonest = crash
       next = rock
@@ -300,8 +232,8 @@ export function createRulePilot(
       willShoot &&
       shotAfter < nerve &&
       (isSmall(target) || target.distance > PIECES_DISTANCE)
-    const dangers = around.filter((sighting) => sighting !== target || !isSafe)
-    if (lookAhead(dangers, move, delay).crash < nerve) {
+    const except = isSafe ? target : undefined
+    if (findCrash(around, move, delay, nerve, except) < nerve) {
       const wayOut = findWayOut(around, delay)
       return makePlan(ship, wayOut.angle, wayOut.thrust, false)
     }
