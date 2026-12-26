@@ -331,7 +331,7 @@ export function createFrame(
       debris.fill(lists, now)
 
       const player = players.get(DEFAULT_PLAYER_ID)
-      if (player?.startedAt != null) addScore(lists, player, view.rotation)
+      if (player?.startedAt != null) addScore(lists, player, view)
       cells.fill(lists.cells, now, isDrawn)
       for (const triangles of marked) addTriangles(lists.markers, triangles)
     },

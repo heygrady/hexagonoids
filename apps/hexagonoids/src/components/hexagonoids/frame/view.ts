@@ -20,10 +20,15 @@ import {
   SCREEN_EDGE_BUFFER,
 } from '../constants'
 import { FIELD_OF_VIEW, NUDGE } from '../render/camera'
+import type { Zoom } from './zoom'
 
 export interface View {
   /** Carries the camera from the top of the globe to where it is. */
   rotation: Quaternion
+  /** How far the camera is from the middle of the globe. Only the picture goes by it, and not the rules of the game. */
+  distance: number
+  /** Where that distance goes to. */
+  zoom: Zoom
   /** Size of the canvas in CSS pixels. Change it with `resize`. */
   width: number
   height: number
@@ -35,6 +40,8 @@ export interface View {
 export function createView(width: number, height: number): View {
   const view: View = {
     rotation: Quaternion.Identity(),
+    distance: CAMERA_RADIUS,
+    zoom: 'normal',
     width,
     height,
     boxMin: Vector3.Zero(),
@@ -89,7 +96,7 @@ const TURN_PER_MS = (MAX_SPEED * 1.25) / 1000
 /**
  * Turn the camera towards a ship that is near an edge of the screen. The nearer, the faster.
  *
- * `seen` is the last picture. It says how near the ship is to an edge.
+ * `seen` is the last picture. It says how near the ship is to an edge, from the camera's normal distance.
  */
 export function follow(
   view: View,
@@ -167,7 +174,8 @@ export type DrawnTest = (point: SpatialPoint, radius: number) => boolean
 
 /**
  * A test for "drawn". Everything of which a part can be in view is, and also what is in the upright box round the
- * turned box. That is mostly more than what is in view. A cell that is lit there still glows when the camera comes.
+ * turned box. At the normal distance that is mostly more than what is in view. A cell that is lit there still glows when
+ * the camera comes.
  */
 export function createDrawnTest(view: View): DrawnTest {
   const { boxMin, boxMax, rotation } = view
@@ -192,16 +200,14 @@ export function createDrawnTest(view: View): DrawnTest {
   return (point, radius) => isInBox(point) || isInSight(point, radius)
 }
 
-/** Whether the camera would see any of a large rock at a point. */
+/** Whether the camera would see any of a large rock at a point, from its normal distance. */
 export const wouldSeeRock = (view: View, point: SpatialPoint): boolean =>
-  createSight(view)(point, ROCK_LARGE_RADIUS)
+  createSight({ ...view, distance: CAMERA_RADIUS })(point, ROCK_LARGE_RADIUS)
 
-/** The camera in its own space, and the way it looks. */
+/** The camera in its own space at its normal distance, and the way it looks from any. */
 const EYE = new Vector3(0, CAMERA_RADIUS, NUDGE)
-const EYE_DISTANCE = EYE.length()
-const AHEAD = EYE.scale(-1 / EYE_DISTANCE)
+const AHEAD = EYE.scale(-1 / EYE.length())
 const UPWARD = new Vector3(0, -AHEAD.z, AHEAD.y)
-const HORIZON = Math.acos(RADIUS / EYE_DISTANCE)
 
 /**
  * Room around a thing: its radius, and half as much again. It is first drawn one frame later, and by then it and the
@@ -217,15 +223,18 @@ function createSight(view: View): DrawnTest {
     Math.abs(sideways) * Math.cos(angle) - depth * Math.sin(angle)
 
   // Most of the world is behind the horizon, so look at that first.
-  const eye = EYE.applyRotationQuaternion(view.rotation)
+  const ownEye = EYE.scale(view.distance / CAMERA_RADIUS)
+  const eye = ownEye.applyRotationQuaternion(view.rotation)
+  const eyeDistance = ownEye.length()
+  const horizon = Math.acos(RADIUS / eyeDistance)
 
   return (point, radius) => {
     const { x, y, z } = point
     const reach = radius * ROOM
-    const cosine = (x * eye.x + y * eye.y + z * eye.z) / EYE_DISTANCE
-    if (cosine < Math.cos(HORIZON + reach / RADIUS)) return false
+    const cosine = (x * eye.x + y * eye.y + z * eye.z) / eyeDistance
+    if (cosine < Math.cos(horizon + reach / RADIUS)) return false
 
-    const fromEye = toCameraSpace(view, point).subtract(EYE)
+    const fromEye = toCameraSpace(view, point).subtract(ownEye)
     const depth = Vector3.Dot(fromEye, AHEAD)
     return (
       pastEdge(fromEye.x, depth, halfAcross) < reach &&

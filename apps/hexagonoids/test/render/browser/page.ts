@@ -3,6 +3,7 @@
 import { latLngToCell } from 'h3-js'
 
 import {
+  CAMERA_RADIUS,
   RADIUS,
   ROCK_LARGE_SCALE,
   SHIP_SCALE,
@@ -30,6 +31,8 @@ export interface Tools {
   start(): Promise<string>
   /** Draw only these from now on, over the globe. */
   show(things: Thing[]): Promise<void>
+  /** How far the camera is from the middle of the globe, from the next picture on. */
+  distance: number
   /** Reasons for which the graphics device went away, and what the renderer said about it. */
   losses: string[]
   reports: string[]
@@ -76,11 +79,12 @@ function draw(made: Renderer) {
   }
   if (has('cell')) addCell(lists.cells, middle, 1)
   if (has('marker')) addTriangles(lists.markers, middle)
-  made.commit(north, spot)
+  made.commit({ rotation: north, distance: tools.distance }, spot)
   pictures++
 }
 
 const tools: Tools = {
+  distance: CAMERA_RADIUS,
   losses: [],
   reports: [],
   devices: 0,

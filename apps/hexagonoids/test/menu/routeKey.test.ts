@@ -40,6 +40,15 @@ describe('during a game', () => {
     expect(route(playing, ' ', { repeat: true })).toEqual({ to: 'nobody' })
   })
 
+  it.each(['v', 'V'])('%j changes the view, once for each press', (key) => {
+    expect(route(playing, key)).toEqual({ to: 'view' })
+    expect(route(screenAt('tool'), key)).toEqual({ to: 'view' })
+    expect(route(playing, key, { repeat: true })).toEqual({ to: 'nobody' })
+    expect(route(playing, key, { shortcut: true })).toEqual({ to: 'page' })
+    expect(route(title, key)).toEqual({ to: 'page' })
+    expect(route(screenAt('paused'), key)).toEqual({ to: 'page' })
+  })
+
   it('leaves browser shortcuts alone', () => {
     expect(route(playing, 's', { shortcut: true })).toEqual({ to: 'page' })
   })
@@ -79,8 +88,9 @@ describe('right after a game', () => {
 })
 
 describe('on the initials screen', () => {
-  it('types letters, also those that fly the ship', () => {
+  it('types letters, also those that do something in flight', () => {
     expect(route(initials, 'w')).toEqual({ to: 'menu', key: { letter: 'W' } })
+    expect(route(initials, 'v')).toEqual({ to: 'menu', key: { letter: 'V' } })
     expect(route(initials, 'Q')).toEqual({ to: 'menu', key: { letter: 'Q' } })
   })
 

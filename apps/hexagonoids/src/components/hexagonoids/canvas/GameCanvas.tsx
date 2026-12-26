@@ -17,6 +17,7 @@ import {
 
 import { useFrame, useTick } from '../engine/FrameProvider'
 import { resize } from '../frame/view'
+import { easeZoom } from '../frame/zoom'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import {
   createRenderer,
@@ -76,12 +77,14 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
     if (canvas === undefined || renderer === undefined) return
     resize(frame.view, canvas.clientWidth, canvas.clientHeight)
     frame.fill(renderer.lists)
-    renderer.commit(frame.view.rotation, frame.spot)
+    const { rotation, distance } = frame.view
+    renderer.commit({ rotation, distance }, frame.spot)
   }
   const play = (milliseconds: number) => {
     if (canvas === undefined) return
     // The engine asks what is on screen, so the size comes first.
     resize(frame.view, canvas.clientWidth, canvas.clientHeight)
+    easeZoom(frame.view, milliseconds)
     tick(milliseconds)
     draw()
   }
