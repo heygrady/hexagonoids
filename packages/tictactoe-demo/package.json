@@ -40,10 +40,10 @@
     "@heygrady/tictactoe-environment": "workspace:^",
     "@heygrady/tictactoe-game": "workspace:^",
     "@heygrady/tournament-strategy": "workspace:^",
-    "@neat-evolution/core": "^0.7.1",
-    "@neat-evolution/evolution-session": "^0.4.0",
-    "@neat-evolution/executor": "^0.4.2",
-    "@neat-evolution/utils": "^0.7.1",
+    "@neat-evolution/core": "^0.7.3",
+    "@neat-evolution/evolution-session": "^0.5.0",
+    "@neat-evolution/executor": "^0.5.1",
+    "@neat-evolution/utils": "^0.7.2",
     "@neat-evolution/worker-runtime": "^0.3.0"
   },
   "devDependencies": {

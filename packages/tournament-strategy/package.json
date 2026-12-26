@@ -35,9 +35,9 @@
     "test": "yarn build && vp test"
   },
   "dependencies": {
-    "@neat-evolution/core": "^0.7.1",
-    "@neat-evolution/evaluation-schedule": "^0.2.2",
-    "@neat-evolution/utils": "^0.7.1"
+    "@neat-evolution/core": "^0.7.3",
+    "@neat-evolution/evaluation-schedule": "^0.2.4",
+    "@neat-evolution/utils": "^0.7.2"
   },
   "devDependencies": {
     "typescript": "~7.1.2",

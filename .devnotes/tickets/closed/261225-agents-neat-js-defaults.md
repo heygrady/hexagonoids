@@ -1,6 +1,6 @@
 ---
 title: Use neat-js's new defaults
-status: open
+status: closed
 track: agents
 created: 2026-12-25
 updated: 2026-12-25
@@ -51,7 +51,7 @@ generations of tic-tac-toe, the average of two runs of one seed, with four threa
 
 - [x] Both games use the new versions, and set only what the game needs.
 - [x] A network or opponent from before is refused or dropped, without a crash.
-- [ ] The training studies have taken it over, and it is on `main`. No agents have to be trained for it: the game
+- [x] The training studies have taken it over, and it is on `main`. No agents have to be trained for it: the game
       ships none.
 
 ## Log
@@ -63,3 +63,4 @@ generations of tic-tac-toe, the average of two runs of one seed, with four threa
 - 2026-12-25: moved on to the next release of neat-js. The same seed gives the same champions as before.
 - 2026-12-25: hexagonoids has taken it over, on `feat/learning-pilots`, and settled its settings for NEAT.
 - 2026-12-25: the larger link weights are gone again.
+- 2026-12-25: done. Both trainings are on `main` with it.

@@ -94,4 +94,4 @@ reads or writes a signal.
 - 2026-12-25: the shapes have one source now. The built site draws the same pictures as before, to the pixel: 3 of
   Play, 4 of an arena and 3 of observe mode. A frame takes as long as before, in Play and in an arena.
 - 2026-12-25: closed. The site does not use the frame until
-  [phase 6](../open/261225-game-lite-switch.md).
+  [phase 6](261225-game-lite-switch.md).

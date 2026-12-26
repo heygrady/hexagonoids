@@ -1,6 +1,6 @@
 ---
 title: Draw the game with Babylon Lite
-status: open
+status: closed
 track: game
 created: 2026-12-25
 updated: 2026-12-25
@@ -39,7 +39,7 @@ What was compared and measured is in the project.
 - [x] `measure.mjs` gives at most 0.6 ms of processor time for each frame on the computer of the project's
       table, and makes no graphics buffers in play.
 - [x] The linter for Solid passes, and no test reports a Solid diagnostic.
-- [ ] The owner has played it.
+- [x] The owner has played it.
 
 ## Log
 
@@ -48,3 +48,4 @@ What was compared and measured is in the project.
 - 2026-12-25: phase 5 is done. Added how to use the frame, and what else goes.
 - 2026-12-25: built. The site draws with Babylon Lite. The owner has to play it.
 - 2026-12-25: rocks and lit cells no longer vanish in the corners while a part of them is in view.
+- 2026-12-25: done. The owner has played it, and it is live.

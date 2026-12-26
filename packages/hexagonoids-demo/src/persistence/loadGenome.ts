@@ -20,6 +20,7 @@ const championSchema = z.object({
   generation: z.number(),
   fitness: z.number(),
   genome: z.object({
+    version: z.number(),
     config: z.unknown(),
     genomeOptions: z.looseObject({ initConfig: io.optional() }),
     initConfig: io,

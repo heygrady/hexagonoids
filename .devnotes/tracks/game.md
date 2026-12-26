@@ -30,8 +30,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261225-game-complete-game](../tickets/open/261225-game-complete-game.md)).
 - Turning, split rocks and new rocks behave as the code always said they should
   ([261225-game-physics-feel](../tickets/closed/261225-game-physics-feel.md)).
-- The game draws with Babylon Lite. The owner has to play it before it goes live
-  ([261225-game-lite-switch](../tickets/open/261225-game-lite-switch.md)). The rest of
+- The game draws with Babylon Lite, and that is live
+  ([261225-game-lite-switch](../tickets/closed/261225-game-lite-switch.md)). All of
   [the move](../projects/01-babylon-lite/README.md#phases) is done.
 
 ## Backlog

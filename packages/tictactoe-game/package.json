@@ -35,8 +35,8 @@
     "test": "yarn build && vp test"
   },
   "dependencies": {
-    "@neat-evolution/executor": "^0.4.2",
-    "@neat-evolution/utils": "^0.7.1",
+    "@neat-evolution/executor": "^0.5.1",
+    "@neat-evolution/utils": "^0.7.2",
     "quick-lru": "^8.0.0"
   },
   "devDependencies": {
