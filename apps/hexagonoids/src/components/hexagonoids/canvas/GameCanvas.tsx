@@ -67,7 +67,7 @@ export interface GameCanvasProps extends JSX.CanvasHTMLAttributes<HTMLCanvasElem
 export const GameCanvas: Component<GameCanvasProps> = (props) => {
   const frame = useFrame()
   const tick = useTick()
-  const { paused } = useGameScreen()
+  const { screen, paused } = useGameScreen()
   const [status, setStatus] = createSignal<Status>('starting')
   const [inView, setInView] = createSignal(false)
   let canvas: HTMLCanvasElement | undefined
@@ -134,10 +134,17 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
   })
 
   createEffect(
-    () => status() === 'running' && inView() && !paused(),
-    (runs) => {
-      if (runs) renderer?.start(play)
-      else renderer?.stop()
+    () => ({
+      runs: status() === 'running' && inView() && !paused(),
+      isCovered: screen().phase === 'paused',
+    }),
+    ({ runs, isCovered }) => {
+      const makesRoom = isCovered && !frame.board.isCovered
+      frame.board.isCovered = isCovered
+      if (runs) return renderer?.start(play)
+      renderer?.stop()
+      // One more picture, with room for the menu.
+      if (makesRoom) renderer?.draw(draw)
     }
   )
 

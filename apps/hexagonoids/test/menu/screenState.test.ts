@@ -23,6 +23,7 @@ const end = (row: number | null = null): ScreenEvent => ({
   score: 1200,
   row,
   at: 5000,
+  unlockAt: 7500,
 })
 const save = (next: 'again' | 'back', row: number | null = 3): ScreenEvent => ({
   type: 'initials-saved',
@@ -51,6 +52,7 @@ describe('a game', () => {
       ...screenAt('title'),
       lastGame: { score: 1200, row: null },
       quietUntil: 5000 + QUIET_MS,
+      lockedUntil: 7500,
     })
     const settings = after(over, { type: 'open', sub: 'settings' })
     expect(escape(settings).lastGame).toEqual(over.lastGame)
@@ -82,11 +84,18 @@ describe('a game', () => {
       phase: 'title',
       sub: 'initials',
       quietUntil: 0,
+      lockedUntil: 0,
     })
   })
 
   it('leaves no line on the menu when nothing was scored', () => {
-    const event: ScreenEvent = { type: 'end', score: 0, row: null, at: 0 }
+    const event: ScreenEvent = {
+      type: 'end',
+      score: 0,
+      row: null,
+      at: 0,
+      unlockAt: 0,
+    }
     expect(nextScreen(screenAt('paused'), event)).toEqual(screenAt('title'))
   })
 
@@ -119,6 +128,7 @@ describe('a game in the arena', () => {
       ...screenAt('over', 'arena'),
       lastGame: { score: 1200, row: null },
       quietUntil: 5000 + QUIET_MS,
+      lockedUntil: 7500,
     })
     expect(after(over, startArena)).toEqual(screenAt('playing', 'arena'))
     // Nothing else opens from there.

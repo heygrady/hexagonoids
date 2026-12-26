@@ -9,7 +9,7 @@ export interface MenuScreenProps {
   title: string
   /** The name of the game is drawn larger than other titles. */
   large?: boolean
-  /** It stands at the right, and leaves the middle to the game. */
+  /** It stands at the left, and leaves the middle to the game. */
   aside?: boolean
   children: JSX.Element
 }

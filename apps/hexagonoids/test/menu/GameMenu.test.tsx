@@ -152,7 +152,7 @@ const leaveWindow = () => act(() => fireEvent.blur(window))
 
 /** Wait until menus listen to keys again after a game. */
 const waitAMoment = () => {
-  const later = performance.now() + 501
+  const later = performance.now() + 4001
   vi.spyOn(performance, 'now').mockReturnValue(later)
 }
 

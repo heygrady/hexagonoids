@@ -6,11 +6,10 @@ import { type Component, createSignal, For, Show } from 'solid-js'
 
 import { useCanvasContainer } from '../canvas/GameCanvas'
 import { useEngine } from '../engine/EngineProvider'
-import { onPicture } from '../engine/FrameProvider'
+import { onPicture, useFrame } from '../engine/FrameProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
-import { ShipOutline } from '../ship/ShipOutline'
 import type { Progress } from '../training/fleet'
 import { describeGrowth } from '../training/progressWords'
 import { arenaProgress } from '../training/useArenaPilots'
@@ -18,15 +17,15 @@ import { countdownOf, roundStage } from './roundFlow'
 import { areSameLines, type ScoreLine, scoreLines } from './scoreLines'
 
 /**
- * The points of the opponents in the arena, below those of the player. After a round it opens up into the result of all, and
- * then it folds up again. Then it counts down to the next round.
+ * What the page adds to the board of the arena, which `frame/board.ts` draws: what the pilots have learned in a round, the
+ * countdown to the next one, and all of the board in words, for screen readers.
  *
- * It is a part of the page and not of the picture, so it is sharp at any size. It looks at the game in every picture, and the
- * page changes only when a line does.
+ * It looks at the game in every picture, and the page changes only when a line does.
  */
 export const Scoreboard: Component = () => {
   const container = useCanvasContainer()
   const engine = useEngine()
+  const frame = useFrame()
   const { screen, paused } = useGameScreen()
   const { settings } = useSettings()
 
@@ -35,7 +34,9 @@ export const Scoreboard: Component = () => {
   const [isResult, setIsResult] = createSignal(false)
   const [round, setRound] = createSignal(1)
   const [count, setCount] = createSignal<number | null>(null)
-  const [growth, setGrowth] = createSignal<string>()
+  const [news, setNews] = createSignal<string>()
+
+  frame.board.glides = !matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let startedAt: number | null = null
   let endedAt: number | null = null
@@ -46,7 +47,7 @@ export const Scoreboard: Component = () => {
     const { state } = engine
     const isOpen = roundStage(state) === 'board'
     // The overseer watches over too many for a list.
-    const now = state.mode === 'overseer' ? [] : scoreLines(state, isOpen)
+    const now = state.mode === 'arena' ? scoreLines(state, isOpen) : []
     if (!areSameLines(shown, now)) {
       shown = now
       setLines(now)
@@ -63,60 +64,46 @@ export const Scoreboard: Component = () => {
     if (state.endedAt !== endedAt) {
       endedAt = state.endedAt
       if (endedAt === null) return
-      setGrowth(describeGrowth(before, progress))
+      frame.board.news = describeGrowth(before, progress)
+      setNews(frame.board.news)
       before = progress
     }
   })
 
-  // The menu of a pause lies over it.
+  // The board folds up in a pause.
   const isOpen = () => isResult() && screen().phase !== 'paused'
 
   return (
     <Portal mount={container}>
       <Show when={lines().length > 0}>
-        <div
-          class={['scoreboard', { 'scoreboard-open': isOpen() }]}
-          style={{ '--lines': lines().length }}
-        >
+        <div class="sr-only">
           <Show when={isOpen()}>
-            <h3>
-              <VectorText text={`Round ${round()} of ${ARENA_ROUNDS}`} />
-            </h3>
+            <h3>{`Round ${round()} of ${ARENA_ROUNDS}`}</h3>
           </Show>
           <ul
             aria-label={isOpen() ? `Points of round ${round()}` : 'Opponents'}
           >
-            <For each={lines()} keyed={false}>
-              {(line) => (
-                <li
-                  class={{
-                    'scoreboard-away': line().isAway,
-                    'scoreboard-player': line().look === 'player',
-                  }}
-                  style={{ '--place': line().place }}
-                >
-                  <ShipOutline look={line().look} />
-                  <VectorText text={String(line().score)} tabular />
-                </li>
-              )}
+            <For
+              each={lines().toSorted((a, b) => a.place - b.place)}
+              keyed={false}
+            >
+              {(line) => <li>{line().score}</li>}
             </For>
-            <Show when={isOpen() && growth()}>
-              {(text) => (
-                <li class="scoreboard-growth">
-                  <VectorText text={text()} />
-                </li>
-              )}
-            </Show>
           </ul>
-          <Show when={!paused() && count()} keyed>
-            {(seconds) => (
-              <div class="scoreboard-countdown">
+          <Show when={isOpen()}>
+            <p>{news()}</p>
+          </Show>
+        </div>
+        <Show when={!paused() && count()} keyed>
+          {(seconds) => (
+            <div class="round-countdown">
+              <div>
                 <VectorText text={`Round ${round() + 1}`} />
                 <VectorText text={String(seconds)} />
               </div>
-            )}
-          </Show>
-        </div>
+            </div>
+          )}
+        </Show>
       </Show>
     </Portal>
   )

@@ -13,14 +13,13 @@ import {
   hasNextRound,
 } from '@heygrady/hexagonoids-engine'
 
+import { KEY_LOCK_DURATION } from '../constants'
+
 /** How long the ship breaks up, and how long a pilot whom the player has watched does. */
 export const CRASH_MS = 1500
 
 /** How long the result of a round is on the screen. */
 export const BOARD_MS = 8000
-
-/** Nobody goes on by accident in this time, because one dies with keys held down. */
-const NO_SKIP_MS = 1000
 
 /** `on` is a round, or a game without any. */
 export type RoundStage = 'on' | 'crash' | 'board' | 'countdown'
@@ -44,8 +43,9 @@ export const isGameOver = (state: Clock): boolean =>
 export const isTimeForNextRound = (state: GameState): boolean =>
   hasNextRound(state) && sinceEnd(state) >= CRASH_MS + BOARD_MS
 
+/** Whether a key or a tap may count down to it now. Before that they are dropped. */
 export const canSkipToNextRound = (state: GameState): boolean =>
-  hasNextRound(state) && sinceEnd(state) >= NO_SKIP_MS
+  hasNextRound(state) && sinceEnd(state) >= KEY_LOCK_DURATION
 
 /** The number on the screen: 3, 2, 1. Null when nobody counts. */
 export const countdownOf = ({ nextRoundAt, now }: Clock): number | null =>

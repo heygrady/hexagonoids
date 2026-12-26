@@ -16,7 +16,14 @@ const route = (
 ) =>
   routeKey(
     screen,
-    { key, repeat: false, shortcut: false, elsewhere: false, ...press },
+    {
+      key,
+      repeat: false,
+      since: now,
+      shortcut: false,
+      elsewhere: false,
+      ...press,
+    },
     now
   )
 
@@ -87,11 +94,28 @@ describe('in a menu', () => {
 })
 
 describe('right after a game', () => {
-  const over: ScreenState = { ...title, quietUntil: 1000 }
+  const over: ScreenState = {
+    ...initials,
+    quietUntil: 1000,
+    lockedUntil: 4000,
+  }
 
-  it.each([' ', 'Enter', 'Escape'])('%j waits a moment', (key) => {
-    expect(route(over, key, {}, 999)).toEqual({ to: 'nobody' })
-    expect(route(over, key, {}, 1000).to).not.toBe('nobody')
+  it.each([
+    ['Escape', 1000],
+    [' ', 4000],
+    ['Enter', 4000],
+    ['ArrowUp', 4000],
+    ['w', 4000],
+  ])('%j counts from %i on', (key, from) => {
+    expect(route(over, key, {}, from - 1)).toEqual({ to: 'nobody' })
+    expect(route(over, key, {}, from).to).toBe('menu')
+  })
+
+  it('wants a new press of a key that has been held since the game', () => {
+    const held = { repeat: true, since: 3999 }
+    expect(route(over, 'ArrowUp', held, 9000)).toEqual({ to: 'nobody' })
+    const again = { repeat: true, since: 4000 }
+    expect(route(over, 'ArrowUp', again, 9000).to).toBe('menu')
   })
 })
 

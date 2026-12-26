@@ -61,3 +61,9 @@ export const CELL_VISITED_OPACITY = 0.35
 
 /** Time in milliseconds to make a ship invulnerable after regenerating */
 export const SHIP_REGENERATION_GRACE_PERIOD = 1000 * 2
+
+/**
+ * For so many milliseconds after the last crash of a round or of a game, only Escape counts. The player still flies in their
+ * mind, and presses all keys at once.
+ */
+export const KEY_LOCK_DURATION = 4000

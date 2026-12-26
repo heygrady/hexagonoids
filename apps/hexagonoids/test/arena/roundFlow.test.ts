@@ -64,8 +64,8 @@ it('shows the crash, then the board, then it counts 3, 2, 1', () => {
 
 it('can be skipped, but not by keys that are still down from the crash', () => {
   const { state, at, goOn } = afterRound(2)
-  expect(at(999, canSkipToNextRound)).toBe(false)
-  expect(at(1000, canSkipToNextRound)).toBe(true)
+  expect(at(3999, canSkipToNextRound)).toBe(false)
+  expect(at(4000, canSkipToNextRound)).toBe(true)
   goOn()
   expect(canSkipToNextRound(state)).toBe(false)
 })

@@ -100,9 +100,10 @@ const start = (opponents = 0, startWith = startArena) => {
   }
 }
 
-const allLists = ({ white, cells, markers }: Lists): Instances[] => [
+const allLists = ({ white, cells, words, markers }: Lists): Instances[] => [
   ...white,
   cells,
+  words,
   markers,
 ]
 
@@ -144,6 +145,7 @@ const play = (game: ReturnType<typeof start>, seconds: number) => {
     next(keysAt(picture))
     for (const list of lists.white) check(list.name, list)
     check('cells', lists.cells)
+    check('words', lists.words)
     check('markers', lists.markers)
     const { colors, count } = lists.cells
     for (let i = 0; i < count; i++) {
@@ -171,11 +173,13 @@ it('fills every list in 20 seconds of play', () => {
     (name) =>
       Math.max(first.most.get(name) ?? 0, second.most.get(name) ?? 0) === 0
   )
-  // The score did not go through every digit, and there were no opponents.
+  // The score did not go through every digit, and there were no opponents and so no board.
   expect(
     unused.filter(
       (name) =>
-        !isDigit(name) && !opponents.some((look) => name.startsWith(look))
+        name !== 'words' &&
+        !isDigit(name) &&
+        !opponents.some((look) => name.startsWith(look))
     )
   ).toEqual([])
   expect(unused.filter(isDigit).length).toBeLessThan(9)

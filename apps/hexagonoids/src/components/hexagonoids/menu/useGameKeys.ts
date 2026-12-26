@@ -29,17 +29,23 @@ export function useGameKeys(
     !container.contains(target) &&
     target.closest('a, button, input, select, textarea, [tabindex]') !== null
 
+  /** When each key went down that is held. */
+  const downSince = new Map<string, number>()
+
   const onKeyDown = (event: KeyboardEvent) => {
+    const now = performance.now()
+    if (!event.repeat) downSince.set(event.key, now)
     // The game stops when it is scrolled out of view. Let the page have its keys.
     if (!inView()) return
 
     const press = {
       key: event.key,
       repeat: event.repeat,
+      since: downSince.get(event.key) ?? 0,
       shortcut: event.ctrlKey || event.metaKey || event.altKey,
       elsewhere: isElsewhere(event),
     }
-    const route = routeKey(screen(), press, performance.now())
+    const route = routeKey(screen(), press, now)
     if (route.to === 'page') return
     event.preventDefault()
 
@@ -59,6 +65,7 @@ export function useGameKeys(
 
   const onKeyUp = (event: KeyboardEvent) => {
     inputs.release(event.key)
+    downSince.delete(event.key)
     // Space clicks a focused button when it comes up. The menu has already
     // acted when it went down.
     if (event.key === ' ' && !isElsewhere(event)) event.preventDefault()

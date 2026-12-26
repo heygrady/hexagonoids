@@ -1,0 +1,253 @@
+import {
+  createGame,
+  killPlayer,
+  Quaternion,
+  startArena,
+  Vector3,
+} from '@heygrady/hexagonoids-engine'
+import { expect, it } from 'vite-plus/test'
+
+import {
+  BOARD_MS,
+  CRASH_MS,
+} from '../../src/components/hexagonoids/arena/roundFlow'
+import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
+import { createBoard } from '../../src/components/hexagonoids/frame/board'
+import { HALF_SCREEN } from '../../src/components/hexagonoids/frame/hud'
+import {
+  createPen,
+  type LineStyle,
+  type Pen,
+} from '../../src/components/hexagonoids/frame/lines'
+import { createLists } from '../../src/components/hexagonoids/render/instances'
+
+const FRAME = 16
+
+interface Drawn extends LineStyle {
+  /** The words, or the look of the ship. */
+  what: string
+  x: number
+  bottom: number
+}
+
+/** A round of the arena, and its board on a screen of so many pixels in height. */
+function start({ opponents = 4, height = 720, glides = true } = {}) {
+  const { state, rng } = createGame({ seed: 'board' })
+  startArena(state, DEFAULT_PLAYER_ID, opponents, rng)
+  const board = createBoard()
+  board.glides = glides
+  const players = [...state.players.values()]
+  for (const player of players) player.alive = true
+
+  /** The lines of the next picture. */
+  const draw = (milliseconds = FRAME) => {
+    state.now += milliseconds
+    const words: Drawn[] = []
+    const ships: Drawn[] = []
+    const pen: Pen = {
+      words: (what, x, bottom, style) =>
+        words.push({ what, x, bottom, ...style }),
+      ship: (what, x, y, style) =>
+        ships.push({ what, x, bottom: y - style.size / 2, ...style }),
+    }
+    board.fill(pen, state, height, milliseconds)
+    return { words, ships }
+  }
+  /** Go on in pictures, and give the last one. */
+  const wait = (milliseconds: number) => {
+    for (let time = FRAME; time < milliseconds; time += FRAME) draw()
+    return draw()
+  }
+  return {
+    board,
+    state,
+    draw,
+    wait,
+    /** Give points to the player and then to the opponents. */
+    score: (...points: number[]) => {
+      for (const [i, player] of players.entries()) player.score = points[i] ?? 0
+    },
+    away: (index: number) => {
+      const player = players[index]
+      if (player !== undefined) player.alive = false
+    },
+    endRound: () => {
+      const player = players[0]
+      if (player === undefined) throw new Error('No player')
+      player.lives = 0
+      killPlayer(state, player.id)
+    },
+  }
+}
+
+/** How far from the top of the screen, in percent of its height. */
+const fromTop = (y: number) => ((HALF_SCREEN - y) / HALF_SCREEN) * 50
+const whats = (drawn: Drawn[]) => drawn.map(({ what }) => what)
+
+it('has the points of the opponents at the right, one below the other', () => {
+  const { score, draw } = start()
+  score(700, 50, 1200, 0, 11_450)
+  const { words, ships } = draw()
+  expect(whats(words)).toEqual(['50', '1200', '0', '11450'])
+  expect(new Set(words.map(({ x }) => x)).size).toBe(1)
+  expect(new Set(ships.map(({ x }) => x)).size).toBe(1)
+  expect(ships[0]?.x).toBeLessThan((words[0]?.x ?? 0) - 0.1)
+  expect(words.map(({ bottom }) => bottom)).toEqual(
+    words.map(({ bottom }) => bottom).toSorted((a, b) => b - a)
+  )
+  expect(new Set(whats(ships)).has('player')).toBe(false)
+})
+
+it('dims the line of a ship that is away, and only that', () => {
+  const { away, draw } = start()
+  away(2)
+  const { words, ships } = draw()
+  const [first = 0, second = 0, ...others] = words.map((word) => word.opacity)
+  expect(second).toBeLessThan(first * 0.8)
+  expect(second).toBeGreaterThan(0.5)
+  expect(others).toEqual([first, first])
+  expect(ships.map((ship) => ship.opacity)).toEqual([first, second, ...others])
+})
+
+it.each([
+  [1, 720],
+  [10, 720],
+  [10, 1440],
+  // A phone that is held upright.
+  [10, 211],
+])(
+  'stays between the top and the corner with %i opponents on %i pixels',
+  (opponents, height) => {
+    const { board, draw, endRound, wait } = start({ opponents, height })
+    board.news = '14 new generations, AI average 700 to 1250'
+    const check = ({ words }: { words: Drawn[] }) => {
+      const byPlace = words.toSorted((a, b) => b.bottom - a.bottom)
+      // The player's score begins here as well.
+      const [first, last] = [byPlace[0], byPlace.at(-1)]
+      if (first === undefined || last === undefined) throw new Error('Nothing')
+      expect(fromTop(first.bottom + first.size)).toBeCloseTo(6.3, 1)
+      // The progress of the pilots begins at 90, and a g hangs below its line.
+      expect(fromTop(last.bottom - last.size / 3)).toBeLessThan(88)
+      for (const [i, { bottom, size }] of byPlace.entries()) {
+        const above = byPlace[i - 1]
+        if (above !== undefined) {
+          expect(bottom + size).toBeLessThan(above.bottom - size * 0.2)
+        }
+        const pixels = (size / 2 / HALF_SCREEN) * height
+        expect(pixels).toBeGreaterThan(5.9)
+      }
+      return byPlace.length
+    }
+    expect(check(draw())).toBe(opponents)
+    endRound()
+    expect(check(wait(CRASH_MS + 1000))).toBe(opponents + 3)
+  }
+)
+
+it('opens after the crash into the result of all, without a jump, and folds up again', () => {
+  const { board, draw, endRound, score, state, wait } = start()
+  board.news = '3 new generations'
+  score(300, 100, 2000, 300, 0)
+  const before = draw()
+  endRound()
+  const quiet = wait(CRASH_MS - FRAME)
+  expect(quiet).toEqual(before)
+
+  /** The most that a line of an opponent moves from one picture to the next. */
+  let furthest = 0
+  let last = quiet
+  const go = () => {
+    const next = draw()
+    for (const look of whats(quiet.ships)) {
+      const bottomIn = ({ ships }: typeof next) =>
+        ships.find(({ what }) => what === look)?.bottom ?? Number.NaN
+      furthest = Math.max(furthest, Math.abs(bottomIn(next) - bottomIn(last)))
+    }
+    last = next
+    return next
+  }
+  const opening = go()
+  expect(whats(opening.words)).toContain('Round 1 of 3')
+  // The title, the news and the player's own line come out of nothing.
+  const isNew = ({ opacity }: Drawn) => opacity < 0.2
+  expect(opening.words.filter(isNew)).toHaveLength(3)
+  expect(opening.ships.filter(isNew).map(({ what }) => what)).toEqual([
+    'player',
+  ])
+
+  for (let i = 0; i < 60; i++) go()
+  const byPlace = last.words.toSorted((a, b) => b.bottom - a.bottom)
+  expect(whats(byPlace)).toEqual([
+    'Round 1 of 3',
+    '2000',
+    '300',
+    '300',
+    '100',
+    '0',
+    '3 new generations',
+  ])
+  // On equal points the player is first.
+  const ships = last.ships.toSorted((a, b) => b.bottom - a.bottom)
+  expect(whats(ships).indexOf('player')).toBe(1)
+  expect(ships[1]?.bold).toBeGreaterThan(ships[0]?.bold ?? 1)
+  expect(last.words[0]?.size).toBeGreaterThan((quiet.words[0]?.size ?? 0) * 1.4)
+
+  wait(BOARD_MS - 62 * FRAME)
+  state.nextRoundAt = state.now + 3000
+  const folding = go()
+  expect(whats(folding.words)).toEqual(['100', '2000', '300', '0'])
+  for (let i = 0; i < 60; i++) go()
+  const places = (drawn: Drawn[]) => drawn.map(({ bottom }) => bottom)
+  expect(places(last.words)).toEqual(places(before.words))
+  expect(furthest).toBeGreaterThan(0)
+  expect(furthest).toBeLessThan(HALF_SCREEN * 0.06)
+})
+
+it('has room for the largest board that there can be', () => {
+  const { board, draw, endRound, score, state, wait } = start({ opponents: 10 })
+  score(...Array.from({ length: 11 }, () => 888_888))
+  endRound()
+  wait(CRASH_MS + 1000)
+  board.news = '8888 new generations, AI average 88,888 to 88,888'
+  expect(draw().words).toHaveLength(13)
+  const { words } = createLists()
+  const turned = Quaternion.Identity()
+  const pen = createPen(words, { turned, middle: Vector3.Zero() }, 720)
+  board.fill(pen, state, 720, FRAME)
+  expect(words.count).toBeGreaterThan(1000)
+  expect(words.count).toBeLessThan(words.matrices.length / 16 / 1.5)
+})
+
+it('does not glide for people who want less motion', () => {
+  const { draw, endRound, score, wait } = start({ glides: false })
+  score(0, 100, 2000)
+  endRound()
+  wait(CRASH_MS - FRAME)
+  const open = draw()
+  expect(wait(2000)).toEqual(open)
+  expect(open.words.at(-1)).toMatchObject({ what: 'Round 1 of 3', opacity: 1 })
+})
+
+it('makes room for the menu in a pause at once, and then opens again', () => {
+  const { board, draw, endRound, wait } = start()
+  const before = draw()
+  endRound()
+  const open = wait(CRASH_MS + 1000)
+  board.isCovered = true
+  expect(draw(0)).toEqual(before)
+  board.isCovered = false
+  expect(whats(draw().words)).toContain('Round 1 of 3')
+  expect(wait(1000)).toEqual(open)
+})
+
+it('is folded up at the start of the next game', () => {
+  const { board, draw, endRound, state, wait } = start()
+  const before = draw()
+  endRound()
+  wait(CRASH_MS + 1000)
+  board.clear()
+  state.endedAt = null
+  expect(draw().words.map(({ bottom }) => bottom)).toEqual(
+    before.words.map(({ bottom }) => bottom)
+  )
+})

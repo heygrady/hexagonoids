@@ -19,7 +19,11 @@ import {
   isGameOver,
   isTimeForNextRound,
 } from '../arena/roundFlow'
-import { BULLET_LIFETIME, DEFAULT_PLAYER_ID } from '../constants'
+import {
+  BULLET_LIFETIME,
+  DEFAULT_PLAYER_ID,
+  KEY_LOCK_DURATION,
+} from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
@@ -131,7 +135,10 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const result = (): ScreenEvent => {
     const score = pointsOf(engine.state, DEFAULT_PLAYER_ID)
     const row = highScores.rowOf(screen().game, score)
-    return { type: 'end', score, row, at: performance.now() }
+    const { endedAt, now } = engine.state
+    const at = performance.now()
+    const locked = endedAt === null ? 0 : endedAt + KEY_LOCK_DURATION - now
+    return { type: 'end', score, row, at, unlockAt: at + Math.max(0, locked) }
   }
 
   const send = (request: ScreenEvent) => {
