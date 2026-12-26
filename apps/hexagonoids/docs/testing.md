@@ -43,6 +43,13 @@ frames(3)
 expect(state.bullets.size).toBe(0)
 ```
 
+Every run plays the same game: the engine gets a seed, and so do the shapes of the rocks and sparks. A test
+must still not count on luck, because a change to the rocks or the pilots makes the same seed another game:
+
+- Use `safeFrames` when nothing must hit the player. Opponents do not see the player then, so they behave
+  differently.
+- Put things on the other side of the globe when they must be out of sight.
+
 ## Sound
 
 `test/sound/sounds.test.tsx` plays the real sounds into memory and measures them: how loud, how long, and
