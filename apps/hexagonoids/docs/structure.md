@@ -190,8 +190,9 @@ arena. This is different:
 
 - **One world.** `overseer/livingWorld.ts` keeps a copy of it while the player is somewhere else, and goes on from there. It
   lasts until the page closes. While nobody looks, it stands still.
-- **Choices** on `menu/OverseerScreen.tsx`: 10, 20 or 30 ships, and rocks from Low to High. They change the world that is there.
-  Its ships leave or come in, and rocks come in or are not replaced.
+- **Choices** on `menu/OverseerScreen.tsx`: 10, 30 or 60 ships, and rocks from Low to High. They change the world that is there.
+  Its ships leave or come in, and rocks come in or are not replaced. With 60 ships there is more rock for each word, but never more
+  than High (`rocksOfWorld`).
 - **No result.** There are no points, lives or high scores. In the pause, "Leave" takes the place of "End game", and leads
   back to the main menu.
 - **Pilots** are always those that go on from visit to visit (*Current*). With 30 ships somebody is nearly always away, so they

@@ -139,6 +139,9 @@ const play = (seed, ships, rocks) => {
     myAir: 0,
     killsByMe: 0,
     byRock: 0,
+    /** What the pilots make with rocks, and in all. */
+    rockPoints: 0,
+    points: 0,
     byShip: 0,
     lives: [],
     early: 0,
@@ -163,6 +166,11 @@ const play = (seed, ships, rocks) => {
     },
     onPlayerRegenerated: (id) => bornAt.set(id, state.now),
     onPlayerDied: (id) => (id === ME ? r.myDeaths++ : died(id)),
+    onScoreChanged: (id, _score, points) => {
+      if (id === ME) return
+      r.points += points
+      if (points < engine.ARENA_KILL_VALUE) r.rockPoints += points
+    },
     onCollision: (a, b, type) => {
       if (type === 'bullet-rock') return
       const lost = state.ships.get(a.type === 'ship' ? a.id : b.id)
@@ -240,7 +248,7 @@ for (const ships of shipCounts) {
       `${mode} ${at}, ${ships} ships, rocks ${rocks}, ${seeds.length} x ${minutes} min, I fly: ${flown}
   I see          ${describe(all.map((r) => r.mine))}; ${f(sum('shipsSeen') / all.reduce((s, r) => s + r.mine.looks, 0), 2)} ships, any ${f((100 * sum('withShip')) / all.reduce((s, r) => s + r.mine.looks, 0), 0)}% of the time, ${f(sum('seenDeaths') / seeds.length / minutes)} explosions/min
   a pilot sees  ${describe(all.map((r) => r.theirs))}; another ship near ${f((100 * sum('company')) / sum('looks'), 0)}%
-  a pilot lives ${f(life, 0)} s (${each}), half of them ${f(percentile(lives, 0.5), 0)} s, under 4 s ${f((100 * sum('early')) / lives.length, 0)}%; in motion ${f((100 * sum('moving')) / sum('air'), 0)}%, ${f((60 * sum('shots')) / sum('air'))} shots/min
+  a pilot lives ${f(life, 0)} s (${each}), half of them ${f(percentile(lives, 0.5), 0)} s, under 4 s ${f((100 * sum('early')) / lives.length, 0)}%; in motion ${f((100 * sum('moving')) / sum('air'), 0)}%, ${f((60 * sum('shots')) / sum('air'))} shots/min, points/min ${f((60 * sum('points')) / sum('air'), 0)}, with rocks ${f((60 * sum('rockPoints')) / sum('air'), 0)}
   a life ends by a shot ${f((100 * sum('kills')) / lives.length, 0)}%, my shot ${f((100 * sum('killsByMe')) / lives.length, 0)}%, a rock ${f((100 * sum('byRock')) / lives.length, 0)}%, another ship ${f((100 * sum('byShip')) / lives.length, 0)}%; deaths/min in the world ${f(lives.length / seeds.length / minutes)}
   rocks (large medium small) six times in the game: ${all.map((r) => r.bySize.map((s) => s.join(' ')).join(', ')).join(' | ')}; most bullets ${Math.max(...all.map((r) => r.bullets))}, most rocks ${Math.max(...all.map((r) => r.mostRocks))}`
     )

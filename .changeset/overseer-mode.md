@@ -3,7 +3,7 @@
 '@heygrady/hexagonoids-engine': minor
 ---
 
-Overseer is a new game: a world of 10, 20 or 30 pilots, and you fly through it. They do not see you, and nothing hurts you. Your
+Overseer is a new game: a world of 10, 30 or 60 pilots, and you fly through it. They do not see you, and nothing hurts you. Your
 shots do hit rocks and ships. Each pilot lives until something kills it, and then its population learns until the ship is back. So they
 get better while you watch, and shooting somebody gives that population its turn. V shows you the whole globe. New ships come in
 all over it, and you see them grow.

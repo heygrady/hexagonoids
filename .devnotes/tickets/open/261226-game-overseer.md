@@ -35,6 +35,18 @@ the world works is in [the engine's docs](../../../packages/hexagonoids-engine/d
   ships, and 0.2, 0.8 or 1.3 explosions a minute. In the arena with 4 it is 71%, because it keeps them near the
   person. More ships help, and so does the V key, which shows all of the globe up to the horizon. So the app should
   start with 30.
+- **10, 30 or 60 ships.** With 30 the world looks sparse from further away: 3 or 4 ships after the first press of V, and 7 after the
+  second. 60 give twice as many. Somebody is on the near screen 61% of the time, in place of 40%. It is a harder world:
+
+  | Ships, large rocks | Rocks on screen | Ships on screen | A ship lives | Shot, rock, ship | Points a minute, with rocks |
+  | ------------------ | --------------- | --------------- | ------------ | ---------------- | --------------------------- |
+  | 30, 32 (Medium)    | 1.3             | 0.46            | 10 s         | 49, 39, 12%      | 3800, 960                   |
+  | 60, 45 (Medium)    | 1.7             | 0.81            | 7 s          | 45, 38, 17%      | 4770, 1090                  |
+  | 30, 80 (High)      | 3.2             | 0.41            | 7 s          | 27, 64, 8%       | 3710, 1520                  |
+  | 60, 112            | 4.6             | 0.84            | 6 s          | 28, 60, 12%      | 4680, 1690                  |
+
+  Pilots after 500 generations, half an hour for each line. With 60 ships a word for the rocks means 1.4 times as much, so that
+  nobody starves, but never more than 80: 112 is a swarm.
 
 - **Leaving opens the main menu,** on the row of the overseer, and not its own screen. There is no result to look at, and
   who leaves wants something else. To go on, there is Resume.
@@ -80,3 +92,5 @@ After 150 generations (one run) it is much the same: 15 s with 30 ships, and 18 
 - 2026-12-26: seen from further away, there were too few ships. The first press of the view key shows 15% of the globe, and
   10% of the ships were there. New ships kept away from the overseer, whom they do not see, and none came in on
   the screen. Both rules are gone for the overseer. New ships and rocks grow, so that one sees them come in.
+- 2026-12-26: 60 ships in place of 20. In Chromium it holds 60 frames a second at all three distances, with High rocks and while
+  two workers learn. The page works 0.6 to 0.8 ms on a frame, and 1.4 ms at most on 99 of 100.
