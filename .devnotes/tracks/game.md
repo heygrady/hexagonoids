@@ -18,6 +18,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 
 - Arena mode is built, and waits for the owner to play it
   ([261225-game-arena](../tickets/open/261225-game-arena.md)).
+- The arena gets options, a scoreboard and rounds, and its pilots learn when they die
+  ([261226-game-arena-options](../tickets/open/261226-game-arena-options.md)).
 - The sound effects are done
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done

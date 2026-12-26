@@ -6,8 +6,8 @@ created: 2026-12-25
 updated: 2026-12-25
 ---
 
-A new game in the main menu: Arena. Other ships fly around in the player's world, 2 to 10 of them, 4 to start
-with. Simple pilots fly them now. Trained agents are to take their place later.
+A new game in the main menu: Arena. Other ships fly around in the player's world, 1 to 10 of them, 4 to start
+with. [Pilots that learn](261225-agents-learning-pilots.md) fly them.
 
 What it does, and the numbers that tune it, are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). How the app shows it is in
