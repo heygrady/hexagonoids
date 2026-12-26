@@ -414,6 +414,20 @@ then, not 13, because learned ships crash into each other. In training the other
 **What it costs: more explosions.** The dial for that is the number of opponents. With three there are 5.3 a minute on the screen of a cruising person,
 and somebody is in view 62% of the time. With two it is 3.0 and 51%. A longer way back after a crash, 8 seconds in place of 4, makes it 6.3 and 63%.
 
+**With rocks in waves it is calmer.** All of the above was measured with seven large rocks around every ship. The owner found
+that too much, and [rocks come in waves now](../../../packages/hexagonoids-engine/docs/rocks.md). The cruising person, 3 runs trained for 20
+generations and one for 45:
+
+| Pilots                 | On screen | A visit (median) | An opponent lives | Explosions on screen |
+| ---------------------- | --------- | ---------------- | ----------------- | -------------------- |
+| 20 generations         | 62%       | 1.2 s            | 39 s              | 3.2 a minute         |
+| 45 generations (1 run) | 63%       | 1.2 s            | 50 s              | 2.4 a minute         |
+| rule-based             | 87%       | 2.4 s            | 54 s              | 2.9 a minute         |
+
+Opponents live about three times as long, and there are less than half as many explosions. A visit is shorter than it was. In
+the same 60 seconds of training the generalist scored 2,406 points and not 1,812, though its longer games allowed only 21 generations
+in place of 37 (one run each).
+
 **A new player** meets the first opponent after 3.3 seconds (2.3 to 5 in eight of ten games). In the first 40 seconds, when the pilots are as old
 as the game, somebody is in view 61% of the time. They shoot 4 times a minute, and live 13 seconds.
 
