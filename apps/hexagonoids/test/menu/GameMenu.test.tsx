@@ -30,9 +30,11 @@ vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => {
   const original =
     await importOriginal<typeof import('@heygrady/hexagonoids-engine/solid')>()
   const createReactiveEngine: typeof original.createReactiveEngine = (
-    ...args
+    options,
+    hooks
   ) => {
-    mocks.engine = original.createReactiveEngine(...args)
+    const seeded = { ...options, seed: 'menu' }
+    mocks.engine = original.createReactiveEngine(seeded, hooks)
     return mocks.engine
   }
   return { ...original, createReactiveEngine }
@@ -131,10 +133,13 @@ const breakRock = ({ engine, player, frames }: Game) => {
   expect(player().score).toBeGreaterThan(0)
 }
 
+/** Where the sparks are. The last bits can change while they stand still. */
 const sparks = ({ scene }: Game) =>
   scene.transformNodes
     .filter(({ name }) => name.startsWith('sparkOrigin'))
-    .map(({ rotationQuaternion }) => String(rotationQuaternion))
+    .map(({ rotationQuaternion }) =>
+      rotationQuaternion?.asArray().map((n) => n.toFixed(9))
+    )
 
 beforeEach(() => {
   stubStorage()
@@ -532,9 +537,10 @@ describe('arena', () => {
     const pilots = new Set<string>()
     for (let i = 0; i < 400; i++) {
       frames()
-      for (const { id, shipId, thrustPressedAt } of state.players.values()) {
+      for (const player of state.players.values()) {
+        const { id, shipId, leftPressedAt, rightPressedAt } = player
         if (shipId !== null) came.add(id)
-        if (thrustPressedAt !== null) pilots.add(id)
+        if (leftPressedAt !== null || rightPressedAt !== null) pilots.add(id)
       }
     }
     expect(came.size).toBe(5)
@@ -584,7 +590,7 @@ describe('arena', () => {
   })
 
   it('gives the player their own ship again after every crash', async () => {
-    const { engine, state, scene, player, frames } = await start()
+    const { engine, state, scene, player, frames, safeFrames } = await start()
     /** The looks of all ships in view of the game, by the name of their pool. */
     const looks = () =>
       scene.transformNodes
@@ -593,7 +599,7 @@ describe('arena', () => {
         .toSorted()
     openArena()
     press(' ')
-    frames(330)
+    safeFrames(330)
     expect(looks().filter((look) => look === 'player')).toEqual(['player'])
     expect(new Set(looks()).size).toBeGreaterThan(1)
 
@@ -662,7 +668,7 @@ describe('arena', () => {
     const game = await start()
     openArena()
     press(' ')
-    game.frames(330)
+    game.safeFrames(330)
     game.lastCrash(0)
     game.frames(70)
     expect(title()).toBe('Arena')
@@ -671,14 +677,18 @@ describe('arena', () => {
   })
 
   it('does not leave its crowd of rocks behind the title', async () => {
-    const { state, frames, engine } = await start()
+    const { state, player, frames, engine } = await start()
     openArena()
     press(' ')
     frames(2)
+    // Out of sight, on the other side of the globe. The title keeps the rocks that are on screen.
+    const ship = state.ships.get(player().shipId ?? '')
+    if (ship === undefined) throw new Error('No ship')
+    const farAway = { x: -ship.x, y: -ship.y, z: -ship.z }
     const crowd = 30
     engine.mutate((draft) => {
       for (let i = 0; i < crowd; i++) {
-        spawnRock(draft, { x: 0, y: 1, z: 0 }, 2, engine.rng)
+        spawnRock(draft, farAway, 2, engine.rng)
       }
     })
     expect(state.rocks.size).toBeGreaterThanOrEqual(crowd)
