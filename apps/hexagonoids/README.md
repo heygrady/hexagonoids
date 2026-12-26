@@ -2,7 +2,7 @@
 
 The main web application for the hexagonoids project, featuring a 3D Asteroids-style game rendered on a hexagonal sphere and an interactive Tic-Tac-Toe demo for training and playing against NEAT neural network agents.
 
-Built with Astro, SolidJS, Babylon.js, and Tailwind CSS.
+Built with Astro, SolidJS, Babylon Lite, and Tailwind CSS.
 
 ## Features
 
@@ -18,6 +18,7 @@ A 3D Asteroids clone rendered on a spherical surface using H3 hexagonal grids:
 - An arena, with 2 to 10 other ships that shoot back
 - The best 10 scores of each game, kept in your own browser
 - Sound effects, which start with the first key press and can be turned off in the settings
+- Needs a browser with WebGPU, and says so in one that has none
 
 ### Tic-Tac-Toe NEAT Demo
 
@@ -32,10 +33,10 @@ An interactive demonstration of NEAT neural network training:
 
 - **[Astro](https://astro.build/)**: Static site generation with islands architecture
 - **[SolidJS](https://www.solidjs.com/)**: Reactive UI components
-- **[Babylon.js](https://www.babylonjs.com/)**: 3D rendering engine
+- **[Babylon Lite](https://www.babylonjs.com/lite/)**: draws the game, with WebGPU
 - **[H3](https://h3geo.org/)**: Hexagonal hierarchical geospatial indexing
 - **[Tailwind CSS](https://tailwindcss.com/)** + **[DaisyUI](https://daisyui.com/)**: Styling
-- **[Nanostores](https://github.com/nanostores/nanostores)**: State management
+- **[Nanostores](https://github.com/nanostores/nanostores)**: State of the tic-tac-toe page
 - **[Tone.js](https://tonejs.github.io/)**: Sound, through `@heygrady/solid-tone`
 
 ## Pages
@@ -90,19 +91,19 @@ yarn workspace @heygrady/hexagonoids-app format
 src/
 ├── components/
 │   ├── hexagonoids/       # 3D game components
-│   │   ├── store/         # Scene, globe and camera (nanostores)
-│   │   ├── bullet/        # Projectile system
-│   │   ├── cell/          # Hexagonal cell rendering
-│   │   ├── collision/     # Exact ship and rock outline check
+│   │   ├── canvas/        # The canvas, and when a picture is drawn
+│   │   ├── engine/        # Connects the game engine, the keys and the pictures
+│   │   ├── frame/         # Works out each picture, and the exact crash check
+│   │   ├── render/        # Draws, with Babylon Lite
+│   │   ├── ship/, rock/   # Outlines
 │   │   ├── menu/          # Menus, keyboard, settings and high scores
-│   │   ├── sound/         # Sound effects
-│   │   └── *.tsx          # SolidJS/Babylon components
-│   ├── tictactoe/         # NEAT demo components
-│   │   ├── stores/        # Game and training state
-│   │   ├── hooks/         # SolidJS hooks
-│   │   ├── train.worker.ts # Runs in the training workers
-│   │   └── *.tsx          # UI components
-│   └── solid-babylon/     # Babylon.js SolidJS integration
+│   │   ├── modes/         # Play, observe mode and spawn debug
+│   │   └── sound/         # Sound effects
+│   └── tictactoe/         # NEAT demo components
+│       ├── stores/        # Game and training state
+│       ├── hooks/         # SolidJS hooks
+│       ├── train.worker.ts # Runs in the training workers
+│       └── *.tsx          # UI components
 ├── layouts/
 │   └── Layout.astro       # Base page layout
 └── pages/
@@ -115,13 +116,14 @@ More detail:
 
 - [docs/structure.md](docs/structure.md): how the game is put together, the menus, the modes and the
   observe-mode options
-- [docs/testing.md](docs/testing.md): how to test Solid hooks and Babylon.js objects
+- [docs/testing.md](docs/testing.md): how to test Solid hooks and the pictures
 
 ## Key Dependencies
 
 ### Internal Packages
 
-- **@heygrady/h3-babylon**: H3 to Babylon.js coordinate conversion
+- **@heygrady/hexagonoids-engine**: the rules of the game
+- **@heygrady/solid-tone**: sound
 - **@heygrady/tictactoe-game**: Game logic and AI players
 - **@heygrady/tictactoe-environment**: NEAT environment adapter
 - **@heygrady/tictactoe-demo**: Training utilities
@@ -130,7 +132,7 @@ More detail:
 
 - **@neat-evolution/\***: NEAT algorithm implementations
 - **h3-js**: Hexagonal geospatial indexing
-- **@babylonjs/core**: 3D rendering
+- **@babylonjs/lite**: 3D rendering
 - **solid-js**: Reactive UI framework
 
 ## Configuration

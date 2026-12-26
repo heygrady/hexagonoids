@@ -8,12 +8,10 @@ import {
   useContext,
 } from 'solid-js'
 
-import { onBeforeRender } from '../../solid-babylon/hooks/onBeforeRender'
-import { useScene } from '../../solid-babylon/hooks/useScene'
 import { BULLET_LIFETIME, DEFAULT_PLAYER_ID } from '../constants'
+import { onTick, useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
 import { useAppMode } from '../modes/AppModeProvider'
-import { moveCameraToShip } from '../ship/moveCameraToShip'
 import type { AppMode } from '../types'
 import { createHighScores, type HighScores } from './highScores'
 import {
@@ -52,7 +50,7 @@ export const useGameScreen = (): GameScreenContextValue => {
 /** Owns what is on screen. Nothing else starts, pauses or ends a game. */
 export function GameScreenProvider(props: { children: JSX.Element }) {
   const engine = useGameState()
-  const scene = useScene()
+  const frame = useFrame()
   const inputs = useInputs()
   const { appMode, setAppMode, onAppModeChange } = useAppMode()
   const { settings } = useSettings()
@@ -69,7 +67,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
         startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng)
       } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
     })
-    moveCameraToShip(scene, engine.state, DEFAULT_PLAYER_ID)
+    frame.startGame()
   }
 
   /** Take the player out. The rocks stay and drift behind the title. */
@@ -112,7 +110,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   })
 
   // Let the last explosion finish before the menu opens.
-  onBeforeRender(() => {
+  onTick(() => {
     const { endedAt, now } = engine.state
     if (endedAt === null || now - endedAt < LAST_CRASH_MS) return
     if (screen().phase === 'playing') send(result())

@@ -48,6 +48,8 @@ export function createView(width: number, height: number): View {
 /** Tell the view how large the canvas is. Costs nothing when that has not changed. */
 export function resize(view: View, width: number, height: number): void {
   if (width === view.width && height === view.height) return
+  // The page hides the canvas. There is nothing to see, and no way to divide by it.
+  if (width === 0 || height === 0) return
   view.width = width
   view.height = height
   fitBox(view)

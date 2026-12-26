@@ -1,193 +1,65 @@
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
-import { Color3 } from '@babylonjs/core/Maths/math.color'
-import { Vector3 } from '@babylonjs/core/Maths/math.vector'
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
-import type { Scene } from '@babylonjs/core/scene'
-import { latLngToVector3, vector3ToLatLng } from '@heygrady/h3-babylon'
-import {
-  pointAround,
-  restartGame,
-  ROCK_RANGE,
-  supplyRocks,
-} from '@heygrady/hexagonoids-engine'
+import { restartGame, supplyRocks } from '@heygrady/hexagonoids-engine'
 import {
   type ReactiveEngine,
   useGameState,
 } from '@heygrady/hexagonoids-engine/solid'
-import { cellToLatLng, latLngToCell } from 'h3-js'
 import { onCleanup } from 'solid-js'
 
-import { useScene } from '../../solid-babylon/hooks/useScene'
-import { createCellPolygon } from '../cell/createCellPolygon'
-import { DEFAULT_PLAYER_ID, RADIUS } from '../constants'
+import { DEFAULT_PLAYER_ID } from '../constants'
+import { onTick, useFrame } from '../engine/FrameProvider'
 import type { InputBridge } from '../engine/inputBridge'
 import { useInputs } from '../engine/InputBridgeProvider'
 import { useGameLoop } from '../engine/useGameLoop'
-import { getYawPitch } from '../ship/getYawPitch'
-import { moveCameraToShip } from '../ship/moveCameraToShip'
-import { moveNodeTo } from '../ship/orientation'
+import type { GameFrame } from '../frame/frame'
+import { spawnMarkers } from '../frame/spawnMarkers'
 
-const MARKER_RESOLUTION = 3
-const MARKER_RADIUS = RADIUS + 0.06
-const MARKER_COLOR = '#DC143C'
-const BORDER_SAMPLE_POINTS = 64
-
-function createMarker(
-  globe: TransformNode,
-  h: string,
-  name: string
-): TransformNode {
-  const scene = globe.getScene()
-  const originNode = new TransformNode(`${name}_origin`, scene)
-  originNode.parent = globe
-
-  const positionNode = new TransformNode(`${name}_position`, scene)
-  positionNode.parent = originNode
-  positionNode.position.y = RADIUS
-
-  const [lat, lng] = cellToLatLng(h)
-  const center = latLngToVector3(lat, lng, RADIUS)
-  const [yaw, pitch] = getYawPitch(center)
-  moveNodeTo(originNode, yaw, pitch)
-  positionNode.computeWorldMatrix(true)
-
-  const cellNode = createCellPolygon(scene, positionNode, h, MARKER_RADIUS)
-  const material = new StandardMaterial(`${name}_material`, scene)
-  material.diffuseColor = Color3.FromHexString(MARKER_COLOR)
-  material.emissiveColor = Color3.FromHexString(MARKER_COLOR).scale(0.4)
-  material.specularColor = Color3.Black()
-  material.alpha = 0.9
-  cellNode.material = material
-
-  return originNode
-}
-
-/** Start a game, spawn the first wave, and mark where everything appeared. */
+/** Start a game, bring in the first wave, and mark where everything appeared. */
 function startSpawnDebug(
   engine: ReactiveEngine,
   inputs: InputBridge,
-  scene: Scene
-): Set<TransformNode> {
-  const PLAYER_ID = DEFAULT_PLAYER_ID
-  const disposables = new Set<TransformNode>()
-
-  // Start a fresh game snapshot for spawn debugging.
+  frame: GameFrame
+) {
   inputs.reset()
   engine.mutate((state) => {
-    restartGame(state, PLAYER_ID, engine.rng)
+    restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
   })
-
-  const player = engine.state.players.get(PLAYER_ID)
-  const ship =
-    player?.shipId != null ? engine.state.ships.get(player.shipId) : undefined
-  if (ship == null) {
-    console.warn('[SPAWN-DEBUG] Unable to find player ship')
-    return disposables
-  }
-
-  // Snap camera to player at mode start.
-  moveCameraToShip(scene, engine.state, PLAYER_ID)
-
-  // Spawn the first wave immediately to inspect the initial spawn result.
+  frame.startGame()
   engine.mutate((state) => {
     supplyRocks(state, engine.rng)
   })
+  frame.mark(spawnMarkers(engine.state))
 
-  const spawnedRocks = Array.from(engine.state.rocks.values())
-  if (spawnedRocks.length === 0) {
-    console.warn('[SPAWN-DEBUG] No rock spawned in first wave')
-    return disposables
-  }
-
-  const [shipLat, shipLng] = vector3ToLatLng(
-    new Vector3(ship.x, ship.y, ship.z)
-  )
-  const playerCell = latLngToCell(shipLat, shipLng, MARKER_RESOLUTION)
-
-  console.log('[SPAWN-DEBUG] Player start marker', {
-    x: ship.x,
-    y: ship.y,
-    z: ship.z,
-    lat: shipLat,
-    lng: shipLng,
-    cellRes3: playerCell,
-  })
+  const { ships, rocks } = engine.state
   console.log(
-    '[SPAWN-DEBUG] First wave rock spawn markers',
-    spawnedRocks.map((rock) => {
-      const [rockLat, rockLng] = vector3ToLatLng(
-        new Vector3(rock.x, rock.y, rock.z)
-      )
-      return {
-        rockId: rock.id,
-        x: rock.x,
-        y: rock.y,
-        z: rock.z,
-        lat: rockLat,
-        lng: rockLng,
-        cellRes3: latLngToCell(rockLat, rockLng, MARKER_RESOLUTION),
-        direction: {
-          x: rock.angularVelocity.x,
-          y: rock.angularVelocity.y,
-          z: rock.angularVelocity.z,
-          speed: rock.angularVelocity.length(),
-        },
-      }
-    })
+    '[SPAWN-DEBUG] ships',
+    [...ships.values()].map(({ x, y, z }) => ({ x, y, z }))
   )
-
-  const globe = scene.getMeshByName('globe')
-  if (!(globe instanceof TransformNode)) {
-    console.warn('[SPAWN-DEBUG] Globe node not found')
-    return disposables
-  }
-
-  disposables.add(createMarker(globe, playerCell, 'spawnDebugPlayer'))
-
-  // Marker for every rock in the first spawned wave.
-  spawnedRocks.forEach((rock, index) => {
-    const [rockLat, rockLng] = vector3ToLatLng(
-      new Vector3(rock.x, rock.y, rock.z)
-    )
-    const rockCell = latLngToCell(rockLat, rockLng, MARKER_RESOLUTION)
-    disposables.add(createMarker(globe, rockCell, `spawnDebugRock_${index}`))
-  })
-
-  // Draw the circle where rocks come in as many visible marker cells (easier to see than thin lines).
-  const borderCells = new Set<string>()
-  for (let i = 0; i < BORDER_SAMPLE_POINTS; i++) {
-    const bearing = (i / BORDER_SAMPLE_POINTS) * Math.PI * 2
-    const p = pointAround(ship, bearing, ROCK_RANGE)
-    const [lat, lng] = vector3ToLatLng(new Vector3(p.x, p.y, p.z))
-    borderCells.add(latLngToCell(lat, lng, MARKER_RESOLUTION))
-  }
-  let borderIndex = 0
-  borderCells.forEach((h) => {
-    disposables.add(createMarker(globe, h, `spawnDebugBorder_${borderIndex++}`))
-  })
-
-  return disposables
+  console.log(
+    '[SPAWN-DEBUG] rocks of the first wave',
+    [...rocks.values()].map(({ id, x, y, z, angularVelocity }) => ({
+      id,
+      x,
+      y,
+      z,
+      speed: angularVelocity.length(),
+    }))
+  )
 }
 
 export function SpawnDebugController() {
   const engine = useGameState()
   const inputs = useInputs()
-  const scene = useScene()
+  const frame = useFrame()
 
-  // Start in the first frame, before the first tick. Solid does not allow a component to change
-  // the game while it is being created.
-  let disposables = new Set<TransformNode>()
-  const startObserver = scene.onBeforeRenderObservable.addOnce(() => {
-    disposables = startSpawnDebug(engine, inputs, scene)
+  // Start with the first picture. Solid does not allow a component to change the game while it is made.
+  let hasStarted = false
+  onTick(() => {
+    if (hasStarted) return
+    hasStarted = true
+    startSpawnDebug(engine, inputs, frame)
   })
   useGameLoop(inputs, DEFAULT_PLAYER_ID)
-
-  onCleanup(() => {
-    scene.onBeforeRenderObservable.remove(startObserver)
-    disposables.forEach((node) => {
-      node.dispose()
-    })
-  })
+  onCleanup(() => frame.mark([]))
 
   return null
 }

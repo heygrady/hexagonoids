@@ -1,0 +1,13 @@
+/* What the page says in place of a picture. */
+.game-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 2rem;
+  background: rgb(15 23 41);
+  color: #fff;
+  text-align: center;
+  text-wrap: balance;
+}

@@ -37,6 +37,8 @@ export interface Tools {
   devices: number
   /** Stop, wait, draw one more picture, wait again. Says how many pictures there were each time. */
   stopAndDrawOne(): Promise<[whileStopped: number, afterOne: number]>
+  /** Give the canvas another size, and draw one picture in it at once. */
+  drawAt(width: number, height: number): void
   dispose(): void
 }
 
@@ -90,7 +92,7 @@ const tools: Tools = {
         tools.reports.push(String(error))
       })
       renderer = made
-      await made.start(() => draw(made))
+      made.start(() => draw(made))
       return 'ok'
     } catch (error) {
       return error instanceof NoWebGpuError
@@ -114,13 +116,16 @@ const tools: Tools = {
     }
     return [
       await during(() => made.stop()),
-      await during(() =>
-        made.start(() => {
-          draw(made)
-          made.stop()
-        })
-      ),
+      await during(() => made.draw(() => draw(made))),
     ]
+  },
+  drawAt(width, height) {
+    const canvas = document.querySelector('canvas')
+    const made = renderer
+    if (canvas === null || made === undefined) throw new Error('Not started')
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${height}px`
+    made.draw(() => draw(made))
   },
   dispose: () => renderer?.dispose(),
 }

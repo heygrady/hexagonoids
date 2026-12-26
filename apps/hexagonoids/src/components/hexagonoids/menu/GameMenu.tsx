@@ -1,10 +1,9 @@
 import './menu.css'
 
 import { Portal } from '@solidjs/web'
-import { type Component, onCleanup, Show } from 'solid-js'
+import { type Component, createEffect, Show } from 'solid-js'
 
-import { useCanvasContainer } from '../../solid-babylon/hooks/useCanvasContainer'
-import { useSceneStore } from '../../solid-babylon/hooks/useScene'
+import { useCanvasContainer, useInView } from '../canvas/GameCanvas'
 import { ArenaScreen } from './ArenaScreen'
 import { useGameScreen } from './GameScreenProvider'
 import { HighScoresScreen } from './HighScoresScreen'
@@ -34,16 +33,13 @@ export const GameMenu: Component = () => {
   usePauseWhenAway()
 
   // Out of view, the game leaves the keyboard to the page.
-  const [$scene] = useSceneStore()
-  onCleanup(
-    $scene.listen(({ running }) => {
-      if (!running) lastRow?.blur()
-      else if (document.activeElement === document.body) {
-        if (lastRow?.isConnected) lastRow.focus({ preventScroll: true })
-        else if (menu !== undefined) focusFirstRow(menu)
-      }
-    })
-  )
+  createEffect(useInView(), (inView) => {
+    if (!inView) lastRow?.blur()
+    else if (document.activeElement === document.body) {
+      if (lastRow?.isConnected) lastRow.focus({ preventScroll: true })
+      else if (menu !== undefined) focusFirstRow(menu)
+    }
+  })
 
   const shows = (sub: string | null) => screen().sub === sub
 

@@ -12,6 +12,9 @@ Phase 7 of [the move to Babylon Lite](../../projects/01-babylon-lite/README.md).
 nothing follows single ships or rocks any more: the frame, the menus, the sounds and observe mode read
 `engine.state` when they need it. So the store has no readers.
 
+It is used in `EngineProvider`. `FrameProvider`, `GameScreenProvider`, `useGameLoop`, `useTitleRocks`, the sounds, observe
+mode and spawn debug take it from `useGameState`, and only read `engine.state` or call `tick` and `mutate`.
+
 Use the plain `createGame` in the app. If a part of the page has to follow something, such as the end of a
 game, give it one signal that is set when it happens. Then delete `features/solid` from the engine, if nothing
 else uses it.
@@ -35,3 +38,4 @@ any compute part.
 ## Log
 
 - 2026-12-25: filed.
+- 2026-12-25: phase 6 is built. Added who uses the store now.

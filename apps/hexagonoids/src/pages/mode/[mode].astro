@@ -14,11 +14,7 @@ const { mode } = Astro.params
 <Layout title={`Hexagonoids - ${mode}`}>
   <main class="container m-auto">
     <div class="max-w-screen-xl m-auto mb-10">
-      <Canvas
-        debug={false}
-        enableWebGPU={true}
-        initialAppMode={mode as 'play' | 'observe' | 'spawn-debug'}
-      />
+      <Canvas initialAppMode={mode as 'play' | 'observe' | 'spawn-debug'} />
     </div>
   </main>
 </Layout>

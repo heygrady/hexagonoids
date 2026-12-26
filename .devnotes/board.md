@@ -6,7 +6,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 **Running:** nothing.
 
-**Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; what else a complete game needs, and where the training gym fits
+**Waiting on the owner:** play [the game with Babylon Lite](tickets/open/261225-game-lite-switch.md) before it goes live;
+play [arena mode](tickets/open/261225-game-arena.md) and say if the numbers are right; what else a complete game needs, and where the training gym fits
 ([261225-game-complete-game](tickets/open/261225-game-complete-game.md)); two choices for
 [the move to Babylon Lite](projects/01-babylon-lite/README.md#open-decisions).
 
@@ -16,7 +17,7 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
 | [261225-game-arena](tickets/open/261225-game-arena.md)                     | Arena mode, a game against other ships                    |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
-| [261225-game-lite-switch](tickets/open/261225-game-lite-switch.md)         | Lite, phase 6: draw the game with Babylon Lite            |
+| [261225-game-lite-switch](tickets/open/261225-game-lite-switch.md)         | Lite, phase 6: built, and waits for the owner to play it  |
 | [261225-game-no-engine-store](tickets/open/261225-game-no-engine-store.md) | Lite, phase 7: take the game out of the Solid store       |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
 

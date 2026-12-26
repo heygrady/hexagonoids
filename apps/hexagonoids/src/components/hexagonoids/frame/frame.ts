@@ -132,7 +132,7 @@ export function createFrame(
   const lightOver = createLight()
   let spot = colorOfLatitude(0)
   let marked: Float32Array[] = []
-  let lastNow = engine.state.now
+  let lastNow: number | undefined
 
   // Kept for as long as the thing is in the game.
   const rockShapes = new Map<string, number>()
@@ -265,12 +265,13 @@ export function createFrame(
     },
     fill(lists) {
       const { bullets, now, players, rocks, ships } = engine.state
+      const before = lastNow ?? now
       // Observe mode starts each game with a clock of its own.
-      if (now < lastNow) {
+      if (now < before) {
         cells.clear()
-        debris.resetClock(lastNow, now)
+        debris.resetClock(before, now)
       }
-      const milliseconds = Math.max(0, now - lastNow)
+      const milliseconds = Math.max(0, now - before)
       lastNow = now
       forgetLost(rockShapes, rocks)
       forgetLost(looks, ships)

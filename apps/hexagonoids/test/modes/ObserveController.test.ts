@@ -10,17 +10,11 @@ let frameMs = 0
 let game: ReactiveEngine
 const onGenerationBest = vi.fn()
 
-vi.mock('../../src/components/solid-babylon/hooks/useScene', () => ({
-  useScene: () => ({
-    getEngine: () => ({ getDeltaTime: () => frameMs }),
-    getTransformNodeByName: () => null,
-    onBeforeRenderObservable: {
-      add: (frame: () => void) => {
-        onFrame = frame
-      },
-      remove: () => {},
-    },
-  }),
+vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
+  useFrame: () => ({ startGame: () => {} }),
+  onTick: (move: (milliseconds: number) => void) => {
+    onFrame = () => move(frameMs)
+  },
 }))
 
 vi.mock('@heygrady/hexagonoids-engine/solid', async (importOriginal) => ({

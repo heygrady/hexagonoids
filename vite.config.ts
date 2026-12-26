@@ -77,7 +77,7 @@ export default defineConfig({
           // A frame callback reads the newest values, like an event handler.
           'solid/reactivity': [
             'error',
-            { customReactiveFunctions: ['onBeforeRender'] },
+            { customReactiveFunctions: ['onTick', 'onPicture'] },
           ],
         },
       },
