@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   reportStatus: (_event: unknown) => {},
   /** Stands for the workers in which the pilots of the arena learn. */
   startPopulations: vi.fn(),
+  reportGeneration: (_name: string, _generation: unknown) => {},
   closePopulations: vi.fn(async () => {}),
   hold: vi.fn(),
   release: vi.fn(),
@@ -63,8 +64,9 @@ vi.mock(
 )
 
 vi.mock('../../src/components/hexagonoids/training/startPopulations', () => ({
-  startPopulations: () => {
+  startPopulations: (onGeneration: typeof mocks.reportGeneration) => {
     mocks.startPopulations()
+    mocks.reportGeneration = onGeneration
     return {
       evolve: () => new Promise(() => {}),
       stop: async () => {},
@@ -664,6 +666,26 @@ describe('arena', () => {
     expect(closePopulations).toHaveBeenCalledOnce()
     click('Play')
     expect(startPopulations).toHaveBeenCalledOnce()
+  })
+
+  it('shows how strong its pilots are by now', async () => {
+    await start()
+    openArena()
+    const strength = () => screen.queryByText(/^AI strength/)?.textContent
+    expect(strength()).toBeUndefined()
+    act(() =>
+      mocks.reportGeneration('miner:NEAT', {
+        champion: { generation: 1, fitness: 0 },
+      })
+    )
+    expect(strength()).toBe('AI strength -2.7')
+    press(' ')
+    expect(strength()).toBe('AI strength -2.7')
+
+    press('Escape')
+    click('End game')
+    press('Escape')
+    expect(strength()).toBeUndefined()
   })
 
   it('trains no more when the game goes', async () => {

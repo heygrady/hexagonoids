@@ -200,6 +200,9 @@ describe.each([
     await expect
       .poll(learning)
       .toEqual(['generalist:NEAT', 'hunter:NEAT', 'miner:NEAT'])
+    await page
+      .getByText(/^AI strength [-+]?\d\.\d$/)
+      .waitFor({ state: 'attached' })
     // One has the populations, and the others do the work.
     expect(workers().length).toBeGreaterThan(1)
     await page.keyboard.press('Space')

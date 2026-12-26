@@ -1,0 +1,16 @@
+/* It lies over the canvas and scales with it. A font size is the height of a capital letter. */
+.arena-strength {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  color: #fff;
+  pointer-events: none;
+}
+
+.arena-strength p {
+  position: absolute;
+  right: 3cqh;
+  bottom: 3cqh;
+  font-size: 3cqh;
+}

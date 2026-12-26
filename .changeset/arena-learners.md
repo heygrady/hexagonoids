@@ -11,6 +11,9 @@ newest pilots. Until there are any, a rule-based pilot flies.
 The training goes on in a pause and between two games, and rests while the page is hidden. Back in the main menu it ends, and only
 the best pilots are kept, until the page closes.
 
+A number at the bottom right says how strong they are: at 0 they are as good as the rule-based pilot, and at -1 one standard deviation worse. The training takes half of
+the cores, and at most six.
+
 Observe mode trains on the same workers, with other random numbers on each visit. `createTraining` accepts `workers`, so that
 several populations can share them.
 

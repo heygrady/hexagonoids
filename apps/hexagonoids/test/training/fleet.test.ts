@@ -1,5 +1,5 @@
 import type { Champion } from '@neat-evolution/evolution-session'
-import { expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 vi.mock('@neat-evolution/evolution-session', () => ({
   // A network is hard to tell from another. So each test gets the champion back.
@@ -44,4 +44,43 @@ it('drops the oldest hero, even when its score was the highest', () => {
   for (const generation of [1, 2, 3, 4])
     fleet.add('miner', champion(generation))
   expect(picks(fleet, 4)).toEqual([4, 3, 2, 4])
+})
+
+describe('the strength of the heroes', () => {
+  const add = (
+    fleet: ReturnType<typeof createFleet>,
+    goal: 'miner' | 'hunter',
+    generation: number,
+    fitness: number
+  ) => fleet.add(goal, { generation, fitness } as Champion)
+  const strengthOf = (goal: 'miner' | 'hunter', fitness: number) => {
+    const fleet = createFleet()
+    add(fleet, goal, 1, fitness)
+    return fleet.strength() ?? Number.NaN
+  }
+
+  it('is unknown before the first generation is done', () => {
+    expect(createFleet().strength()).toBeUndefined()
+  })
+
+  it('is below zero until they score like the rule-based pilot', () => {
+    expect(strengthOf('miner', 1000)).toBeLessThan(-2)
+    expect(strengthOf('miner', 20_000)).toBeGreaterThan(2)
+  })
+
+  it('counts each goal on a scale of its own', () => {
+    // A hunter gets fewer points than a miner that is as good.
+    expect(strengthOf('hunter', 3000)).toBeGreaterThan(
+      strengthOf('miner', 3000)
+    )
+  })
+
+  it('forgets earlier generations, but not when a population starts again', () => {
+    const fleet = createFleet()
+    for (let i = 1; i <= 10; i++) add(fleet, 'miner', i, 1000)
+    for (let i = 11; i <= 20; i++) add(fleet, 'miner', i, 8000)
+    expect(fleet.strength()).toBe(strengthOf('miner', 8000))
+    add(fleet, 'miner', 1, 0)
+    expect(fleet.strength()).toBe(strengthOf('miner', 8000))
+  })
 })

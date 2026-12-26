@@ -20,6 +20,7 @@ EngineProvider                 the game engine and its hooks
               ModeGameLoop     moves the game on, one way per mode
               GameSound        plays sounds as things happen
               ObserveOverlay   what observe mode is doing, in words
+              ArenaStrength    how good the learning pilots are by now
               GameMenu         every menu, and the keyboard
 ```
 
@@ -287,6 +288,9 @@ them, and the arena three:
   ship that comes back gets the next one, and the populations take turns. A ship in flight keeps its pilot. The heroes
   stay until the page closes. A player who comes back to the arena finds them there, and they fly until the new
   populations have learned for as many generations.
+- **Strength.** `ArenaStrength` shows how good the heroes are, as a z-score: 0 is as good as the rule-based pilot. `strength` in
+  `training/fleet.ts` works it out from what the champions of the last ten generations scored in training, less the part
+  that is luck. A change of a goal, of the games or of the population size needs new numbers there.
 - **Memory.** A worker holds about 150 MB, nearly all of it room that the browser keeps for new objects. A page cannot
   make that smaller, and a worker that only waits holds it too. That is why they end with the arena.
 

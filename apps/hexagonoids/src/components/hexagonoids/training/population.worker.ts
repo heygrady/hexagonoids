@@ -9,8 +9,14 @@ import {
 } from '@neat-evolution/evolution-session'
 import { createRNG } from '@neat-evolution/utils'
 
-/** One core stays free for the game. Every worker takes about 150 MB of memory. */
-const WORKERS = Math.max(1, navigator.hardwareConcurrency - 1)
+/**
+ * Half of the cores, and at most six. The pilots of more workers are no harder to beat, and every worker takes about
+ * 150 MB of memory.
+ */
+const WORKERS = Math.min(
+  6,
+  Math.max(1, Math.floor(navigator.hardwareConcurrency / 2))
+)
 
 // This worker holds the populations. The workers that it starts score and breed the networks, for all of them.
 const workers = new SharedWorkers({
