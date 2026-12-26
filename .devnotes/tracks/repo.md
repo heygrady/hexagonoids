@@ -28,5 +28,6 @@ Code: everything at the root, `packages/template-ts`, `apps/hexagonoids/astro.co
 - [261225-repo-old-mode-redirects](../tickets/open/261225-repo-old-mode-redirects.md)
 - [261225-repo-unused-files](../tickets/open/261225-repo-unused-files.md)
 - [261225-repo-oversized-files](../tickets/open/261225-repo-oversized-files.md)
+- [261225-repo-node-crashes](../tickets/open/261225-repo-node-crashes.md)
 - [261225-repo-babylon-cleanup](../tickets/open/261225-repo-babylon-cleanup.md), after the
   [move to Babylon Lite](../projects/01-babylon-lite/README.md)
