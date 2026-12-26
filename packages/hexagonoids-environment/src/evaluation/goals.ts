@@ -6,15 +6,17 @@ export interface Goal {
   rock: number
   /** What a point for a ship is worth. */
   ship: number
+  /** Whether a network loses points in close calls, see `scoreTogether`. */
+  closeCalls: boolean
 }
 
 export const GOALS = {
   /** Shoots down ships. Rocks count a little, because at first an agent hardly ever hits a ship. */
-  hunter: { rock: 0.1, ship: 1 },
-  /** Shoots rocks. */
-  miner: { rock: 1, ship: 0 },
+  hunter: { rock: 0.1, ship: 1, closeCalls: true },
+  /** Shoots rocks. With close calls it learns to keep away from them. */
+  miner: { rock: 1, ship: 0, closeCalls: false },
   /** Plays for the scoreboard of the arena, where a ship is worth as much as 20 large rocks. */
-  generalist: { rock: 1, ship: 1 },
+  generalist: { rock: 1, ship: 1, closeCalls: true },
 } as const satisfies Record<string, Goal>
 
 export type GoalName = keyof typeof GOALS

@@ -15,6 +15,11 @@ const sprinkler: CreatePilot = () => ({
 })
 const nothing: CreatePilot = () => ({ fly: () => keys })
 
+const presses = (outputs: number[]): StaticExecutor => {
+  const forward = () => outputs
+  return { forward, forwardBatch: (batch) => batch.map(forward) }
+}
+
 describe('flyTogether', () => {
   it('gives each network its flights, also when there are more networks than seats', () => {
     const results = flyTogether([sprinkler, nothing, sprinkler], 5, 'flights', {
@@ -66,13 +71,25 @@ describe('flyTogether', () => {
 
 describe('scoreTogether', () => {
   it('gives each network the average of its flights', () => {
-    const presses = (outputs: number[]): StaticExecutor => {
-      const forward = () => outputs
-      return { forward, forwardBatch: (batch) => batch.map(forward) }
-    }
     const networks = [presses([1, 1, 0, 1]), presses([1, 0, 0, 0])]
     const [busy = 0, idle] = scoreTogether(networks, GOALS.miner, 12, 'score')
     expect(busy).toBeGreaterThan(0)
     expect(idle).toBe(0)
+  })
+
+  it('takes points away from a network that does not get out of the way', () => {
+    const networks = Array(10).fill(presses([1, 1, 0, 1]))
+    const score = (closeCalls: boolean) => {
+      const goal = { ...GOALS.generalist, closeCalls }
+      return scoreTogether(networks, goal, 6, 'close calls')
+    }
+    const before = score(false)
+    const after = score(true)
+    // They all press the same keys, so each keeps the same share, and the flights are the same as before.
+    const shares = after.map((points, i) => points / (before[i] ?? 0))
+    const [share = 1] = shares
+    expect(share).toBeLessThan(0.9)
+    for (const other of shares) expect(other).toBeCloseTo(share)
+    expect([0, 1, 2, 3].map((n) => (n / 4) ** 2)).toContain(share)
   })
 })

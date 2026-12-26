@@ -167,8 +167,8 @@ of each run. This exam is wider than the one of the first table, so compare only
 - **A start in danger teaches nothing**, because the score hardly shows who got away. **Close calls do**: all networks of a world get the
   same ones, moments from that world with the rocks and ships that were there.
 - **They cost time**: about half more for a generation, and part of that is that pilots live longer. With the same computing time (300
-  generations) the last form makes about the same points, 4,414, and hits a rock 1.19 times a minute. The game does not have
-  them yet: that is decided together with the next inputs.
+  generations) the last form makes about the same points, 4,414, and hits a rock 1.19 times a minute. The owner took the
+  longer generations for the better pilots, so the game has the last form.
 - **A miner hides with them.** It lives 46 seconds in place of 16, but breaks 7 rocks a minute in place of 16. It never gets them.
 - **Holding thrust and fire** makes 638 points with a pilot's gun, and fire alone 728. So pilots do more than spray.
 

@@ -13,7 +13,7 @@ const flight = (what: Partial<GameMetrics>): GameMetrics => ({
   timeMoving: 60_000,
   ...what,
 })
-const goal: Goal = { rock: 1, ship: 2 }
+const goal: Goal = { rock: 1, ship: 2, closeCalls: false }
 const rock: Hit = { what: 'rock', points: 50, speed: 1 }
 
 describe('scoreFlight', () => {

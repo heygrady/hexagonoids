@@ -174,8 +174,8 @@ const mean = (numbers: readonly number[]) =>
 /**
  * What networks score for a goal when they fly together: the average of the flights of each.
  *
- * Then all of them get the same close calls: moments from this world in which a rock was about to hit somebody. A network
- * keeps the share of its score that is the share of rocks that it gets away from.
+ * Then all of them get the same close calls, if the goal has them: moments from this world in which a rock was about to hit
+ * one of them. The score is multiplied by the square of the share that a network gets away from.
  */
 export function scoreTogether(
   networks: readonly StaticExecutor[],
@@ -192,7 +192,9 @@ export function scoreTogether(
   const moments: CloseCall[] = []
   const flown = flyTogether(pilots, flights, seed, {
     ...config,
-    onCloseCall: (moment) => moments.push(moment),
+    ...(goal.closeCalls && {
+      onCloseCall: (moment: CloseCall) => moments.push(moment),
+    }),
   })
   const count = Math.min(CLOSE_CALLS, moments.length)
   const calls = Array.from({ length: count }, (_, i) =>

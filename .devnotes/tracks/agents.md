@@ -21,7 +21,7 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
   that say what is dangerous and where to aim, and train for one of three goals: hunter, miner or generalist. `demo exam`
   measures how well an agent really plays.
 - These pilots learn in the visitor's browser when they lose a ship in the arena. Only points of the game pay, and a generation flies
-  together, so more generations mean better pilots. The owner has to play that
+  together, so more generations mean better pilots. Hunter and generalist also get close calls, and hit a third fewer rocks. The owner has to play that
   ([261225-agents-learning-pilots](../tickets/open/261225-agents-learning-pilots.md)).
 - Tic-tac-toe is the place to find a method that trains strong agents
   ([project](../projects/02-tictactoe-training/README.md)). It is found and built: after about 100
