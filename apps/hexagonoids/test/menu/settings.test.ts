@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vite-plus/test'
 import {
   type GameSettings,
   loadSettings,
+  rocksOfWorld,
   saveSettings,
   SETTINGS_KEY,
 } from '../../src/components/hexagonoids/menu/settings'
@@ -49,7 +50,7 @@ it.each([
   '{"rocks":"toString"}',
   '{"population":"old"}',
   '{"ships":30}',
-  '{"ships":"40"}',
+  '{"ships":"20"}',
   '{"overseerRocks":"none"}',
   '{"lastGame":"chess"}',
 ])('reads %j as if nothing was saved', (text) => {
@@ -65,6 +66,16 @@ it('keeps what is good', () => {
     sound: false,
     population: 'heroes',
   })
+})
+
+it('has more rock for a crowd of ships, but never more than the most', () => {
+  const levels = ['low', 'medium', 'high'] as const
+  for (const ships of ['10', '30'] as const) {
+    expect(levels.map((level) => rocksOfWorld(ships, level))).toEqual([
+      20, 32, 80,
+    ])
+  }
+  expect(levels.map((level) => rocksOfWorld('60', level))).toEqual([28, 45, 80])
 })
 
 it('works when storage is blocked', () => {

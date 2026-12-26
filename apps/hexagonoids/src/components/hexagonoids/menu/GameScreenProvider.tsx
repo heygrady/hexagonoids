@@ -39,7 +39,7 @@ import {
   type ScreenState,
   screenAt,
 } from './screenState'
-import { ROCKS } from './settings'
+import { ROCKS, rocksOfWorld } from './settings'
 import { useSettings } from './SettingsProvider'
 
 /** The pieces of a ship fly for as long as a bullet, at most. */
@@ -103,8 +103,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
         startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
       } else if (game === 'overseer') {
         const { ships, overseerRocks } = settings()
-        const choices = { ships: Number(ships), rocks: ROCKS[overseerRocks] }
-        world.enter(state, choices, engine.rng)
+        const rocks = rocksOfWorld(ships, overseerRocks)
+        world.enter(state, { ships: Number(ships), rocks }, engine.rng)
       } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
     })
     frame.startGame()

@@ -84,8 +84,8 @@ A world full of pilots that live, die and evolve, for as long as one likes. A pe
 - **Each pilot is a living hero.** When it dies, its population evolves until it comes back, with the rule above. Nobody learns
   at other times.
 - **The world does not start again.** It goes on when one comes back from the menu.
-- **Room for each.** The screen shows 3% of the globe, so about 33 ships have a screen each. The owner named 10, 50 and 100 and
-  asked for "each one can have a player's view sized part of the world". So the choices are 10, 20 and 30.
+- **Room for each.** The screen shows 3% of the globe, so about 33 ships have a screen each. The choices are 10, 30 and 60, and
+  it starts at 30. With 60 the world is crowded, and one sees somebody most of the time.
 - **Rocks for everybody**, spread over the globe, and not in waves for one person. As with the arena: busy in places, never a
   swarm, and never empty after a long time.
 - **The overseer guides them.** What happens in the world becomes training. The first version: the seconds before a death are kept

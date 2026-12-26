@@ -65,10 +65,10 @@ export interface Lists {
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
  * - all rocks of a game, should they have the same shape: about 200 on the globe with many rocks;
- * - the bullets of the overseer's world, where 30 pilots shoot at most 7 each, and the 6 sparks of each thing that they
- *   hit. With the whole globe in view and nobody ever letting go of the trigger, that is 190;
- * - a flame for each of 31 ships;
- * - a few: the player's ship and lives, 5 other ships that look the same and their wreckage, or the same digit again and
+ * - the bullets of the overseer's world, where 60 pilots shoot at most 7 each, and the 6 sparks of each thing that they
+ *   hit;
+ * - a flame for each of 61 ships;
+ * - a few: the player's ship and lives, 12 other ships that look the same and their wreckage, or the same digit again and
  *   again;
  * - all 842 cells of the globe: 830 with 6 sides and 12 with 5;
  * - the triangles of the board of the arena, when it is open and has 10 opponents with many points: 1600;
@@ -76,9 +76,9 @@ export interface Lists {
  */
 const ROOM = {
   rocks: 256,
-  bullets: 512,
-  flames: 32,
-  few: 16,
+  bullets: 1024,
+  flames: 64,
+  few: 32,
   cells: 5040,
   words: 3072,
   markers: 1024,

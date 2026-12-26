@@ -35,5 +35,6 @@ generator and the same keys. New things in such a game get new ids, also in a wo
 ## What it costs
 
 A step with 30 networks and 110 rocks takes 0.04 ms of processor time in Node, a third of it for the networks, and 0.3 ms
-at worst. With 30 rule-based pilots it takes 0.07 ms, and 0.5 ms at worst. `tick.mjs` and `world.mjs` in [the
+at worst. With 60 networks and 270 rocks it takes 0.1 ms, and 0.33 ms at worst. With 30 rule-based pilots it takes 0.07 ms, and
+0.5 ms at worst. `tick.mjs` and `world.mjs` in [the
 project](../../../.devnotes/projects/04-living-world/) measure all of this.

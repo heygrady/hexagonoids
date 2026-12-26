@@ -69,7 +69,8 @@ Up to 64, more rocks kill opponents sooner too, and that makes up for them. From
 hardly a breath.
 
 With 10 to 30 ships it is the same, give or take a tenth of a rock. The mix of sizes after ten minutes is still there
-after an hour.
+after an hour. With 60 ships and 45 large rocks there are 1.7 on the screen. With 112 it is a
+swarm: 4.6 on the screen, and eight or more for a seventh of the time.
 
 ## The numbers
 

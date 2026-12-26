@@ -210,22 +210,24 @@ it('has room for an arena with 10 opponents', () => {
   // On a busy computer this takes longer than a test may by default.
 }, 30_000)
 
-it('has room for an overseer with 30 pilots, and the whole globe in view', () => {
-  const game = start(30, startOverseer)
+it('has room for an overseer with 60 pilots, and the whole globe in view', () => {
+  const game = start(60, startOverseer)
+  game.state.globeRocks = 80
   // Without the score, which hangs in front of the camera.
   game.player().startedAt = null
   nextZoom(game.frame.view)
   nextZoom(game.frame.view)
-  const { most, faults } = play(game, 30)
+  const { most, faults } = play(game, 15)
   expect(faults).toEqual([])
   expect(most.get('bullet')).toBeGreaterThan(20)
   const others = Object.keys(SHIP_SHAPES).filter((look) => look !== 'player')
   const seen = others.reduce((sum, look) => sum + (most.get(look) ?? 0), 0)
-  expect(seen).toBeGreaterThan(8)
+  expect(seen).toBeGreaterThan(15)
   // Nothing hit the overseer.
   expect(game.player().alive).toBe(true)
   expect(game.player().lives).toBe(3)
-})
+  // On a busy computer this takes longer than a test may by default.
+}, 30_000)
 
 it.each([
   ['normal', 0],
