@@ -6,16 +6,22 @@ created: 2026-12-25
 updated: 2026-12-25
 ---
 
-With the new defaults of neat-js 0.8, DES-HyperNEAT is about 20 times slower. Four generations with the normal population
-took 197 seconds, and 9 seconds with the old defaults, on a busy machine. Visitors can choose it on the page, and a
-speed-up in neat-js is on its way
-([pull request 35](https://github.com/neat-evolution/neat-js/pull/35)). Until then, whoever picks it waits long.
+The defaults of neat-js 0.8 made both methods much slower, and their settings are being tuned for that. Four generations of
+tic-tac-toe with the normal population, 4 threads, on a busy machine:
 
-ES-HyperNEAT was slow with the old defaults already: @@ESTIME@@
+| Method        | old defaults | neat-js 0.8.0 | neat-js 0.8.1 |
+| ------------- | -----------: | ------------: | ------------: |
+| ES-HyperNEAT  |  not measured |         50 s |          17 s |
+| DES-HyperNEAT |          9 s |  197 to 217 s |          67 s |
+
+NEAT needs about 1.5 seconds. Both stay on the page, slow or not: it is a showcase of all five. The page works while one of
+them trains. In a trial with DES-HyperNEAT the first match started at once, 29 games could be played in 45 seconds, the page
+was never busy longer than 64 ms, and a switch to NEAT in the middle of a generation took 0.7 seconds.
 
 ## Done when
 
-- [ ] The repo uses the neat-js with the speed-up, and both methods are timed again in the app, with four generations.
+- [ ] The repo uses the neat-js with the tuned settings, and both methods are timed again in the app, with four
+      generations.
 - [ ] Their strength after 100 generations is in [the project](../../projects/02-tictactoe-training/README.md), and the
       page's sentence about the HyperNEAT methods still fits it. DES-HyperNEAT was never measured that far.
 

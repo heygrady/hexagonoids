@@ -3,8 +3,8 @@
 **Question:** why do the tic-tac-toe agents stay weak, and what makes them strong?
 **Answer:** they start with almost no links between inputs and outputs, their score hides who won, and a population
 that is all alike cannot close its last hole. With all links from the start, a new kind of tournament and four
-populations in place of one, all 24 trainings with the finished code gave an agent that cannot be beaten, after 100
-generations. Today's page gives one that loses 14.8% of its games to random moves.
+populations in place of one, a visitor plays an agent that cannot be beaten after two minutes, in 6 of 6 runs. The page
+of before gives one that loses 13.8% of its games to random moves.
 
 Tic-tac-toe is the small place to find this out. What works here goes to hexagonoids next, so the method
 does not need a perfect player or a perfect score.
@@ -271,18 +271,22 @@ setting "generations per match" goes up to 100.
 
 ## The other methods
 
-The same as in "What it does", after 100 generations:
+After 100 generations, measured as in "What it does":
 
-| Method       | Runs | Loses to random      | Loses to perfect     | Cannot be beaten | Seconds a run |
-| ------------ | ---- | -------------------- | -------------------- | ---------------- | ------------- |
-| NEAT         | 24   | 0%                   | 0%                   | 24 of 24         | 40            |
-| CPPN         | 8    | 0%                   | 0%                   | 8 of 8           | 43            |
-| HyperNEAT    | 8    | 9.3%, 10.5% at worst | 16.4%, 22.5% at worst | 0 of 8          | 33            |
-| ES-HyperNEAT | 3    | 11.4%, 12.9% at worst | 24.5%, 44.9% at worst | 0 of 3         | 189           |
-| DES-HyperNEAT | 0   | not known            |                      |                  | over 900      |
+| Method        | neat-js | Runs | Loses to random, average and worst | Loses to perfect, average and worst | Cannot be beaten |
+| ------------- | ------- | ---- | ---------------------------------- | ----------------------------------- | ---------------- |
+| NEAT          | 0.8     | 12   | 0.0%, 0.1%                         | 0.1%, 0.5%                          | 10 of 12         |
+| CPPN          | 0.8     | 4    | 0%                                 | 0%                                  | 4 of 4           |
+| HyperNEAT     | 0.8     | 4    | 10.3%, 11.8%                       | 30.8%, 72.5%                        | 0 of 4           |
+| ES-HyperNEAT  | 0.7     | 3    | 11.4%, 12.9%                       | 24.5%, 44.9%                        | 0 of 3           |
+| DES-HyperNEAT | -       | 0    | not known                          |                                     |                  |
 
-All five stay in the list on the page, because trying them is the point of it. The page says that the HyperNEAT ones play
-worse here. HyperNEAT stopped getting better after about 70 generations.
+With 0.7, CPPN had 8 of 8 and HyperNEAT 0 of 8 (9.3% to random moves). On 0.8.0, one run of ES-HyperNEAT was stopped
+after 12 minutes, and one of DES-HyperNEAT on 0.7 after 15. The release after it is about three times faster
+([261225-agents-time-des-hyperneat](../../tickets/open/261225-agents-time-des-hyperneat.md)).
+
+All five stay on the page, because it is a showcase of them. The page says that HyperNEAT and ES-HyperNEAT play worse
+here. The game never waits for a slow one.
 
 ## Sources
 
