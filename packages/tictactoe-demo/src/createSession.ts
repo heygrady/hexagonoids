@@ -29,6 +29,50 @@ export interface SessionOptions extends Pick<
 /** How many matches each network plays in a generation. */
 const MATCHES = 1600
 
+/** 3×3 board coordinates in normalized [-1, 1] space for Tic-Tac-Toe spatial substrates. */
+const BOARD_GRID: Array<[x: number, y: number]> = [
+  [-1, -1],
+  [0, -1],
+  [1, -1],
+  [-1, 0],
+  [0, 0],
+  [1, 0],
+  [-1, 1],
+  [0, 1],
+  [1, 1],
+]
+
+/**
+ * Spatial substrate for indirect encodings:
+ * - HyperNEAT: two 3×3 input planes (own marks, opponent marks) offset horizontally + 3×3 output board.
+ * - DES-HyperNEAT: two separate 3×3 input planes `[own, opp]` and one 3×3 output plane (cuts losses vs perfect ~10×).
+ * - ES-HyperNEAT keeps `'line'` because single-plane offset performed worse in benchmarks.
+ */
+function substrateOptions(name: AlgorithmName) {
+  if (name === 'HyperNEAT') {
+    return {
+      inputConfig: [
+        ...BOARD_GRID.map(([x, y]): [number, number] => [
+          x * 0.75 - 0.15,
+          y * 0.75,
+        ]),
+        ...BOARD_GRID.map(([x, y]): [number, number] => [
+          x * 0.75 + 0.15,
+          y * 0.75,
+        ]),
+      ],
+      outputConfig: BOARD_GRID,
+    }
+  }
+  if (name === 'DES-HyperNEAT') {
+    return {
+      inputConfig: [BOARD_GRID, BOARD_GRID],
+      outputConfig: [BOARD_GRID],
+    }
+  }
+  return {}
+}
+
 /**
  * Creates a session that evolves one population of tic-tac-toe players in this thread. The settings
  * are the defaults of neat-js, apart from the activations.
@@ -79,6 +123,7 @@ export function createSession({
       ...(name === 'CPPN'
         ? { standaloneOutputActivation: move }
         : { outputActivation: move }),
+      ...substrateOptions(name),
     },
   })
 }
