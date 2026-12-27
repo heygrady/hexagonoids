@@ -1,5 +1,5 @@
 import type { StaticExecutor } from '@neat-evolution/executor'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import {
   type CreatePilot,
@@ -7,6 +7,10 @@ import {
   scoreTogether,
 } from '../../src/evaluation/flyTogether.js'
 import { GOALS } from '../../src/evaluation/goals.js'
+import {
+  setAcceleratedRunner,
+  tryAutoLoadNodeRunner,
+} from '../../src/native/registry.js'
 
 const keys = { left: false, right: false, thrust: false, fire: false }
 /** Flies, turns and fires all the time, and so hits something now and then. */
@@ -70,6 +74,14 @@ describe('flyTogether', () => {
 })
 
 describe('scoreTogether', () => {
+  beforeEach(() => {
+    // These tests pass plain JS mock executors (`presses`), so explicitly disable the native runner.
+    setAcceleratedRunner(null)
+  })
+  afterEach(() => {
+    tryAutoLoadNodeRunner('auto')
+  })
+
   it('gives each network the average of its flights', () => {
     const networks = [presses([1, 1, 0, 1]), presses([1, 0, 0, 0])]
     const [busy = 0, idle] = scoreTogether(networks, GOALS.miner, 12, 'score')

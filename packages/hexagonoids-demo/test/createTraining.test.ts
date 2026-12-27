@@ -1,4 +1,8 @@
-import { GOAL_NAMES, INPUT_COUNT } from '@heygrady/hexagonoids-environment'
+import {
+  getPackedPhenotype,
+  GOAL_NAMES,
+  INPUT_COUNT,
+} from '@heygrady/hexagonoids-environment'
 import {
   championExecutor,
   type Generation,
@@ -29,6 +33,7 @@ describe('createTraining', () => {
       if (champion == null) throw new Error('No generation finished')
       expect(champion.generation).toBe(2)
       const network = championExecutor(algorithms[method], champion)
+      expect(getPackedPhenotype(network)?.version).toBe(1)
       expect(network.forward(new Array(INPUT_COUNT).fill(0.5))).toHaveLength(4)
     }
   )

@@ -54,9 +54,9 @@ const rng = createRNG()
 
 /** How the populations with each goal evolve. */
 const METHODS: Record<GoalName, AlgorithmName> = {
-  hunter: 'NEAT',
-  miner: 'NEAT',
-  generalist: 'NEAT',
+  hunter: 'CPPN',
+  miner: 'CPPN',
+  generalist: 'CPPN',
 }
 
 /**
@@ -169,16 +169,31 @@ for (const method of SUPPORTED_ALGORITHMS) {
   sessions.set(`observe:${method}`, whenNeeded(create))
 }
 
-// Load WASM in the coordinator worker too so champion trials (`tryOut`) run at native speed.
-void fetch('/wasm/hexagonoids_wasm.wasm')
-  .then((response) => (response.ok ? response.arrayBuffer() : null))
-  .then((bytes) => (bytes !== null ? createWasmRunner(bytes) : null))
-  .then((runner) => {
-    if (runner !== null) setAcceleratedRunner(runner)
-  })
-  .catch(() => {
-    // Keep TypeScript fallback
-  })
+// Buffer messages until Rust/WASM is loaded so training and champion trials never silently fall back to JS.
+const queued: MessageEvent[] = []
+const buffer = (event: MessageEvent) => {
+  queued.push(event)
+}
+self.addEventListener('message', buffer)
 
-if (import.meta.env.TELEMETRY) recordToPage()
-servePopulations(Object.fromEntries(sessions))
+async function start() {
+  const wasmResponse = await fetch('/wasm/hexagonoids_wasm.wasm')
+  if (!wasmResponse.ok) {
+    throw new Error(
+      `Failed to load /wasm/hexagonoids_wasm.wasm (${wasmResponse.status} ${wasmResponse.statusText})`
+    )
+  }
+  setAcceleratedRunner(await createWasmRunner(await wasmResponse.arrayBuffer()))
+  self.removeEventListener('message', buffer)
+  if (import.meta.env.TELEMETRY) recordToPage()
+  servePopulations(Object.fromEntries(sessions))
+  for (const event of queued) {
+    self.dispatchEvent(new MessageEvent('message', { data: event.data }))
+  }
+}
+
+start().catch((error: unknown) => {
+  setTimeout(() => {
+    throw error
+  })
+})

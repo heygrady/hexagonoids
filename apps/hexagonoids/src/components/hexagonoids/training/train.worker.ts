@@ -6,15 +6,30 @@ import {
 import { serveWorker } from '@neat-evolution/evolution-session'
 import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 
-// Load the Rust/WASM simulation backend in this worker; gracefully falls back to TypeScript if unavailable.
-void fetch('/wasm/hexagonoids_wasm.wasm')
-  .then((response) => (response.ok ? response.arrayBuffer() : null))
-  .then((bytes) => (bytes !== null ? createWasmRunner(bytes) : null))
-  .then((runner) => {
-    if (runner !== null) setAcceleratedRunner(runner)
-  })
-  .catch(() => {
-    // Keep TypeScript fallback
-  })
+// Buffer any messages until Rust/WASM is loaded; fail loudly instead of silently falling back to JS.
+const queued: MessageEvent[] = []
+const buffer = (event: MessageEvent) => {
+  queued.push(event)
+}
+self.addEventListener('message', buffer)
 
-serveWorker({ algorithms: Object.values(algorithms), createEnvironment })
+async function start() {
+  const response = await fetch('/wasm/hexagonoids_wasm.wasm')
+  if (!response.ok) {
+    throw new Error(
+      `Failed to load /wasm/hexagonoids_wasm.wasm (${response.status} ${response.statusText})`
+    )
+  }
+  setAcceleratedRunner(await createWasmRunner(await response.arrayBuffer()))
+  self.removeEventListener('message', buffer)
+  serveWorker({ algorithms: Object.values(algorithms), createEnvironment })
+  for (const event of queued) {
+    self.dispatchEvent(new MessageEvent('message', { data: event.data }))
+  }
+}
+
+start().catch((error: unknown) => {
+  setTimeout(() => {
+    throw error
+  })
+})
