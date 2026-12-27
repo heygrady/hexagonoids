@@ -45,6 +45,9 @@
     "version": "changeset version && yarn install"
   },
   "packageManager": "yarn@4.18.1",
+  "resolutions": {
+    "@neat-evolution/executor": "^0.6.0"
+  },
   "engines": {
     "node": "24.x"
   },

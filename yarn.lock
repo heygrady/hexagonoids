@@ -1965,16 +1965,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@neat-evolution/executor@npm:^0.5.1":
-  version: 0.5.1
-  resolution: "@neat-evolution/executor@npm:0.5.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fexecutor%2F0.5.1%2Fede50978c1853bc50f2e1f12c8e4badc859a3434"
-  dependencies:
-    "@neat-evolution/core": "npm:^0.7.3"
-    "@neat-evolution/ml-core": "npm:^0.2.1"
-  checksum: 10/62b69d585ab453febe513fdad51a9ad5100a384cc8d5393f8c1b2e8cb79a700a1f8c3ff16d8d4c9062bdffa9b88129d3c3ff18eb707cae020b6bcc0a0629cada
-  languageName: node
-  linkType: hard
-
 "@neat-evolution/executor@npm:^0.6.0":
   version: 0.6.0
   resolution: "@neat-evolution/executor@npm:0.6.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fexecutor%2F0.6.0%2Fbae7085e7f95d7cf67c983c3aa289bd9d992ee2b"

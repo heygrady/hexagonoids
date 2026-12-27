@@ -258,44 +258,43 @@ export function scoreTogether(
   if (
     runner !== null &&
     resolved.onCloseCall === undefined &&
-    resolved.onAimMoment === undefined
+    resolved.onAimMoment === undefined &&
+    networks.length > 0
   ) {
     const packed: PackedPhenotype[] = []
-    let allPacked = true
     for (const network of networks) {
       const p = getPackedPhenotype(network)
       if (p === null) {
-        allPacked = false
-        break
+        throw new Error(
+          `Accelerated runner (${runner.kind}) is active, but an executor is missing packedPhenotype v1. Ensure all @neat-evolution/* packages resolve @neat-evolution/executor >= 0.6.0.`
+        )
       }
       packed.push(p)
     }
-    if (allPacked && packed.length > 0) {
-      const { metrics, closeCallShares, aimShares } = runner.flyTogether(
-        packed,
-        flights,
-        seed,
-        resolved.world.radius,
-        resolved.seats,
-        resolved.maxTicks,
-        resolved.dtMs,
-        resolved.startSpeed,
-        goal.closeCalls,
-        aimMode
+    const { metrics, closeCallShares, aimShares } = runner.flyTogether(
+      packed,
+      flights,
+      seed,
+      resolved.world.radius,
+      resolved.seats,
+      resolved.maxTicks,
+      resolved.dtMs,
+      resolved.startSpeed,
+      goal.closeCalls,
+      aimMode
+    )
+    return packed.map((_, i) => {
+      let score = mean(
+        (metrics[i] ?? []).map((flight) => scoreFlight(goal, flight))
       )
-      return packed.map((_, i) => {
-        let score = mean(
-          (metrics[i] ?? []).map((flight) => scoreFlight(goal, flight))
-        )
-        const share = closeCallShares[i]
-        if (share !== null && share !== undefined) score *= share ** 2
-        const aimShare = aimShares?.[i]
-        if (aimShare !== null && aimShare !== undefined) {
-          score *= Math.min(1, AIM_FLOOR + aimShare)
-        }
-        return score
-      })
-    }
+      const share = closeCallShares[i]
+      if (share !== null && share !== undefined) score *= share ** 2
+      const aimShare = aimShares?.[i]
+      if (aimShare !== null && aimShare !== undefined) {
+        score *= Math.min(1, AIM_FLOOR + aimShare)
+      }
+      return score
+    })
   }
 
   const pilots = networks.map(

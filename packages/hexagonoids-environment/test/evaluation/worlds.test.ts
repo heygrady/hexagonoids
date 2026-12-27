@@ -18,6 +18,10 @@ import {
 } from '../../src/evaluation/flyTogether.js'
 import { push } from '../../src/evaluation/push.js'
 import { HexagonoidsEnvironment } from '../../src/HexagonoidsEnvironment.js'
+import {
+  setAcceleratedRunner,
+  tryAutoLoadNodeRunner,
+} from '../../src/native/registry.js'
 
 const DT = 33
 const ME = 'player-1'
@@ -109,17 +113,22 @@ describe.each(WORLDS)('a flight on $name', ({ world }) => {
 })
 
 it('an environment has its world, also in a worker', () => {
-  const outputs = [1, 1, 0, 1]
-  const network = {
-    forward: () => outputs,
-    forwardBatch: (batch: unknown[]) => batch.map(() => outputs),
+  setAcceleratedRunner(null)
+  try {
+    const outputs = [1, 1, 0, 1]
+    const network = {
+      forward: () => outputs,
+      forwardBatch: (batch: unknown[]) => batch.map(() => outputs),
+    }
+    const score = (world?: 'ultima' | 'home') => {
+      const environment = new HexagonoidsEnvironment({ games: 2, world })
+      const again = new HexagonoidsEnvironment(environment.toFactoryOptions())
+      const context = { rng: createRNG('world') }
+      return again.evaluateGroup([network, network], context)
+    }
+    expect(score('home')).toEqual(score())
+    expect(score('ultima')).not.toEqual(score())
+  } finally {
+    tryAutoLoadNodeRunner('auto')
   }
-  const score = (world?: 'ultima' | 'home') => {
-    const environment = new HexagonoidsEnvironment({ games: 2, world })
-    const again = new HexagonoidsEnvironment(environment.toFactoryOptions())
-    const context = { rng: createRNG('world') }
-    return again.evaluateGroup([network, network], context)
-  }
-  expect(score('home')).toEqual(score())
-  expect(score('ultima')).not.toEqual(score())
 })

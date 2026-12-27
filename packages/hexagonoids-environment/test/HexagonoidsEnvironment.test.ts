@@ -8,6 +8,10 @@ import { scoreTogether } from '../src/evaluation/flyTogether.js'
 import { GOAL_NAMES, GOALS } from '../src/evaluation/goals.js'
 import { flyForGoal } from '../src/evaluation/simulateGame.js'
 import { HexagonoidsEnvironment } from '../src/HexagonoidsEnvironment.js'
+import {
+  setAcceleratedRunner,
+  tryAutoLoadNodeRunner,
+} from '../src/native/registry.js'
 
 const presses = (outputs: number[]): StaticExecutor => {
   const forward = () => outputs
@@ -40,18 +44,23 @@ describe('HexagonoidsEnvironment', () => {
   })
 
   it('scores networks that fly together, each for its own flights', () => {
-    const rng = createRNG('group')
-    const group = [sprinkler, presses([0, 0, 0, 0]), sprinkler]
-    const config = { goal: 'generalist', games: 4 } as const
-    const scores = new HexagonoidsEnvironment(config).evaluateGroup(group, {
-      rng,
-    })
+    setAcceleratedRunner(null)
+    try {
+      const rng = createRNG('group')
+      const group = [sprinkler, presses([0, 0, 0, 0]), sprinkler]
+      const config = { goal: 'generalist', games: 4 } as const
+      const scores = new HexagonoidsEnvironment(config).evaluateGroup(group, {
+        rng,
+      })
 
-    expect(scores).toEqual(
-      scoreTogether(group, GOALS.generalist, config.games, rng.toSeed())
-    )
-    expect(scores[0]).toBeGreaterThan(0)
-    expect(scores[1]).toBe(0)
+      expect(scores).toEqual(
+        scoreTogether(group, GOALS.generalist, config.games, rng.toSeed())
+      )
+      expect(scores[0]).toBeGreaterThan(0)
+      expect(scores[1]).toBe(0)
+    } finally {
+      tryAutoLoadNodeRunner('auto')
+    }
   })
 
   it('flies another game each time, also in a training session', () => {
