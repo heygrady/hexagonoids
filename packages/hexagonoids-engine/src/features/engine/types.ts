@@ -120,7 +120,7 @@ export interface PlayerState {
   /** Whether it is an opponent in the arena, and not a person. Somebody else presses its keys. */
   opponent: boolean
   /** The world that it comes from. It is the one that the game is on, until somebody says otherwise. The engine does not care. */
-  home: WorldId
+  from: WorldId
   alive: boolean
   score: number
   /** How many ships are left after the one that flies, or after the next one while an opponent is away. */

@@ -26,7 +26,7 @@ export function startPlayer(game: GameState, playerId: string, rng: RNG): void {
   const player = {
     ...defaultPlayerState,
     id,
-    home: game.world.id,
+    from: game.world.id,
     alive: true,
     lives: PLAYER_STARTING_LIVES,
     score: 0,

@@ -168,15 +168,15 @@ describe.each(PLACES)('on $name', ({ world }) => {
   it('everybody comes from there, until somebody says otherwise', () => {
     const { state, rng } = createGame({ seed: 'home', world })
     startArena(state, ME, 2, rng)
-    const homes = () => [...state.players.values()].map(({ home }) => home)
-    expect(homes()).toEqual([world.id, world.id, world.id])
+    const worlds = () => [...state.players.values()].map(({ from }) => from)
+    expect(worlds()).toEqual([world.id, world.id, world.id])
 
     const envoy = state.players.get('opponent-1')
     if (envoy === undefined) throw new Error('No opponent')
-    envoy.home = 'io'
+    envoy.from = 'io'
     const other = createGame({ seed: 'other' })
     startFromCopy(other.state, copyGame(state))
-    expect(other.state.players.get('opponent-1')?.home).toBe('io')
+    expect(other.state.players.get('opponent-1')?.from).toBe('io')
   })
 
   it('is as full of rock for its size', () => {

@@ -13,7 +13,7 @@ export function addOpponents(game: GameState, count: number): void {
       ...defaultPlayerState,
       id,
       opponent: true,
-      home: game.world.id,
+      from: game.world.id,
       alive: false,
       startedAt: game.now,
       // As if it had crashed before the game, so that it comes in the way it comes back.
