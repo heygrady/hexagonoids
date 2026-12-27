@@ -27,8 +27,8 @@ export function recordCampaignGame(
     rocks,
     opponents: pilotsOn(world),
     rounds: rounds.map((round) => {
-      const { mine, theirs, best } = pointsOfRound(round)
-      return { mine, best, together: theirs }
+      const { mine, best, together } = pointsOfRound(round)
+      return { mine, best, together }
     }),
   })
 }

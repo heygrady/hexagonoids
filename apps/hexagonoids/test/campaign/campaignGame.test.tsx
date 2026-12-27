@@ -105,8 +105,8 @@ async function openCampaign() {
   }
   return { ...game, framesFor, arrive, loseRound, playWorld }
 }
-const WON: [number, number] = [9000, 500]
-const LOST: [number, number] = [2000, 500]
+const WON: [number, number] = [9000, 4500]
+const LOST: [number, number] = [2000, 4500]
 
 it('goes from world to world, each full of rocks and pilots from the first one on', async () => {
   const { state, arrive, playWorld, framesFor } = await openCampaign()
@@ -136,12 +136,12 @@ it('goes from world to world, each full of rocks and pilots from the first one o
   ])
   expect(texts[0]).toContain('You won 3 of 3. Pale is open in the Arena')
   expect(texts[1]).toContain('You won 2 of 3. Rust is open in the Arena')
-  // There are nine pilots on Rust.
+  // Competing against the world's best individual pilot (4500 each round).
   expect(texts[1]).toContain('Round 1 lost: you 2000, Rust 4500')
   expect(texts[1]).toContain('Round 3 won: you 9000, Rust 4500')
   expect(saved()).toMatchObject({
     won: [
-      { points: 27_000, theirs: 12_000, tries: 1 },
+      { points: 27_000, theirs: 13_500, tries: 1 },
       { points: 20_000, theirs: 13_500, tries: 1 },
     ],
     lost: 0,
@@ -315,11 +315,11 @@ describe('the end', () => {
   }
 
   it('has all worlds with the points of both sides, and the total', async () => {
-    const { state } = await finish()
+    await finish()
     expect(screen.getByText('36000')).toBeInTheDocument()
     expect(document.body).toHaveTextContent('All 10 worlds won in 18 games')
     const rows = screen.getAllByRole('row').map((row) => row.textContent)
-    const ultima = 1500 * (state.players.size - 1)
+    const ultima = 3 * WON[1]
     expect(rows.join(' ')).toBe(
       `WorldYouAI Pale1000- Rust1000401 Haze1000402 Cinder1000403 Brim1000404 WorldYouAI Magnus1000405 Amber1000406 Halo1000407 Deep1000408 Ultima27000${ultima}`
     )

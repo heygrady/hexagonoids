@@ -391,25 +391,25 @@ describe('in a campaign', () => {
     return game
   }
 
-  it('has the points of all pilots together below the list, in thicker lines', () => {
+  it('has the best pilot score below the list, in thicker lines', () => {
     const { score, draw } = startCampaign()
     score(9000, 50, 1200, 3000)
     const { words } = draw()
-    expect(whats(words)).toEqual(['50', '1200', '3000', '4250', 'Home'])
-    const [last, sum, name] = words.slice(-3)
-    expect(name?.bottom).toBe(sum?.bottom)
-    expect(sum?.x).toBe(last?.x)
-    expect(sum?.bottom).toBeLessThan(last?.bottom ?? 0)
-    expect(sum?.bold).toBeGreaterThan(1)
+    expect(whats(words)).toEqual(['50', '1200', '3000', '3000', 'Home'])
+    const [last, best, name] = words.slice(-3)
+    expect(name?.bottom).toBe(best?.bottom)
+    expect(best?.x).toBe(last?.x)
+    expect(best?.bottom).toBeLessThan(last?.bottom ?? 0)
+    expect(best?.bold).toBeGreaterThan(1)
   })
 
-  it('counts only this round there, while the pilots keep their points', () => {
+  it('tracks the best pilot score on the board regardless of roundPoints', () => {
     const { score, state, draw } = startCampaign()
     score(0, 50, 1200, 3000)
     for (const player of state.players.values()) player.roundPoints = 0
     const pilot = state.players.get('opponent-1')
     if (pilot !== undefined) pilot.roundPoints = 20
-    expect(whats(draw().words)).toEqual(['50', '1200', '3000', '20', 'Home'])
+    expect(whats(draw().words)).toEqual(['50', '1200', '3000', '3000', 'Home'])
   })
 
   it('then has the player next to the world, for each round, and whoever has more stands out', () => {
@@ -417,16 +417,15 @@ describe('in a campaign', () => {
     notes.news = 'You won 1 of 3. Again!'
     score(9000, 50, 1200, 3000)
     endRound()
-    // The one before it.
+    // The one before it: opponent-2 beat the player individually (800 > 700).
     state.rounds.unshift([
       { playerId: DEFAULT_PLAYER_ID, score: 700, made: 700 },
-      // It lost its fourth ship in this round, and with it 100 points.
       { playerId: 'opponent-1', score: 300, made: 400 },
-      { playerId: 'opponent-2', score: 300, made: 300 },
+      { playerId: 'opponent-2', score: 800, made: 800 },
     ])
     const { words, labels, ships } = wait(CRASH_MS + 2000)
     const shown = words.filter(({ opacity }) => opacity > 0)
-    const numbers = ['You', 'Home', '700', '700', '9000', '4250']
+    const numbers = ['You', 'Home', '700', '800', '9000', '3000']
     expect(whats(shown)).toEqual([
       'Round 2 of 3',
       ...numbers,
@@ -434,10 +433,9 @@ describe('in a campaign', () => {
     ])
     expect(whats(labels)).toEqual(['Round 1', 'Round 2'])
     expect(ships.filter(({ opacity }) => opacity > 0)).toEqual([])
-    // With as many points as all of them the player has not won.
     const bold = shown.filter((each) => (each.bold ?? 1) > 1)
     expect(bold.map(({ what, x }) => [what, x === shown[2]?.x])).toEqual([
-      ['700', true],
+      ['800', true],
       ['9000', false],
     ])
     // Everything has its own line, and the news is the last.
