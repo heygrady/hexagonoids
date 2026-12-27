@@ -46,6 +46,7 @@ the first seconds of its [training](tickets/open/261225-agents-learning-pilots.m
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | [261225-agents-learning-pilots](tickets/open/261225-agents-learning-pilots.md) | Opponents that learn while a person plays |
 | [261226-agents-fast-simulation](tickets/open/261226-agents-fast-simulation.md) | Simulate training flights in WebAssembly |
+| [261226-agents-next-steps](tickets/open/261226-agents-next-steps.md) | What pilots could learn next, the best idea first |
 | [261225-agents-seed-suffix](tickets/open/261225-agents-seed-suffix.md)                   | Text added to a random seed does nothing                      |
 
 ## repo

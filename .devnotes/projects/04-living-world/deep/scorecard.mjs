@@ -1,9 +1,9 @@
-// node scorecard.mjs [--flights 60] [--champions 3] [--among rule|own|both] <run> <generation> ...
+// node scorecard.mjs [--flights 60] [--champions 3] [--among rule|own|both] [--rocks 32] <run> <generation> ...
 // How good are the pilots of a population, and is it for the right reasons? The newest champions at each of those
-// generations fly a full turn of four ships each, as on the scoreboard, in worlds that no training saw. Eight of the ten ships there are
+// generations, or computing times such as 450s, fly a full turn of four ships each, as on the scoreboard, in worlds that no training saw. Eight of the ten ships there are
 // rule-based pilots (`rule`), or all are networks of this run (`own`). For comparison, the same worlds have a
 // rule-based pilot and two that see nothing: they hold thrust and fire, or only fire, with the gun of the networks.
-import { championsOf, pilotsOf } from './champions.mjs'
+import { championsUntil, pilotsOf } from './champions.mjs'
 import { useBuild } from './variants.mjs'
 
 const words = process.argv.slice(2)
@@ -14,10 +14,11 @@ const option = (name, value) => {
 const count = Number(option('flights', 60))
 const champions = Number(option('champions', 3))
 const among = option('among', 'both')
+const rocks = Number(option('rocks', 32))
 const [run, ...generations] = words
 const [, goal] = run.split('-')
 // Also for pilots that learned in the arena as it was: they see and do the same.
-useBuild('points')
+useBuild('flights')
 const { engine, env, mean, rule } =
   await import('../../03-hexagonoids-training/pilots.mjs')
 const { live } = await import('./world.mjs')
@@ -87,10 +88,7 @@ const holds = (thrust) => {
   return (game) => env.createNetworkPilot(executor, game)
 }
 
-const pilotsAt = (generation) =>
-  championsOf(run)
-    .filter((x) => x.champion.generation <= Number(generation))
-    .slice(-champions)
+const pilotsAt = (at) => championsUntil(run, at).slice(-champions)
 const exam = (creates, own) => {
   const world = own
     ? { seats: 10 }
@@ -107,6 +105,7 @@ const exam = (creates, own) => {
         ...world,
         ships: SHIPS,
         maxSeconds: 400,
+        rocks,
       }).flights
   )
 }

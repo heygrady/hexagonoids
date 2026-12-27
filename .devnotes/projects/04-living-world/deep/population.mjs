@@ -4,7 +4,7 @@ import { createExecutor } from '@neat-evolution/executor'
 import { env, mean, rule } from '../../03-hexagonoids-training/pilots.mjs'
 
 /** Moments from flights of the rule-based pilot, as a network sees them. All networks decide what to do in the same ones. */
-const momentsOf = (goal) => {
+export const momentsOf = (goal) => {
   const moments = []
   for (let game = 0; moments.length < 300; game++) {
     let step = 0
