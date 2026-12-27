@@ -36,6 +36,7 @@ the first seconds of its [training](tickets/open/261225-agents-learning-pilots.m
 | [261226-game-world-lights](tickets/open/261226-game-world-lights.md) | More lights on the other worlds, and eclipses |
 | [261226-game-campaign](tickets/open/261226-game-campaign.md) | From world to world, against the pilots of each |
 | [261226-game-arena-worlds](tickets/open/261226-game-arena-worlds.md) | The arena can be on every world that was won |
+| [261225-game-music](tickets/open/261225-game-music.md) | Music that never ends, behind the menus and the games |
 | [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
@@ -62,6 +63,5 @@ the first seconds of its [training](tickets/open/261225-agents-learning-pilots.m
 
 | Ticket                                                                           | Comes back when                           |
 | -------------------------------------------------------------------------------- | ----------------------------------------- |
-| [261225-game-music](tickets/parked/261225-game-music.md)                         | loop editing works in the music app       |
 | [261225-agents-companion-pilot](tickets/parked/261225-agents-companion-pilot.md) | there is a better measure of natural play |
 | [261225-game-multiplayer](tickets/parked/261225-game-multiplayer.md)             | arena mode is fun against agents          |

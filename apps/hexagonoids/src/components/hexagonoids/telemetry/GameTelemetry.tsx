@@ -63,6 +63,7 @@ const Watcher: Component = () => {
             generations,
           }
     },
+    hasMusic: () => settings().music,
   })
   useEngineEvent('onCollision', listeners.onCollision)
   useEngineEvent('onScoreChanged', listeners.onScoreChanged)

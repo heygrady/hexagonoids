@@ -323,6 +323,19 @@ it('says how smoothly it ran, the rounds and the errors', () => {
   expect(page).toMatch(/Errors\n {2}It broke$/)
 })
 
+it('compares the pictures with music and without', () => {
+  const frames = { pictures: 90, median: 8, slowest: 20, ships: 9 }
+  const both = report(
+    session(
+      event(framesDrawn, { ...frames, dropped: 10, music: true }),
+      event(framesDrawn, { ...frames, dropped: 0, music: false })
+    )
+  )
+  expect(both).toContain('With music it was 10%, and without 0%.')
+  // Only one of them, or a build that had none.
+  expect(page).not.toContain('With music')
+})
+
 it('has something to say about a session in which nothing happened', () => {
   const short = report(session(event(gameStarted, { game: 'observe' })))
   expect(short).toContain('No pilots have learned.')

@@ -61,5 +61,5 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 - Improve the sound effects ([261225-game-better-sounds](../tickets/open/261225-game-better-sounds.md)).
 - Trained agents as opponents in the arena, once they play well enough. A pilot is one function, so they fit in
   without a change to the game.
-- Parked: music, through the same audio code as the sound effects
-  ([261225-game-music](../tickets/parked/261225-game-music.md)).
+- Music behind the menus and the games. The game's side is built, and it waits for the song
+  ([261225-game-music](../tickets/open/261225-game-music.md)).

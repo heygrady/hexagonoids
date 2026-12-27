@@ -1,18 +1,13 @@
-import { type Component, For, Show } from 'solid-js'
+import { type Component, For } from 'solid-js'
 
 import { useGameScreen } from './GameScreenProvider'
-import {
-  DEVELOPER_TOOLS,
-  type MainMenuEntry,
-  mainMenuEntries,
-} from './menuEntries'
+import { type MainMenuEntry, mainMenuEntries } from './menuEntries'
 import { MenuRow } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
 import { useSettings } from './SettingsProvider'
-import { VectorText } from './VectorText'
 
 export const MainMenu: Component = () => {
-  const { screen, paused, send, endGame, openTool } = useGameScreen()
+  const { screen, paused, send, endGame } = useGameScreen()
   const { settings } = useSettings()
   /** It starts on the screen that was open last. Before that, on the game that was played last. */
   const isFirst = (event: MainMenuEntry['event']) => {
@@ -37,16 +32,6 @@ export const MainMenu: Component = () => {
           )}
         </For>
       </div>
-      <Show when={import.meta.env.DEV && !paused()}>
-        <fieldset class="game-menu-tools" aria-label="Developer tools">
-          <VectorText text="Developer tools:" />
-          <For each={DEVELOPER_TOOLS}>
-            {({ label, mode }) => (
-              <MenuRow label={label} onChoose={() => openTool(mode)} />
-            )}
-          </For>
-        </fieldset>
-      </Show>
     </MenuScreen>
   )
 }

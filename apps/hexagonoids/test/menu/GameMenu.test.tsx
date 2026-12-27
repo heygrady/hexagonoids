@@ -641,17 +641,21 @@ describe('after the last crash', () => {
   })
 })
 
-it('turns sound off in the settings, and remembers it', async () => {
+it('turns sound and music off in the settings, and remembers it', async () => {
   await start()
   press('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
   expect(screen.getByRole('switch', { name: 'Sound' })).toBeChecked()
   press(' ')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: 'Music' })).toBeChecked()
+  press('ArrowDown', 'ArrowDown', ' ')
+  expect(screen.getByRole('switch', { name: 'Music' })).not.toBeChecked()
 
   cleanUpGame()
   await start()
   click('Settings')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: 'Music' })).not.toBeChecked()
 })
 
 describe('arena', () => {
@@ -1486,10 +1490,8 @@ describe('without working audio', () => {
 })
 
 describe('developer tools', () => {
-  it('open from the menu, and Escape leads back to it', async () => {
-    const { state } = await start()
-    click('Observe')
-    expect(window.location.pathname).toBe('/mode/observe')
+  it('open directly by URL, and Escape leads back to the menu', async () => {
+    const { state } = await start('observe')
     expect(menuIsOpen()).toBe(false)
 
     press('Escape')
@@ -1573,10 +1575,10 @@ describe('developer tools', () => {
     expect(localStorage.getItem(HIGH_SCORES_KEY)).toBeNull()
   })
 
-  it('are not listed in a production build, and have no keys', async () => {
-    vi.stubEnv('DEV', false)
+  it('are not listed in the main menu, and have no keys', async () => {
     await start()
     expect(screen.queryByText('Observe')).toBeNull()
+    expect(screen.queryByText('Spawn debug')).toBeNull()
     down('O', { shiftKey: true })
     down('S', { shiftKey: true })
     expect(window.location.pathname).toBe('/')

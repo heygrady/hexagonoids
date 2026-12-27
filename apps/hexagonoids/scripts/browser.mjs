@@ -55,25 +55,26 @@ export async function serve(site) {
 export const launch = () =>
   chromium.launch({ args: ['--enable-unsafe-webgpu', '--use-angle=metal'] })
 
-/** What the scripts can play. A page is ready when it shows `ready`. */
+const { GAME = 'alone', MUSIC } = process.env
+
+/** What the scripts can play. A page is ready when it shows `ready`. There is music with `MUSIC=1`. */
 const GAMES = {
   /** Without opponents. */
   alone: {
     path: 'mode/play',
     ready: '.game-menu-screen',
-    settings: { sound: false, opponents: 0 },
+    settings: { sound: false, music: MUSIC === '1', opponents: 0 },
   },
   /** With 10 opponents. */
   arena: {
     path: 'mode/play',
     ready: '.game-menu-screen',
-    settings: { sound: false, opponents: 10 },
+    settings: { sound: false, music: MUSIC === '1', opponents: 10 },
   },
   /** It has to train its first agent. Until then no time passes in the game. */
   observe: { path: 'mode/observe', ready: '.observe-running' },
 }
 
-const { GAME = 'alone' } = process.env
 /** The game to play, from the setting `GAME`. */
 export const game = GAMES[GAME]
 if (game === undefined) {

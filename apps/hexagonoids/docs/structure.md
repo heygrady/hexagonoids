@@ -14,7 +14,7 @@ EngineProvider                 the game engine and its hooks
   FrameProvider                works out each picture, and calls who moves the game on
     AppModeProvider            play, observe or spawn-debug, from the URL
       InputBridgeProvider      which flight keys are down
-        SettingsProvider       sound on or off, the choices for the games, and the game played last
+        SettingsProvider       sound and music on or off, the choices for the games, and the game played last
           GameScreenProvider   which screen is open, and the high scores
             GameCanvas         the canvas and the renderer; decides when a picture is drawn
               ModeGameLoop     moves the game on, one way per mode
@@ -414,7 +414,7 @@ Five small keys in `localStorage`. The pilots of the arena are in IndexedDB: see
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
-| `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
+| `hexagonoids:settings`   | sound and music on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
 | `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone, with opponents and of whole campaigns, with their initials, date and world | under 3 KB    |
 | `hexagonoids:campaign`   | the order of the worlds, and for each one that is won its points and how many games it took | under 1 KB |
 | `hexagonoids:won-worlds` | the worlds that are open in the arena | under 100 bytes |
@@ -433,7 +433,7 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
 `sound/Sounds.tsx`, made of parts from `@heygrady/solid-tone`.
 
 - **Loading.** Browsers block sound until the first key press or click. So `LazyAudio` in
-  `sound/GameSound.tsx` loads Tone.js and the sounds only then, and not at all while the sound is off.
+  `sound/GameSound.tsx` loads Tone.js and the sounds only then, and not at all while sound and music are off.
 - **The thruster** is held as long as the ship's engine burns. A crash, a pause and scrolling the game out
   of view all release it. There are no pictures in a pause or out of view, so an effect does that, not the next one.
 - **Other ships** have voices of their own, so ten of them never cut off a sound of the player's. The closer
@@ -442,6 +442,21 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
   player's own. After a round one hears what is near the camera.
 - **When audio fails,** the page says so in the console and the game goes on in silence. That covers a
   browser without Web Audio, sounds that do not download and a sound that breaks while it plays.
+
+### Music
+
+`music/GameMusic.tsx` plays one piece of music behind the menus and all games. It loads with the sounds, and is there until the page
+closes. So no round and no game starts it again. The settings have a switch for it and one for the sounds, and each works alone.
+
+- **A way of its own.** The sounds go through a limiter on their way to the speakers, which would push them down as soon as music
+  went through it too. So the music goes to the speakers by itself, and no sound changes by one bit.
+- **Room for the sounds.** `music/MusicRoomNode.ts` listens to how loud the sounds are, and takes up to 5 dB off the music. That happens
+  on the audio thread, so it is never late.
+- **In a pause** the music goes on, quieter and without its highs. In a hidden tab it stops, and goes on where it was.
+- **Moods.** `music/moods.ts` looks at the game once a second. The more rocks and ships are near the camera, the more energy the
+  music has. The menus are calm, and each world has a brightness and a space of its own. It takes about 6 s to get busier and 14 s
+  to calm down, so nothing jumps.
+- **When it fails,** the console says so, and the sounds go on.
 
 ## Cells
 

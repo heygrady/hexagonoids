@@ -302,6 +302,17 @@ function describeFrames(session: StoredSession): string {
   const drawn = sum(frames.map(({ pictures }) => pictures))
   const dropped = sum(frames.map((each) => each.dropped))
   const worst = frames.toSorted((a, b) => b.slowest - a.slowest)[0]
+  const lateWhen = (hasMusic: boolean) => {
+    const some = frames.filter(({ music }) => music === hasMusic)
+    const late = sum(some.map((each) => each.dropped))
+    const all = late + sum(some.map(({ pictures }) => pictures))
+    return all === 0 ? undefined : percent(late / all)
+  }
+  const [withMusic, without] = [lateWhen(true), lateWhen(false)]
+  const music =
+    withMusic === undefined || without === undefined
+      ? ''
+      : ` With music it was ${withMusic}, and without ${without}.`
   const memory = frames.flatMap((each) => each.memory ?? [])
   const heap =
     memory.length === 0
@@ -313,7 +324,7 @@ function describeFrames(session: StoredSession): string {
         frames.map(({ median }) => median),
         0.5
       )
-  )} pictures a second. ${percent(dropped / (drawn + dropped))} were left out.
+  )} pictures a second. ${percent(dropped / (drawn + dropped))} were left out.${music}
   In half of the time, one picture in a hundred took ${round(
     quantile(
       frames.map(({ slowest }) => slowest),

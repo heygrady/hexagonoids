@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
   setSoundOn: undefined as ((on: boolean) => void) | undefined,
+  setMusicOn: undefined as ((on: boolean) => void) | undefined,
   setPaused: undefined as ((paused: boolean) => void) | undefined,
   frames: new Set<() => void>(),
   engine: undefined as EngineInstance | undefined,
@@ -52,8 +53,15 @@ vi.mock('../../src/components/hexagonoids/menu/GameScreenProvider', () => {
 })
 vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
   const [sound, setSoundOn] = createSignal(true)
-  mocks.setSoundOn = setSoundOn
-  return { useSettings: () => ({ settings: () => ({ sound: sound() }) }) }
+  const [music, setMusicOn] = createSignal(true)
+  Object.assign(mocks, { setSoundOn, setMusicOn })
+  const settings = () => ({
+    sound: sound(),
+    soundVolume: 10,
+    music: music(),
+    musicVolume: 8,
+  })
+  return { useSettings: () => ({ settings }) }
 })
 vi.mock('../../src/components/hexagonoids/canvas/GameCanvas', () => {
   const [inView, setInView] = createSignal(true)
@@ -72,6 +80,7 @@ vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
 }))
 
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
+import { FeatureFlagsProvider } from '../../src/components/hexagonoids/FeatureFlagsProvider'
 import {
   createView,
   lookAt,
@@ -82,7 +91,14 @@ import { GameSound } from '../../src/components/hexagonoids/sound/GameSound'
 const { play, hold, release } = mocks
 let cleanUp = () => {}
 function renderSound() {
-  cleanUp = render(() => <GameSound />, document.body)
+  cleanUp = render(
+    () => (
+      <FeatureFlagsProvider flags={{ music: true }}>
+        <GameSound />
+      </FeatureFlagsProvider>
+    ),
+    document.body
+  )
   flush()
 }
 
@@ -125,6 +141,8 @@ function startThrusting() {
 
 beforeEach(() => {
   mocks.setPaused?.(false)
+  mocks.setSoundOn?.(true)
+  mocks.setMusicOn?.(true)
   mocks.setInView?.(true)
   flush()
   mocks.hooks = {}
@@ -375,13 +393,41 @@ describe('thruster', () => {
   })
 })
 
-it('is silent when the player turns sound off', () => {
-  renderSound()
-  expect(mocks.audio?.muted).toBe(false)
-  mocks.setSoundOn?.(false)
-  flush()
-  expect(mocks.audio?.muted).toBe(true)
-  mocks.setSoundOn?.(true)
-  flush()
-  expect(mocks.audio?.muted).toBe(false)
+describe('the switches', () => {
+  it('leave the music when only the sounds are off', () => {
+    startThrusting()
+    mocks.setSoundOn?.(false)
+    flush()
+    expect(release).toHaveBeenCalledWith('thruster')
+    expect(mocks.audio?.muted).toBe(false)
+
+    tick({ thrust: true, fire: true })
+    expect(hold).not.toHaveBeenCalled()
+    mocks.setSoundOn?.(true)
+    flush()
+    tick({ thrust: true })
+    expect(hold).toHaveBeenCalledWith('thruster')
+
+    mocks.setSoundOn?.(false)
+    flush()
+    crash()
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('leave the sounds when only the music is off', () => {
+    renderSound()
+    mocks.setMusicOn?.(false)
+    flush()
+    expect(mocks.audio?.muted).toBe(false)
+    crash()
+    expect(play).toHaveBeenCalledWith('ship-destroyed')
+  })
+
+  it('load nothing when both are off', () => {
+    renderSound()
+    mocks.setSoundOn?.(false)
+    mocks.setMusicOn?.(false)
+    flush()
+    expect(mocks.audio?.muted).toBe(true)
+  })
 })

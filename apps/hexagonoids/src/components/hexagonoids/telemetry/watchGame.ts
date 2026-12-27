@@ -52,6 +52,7 @@ export interface GameWatcherOptions {
   pilotOf: (playerId: string) => Life['pilot']
   /** Which game this is, and what the player chose for it. */
   describeGame: () => FieldsOf<typeof gameStarted>
+  hasMusic: () => boolean
 }
 
 export interface GameWatcher {
@@ -88,6 +89,7 @@ export function watchGame({
   zoom,
   pilotOf,
   describeGame,
+  hasMusic,
 }: GameWatcherOptions): GameWatcher {
   const lives = new Map<string, Life>()
   /** How a ship is being lost, by its id. The engine says what touched before it says who is lost. */
@@ -236,6 +238,7 @@ export function watchGame({
       dropped,
       ...(memory && { memory: round(memory.usedJSHeapSize / 1024 / 1024) }),
       ships: state.ships.size,
+      music: hasMusic(),
     })
     times = []
   }

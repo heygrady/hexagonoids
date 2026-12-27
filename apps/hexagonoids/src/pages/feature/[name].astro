@@ -1,0 +1,39 @@
+---
+import Canvas from '../../components/Canvas.astro'
+import { type Feature, FEATURES } from '../../features'
+import Layout from '../../layouts/Layout.astro'
+
+export function getStaticPaths() {
+  return FEATURES.map((feature) => ({
+    params: { name: feature.name },
+    props: { feature },
+  }))
+}
+
+interface Props {
+  feature: Feature
+}
+
+const { feature } = Astro.props
+---
+
+<Layout title={`Hexagonoids - ${feature.title}`}>
+  <main class="container m-auto">
+    <div class="max-w-screen-xl m-auto mb-10">
+      <Canvas feature={feature.name} />
+    </div>
+    <article class="prose max-w-screen-md m-auto pb-24 px-4">
+      <h1>{feature.title}</h1>
+      <p>
+        Previewing feature <code>{feature.name}</code> (
+        {feature.state === 'ready' ? 'ready to review' : 'in progress'}).{' '}
+        <a href="/feature/">All features</a> · <a href="/">Main game</a>
+      </p>
+      <ul>
+        {feature.lookFor.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    </article>
+  </main>
+</Layout>
