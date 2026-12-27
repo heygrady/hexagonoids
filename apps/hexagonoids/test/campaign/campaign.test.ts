@@ -25,8 +25,8 @@ const round = (...scores: number[]): Round =>
     made: score,
   }))
 const WON = round(3000, 1000, 1950)
-/** More than each pilot, but not more than all of them. */
-const LOST = round(1000, 500, 500)
+/** Less than the world's best pilot. */
+const LOST = round(1000, 500, 1500)
 
 /** A league with 20 turns for each of these worlds. */
 const league =

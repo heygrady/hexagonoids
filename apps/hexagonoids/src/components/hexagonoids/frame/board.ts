@@ -158,7 +158,7 @@ export function createBoard() {
         const below = top - listed - size * (1 + SUM_GAP)
         const { theirs } = pointsNow(state)
         pen.words(String(theirs), RIGHT, below, sum)
-        // It counts this round only, and the list does not. So it has a name, or it would look like a wrong sum.
+        // The world's best individual pilot score to beat in this round.
         const { name } = WORLDS[state.world.id]
         const nameAt = RIGHT - (WIDTH - SHIP.size) * size
         pen.words(name, nameAt, below, { size, opacity: left })

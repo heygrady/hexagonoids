@@ -22,7 +22,7 @@ const CLEARLY = 1.1
 export interface WonWorld {
   /** The points of its three rounds, only of the game that was won. */
   readonly points: number
-  /** What its pilots made in them, all together. The first campaigns did not keep that. */
+  /** What the world's best pilot made in each round, summed across the three rounds. The first campaigns did not keep that. */
   readonly theirs?: number
   /** How many games it took. */
   readonly tries: number
