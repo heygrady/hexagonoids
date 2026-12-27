@@ -65,6 +65,8 @@ export interface GameSettings {
   ships: ShipCount
   /** How full of rocks that world is. */
   overseerRocks: RockLevel
+  /** How full of rocks every world of the campaign is. */
+  campaignRocks: RockLevel
   /** The game that was played last. The main menu starts there. */
   lastGame: GameType
 }
@@ -76,6 +78,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   population: 'current',
   ships: '30',
   overseerRocks: 'medium',
+  campaignRocks: 'high',
   lastGame: 'arena',
 }
 
@@ -102,7 +105,7 @@ export function loadSettings(): GameSettings {
   const stored = readStored(SETTINGS_KEY)
   const saved = isRecord(stored) ? stored : {}
   const { sound, opponents, rocks, population } = saved
-  const { ships, overseerRocks, lastGame } = saved
+  const { ships, overseerRocks, campaignRocks, lastGame } = saved
   const other = DEFAULT_SETTINGS
   return {
     sound: typeof sound === 'boolean' ? sound : other.sound,
@@ -113,6 +116,9 @@ export function loadSettings(): GameSettings {
     overseerRocks: isRockLevel(overseerRocks)
       ? overseerRocks
       : other.overseerRocks,
+    campaignRocks: isRockLevel(campaignRocks)
+      ? campaignRocks
+      : other.campaignRocks,
     lastGame: isGame(lastGame) ? lastGame : other.lastGame,
   }
 }

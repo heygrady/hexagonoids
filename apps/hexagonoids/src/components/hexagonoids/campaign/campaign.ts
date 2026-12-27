@@ -3,7 +3,7 @@
  * wins two of its three rounds goes on to the next world, and who does not tries again.
  */
 
-import type { Round, WorldId } from '@heygrady/hexagonoids-engine'
+import type { Round, World, WorldId } from '@heygrady/hexagonoids-engine'
 
 import { type LeagueRow, TURNS } from '../league/league'
 import { isRecord, readStored, writeStored } from '../utils/storage'
@@ -35,6 +35,15 @@ export interface Campaign {
   readonly won: readonly WonWorld[]
   /** How many games the player has lost on the next one. */
   readonly lost: number
+}
+
+/**
+ * How many pilots a world has, whatever its place is: as many as it can hold without a crowd in the picture. The more there are, the more
+ * points they make together, so this decides how hard a world is.
+ */
+export function pilotsOn({ radius }: World): number {
+  if (radius < 3) return 8
+  return radius < 4 ? 9 : 10
 }
 
 /** The world that is next. Undefined when all are won. */

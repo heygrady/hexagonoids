@@ -259,8 +259,8 @@ it('says how each world of the campaign went, and by which rule', () => {
       place: 2,
       tries,
       won: tries === 2,
-      rocks: 38,
-      opponents: 5,
+      rocks: 'high',
+      opponents: 9,
       rounds: mine.map((points) => ({
         mine: points,
         best: 2000,
@@ -270,7 +270,7 @@ it('says how each world of the campaign went, and by which rule', () => {
   const text = report(
     session(game(1, 7000, 6000, 500), game(2, 9000, 8000, 3000))
   )
-  expect(text).toMatch(/rust +2 +1 +lost +38 +5 +7,000 : 6,000 \(2,000\)/)
+  expect(text).toMatch(/rust +2 +1 +lost +high +9 +7,000 : 6,000 \(2,000\)/)
   expect(text).toMatch(/rust +2 +2 +won /)
   expect(text).toContain(
     'more points than all pilots together in 3 of 6 rounds, and more than the best one in 5.'

@@ -40,12 +40,12 @@ import {
   CRASH_MS,
 } from '../../src/components/hexagonoids/arena/roundFlow'
 import { CAMPAIGN_KEY } from '../../src/components/hexagonoids/campaign/campaign'
-import { STAGE_ROCKS } from '../../src/components/hexagonoids/campaign/stages'
 import {
   DEFAULT_PLAYER_ID,
   KEY_LOCK_DURATION,
 } from '../../src/components/hexagonoids/constants'
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
+import { ROCKS } from '../../src/components/hexagonoids/menu/settings'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 
 // The first test loads the whole game.
@@ -105,10 +105,10 @@ async function openCampaign() {
   }
   return { ...game, framesFor, arrive, loseRound, playWorld }
 }
-const WON: [number, number] = [9000, 1000]
-const LOST: [number, number] = [2000, 1000]
+const WON: [number, number] = [9000, 500]
+const LOST: [number, number] = [2000, 500]
 
-it('goes from world to world, each with more rocks and more pilots', async () => {
+it('goes from world to world, each full of rocks and pilots from the first one on', async () => {
   const { state, arrive, playWorld, framesFor } = await openCampaign()
   expect(screen.getByText('World 1 of 10: Pale')).toBeInTheDocument()
   click('Play')
@@ -130,19 +130,19 @@ it('goes from world to world, each with more rocks and more pilots', async () =>
   arrive()
   seen.push([state.world.id, state.players.size - 1, state.globeRocks])
   expect(seen).toEqual([
-    ['pale', 3, STAGE_ROCKS[0]],
-    ['rust', 4, STAGE_ROCKS[1]],
-    ['haze', 5, STAGE_ROCKS[2]],
+    ['pale', 8, ROCKS.high],
+    ['rust', 9, ROCKS.high],
+    ['haze', 10, ROCKS.high],
   ])
   expect(texts[0]).toContain('You won 3 of 3. Next: Rust')
   expect(texts[1]).toContain('You won 2 of 3. Next: Haze')
-  // There are four pilots on Rust.
-  expect(texts[1]).toContain('Round 1 lost: you 2000, Rust 4000')
-  expect(texts[1]).toContain('Round 3 won: you 9000, Rust 4000')
+  // There are nine pilots on Rust.
+  expect(texts[1]).toContain('Round 1 lost: you 2000, Rust 4500')
+  expect(texts[1]).toContain('Round 3 won: you 9000, Rust 4500')
   expect(saved()).toMatchObject({
     won: [
-      { points: 27_000, theirs: 9000, tries: 1 },
-      { points: 20_000, theirs: 12_000, tries: 1 },
+      { points: 27_000, theirs: 12_000, tries: 1 },
+      { points: 20_000, theirs: 13_500, tries: 1 },
     ],
     lost: 0,
   })
@@ -187,6 +187,32 @@ it('is saved, and goes on there on another day', async () => {
   expect(state.world.id).toBe('rust')
 })
 
+it('takes other rocks in the middle of a campaign, and keeps what is won', async () => {
+  const won = [{ points: 50, tries: 2 }]
+  localStorage.setItem(
+    CAMPAIGN_KEY,
+    JSON.stringify({ ...(await orderOf()), won })
+  )
+  const { state, arrive } = await openCampaign()
+  const rocks = () => screen.getByRole('spinbutton', { name: 'Rocks' })
+  expect(rocks()).toHaveAttribute('aria-valuetext', 'High')
+  press('ArrowDown')
+  press('ArrowRight')
+  expect(rocks()).toHaveAttribute('aria-valuetext', 'Max')
+  click('Play')
+  arrive()
+  expect([state.world.id, state.globeRocks]).toEqual(['rust', ROCKS.max])
+  expect(saved()).toMatchObject({ won, lost: 0 })
+  cleanUpGame()
+
+  // It is there on another day, and the rocks of the arena are not changed.
+  await openCampaign()
+  expect(rocks()).toHaveAttribute('aria-valuetext', 'Max')
+  click('Back')
+  click('Arena')
+  expect(rocks()).toHaveAttribute('aria-valuetext', 'Medium')
+})
+
 it('starts over only on a second press', async () => {
   localStorage.setItem(
     CAMPAIGN_KEY,
@@ -201,7 +227,7 @@ it('starts over only on a second press', async () => {
   expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
   // The keys still find a row.
   press('ArrowDown')
-  expect(document.activeElement?.textContent).toMatch(/Play|Back/)
+  expect(document.activeElement?.textContent).toMatch(/Play|Rocks|Back/)
 })
 
 it('takes no keys on the way, and can be left there', async () => {
@@ -238,7 +264,7 @@ describe('the end', () => {
     click('Play')
     game.arrive()
     expect(game.state.world.id).toBe('ultima')
-    expect(game.state.globeRocks).toBe(STAGE_ROCKS[9])
+    expect(game.state.globeRocks).toBe(ROCKS.high)
     game.playWorld(WON, WON, WON)
     expect(document.body).toHaveTextContent('That was the last world!')
     game.framesFor(BOARD_MS + KEY_LOCK_DURATION)
@@ -253,7 +279,7 @@ describe('the end', () => {
     expect(screen.getByText('36000')).toBeInTheDocument()
     expect(document.body).toHaveTextContent('All 10 worlds won in 18 games')
     const rows = screen.getAllByRole('row').map((row) => row.textContent)
-    const ultima = 3000 * (state.players.size - 1)
+    const ultima = 1500 * (state.players.size - 1)
     expect(rows.join(' ')).toBe(
       `WorldYouAI Pale1000- Rust1000401 Haze1000402 Cinder1000403 Brim1000404 WorldYouAI Magnus1000405 Amber1000406 Halo1000407 Deep1000408 Ultima27000${ultima}`
     )

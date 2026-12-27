@@ -18,7 +18,7 @@ export const gameStarted = defineEvent<{
   world?: string
   /** What the player chose. A small world has fewer, and a giant has more. */
   opponents?: number
-  /** A word such as `medium`. In a campaign it is the number of large rocks on Home. */
+  /** A word such as `medium`. */
   rocks?: string
   population?: string
   /** The generations that each population has had by then, by the name of its world. Those of Home have the name of a goal. */
@@ -119,8 +119,8 @@ export const campaignGameDone = defineEvent<{
   tries: number
   /** Whether the next world is open now. */
   won: boolean
-  /** How much rock there was, counted in large ones on Home, and how many pilots. */
-  rocks: number
+  /** How much rock there was, a word such as `high`, and how many pilots. */
+  rocks: string
   opponents: number
   /** The points of the person in each round, of the best pilot, and of all pilots together. */
   rounds: Array<{ mine: number; best: number; together: number }>

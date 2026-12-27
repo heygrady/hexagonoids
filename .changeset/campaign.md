@@ -4,7 +4,8 @@
 '@heygrady/hexagonoids-telemetry': minor
 ---
 
-A new game: the campaign. It goes through ten worlds, the weakest pilots first, with more rocks and more pilots on each. A round is won with
+A new game: the campaign. It goes through ten worlds, the weakest pilots first, and each is full of
+them. The player chooses how much rock there is. A round is won with
 more points than all pilots of the world together, and two of three rounds open the next world. The camera flies there over the map. The
 browser remembers how far you are. At the end stand all ten worlds with the points of both sides, and there is a list of high
 scores for whole campaigns.

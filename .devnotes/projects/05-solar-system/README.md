@@ -158,4 +158,4 @@ work on the machine makes more of a difference: when that was heavy, single pict
 
 ## Not done
 
-- Whether the table for the pilots of the campaign is right for people. It waits for recorded games.
+- Whether the numbers of pilots in the campaign are right for people. It waits for recorded games.

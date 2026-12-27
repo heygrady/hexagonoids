@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js'
 
-import { stageOf } from '../campaign/stages'
+import { pilotsOn } from '../campaign/campaign'
 import { useEngine, useEngineEvent } from '../engine/EngineProvider'
 import { onPicture, onTick, useFrame } from '../engine/FrameProvider'
 import { createSeenTest } from '../frame/view'
@@ -18,7 +18,7 @@ const Watcher: Component = () => {
   const { view } = useFrame()
   const { settings } = useSettings()
   const { appMode } = useAppMode()
-  const { screen, campaign } = useGameScreen()
+  const { screen } = useGameScreen()
 
   const { hooks: listeners, look } = watchGame({
     state,
@@ -45,10 +45,13 @@ const Watcher: Component = () => {
       }
       const generations = generationsByCrew()
       if (isCampaign) {
-        const stage = stageOf(state.world, campaign().won.length)
-        const { opponents } = stage
-        const rocks = String(stage.rocks)
-        return { game: 'campaign', world, opponents, rocks, generations }
+        return {
+          game: 'campaign',
+          world,
+          opponents: pilotsOn(state.world),
+          rocks: settings().campaignRocks,
+          generations,
+        }
       }
       return game === 'arena'
         ? { game, world, opponents, rocks, population, generations }

@@ -20,6 +20,7 @@ const FIRST: GameSettings = {
   population: 'current',
   ships: '30',
   overseerRocks: 'medium',
+  campaignRocks: 'high',
   lastGame: 'arena',
 }
 
@@ -35,6 +36,7 @@ it('remembers what the player changes', () => {
     population: 'fresh',
     ships: '10',
     overseerRocks: 'low',
+    campaignRocks: 'max',
     lastGame: 'overseer',
   }
   saveSettings(changed)
@@ -55,6 +57,7 @@ it.each([
   '{"ships":30}',
   '{"ships":"20"}',
   '{"overseerRocks":"none"}',
+  '{"campaignRocks":7}',
   '{"lastGame":"chess"}',
   // A game that there was once.
   '{"lastGame":"play"}',

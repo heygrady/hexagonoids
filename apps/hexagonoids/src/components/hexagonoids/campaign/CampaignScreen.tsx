@@ -3,15 +3,18 @@ import { type Component, createSignal, Show } from 'solid-js'
 import { BackRow } from '../menu/BackRow'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { LastScore } from '../menu/LastScore'
-import { MenuRow } from '../menu/MenuRow'
+import { MenuRow, MenuWord } from '../menu/MenuRow'
 import { MenuScreen } from '../menu/MenuScreen'
+import { ROCK_LEVELS } from '../menu/settings'
+import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
 import { nextWorld } from './campaign'
 import { describeNext } from './campaignNews'
 
-/** Before the campaign, and after it. Play is the first row, and goes on where the player was. */
+/** Before the campaign, and after it. Play is the first row, and goes on where the player was. The rocks can change before any game. */
 export const CampaignScreen: Component = () => {
   const { send, campaign, restartCampaign } = useGameScreen()
+  const { settings, change } = useSettings()
   /** When all worlds are won, Play begins again anyway. */
   const canStartOver = () => {
     const { won, lost } = campaign()
@@ -28,6 +31,12 @@ export const CampaignScreen: Component = () => {
         <MenuRow
           label="Play"
           onChoose={() => send({ type: 'start', game: 'campaign' })}
+        />
+        <MenuWord
+          label="Rocks"
+          words={ROCK_LEVELS}
+          value={settings().campaignRocks}
+          onChange={(campaignRocks) => change({ campaignRocks })}
         />
         <Show when={canStartOver()}>
           <RestartRow onRestart={restartCampaign} />

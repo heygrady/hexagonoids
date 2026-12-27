@@ -17,12 +17,29 @@ import {
 export const float = (value: number) => value.toFixed(6)
 
 const VECTORS = [
-  ...['eye', 'lamp', 'spot', 'axis', 'north', 'south', 'middle'],
-  ...['sunWay', 'sunlight', 'glowWay', 'glowNorth', 'glowSouth'],
+  'eye',
+  'lamp',
+  'spot',
+  'axis',
+  'north',
+  'south',
+  'middle',
+  'sunWay',
+  'sunlight',
+  'glowWay',
+  'glowNorth',
+  'glowSouth',
 ] as const
 const NUMBERS = [
-  ...['power', 'range', 'strength', 'edge', 'bands', 'glimmer', 'local'],
-  ...['light', 'rings'],
+  'power',
+  'range',
+  'strength',
+  'edge',
+  'bands',
+  'glimmer',
+  'local',
+  'light',
+  'rings',
 ] as const
 
 /** The names and types for Lite. `moon` is the place of a moon and its radius. */

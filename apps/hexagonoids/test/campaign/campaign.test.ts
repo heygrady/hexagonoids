@@ -1,4 +1,4 @@
-import type { Round } from '@heygrady/hexagonoids-engine'
+import { type Round, worldOf } from '@heygrady/hexagonoids-engine'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -9,6 +9,7 @@ import {
   newCampaign,
   nextWorld,
   orderByLeague,
+  pilotsOn,
   saveCampaign,
 } from '../../src/components/hexagonoids/campaign/campaign'
 import {
@@ -62,6 +63,22 @@ describe('the order of the worlds', () => {
   it('goes on from the order of the last campaign', () => {
     const before = COLONY_IDS.toReversed()
     expect(newCampaign(NOBODY, before).order).toEqual(before)
+  })
+})
+
+it('has more pilots on a larger world, wherever it is in the order', () => {
+  const counts = COLONY_IDS.map((id) => [id, pilotsOn(worldOf(id))])
+  expect(Object.fromEntries(counts)).toEqual({
+    ultima: 8,
+    pale: 8,
+    brim: 8,
+    cinder: 9,
+    amber: 9,
+    rust: 9,
+    haze: 10,
+    deep: 10,
+    halo: 10,
+    magnus: 10,
   })
 })
 

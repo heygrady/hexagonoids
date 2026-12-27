@@ -27,13 +27,13 @@ import {
   loadCampaign,
   newCampaign,
   nextWorld,
+  pilotsOn,
   roundsWon,
   ROUNDS_TO_WIN,
   saveCampaign,
 } from '../campaign/campaign'
 import { describeOutcome, describePlace } from '../campaign/campaignNews'
 import { createCrossing } from '../campaign/crossing'
-import { stageOf } from '../campaign/stages'
 import { DEFAULT_PLAYER_ID, KEY_LOCK_DURATION } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
@@ -164,10 +164,10 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   /** The camera is above the next world, and comes down with the countdown. */
   const land = (world: World) => {
     forgetOutcome()
-    const { rocks, opponents } = stageOf(world, campaign().won.length)
+    const rocks = ROCKS[settings().campaignRocks]
     engine.mutate((state) => {
       state.world = world
-      startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, rocks)
+      startArena(state, DEFAULT_PLAYER_ID, pilotsOn(world), engine.rng, rocks)
       startWithCountdown(state, DEFAULT_PLAYER_ID)
     })
     frame.startGame()
@@ -183,12 +183,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const won = roundsWon(rounds)
     keep(after)
     setOutcome(describeOutcome(won, won >= ROUNDS_TO_WIN, after))
-    recordCampaignGame(
-      world.id,
-      before,
-      rounds,
-      stageOf(world, before.won.length)
-    )
+    const { campaignRocks } = settings()
+    recordCampaignGame(world, before, rounds, campaignRocks)
   }
 
   /** After the last board of a game: on to the next world, or once more on this one. */
