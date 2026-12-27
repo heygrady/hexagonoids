@@ -23,9 +23,12 @@ pub fn matches_aim_mode(aim_mode: u8, is_ship: bool) -> bool {
 }
 
 pub const DECISION_PERIOD: f64 = 95.0;
-pub const SHOT_PAUSE: f64 = 1200.0;
-pub const AIM_ERROR: f64 = 12.0 * DEG_TO_RAD;
+pub const SHOT_PAUSE: f64 = 200.0;
+pub const AIM_ERROR: f64 = 6.0 * DEG_TO_RAD;
 pub const AIM_PERIOD: f64 = 600.0;
+pub const GUN_HEAT_PER_SHOT: f64 = 0.34;
+pub const GUN_COOL_PER_SEC: f64 = 0.35;
+pub const GUN_OVERHEAT_RELEASE: f64 = 0.4;
 
 /// Exact port of `NeatMemory` + `createNeatAgent(PILOT_HANDS)` in `neatAgent.ts`.
 #[derive(Clone, Copy, Debug)]
@@ -33,6 +36,9 @@ pub struct NeatPilotState {
     pub ship_id: Option<u32>,
     pub decides_at: f64,
     pub fires_at: f64,
+    pub gun_heat: f64,
+    pub overheated: bool,
+    pub last_heat_at: f64,
     pub aims_off: f64,
     pub aims_again_at: f64,
     pub pressed: PlayerInputState,
@@ -45,6 +51,9 @@ impl Default for NeatPilotState {
             ship_id: None,
             decides_at: f64::NEG_INFINITY,
             fires_at: f64::NEG_INFINITY,
+            gun_heat: 0.0,
+            overheated: false,
+            last_heat_at: 0.0,
             aims_off: 0.0,
             aims_again_at: f64::NEG_INFINITY,
             pressed: PlayerInputState::default(),
@@ -69,11 +78,21 @@ impl NeatPilotState {
         if ship_id != self.ship_id {
             self.ship_id = ship_id;
             self.decides_at = state.now;
+            self.gun_heat = 0.0;
+            self.overheated = false;
+            self.last_heat_at = state.now;
             self.pressed = PlayerInputState::default();
             self.next = PlayerInputState::default();
         }
         if ship_id.is_none() || state.now < self.decides_at {
             return self.pressed;
+        }
+
+        let elapsed_sec = (state.now - self.last_heat_at).max(0.0) / 1000.0;
+        self.gun_heat = (self.gun_heat - GUN_COOL_PER_SEC * elapsed_sec).max(0.0);
+        self.last_heat_at = state.now;
+        if self.overheated && self.gun_heat <= GUN_OVERHEAT_RELEASE {
+            self.overheated = false;
         }
 
         self.decides_at = state.now + DECISION_PERIOD;
@@ -94,10 +113,14 @@ impl NeatPilotState {
         vm.execute_compiled(inputs_buf, outputs_buf);
         self.next = decode_outputs(outputs_buf);
         if self.next.fire {
-            if state.now < self.fires_at {
+            if self.overheated || state.now < self.fires_at {
                 self.next.fire = false;
             } else {
                 self.fires_at = state.now + SHOT_PAUSE;
+                self.gun_heat += GUN_HEAT_PER_SHOT;
+                if self.gun_heat >= 1.0 {
+                    self.overheated = true;
+                }
             }
         }
         self.pressed
