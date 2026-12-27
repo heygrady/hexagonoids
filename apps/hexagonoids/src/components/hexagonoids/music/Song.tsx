@@ -1,7 +1,9 @@
+import type { MusicCue } from '@heygrady/tone-session'
 import { nightdrive as nightdriveRig } from '@heygrady/tone-session/rigs'
 import { Soundtrack } from '@heygrady/tone-session/soundtrack'
 import type { SongSheet } from '@heygrady/tone-song'
-import { library, sheets } from '@heygrady/tone-song/outrun'
+import { sheets } from '@heygrady/tone-song/outrun'
+import { nightdrivePack } from '@heygrady/tone-song/packs'
 import { type Component, createMemo } from 'solid-js'
 
 import { GLIDE_TEMPO_BARS, type Moods, type TrackChoice } from './moods'
@@ -11,6 +13,8 @@ export interface SongProps {
   /** Without it, the music fades out and stands still. Then it goes on where it was. */
   playing: boolean
   moods: Moods
+  /** Semantic Music Director cue (menus calm, pauses breather, gameplay cruise/build/peak). */
+  cue?: MusicCue
   /** Active sheet, style preset, and tempo glide for `<Soundtrack>`. */
   track?: TrackChoice
   /** Volume in dB (0 dB default; -Infinity mutes). */
@@ -28,12 +32,11 @@ const DEFAULT_TRACK: TrackChoice = {
 
 /**
  * The live endless generative soundtrack, composed a few bars ahead on its own
- * clock using `<Soundtrack>`'s default `production="studio"` pipeline.
+ * clock using `<Soundtrack>`'s default `production="studio"` pipeline and
+ * `nightdrivePack` fallback library.
  *
  * Uses one consistent signature rig (`nightdriveRig`) so `<RigConsole>` never
- * tears down and remounts synths mid-song, and passes the read-only `outrun`
- * library because `assembleSongWithMotifs` attaches bespoke Motif A/B, arp
- * echo, and bass anchor patterns directly onto each self-contained `SongSheet`.
+ * tears down and remounts synths mid-song.
  */
 const Song: Component<SongProps> = (props) => {
   const seed = Math.floor(performance.timeOrigin)
@@ -52,12 +55,13 @@ const Song: Component<SongProps> = (props) => {
   return (
     <Soundtrack
       rig={nightdriveRig}
+      pack={nightdrivePack}
       sheets={playlist()}
       targetSheet={playlist()[0] ?? sheets[0]}
-      library={library}
       seed={seed}
       playing={props.playing}
       tempoBars={props.track?.tempoBars}
+      cue={props.cue}
       moods={props.moods}
       volume={props.volume ?? 0}
       onKeyChange={props.onKeyChange}

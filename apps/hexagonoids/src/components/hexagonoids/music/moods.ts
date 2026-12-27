@@ -5,6 +5,7 @@ import {
   type SpatialPoint,
   type WorldId,
 } from '@heygrady/hexagonoids-engine'
+import type { MusicCue } from '@heygrady/tone-session'
 
 /** What the music can feel, each from 0 to 1. */
 export interface Moods {
@@ -165,6 +166,23 @@ export function crowdAround(state: GameState, place: SpatialPoint): number {
   let ships = 0
   for (const ship of state.ships.values()) if (isNear(ship)) ships++
   return rocks + SHIP * Math.max(0, ships - 1)
+}
+
+/**
+ * Selects a semantic `MusicCue` for the Music Director (`@heygrady/tone-session`).
+ * Subtle and music-first: menus stay calm, pauses breathe, and gameplay moves
+ * smoothly between cruise, build, and peak based on nearby crowd.
+ */
+export function aimCue(
+  isPlaying: boolean,
+  paused: boolean,
+  crowd: number
+): MusicCue {
+  if (paused) return 'breather'
+  if (!isPlaying) return 'calm'
+  if (crowd >= 14) return 'peak'
+  if (crowd >= 6) return 'build'
+  return 'cruise'
 }
 
 /** Where the music should go. `place` is where the camera is, or undefined while nobody plays. */

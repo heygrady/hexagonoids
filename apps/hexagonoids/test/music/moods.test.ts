@@ -8,6 +8,7 @@ import {
 import { expect, it } from 'vite-plus/test'
 
 import {
+  aimCue,
   aimMoods,
   aimTrack,
   GLIDE_TEMPO_BARS,
@@ -166,4 +167,14 @@ it('picks one steady sheet, style, and nightdrive rig for each menu, setup, map,
   expect(aimTrack('playing', 'home', { prevContext: 'map' }).tempoBars).toBe(
     START_TEMPO_BARS
   )
+})
+
+it('derives semantic MusicCue values from play state, pause, and crowd', () => {
+  expect(aimCue(false, false, 20)).toBe('calm')
+  expect(aimCue(true, true, 20)).toBe('breather')
+  expect(aimCue(true, false, 0)).toBe('cruise')
+  expect(aimCue(true, false, 5)).toBe('cruise')
+  expect(aimCue(true, false, 6)).toBe('build')
+  expect(aimCue(true, false, 13)).toBe('build')
+  expect(aimCue(true, false, 14)).toBe('peak')
 })
