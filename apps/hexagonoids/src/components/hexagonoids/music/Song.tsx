@@ -1,9 +1,11 @@
 import { nightdrive as nightdriveRig } from '@heygrady/tone-session/rigs'
 import { Soundtrack } from '@heygrady/tone-session/soundtrack'
+import type { SongSheet } from '@heygrady/tone-song'
 import { library, sheets } from '@heygrady/tone-song/outrun'
 import { type Component, createMemo } from 'solid-js'
 
-import type { Moods, TrackChoice } from './moods'
+import { GLIDE_TEMPO_BARS, type Moods, type TrackChoice } from './moods'
+import { buildPlacePlaylist } from './playlist'
 
 export interface SongProps {
   /** Without it, the music fades out and stands still. Then it goes on where it was. */
@@ -15,33 +17,45 @@ export interface SongProps {
   volume?: number
 }
 
+const DEFAULT_TRACK: TrackChoice = {
+  sheet: 'nightdrive-1',
+  style: 'nightdrive',
+  rig: 'nightdrive',
+  tempoBars: GLIDE_TEMPO_BARS,
+}
+
 /**
- * The live endless soundtrack, composed a few bars ahead on its own clock.
+ * The live endless generative soundtrack, composed a few bars ahead on its own
+ * clock.
  *
  * Uses one consistent signature rig (`nightdriveRig`) so `<RigConsole>` never
- * tears down and remounts synths mid-song, and passes only the active sheet in
- * `sheets` so `startSong` loops it endlessly at a steady BPM with fresh
- * variations until the player changes screen or travels to another world.
+ * tears down and remounts synths mid-song. For each menu or planet it caches a
+ * fresh per-visit playlist of distinct 64-bar songs from `assembleSong` sharing
+ * that place's exact BPM. `style` is intentionally omitted on `<Soundtrack>`
+ * because `assembleSong` already applies the style profile once.
  */
 const Song: Component<SongProps> = (props) => {
   const seed = Math.floor(performance.timeOrigin)
-  const activeSheet = createMemo(
-    () => sheets.find((item) => item.name === props.track?.sheet) ?? sheets[0]
-  )
-  const activeSheets = createMemo(() => {
-    const current = activeSheet()
-    return current === undefined ? sheets : [current]
+  const cache = new Map<string, readonly SongSheet[]>()
+
+  const playlist = createMemo(() => {
+    const track = props.track ?? DEFAULT_TRACK
+    const key = `${track.sheet}:${track.style}`
+    const cached = cache.get(key)
+    if (cached !== undefined) return cached
+    const generated = buildPlacePlaylist(track, seed)
+    cache.set(key, generated)
+    return generated
   })
 
   return (
     <Soundtrack
       rig={nightdriveRig}
-      sheets={activeSheets()}
-      targetSheet={activeSheet()}
+      sheets={playlist()}
+      targetSheet={playlist()[0] ?? sheets[0]}
       library={library}
       seed={seed}
       playing={props.playing}
-      style={props.track?.style}
       tempoBars={props.track?.tempoBars}
       moods={props.moods}
       volume={props.volume ?? 0}
