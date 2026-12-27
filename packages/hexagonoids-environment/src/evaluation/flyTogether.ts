@@ -184,7 +184,7 @@ export function flyTogether(
 }
 
 /** How many close calls each network has in a world. */
-const CLOSE_CALLS = 4
+const CLOSE_CALLS = 8
 
 const mean = (numbers: readonly number[]) =>
   numbers.reduce((sum, x) => sum + x, 0) / Math.max(1, numbers.length)

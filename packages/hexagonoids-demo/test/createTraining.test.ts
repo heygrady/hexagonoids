@@ -45,6 +45,7 @@ describe('createTraining', () => {
       const training = createTraining({
         populationSize: 20,
         goal: 'hunter',
+        games: 8,
         seed: 'company',
         maxTicks: 1800,
         alone,

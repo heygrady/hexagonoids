@@ -2,7 +2,12 @@ import {
   createTraining,
   SUPPORTED_ALGORITHMS,
 } from '@heygrady/hexagonoids-demo'
-import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
+import {
+  createWasmRunner,
+  GOAL_NAMES,
+  type GoalName,
+  setAcceleratedRunner,
+} from '@heygrady/hexagonoids-environment'
 import { recordToPage } from '@heygrady/telemetry'
 import {
   type Champion,
@@ -163,6 +168,17 @@ for (const method of SUPPORTED_ALGORITHMS) {
   const create = () => observedTraining(method)
   sessions.set(`observe:${method}`, whenNeeded(create))
 }
+
+// Load WASM in the coordinator worker too so champion trials (`tryOut`) run at native speed.
+void fetch('/wasm/hexagonoids_wasm.wasm')
+  .then((response) => (response.ok ? response.arrayBuffer() : null))
+  .then((bytes) => (bytes !== null ? createWasmRunner(bytes) : null))
+  .then((runner) => {
+    if (runner !== null) setAcceleratedRunner(runner)
+  })
+  .catch(() => {
+    // Keep TypeScript fallback
+  })
 
 if (import.meta.env.TELEMETRY) recordToPage()
 servePopulations(Object.fromEntries(sessions))

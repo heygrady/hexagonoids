@@ -52,7 +52,7 @@ to have four for one-sided use of the buttons, and it gave random buttons as muc
 
 A generation flies together, in the arena of the game (`src/evaluation/flyTogether.ts`). 20 networks share a world with ten seats, and
 a rule-based pilot has the place of the person. When a ship is lost, the next network in the line gets the seat. A flight is one ship: it
-ends at the first crash, or after two minutes. Each network flies four times in each of two worlds, with other company.
+ends at the first crash, or after two minutes. Each network flies ten times in each of four worlds (40 flights total), with other company.
 
 - **They start in flight**, in any direction and with up to half of the top speed, so they have to fly from the first second.
 - **The company learns too.** Every ship that a pilot meets is one of its own generation, and that gets harder by itself.
@@ -67,9 +67,9 @@ Observe mode is another thing: there each network flies [alone with the rocks](.
 
 ## Close calls
 
-After each world, its 20 networks all get the same four close calls (`src/evaluation/dodging.ts`). A close call is a moment from that
+After each world, its 20 networks all get the same eight close calls (`src/evaluation/dodging.ts`). A close call is a moment from that
 world, two seconds before a ship hit a rock, with the rocks and ships that were there. A network flies on from there for three
-seconds. Its points are multiplied by the square of the share that it survives: with three of four it keeps 56%.
+seconds. Its points are multiplied by the square of the share that it survives: with six of eight it keeps 56%.
 
 - **Why:** pilots saw the rock in 96% of their crashes, one second before, and most of them did nothing. A rule-based pilot gets away
   in 24 of 25 close calls, and a ship that nobody flies in every second one. A flight alone teaches it badly, because its

@@ -90,6 +90,6 @@ describe('scoreTogether', () => {
     const [share = 1] = shares
     expect(share).toBeLessThan(0.9)
     for (const other of shares) expect(other).toBeCloseTo(share)
-    expect([0, 1, 2, 3].map((n) => (n / 4) ** 2)).toContain(share)
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((n) => (n / 8) ** 2)).toContain(share)
   })
 })
