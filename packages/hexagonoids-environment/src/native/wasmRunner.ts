@@ -44,7 +44,8 @@ interface WasmExports {
     maxTicks: number,
     dtMs: number,
     startSpeed: number,
-    recordCloseCalls: number
+    recordCloseCalls: number,
+    aimMode: number
   ): void
   parity_probe_wasm(
     seedPtr: number,
@@ -128,10 +129,13 @@ function decodeResult(buf: Float64Array): FlyTogetherAcceleratedResult {
   const pilotCount = buf[off++] ?? 0
   const metrics: GameMetrics[][] = new Array(pilotCount)
   const closeCallShares: Array<number | null> = new Array(pilotCount)
+  const aimShares: Array<number | null> = new Array(pilotCount)
 
   for (let p = 0; p < pilotCount; p++) {
     const share = buf[off++] ?? Number.NaN
     closeCallShares[p] = Number.isNaN(share) ? null : share
+    const aimShare = buf[off++] ?? Number.NaN
+    aimShares[p] = Number.isNaN(aimShare) ? null : aimShare
     const flightCount = buf[off++] ?? 0
     const flights: GameMetrics[] = new Array(flightCount)
     for (let f = 0; f < flightCount; f++) {
@@ -174,7 +178,7 @@ function decodeResult(buf: Float64Array): FlyTogetherAcceleratedResult {
     metrics[p] = flights
   }
 
-  return { metrics, closeCallShares }
+  return { metrics, closeCallShares, aimShares }
 }
 
 function createWasmRunnerFromInstance(
@@ -194,7 +198,8 @@ function createWasmRunnerFromInstance(
       maxTicks,
       dtMs,
       startSpeed,
-      recordCloseCalls
+      recordCloseCalls,
+      aimMode = 0
     ): FlyTogetherAcceleratedResult {
       const netBytes = encodePhenotypes(phenotypes)
       const seedBytes = textEncoder.encode(seed)
@@ -216,7 +221,8 @@ function createWasmRunnerFromInstance(
           maxTicks,
           dtMs,
           startSpeed,
-          recordCloseCalls ? 1 : 0
+          recordCloseCalls ? 1 : 0,
+          aimMode
         )
 
         const ptr = wasm.result_buf_ptr()

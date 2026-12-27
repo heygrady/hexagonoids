@@ -15,7 +15,8 @@ interface NativeAddon {
     maxTicks: number,
     dtMs: number,
     startSpeed: number,
-    recordCloseCalls: boolean
+    recordCloseCalls: boolean,
+    aimMode?: number
   ): FlyTogetherAcceleratedResult
 }
 
@@ -114,7 +115,8 @@ export function tryAutoLoadNodeRunner(
               maxTicks,
               dtMs,
               startSpeed,
-              recordCloseCalls
+              recordCloseCalls,
+              aimMode = 0
             ) =>
               addon.flyTogetherNative(
                 phenotypes,
@@ -125,7 +127,8 @@ export function tryAutoLoadNodeRunner(
                 maxTicks,
                 dtMs,
                 startSpeed,
-                recordCloseCalls
+                recordCloseCalls,
+                aimMode
               ),
           }
           return activeRunner

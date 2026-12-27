@@ -1,7 +1,9 @@
 use std::collections::VecDeque;
 
 use crate::constants::*;
-use crate::dodging::{gets_away, CloseCall, LookBack, NeatPilotState};
+use crate::dodging::{
+    gets_away, hits_target, matches_aim_mode, CloseCall, LookBack, NeatPilotState,
+};
 use crate::math::heading_to_angular_velocity;
 use crate::pilot::RulePilot;
 use crate::rng::Rng;
@@ -12,6 +14,7 @@ use crate::world::World;
 
 const PERSON_ID: u32 = 0;
 const CLOSE_CALLS_MAX: usize = 8;
+const AIM_MOMENTS_MAX: usize = 8;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {
@@ -58,6 +61,8 @@ pub struct FlyTogetherOutput {
     pub metrics: Vec<Vec<GameMetrics>>,
     /// For each pilot `i`, the share of close calls it got away from (`0.0..=1.0`), or `None` if no close calls.
     pub close_call_shares: Vec<Option<f64>>,
+    /// For each pilot `i`, the share of aiming moments it hit cleanly (`0.0..=1.0`), or `None` if no aiming moments.
+    pub aim_shares: Vec<Option<f64>>,
 }
 
 /// Exact port of `flyTogether` + `getsAway` close-call evaluation in `flyTogether.ts`.
@@ -73,6 +78,7 @@ pub fn fly_together_packed(
     dt_ms: f64,
     start_speed: f64,
     record_close_calls: bool,
+    aim_mode: u8,
 ) -> FlyTogetherOutput {
     let world = World::new(world_radius);
     let mut state = GameState::new(world);
@@ -107,12 +113,13 @@ pub fn fly_together_packed(
 
     let mut flying: Vec<ActiveFlight> = Vec::with_capacity(seats);
     let mut landed: Vec<LandedRef> = Vec::with_capacity(seats);
-    let mut look_back = if record_close_calls {
+    let mut look_back = if record_close_calls || aim_mode > 0 {
         Some(LookBack::new(&state))
     } else {
         None
     };
     let mut moments: Vec<CloseCall> = Vec::new();
+    let mut aim_moments: Vec<CloseCall> = Vec::new();
 
     let mut inputs_buf = [0.0_f64; INPUT_COUNT];
     let mut outputs_buf = [0.0_f64; OUTPUT_COUNT];
@@ -178,30 +185,44 @@ pub fn fly_together_packed(
         for &ev in &events {
             match ev {
                 StepEvent::ShipRockCollision { ship_id } => {
-                    if let Some(lb) = look_back.as_ref() {
-                        // Check if this ship belongs to an actively flying pilot
-                        let owner_pid = state
-                            .find_ship(ship_id)
-                            .map(|s| s.player_id)
-                            .or_else(|| {
-                                // Ship was already removed by kill_player; check lookBack's front copy
-                                lb.before_crash(ship_id).map(|c| c.player_id)
-                            });
-                        if let Some(pid) = owner_pid {
-                            if flying.iter().any(|f| f.player_id == pid) {
-                                if let Some(moment) = lb.before_crash(ship_id) {
-                                    moments.push(moment);
+                    if record_close_calls {
+                        if let Some(lb) = look_back.as_ref() {
+                            // Check if this ship belongs to an actively flying pilot
+                            let owner_pid = state
+                                .find_ship(ship_id)
+                                .map(|s| s.player_id)
+                                .or_else(|| {
+                                    // Ship was already removed by kill_player; check lookBack's front copy
+                                    lb.before_crash(ship_id).map(|c| c.player_id)
+                                });
+                            if let Some(pid) = owner_pid {
+                                if flying.iter().any(|f| f.player_id == pid) {
+                                    if let Some(moment) = lb.before_crash(ship_id) {
+                                        moments.push(moment);
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 StepEvent::ScoreChanged { player_id, points } => {
+                    let is_ship = points == ARENA_KILL_VALUE;
+                    if aim_mode > 0 && matches_aim_mode(aim_mode, is_ship) {
+                        if let Some(lb) = look_back.as_ref() {
+                            if let Some(ship_id) =
+                                state.find_player(player_id).and_then(|p| p.ship_id)
+                            {
+                                if let Some(moment) = lb.before_crash(ship_id) {
+                                    aim_moments.push(moment);
+                                }
+                            }
+                        }
+                    }
                     if let Some(f) = flying.iter().find(|f| f.player_id == player_id) {
                         let m = &mut results[f.pilot_idx][f.flight_slot];
                         m.score += points;
                         m.hits.push(Hit {
-                            is_ship: points == ARENA_KILL_VALUE,
+                            is_ship,
                             points,
                             speed: f.last_speed,
                         });
@@ -209,7 +230,7 @@ pub fn fly_together_packed(
                         let m = &mut results[l.pilot_idx][l.flight_slot];
                         m.score += points;
                         m.hits.push(Hit {
-                            is_ship: points == ARENA_KILL_VALUE,
+                            is_ship,
                             points,
                             speed: l.last_speed,
                         });
@@ -346,8 +367,28 @@ pub fn fly_together_packed(
         vec![None; phenotypes.len()]
     };
 
+    // Evaluate aiming moments if enabled
+    let aim_shares = if aim_mode > 0 && !aim_moments.is_empty() {
+        let count = AIM_MOMENTS_MAX.min(aim_moments.len());
+        let selected: Vec<&CloseCall> = (0..count)
+            .map(|i| &aim_moments[(i * aim_moments.len()) / count])
+            .collect();
+        vms.iter_mut()
+            .map(|vm| {
+                let landed_hits: usize = selected
+                    .iter()
+                    .filter(|call| hits_target(vm, call, aim_mode, dt_ms))
+                    .count();
+                Some(landed_hits as f64 / selected.len() as f64)
+            })
+            .collect()
+    } else {
+        vec![None; phenotypes.len()]
+    };
+
     FlyTogetherOutput {
         metrics: results,
         close_call_shares,
+        aim_shares,
     }
 }

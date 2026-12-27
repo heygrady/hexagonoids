@@ -7,6 +7,7 @@ export type { PackedPhenotype }
 export interface FlyTogetherAcceleratedResult {
   metrics: GameMetrics[][]
   closeCallShares: Array<number | null>
+  aimShares?: Array<number | null>
 }
 
 export interface AcceleratedArenaRunner {
@@ -20,7 +21,8 @@ export interface AcceleratedArenaRunner {
     maxTicks: number,
     dtMs: number,
     startSpeed: number,
-    recordCloseCalls: boolean
+    recordCloseCalls: boolean,
+    aimMode?: number
   ): FlyTogetherAcceleratedResult
   parityProbe?(
     seed: string,

@@ -131,6 +131,7 @@ pub extern "C" fn fly_together_wasm(
     dt_ms: f64,
     start_speed: f64,
     record_close_calls: u32,
+    aim_mode: u32,
 ) {
     let net_bytes = unsafe { slice::from_raw_parts(networks_ptr, networks_len) };
     let seed_bytes = unsafe { slice::from_raw_parts(seed_ptr, seed_len) };
@@ -147,6 +148,7 @@ pub extern "C" fn fly_together_wasm(
         dt_ms,
         start_speed,
         record_close_calls != 0,
+        aim_mode as u8,
     );
 
     RESULT_BUF.with(|b| {
@@ -156,6 +158,8 @@ pub extern "C" fn fly_together_wasm(
         for (pilot_idx, pilot_flights) in output.metrics.iter().enumerate() {
             let share = output.close_call_shares[pilot_idx].unwrap_or(f64::NAN);
             buf.push(share);
+            let aim_share = output.aim_shares[pilot_idx].unwrap_or(f64::NAN);
+            buf.push(aim_share);
             buf.push(pilot_flights.len() as f64);
             for m in pilot_flights {
                 buf.push(m.score as f64);

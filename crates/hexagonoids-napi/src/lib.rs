@@ -80,6 +80,7 @@ impl From<GameMetrics> for JsGameMetrics {
 pub struct JsFlyTogetherOutput {
     pub metrics: Vec<Vec<JsGameMetrics>>,
     pub close_call_shares: Vec<Option<f64>>,
+    pub aim_shares: Vec<Option<f64>>,
 }
 
 impl From<FlyTogetherOutput> for JsFlyTogetherOutput {
@@ -91,6 +92,7 @@ impl From<FlyTogetherOutput> for JsFlyTogetherOutput {
                 .map(|flights| flights.into_iter().map(Into::into).collect())
                 .collect(),
             close_call_shares: o.close_call_shares,
+            aim_shares: o.aim_shares,
         }
     }
 }
@@ -120,6 +122,7 @@ pub fn fly_together_native(
     dt_ms: f64,
     start_speed: f64,
     record_close_calls: bool,
+    aim_mode: Option<u32>,
 ) -> JsFlyTogetherOutput {
     let owned: Vec<OwnedPackedPhenotype> = phenotypes.iter().map(to_owned).collect();
     fly_together_packed(
@@ -132,6 +135,7 @@ pub fn fly_together_native(
         dt_ms,
         start_speed,
         record_close_calls,
+        aim_mode.unwrap_or(0) as u8,
     )
     .into()
 }
@@ -149,11 +153,13 @@ pub fn fly_together_batch_native(
     dt_ms: f64,
     start_speed: f64,
     record_close_calls: bool,
+    aim_mode: Option<u32>,
 ) -> Vec<JsFlyTogetherOutput> {
     let owned_groups: Vec<Vec<OwnedPackedPhenotype>> = groups
         .iter()
         .map(|g| g.iter().map(to_owned).collect())
         .collect();
+    let aim = aim_mode.unwrap_or(0) as u8;
     owned_groups
         .par_iter()
         .zip(seeds.par_iter())
@@ -168,6 +174,7 @@ pub fn fly_together_batch_native(
                 dt_ms,
                 start_speed,
                 record_close_calls,
+                aim,
             )
             .into()
         })

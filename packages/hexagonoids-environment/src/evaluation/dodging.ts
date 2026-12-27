@@ -1,7 +1,9 @@
 import {
+  ARENA_KILL_VALUE,
   closenessOn,
   copyGame,
   createGame,
+  type EngineHooks,
   type GameCopy,
   type GameState,
   type Pilot,
@@ -25,8 +27,20 @@ const BEFORE_CRASH = 2000
 const COPY_PERIOD = 500
 /** Who still flies after so many milliseconds got away. */
 const LASTS = 3000
+/** At most this many shots in an aiming moment to count as a clean hit. */
+const MAX_AIM_SHOTS = 2
 /** Rocks this near to the ship belong to it: 30 degrees on Home, as far as an agent sees them. */
 const SURROUNDINGS = Math.PI / 6
+
+/** 0 = off, 1 = ship, 2 = rock, 3 = ship or rock. */
+export type AimMode = 0 | 1 | 2 | 3
+
+export function matchesAimMode(aimMode: AimMode, isShip: boolean): boolean {
+  if (aimMode === 1) return isShip
+  if (aimMode === 2) return !isShip
+  if (aimMode === 3) return true
+  return false
+}
 
 /** Remembers the last two seconds of a world, to go back to the moment before a crash. */
 export function createLookBack(state: GameState) {
@@ -80,4 +94,48 @@ export function getsAway(
     game.tick({ [playerId]: pressed }, dtMs)
   }
   return player?.alive === true
+}
+
+/** Whether a pilot lands a goal-relevant hit cleanly (within `MAX_AIM_SHOTS`) while staying alive. */
+export function hitsTarget(
+  createPilot: (game: PilotGame) => Pilot,
+  { playerId, copy }: CloseCall,
+  aimMode: AimMode,
+  dtMs: number
+): boolean {
+  const game = createGame({ seed: 'aim-moment', useFastThrust: true })
+  startFromCopy(game.state, copy)
+  const pilot = createPilot(game)
+  const player = game.state.players.get(playerId)
+  const initialShip = game.state.ships.get(player?.shipId ?? '')
+  let lastFiredAt = initialShip?.firedAt
+  let shotsFired = 0
+  let hit = false
+  const hooks: EngineHooks = {
+    onScoreChanged: (id, _score, points) => {
+      if (
+        id === playerId &&
+        matchesAimMode(aimMode, points === ARENA_KILL_VALUE)
+      ) {
+        hit = true
+      }
+    },
+  }
+  for (
+    let time = 0;
+    time < LASTS && player?.alive && shotsFired <= MAX_AIM_SHOTS;
+    time += dtMs
+  ) {
+    const pressed = pilot.fly(game.state, playerId)
+    game.tick({ [playerId]: pressed }, dtMs, hooks)
+    const ship = game.state.ships.get(player.shipId ?? '')
+    if (ship?.firedAt !== undefined && ship.firedAt !== lastFiredAt) {
+      shotsFired++
+      lastFiredAt = ship.firedAt
+    }
+    if (hit && player.alive && shotsFired <= MAX_AIM_SHOTS) {
+      return true
+    }
+  }
+  return false
 }

@@ -1,4 +1,5 @@
 import {
+  ARENA_KILL_VALUE,
   BULLET_LIFETIME,
   createGame,
   createRulePilot,
@@ -21,7 +22,14 @@ import {
   type PackedPhenotype,
 } from '../native/packedPhenotype.js'
 import { getAcceleratedRunner } from '../native/registry.js'
-import { type CloseCall, createLookBack, getsAway } from './dodging.js'
+import {
+  type AimMode,
+  type CloseCall,
+  createLookBack,
+  getsAway,
+  hitsTarget,
+  matchesAimMode,
+} from './dodging.js'
 import {
   createFlightRecorder,
   type FlightRecorder,
@@ -43,6 +51,10 @@ export interface WorldConfig {
   startSpeed: number
   /** Hears of the moment two seconds before one of them hit a rock. */
   onCloseCall?: (moment: CloseCall) => void
+  /** Hears of the moment two seconds before a pilot landed a goal-relevant shot. */
+  onAimMoment?: (moment: CloseCall) => void
+  /** Which hits count for aiming moments: 0 = off, 1 = ship, 2 = rock, 3 = any. */
+  aimMode?: AimMode
 }
 
 export const DEFAULT_WORLD: WorldConfig = {
@@ -88,7 +100,16 @@ export function flyTogether(
   seed: string,
   config: Partial<WorldConfig> = {}
 ): GameMetrics[][] {
-  const { world, seats, maxTicks, dtMs, startSpeed, onCloseCall } = {
+  const {
+    world,
+    seats,
+    maxTicks,
+    dtMs,
+    startSpeed,
+    onCloseCall,
+    onAimMoment,
+    aimMode = 0,
+  } = {
     ...DEFAULT_WORLD,
     ...(config.world !== undefined && { seats: seatsOn(config.world) }),
     ...config,
@@ -110,7 +131,10 @@ export function flyTogether(
   /** Whose shots may still be in the air. A new ship comes in later than they last. */
   const landed = new Map<string, FlightRecorder>()
   const inputs: PlayerInputs = {}
-  const lookBack = onCloseCall && createLookBack(state)
+  const lookBack =
+    onCloseCall !== undefined || (onAimMoment !== undefined && aimMode > 0)
+      ? createLookBack(state)
+      : undefined
 
   const hooks: EngineHooks = {
     onPlayerRegenerated: (id) => {
@@ -140,6 +164,16 @@ export function flyTogether(
       if (moment !== undefined) onCloseCall?.(moment)
     },
     onScoreChanged: (id, _score, points) => {
+      if (
+        onAimMoment !== undefined &&
+        aimMode > 0 &&
+        matchesAimMode(aimMode, points === ARENA_KILL_VALUE)
+      ) {
+        const shipId = state.players.get(id)?.shipId
+        const moment =
+          shipId != null ? lookBack?.beforeCrash(shipId) : undefined
+        if (moment !== undefined) onAimMoment(moment)
+      }
       const recorder = flying.get(id)?.recorder ?? landed.get(id)
       recorder?.hit(points)
     },
@@ -185,6 +219,18 @@ export function flyTogether(
 
 /** How many close calls each network has in a world. */
 const CLOSE_CALLS = 8
+/** How many aiming moments each network has in a world. */
+const AIM_MOMENTS = 8
+/** Floor for aiming moment multiplier so early generations still rank by arena points. */
+const AIM_FLOOR = 0.35
+
+function aimModeForGoal(goal: Goal): AimMode {
+  if (!goal.aimMoments) return 0
+  if (goal.ship >= 1 && goal.rock >= 1) return 3
+  if (goal.ship >= 1) return 1
+  if (goal.rock >= 1) return 2
+  return 0
+}
 
 const mean = (numbers: readonly number[]) =>
   numbers.reduce((sum, x) => sum + x, 0) / Math.max(1, numbers.length)
@@ -207,8 +253,13 @@ export function scoreTogether(
     ...(config.world !== undefined && { seats: seatsOn(config.world) }),
     ...config,
   }
+  const aimMode = aimModeForGoal(goal)
   const runner = getAcceleratedRunner()
-  if (runner !== null && resolved.onCloseCall === undefined) {
+  if (
+    runner !== null &&
+    resolved.onCloseCall === undefined &&
+    resolved.onAimMoment === undefined
+  ) {
     const packed: PackedPhenotype[] = []
     let allPacked = true
     for (const network of networks) {
@@ -220,7 +271,7 @@ export function scoreTogether(
       packed.push(p)
     }
     if (allPacked && packed.length > 0) {
-      const { metrics, closeCallShares } = runner.flyTogether(
+      const { metrics, closeCallShares, aimShares } = runner.flyTogether(
         packed,
         flights,
         seed,
@@ -229,15 +280,20 @@ export function scoreTogether(
         resolved.maxTicks,
         resolved.dtMs,
         resolved.startSpeed,
-        goal.closeCalls
+        goal.closeCalls,
+        aimMode
       )
       return packed.map((_, i) => {
-        const score = mean(
+        let score = mean(
           (metrics[i] ?? []).map((flight) => scoreFlight(goal, flight))
         )
         const share = closeCallShares[i]
-        if (share === null || share === undefined) return score
-        return score * share ** 2
+        if (share !== null && share !== undefined) score *= share ** 2
+        const aimShare = aimShares?.[i]
+        if (aimShare !== null && aimShare !== undefined) {
+          score *= Math.min(1, AIM_FLOOR + aimShare)
+        }
+        return score
       })
     }
   }
@@ -248,24 +304,41 @@ export function scoreTogether(
         createNetworkPilot(network, game)
   )
   const moments: CloseCall[] = []
+  const aimMoments: CloseCall[] = []
   const flown = flyTogether(pilots, flights, seed, {
     ...config,
     ...(goal.closeCalls && {
       onCloseCall: (moment: CloseCall) => moments.push(moment),
+    }),
+    ...(aimMode > 0 && {
+      aimMode,
+      onAimMoment: (moment: CloseCall) => aimMoments.push(moment),
     }),
   })
   const count = Math.min(CLOSE_CALLS, moments.length)
   const calls = Array.from({ length: count }, (_, i) =>
     moments.at(Math.floor((i * moments.length) / count))
   ).filter((call) => call !== undefined)
+  const aimCount = Math.min(AIM_MOMENTS, aimMoments.length)
+  const aimCalls = Array.from({ length: aimCount }, (_, i) =>
+    aimMoments.at(Math.floor((i * aimMoments.length) / aimCount))
+  ).filter((call) => call !== undefined)
   const { dtMs } = { ...DEFAULT_WORLD, ...config }
 
   return pilots.map((pilot, i) => {
-    const score = mean(
+    let score = mean(
       (flown[i] ?? []).map((flight) => scoreFlight(goal, flight))
     )
-    if (calls.length === 0) return score
-    const share = mean(calls.map((call) => +getsAway(pilot, call, dtMs)))
-    return score * share ** 2
+    if (calls.length > 0) {
+      const share = mean(calls.map((call) => +getsAway(pilot, call, dtMs)))
+      score *= share ** 2
+    }
+    if (aimCalls.length > 0) {
+      const aimShare = mean(
+        aimCalls.map((call) => +hitsTarget(pilot, call, aimMode, dtMs))
+      )
+      score *= Math.min(1, AIM_FLOOR + aimShare)
+    }
+    return score
   })
 }
