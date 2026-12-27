@@ -14,7 +14,7 @@ EngineProvider                 the game engine and its hooks
   FrameProvider                works out each picture, and calls who moves the game on
     AppModeProvider            play, observe or spawn-debug, from the URL
       InputBridgeProvider      which flight keys are down
-        SettingsProvider       sound on or off, the choices for the games, and the game played last
+        SettingsProvider       sound and music on or off, the choices for the games, and the game played last
           GameScreenProvider   which screen is open, and the high scores
             GameCanvas         the canvas and the renderer; decides when a picture is drawn
               ModeGameLoop     moves the game on, one way per mode
@@ -414,7 +414,7 @@ Five small keys in `localStorage`. The pilots of the arena are in IndexedDB: see
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
-| `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
+| `hexagonoids:settings`   | sound and music on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
 | `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone, with opponents and of whole campaigns, with their initials, date and world | under 3 KB    |
 | `hexagonoids:campaign`   | the order of the worlds, and for each one that is won its points and how many games it took | under 1 KB |
 | `hexagonoids:won-worlds` | the worlds that are open in the arena | under 100 bytes |
