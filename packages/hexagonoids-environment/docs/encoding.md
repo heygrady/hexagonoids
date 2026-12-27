@@ -56,15 +56,15 @@ In a game alone the numbers for other ships are all 0. So one network fits every
 - **Closeness** is 1 when the two touch. For a rock it is 0 as far away as a bullet flies, about 16°. For a ship
   it is 0 a quarter of the globe away: ships are few, and an agent that hunts has to know which way to go.
 - **Danger** is 1 when the crash is now, and 0 when there is none within 3 seconds, if both fly on as they do. A
-  thing that passes close by counts too, but less. Rocks and ships share these numbers.
+  thing that passes close by counts too, but less. Rocks, ships and incoming shots of other ships share these numbers.
 - **How far to turn** is in half turns: 0 is ahead, 0.5 right, −0.5 left. It is for the nearest rock or ship, and it leads:
   it is where to shoot to hit something that flies on.
 - **Whether a shot hits** is 1 for a hit, and falls to 0 for a shot that misses by 15° or cannot reach. It is for
   whichever one is best to hit.
 - An agent sees rocks up to about 29° away. Rocks [come in](../../hexagonoids-engine/docs/rocks.md) from a little
   further out, at 32°. The far ones count for danger and for the sights.
-- A ship that has just come back is left out while it blinks, because nothing can hit it. Shots of other ships are
-  not shown.
+- A ship that has just come back is left out while it blinks, because nothing can hit it. Shots of other ships
+  count for danger, up to the rock sight range.
 
 ### The eight directions
 

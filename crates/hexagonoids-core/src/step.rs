@@ -918,15 +918,20 @@ fn detect_and_handle_collisions(
     }
 }
 
-/// Advance the game by one tick using reusable scratch buffers (zero per-tick heap allocations).
-pub fn step_with_scratch(
+/// Advance the game by one tick using reusable scratch buffers, invoking `on_regenerated`
+/// synchronously during Step 7 (matching TypeScript `hooks.onPlayerRegenerated` RNG ordering
+/// when multiple players regenerate on the same tick or before `supply_globe`).
+pub fn step_with_scratch_and_regen<F>(
     state: &mut GameState,
     inputs: &[(u32, PlayerInputState)],
     dt_ms: f64,
     rng: &mut Rng,
     events: &mut Vec<StepEvent>,
     scratch: &mut StepScratch,
-) {
+    mut on_regenerated: F,
+) where
+    F: FnMut(&mut GameState, u32, &mut Rng),
+{
     events.clear();
 
     // 1. Advance game time + beginRound
@@ -1036,9 +1041,11 @@ pub fn step_with_scratch(
     detect_and_handle_collisions(state, rng, events, scratch, false);
 
     // 7. Regenerate dead players
-    for p_idx in 0..state.players.len() {
+    let mut p_idx = 0;
+    while p_idx < state.players.len() {
         let p = state.players[p_idx];
         if p.alive {
+            p_idx += 1;
             continue;
         }
         let can_regen = if p.is_opponent {
@@ -1047,6 +1054,7 @@ pub fn step_with_scratch(
             p.lives > 0 && state.elapsed(p.died_at) >= SHIP_REGENERATION_WAIT_PERIOD
         };
         if !can_regen {
+            p_idx += 1;
             continue;
         }
         if p.is_opponent {
@@ -1061,6 +1069,10 @@ pub fn step_with_scratch(
         }
         if state.players[p_idx].alive {
             events.push(StepEvent::PlayerRegenerated { player_id: p.id });
+            on_regenerated(state, p.id, rng);
+        }
+        if state.players.get(p_idx).map(|x| x.id) == Some(p.id) {
+            p_idx += 1;
         }
     }
 
@@ -1073,6 +1085,18 @@ pub fn step_with_scratch(
         }
         scratch.supply_dirty = false;
     }
+}
+
+/// Advance the game by one tick using a reusable `StepScratch` (zero per-tick heap allocations).
+pub fn step_with_scratch(
+    state: &mut GameState,
+    inputs: &[(u32, PlayerInputState)],
+    dt_ms: f64,
+    rng: &mut Rng,
+    events: &mut Vec<StepEvent>,
+    scratch: &mut StepScratch,
+) {
+    step_with_scratch_and_regen(state, inputs, dt_ms, rng, events, scratch, |_, _, _| {});
 }
 
 /// Advance the game by one tick for any set of `(player_id, input)` pairs.

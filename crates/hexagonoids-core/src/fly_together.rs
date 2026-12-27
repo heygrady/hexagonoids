@@ -9,7 +9,10 @@ use crate::math::heading_to_angular_velocity;
 use crate::pilot::RulePilot;
 use crate::rng::Rng;
 use crate::state::GameState;
-use crate::step::{kill_player, start_arena, step_with_scratch, StepEvent, StepScratch};
+use crate::step::{
+    kill_player, start_arena, step_with_scratch, step_with_scratch_and_regen, StepEvent,
+    StepScratch,
+};
 use crate::vm::{OwnedPackedPhenotype, PlayerInputState, VmScratch};
 use crate::world::World;
 
@@ -191,7 +194,56 @@ pub fn fly_together_packed(
             lb.look(&state);
         }
 
-        step_with_scratch(&mut state, &step_inputs, dt_ms, &mut rng, &mut events, &mut step_scratch);
+        step_with_scratch_and_regen(
+            &mut state,
+            &step_inputs,
+            dt_ms,
+            &mut rng,
+            &mut events,
+            &mut step_scratch,
+            |state, player_id, rng| {
+                if player_id == PERSON_ID {
+                    return;
+                }
+                landed.retain(|l| l.player_id != player_id);
+                match line.pop_front() {
+                    None => {
+                        kill_player(state, player_id);
+                        state.players.retain(|p| p.id != player_id);
+                    }
+                    Some(pilot_idx) => {
+                        // push(ship, world, startSpeed, rng)
+                        if let Some(sid) =
+                            state.find_player(player_id).and_then(|p| p.ship_id)
+                        {
+                            if let Some(s) = state.find_ship_mut(sid) {
+                                let yaw = rng.gen() * TWO_PI;
+                                let dir = rng.gen() * TWO_PI;
+                                let spd = rng.gen() * start_speed * MAX_SPEED * world.stretch;
+                                s.yaw = yaw;
+                                s.angular_velocity =
+                                    heading_to_angular_velocity(s.orientation, dir, spd);
+                            }
+                        }
+                        let fired_at = state
+                            .find_player(player_id)
+                            .and_then(|p| p.ship_id)
+                            .and_then(|sid| state.find_ship(sid))
+                            .and_then(|s| s.fired_at);
+                        let flight_slot = results[pilot_idx].len();
+                        results[pilot_idx].push(GameMetrics::default());
+                        flying.push(ActiveFlight {
+                            player_id,
+                            pilot_idx,
+                            flight_slot,
+                            last_speed: 0.0,
+                            last_fired_at: fired_at,
+                            pilot_state: NeatPilotState::default(),
+                        });
+                    }
+                }
+            },
+        );
 
         // Process step events (hooks parity)
         for &ev in &events {
@@ -251,47 +303,8 @@ pub fn fly_together_packed(
                         results[f.pilot_idx][f.flight_slot].deaths += 1;
                     }
                 }
-                StepEvent::PlayerRegenerated { player_id } => {
-                    if player_id == PERSON_ID {
-                        continue;
-                    }
-                    landed.retain(|l| l.player_id != player_id);
-                    match line.pop_front() {
-                        None => {
-                            kill_player(&mut state, player_id);
-                            state.players.retain(|p| p.id != player_id);
-                        }
-                        Some(pilot_idx) => {
-                            // push(ship, world, startSpeed, rng)
-                            if let Some(sid) =
-                                state.find_player(player_id).and_then(|p| p.ship_id)
-                            {
-                                if let Some(s) = state.find_ship_mut(sid) {
-                                    let yaw = rng.gen() * TWO_PI;
-                                    let dir = rng.gen() * TWO_PI;
-                                    let spd = rng.gen() * start_speed * MAX_SPEED * world.stretch;
-                                    s.yaw = yaw;
-                                    s.angular_velocity =
-                                        heading_to_angular_velocity(s.orientation, dir, spd);
-                                }
-                            }
-                            let fired_at = state
-                                .find_player(player_id)
-                                .and_then(|p| p.ship_id)
-                                .and_then(|sid| state.find_ship(sid))
-                                .and_then(|s| s.fired_at);
-                            let flight_slot = results[pilot_idx].len();
-                            results[pilot_idx].push(GameMetrics::default());
-                            flying.push(ActiveFlight {
-                                player_id,
-                                pilot_idx,
-                                flight_slot,
-                                last_speed: 0.0,
-                                last_fired_at: fired_at,
-                                pilot_state: NeatPilotState::default(),
-                            });
-                        }
-                    }
+                StepEvent::PlayerRegenerated { .. } => {
+                    // Handled synchronously inside `step_with_scratch_and_regen` for exact RNG parity.
                 }
             }
         }

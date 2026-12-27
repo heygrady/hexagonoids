@@ -1,4 +1,5 @@
 import {
+  BULLET_RADIUS,
   BULLET_TRAVEL_DISTANCE,
   canBeHit,
   closenessOn,
@@ -40,6 +41,9 @@ const sightOn = perWorld((world) => ({
   rocks: closenessOn(world, SIGHT_ANGLE),
   ships: world.stretch < 1 ? closenessOn(world, Math.PI / 2) : 0,
 }))
+
+/** The size of a bullet in radians of Home. */
+const BULLET_ANGLE = BULLET_RADIUS / RADIUS
 
 /** Small, medium and large, in radians of Home. */
 const ROCK_ANGLES = [
@@ -146,6 +150,17 @@ export function encodeGameState(
     if (other.id === shipId || !canBeHit(state, other)) continue
     if (x * other.x + y * other.y + z * other.z <= sightEnd.ships) continue
     watchShip(sight(other, SHIP_ANGLE, ship, axes, scale, seen))
+  }
+
+  for (const bullet of state.bullets.values()) {
+    if (bullet.playerId === playerId) continue
+    if (x * bullet.x + y * bullet.y + z * bullet.z < sightEnd.rocks) continue
+    note(
+      inputs,
+      INPUTS.danger,
+      sight(bullet, BULLET_ANGLE, ship, axes, scale, seen),
+      dangerOf(seen)
+    )
   }
   return inputs
 }

@@ -5,6 +5,7 @@ use crate::math::{get_ship_axes, ShipAxes};
 use crate::state::{GameState, RockBandIndex, Ship};
 
 const SHIP_ANGLE: f64 = SHIP_RADIUS / RADIUS;
+const BULLET_ANGLE: f64 = BULLET_RADIUS / RADIUS;
 const DANGER_SECONDS: f64 = 3.0;
 const DANGER_MARGIN: f64 = PI / 120.0;
 const AIM_WIDTH: f64 = PI / 12.0;
@@ -432,6 +433,37 @@ pub fn encode_game_state_for_ship(
         }
         if on_target > inputs[INPUT_SHIP_SIGHT + 1] {
             inputs[INPUT_SHIP_SIGHT + 1] = on_target;
+        }
+    }
+
+    // Enemy bullets
+    for bullet in &state.bullets {
+        if bullet.player_id == ship.player_id {
+            continue;
+        }
+        if sx * bullet.x + sy * bullet.y + sz * bullet.z < sight_rocks {
+            continue;
+        }
+        let s = sight_entity(
+            bullet.x,
+            bullet.y,
+            bullet.z,
+            bullet.angular_velocity.x,
+            bullet.angular_velocity.y,
+            bullet.angular_velocity.z,
+            BULLET_ANGLE,
+            ship,
+            &axes,
+            scale,
+        );
+        let distance2 = s.right * s.right + s.ahead * s.ahead;
+        let speed2 = s.speed_right * s.speed_right + s.speed_ahead * s.speed_ahead;
+        let rs = s.right * s.speed_right + s.ahead * s.speed_ahead;
+        let dir = direction_of(&s);
+        let cur_danger = inputs[INPUT_DANGER + dir];
+        let d = danger_of(&s, distance2, speed2, rs, cur_danger);
+        if d > cur_danger {
+            inputs[INPUT_DANGER + dir] = d;
         }
     }
 }
