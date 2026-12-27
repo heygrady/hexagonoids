@@ -22,6 +22,8 @@ declare global {
   interface Window {
     /** The populations that the page has heard of. */
     learning: Record<string, number>
+    /** Whether a champion has been through its trial games. */
+    tried: boolean
   }
 }
 
@@ -188,6 +190,7 @@ describe.each([
   it('trains the pilots of the arena when their ships are away, and goes on after a reload', async () => {
     await page.addInitScript(() => {
       window.learning = {}
+      window.tried = false
       const Original = window.Worker
       window.Worker = class extends Original {
         constructor(...options: ConstructorParameters<typeof Worker>) {
@@ -196,6 +199,7 @@ describe.each([
             const { name, generation } = data.payload ?? {}
             if (generation !== undefined) {
               window.learning[name] ??= generation.number
+              window.tried ||= generation.averages.length > 0
             }
           })
         }
@@ -206,7 +210,6 @@ describe.each([
     // The sound has a worker too, which the page makes from a text.
     const workers = () =>
       page.workers().filter((worker) => !worker.url().startsWith('blob:'))
-    const average = page.getByText(/^AI average [\d,]+$/)
 
     await page.goto(site.url)
     const arena = page.getByRole('button', { name: 'Arena' })
@@ -222,7 +225,8 @@ describe.each([
     await expect
       .poll(learning)
       .toEqual(Object.fromEntries(FIRST.map((world) => [world, 1])))
-    await average.waitFor({ state: 'attached' })
+    // A champion has come back from its games. The screen waits until those of all eight worlds have, which takes a slow computer minutes.
+    await expect.poll(() => page.evaluate(() => window.tried)).toBe(true)
 
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'End game' }).click()
