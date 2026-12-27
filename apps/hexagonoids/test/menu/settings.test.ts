@@ -1,3 +1,4 @@
+import { HOME, worldOf } from '@heygrady/hexagonoids-engine'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import {
@@ -6,18 +7,20 @@ import {
   rocksOfWorld,
   saveSettings,
   SETTINGS_KEY,
+  shipsOn,
 } from '../../src/components/hexagonoids/menu/settings'
 import { blockStorage, stubStorage } from '../helpers/storage'
 
 /** As the game is before the player changes anything. */
 const FIRST: GameSettings = {
   sound: true,
+  arenaWorld: 'home',
   opponents: 8,
   rocks: 'medium',
-  population: 'current',
   ships: '30',
   overseerRocks: 'medium',
-  lastGame: 'play',
+  campaignRocks: 'high',
+  lastGame: 'arena',
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -27,11 +30,12 @@ it('remembers what the player changes', () => {
   expect(loadSettings()).toEqual(FIRST)
   const changed: GameSettings = {
     sound: false,
-    opponents: 1,
+    arenaWorld: 'rust',
+    opponents: 0,
     rocks: 'high',
-    population: 'fresh',
     ships: '10',
     overseerRocks: 'low',
+    campaignRocks: 'max',
     lastGame: 'overseer',
   }
   saveSettings(changed)
@@ -42,30 +46,31 @@ it.each([
   '{',
   'null',
   '{"sound":"loud"}',
-  '{"opponents":0}',
+  '{"opponents":-1}',
   '{"opponents":11}',
   '{"opponents":2.5}',
   '{"opponents":"3"}',
   '{"rocks":12}',
   '{"rocks":"toString"}',
-  '{"population":"old"}',
+  '{"arenaWorld":"earth"}',
+  // A choice that there was once.
+  '{"population":"heroes"}',
   '{"ships":30}',
   '{"ships":"20"}',
   '{"overseerRocks":"none"}',
+  '{"campaignRocks":7}',
   '{"lastGame":"chess"}',
+  // A game that there was once.
+  '{"lastGame":"play"}',
 ])('reads %j as if nothing was saved', (text) => {
   stubStorage(new Map([[SETTINGS_KEY, text]]))
   expect(loadSettings()).toEqual(FIRST)
 })
 
 it('keeps what is good', () => {
-  const text = '{"sound":false,"rocks":12,"population":"heroes"}'
+  const text = '{"sound":false,"rocks":12,"ships":"10"}'
   stubStorage(new Map([[SETTINGS_KEY, text]]))
-  expect(loadSettings()).toEqual({
-    ...FIRST,
-    sound: false,
-    population: 'heroes',
-  })
+  expect(loadSettings()).toEqual({ ...FIRST, sound: false, ships: '10' })
 })
 
 it('has more rock for a crowd of ships, but no swarm', () => {
@@ -84,4 +89,16 @@ it('works when storage is blocked', () => {
   blockStorage()
   expect(() => saveSettings({ ...FIRST, sound: false })).not.toThrow()
   expect(loadSettings()).toEqual(FIRST)
+})
+
+it('takes the ships of the overseer as they are on Home, and fewer on a small world', () => {
+  const [pale, magnus] = [worldOf('pale'), worldOf('magnus')]
+  const ships = (['10', '30', '60'] as const).map((chosen) =>
+    [HOME, pale, magnus].map((world) => shipsOn(world, chosen))
+  )
+  expect(ships).toEqual([
+    [10, 3, 33],
+    [30, 8, 60],
+    [60, 16, 60],
+  ])
 })

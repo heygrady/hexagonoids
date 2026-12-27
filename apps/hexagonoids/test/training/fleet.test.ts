@@ -20,13 +20,6 @@ const newest = (generation: number, ...averages: number[]) => ({
   champion: champion(generation),
   averages,
 })
-/** A hero that makes so many points with its four ships. */
-const hero = (generation: number, average: number) => ({
-  champion: champion(generation),
-  points: 10 * average,
-  flights: 40,
-})
-
 function start() {
   let progress: FleetProgress = {}
   const fleet = createFleet((next) => {
@@ -57,25 +50,31 @@ it('gives every ship the newest champion for its goal', () => {
   expect(picks('generalist', 1)).toEqual([undefined])
 })
 
-it('lets heroes take turns', () => {
-  const { setHeroes, picks } = start()
-  setHeroes('miner', [hero(9, 3000), hero(4, 2000), hero(7, 1000)])
-  expect(picks('miner', 4)).toEqual([9, 4, 7, 9])
+it('gives the ships of a population that is alone several networks', () => {
+  const { setNewest, picks } = start()
+  const others = [4, 3, 2, 1].map(champion)
+  setNewest('miner', newest(5), 3, others)
+  expect(picks('miner', 4)).toEqual([5, 4, 3, 5])
+  // The next ship gets the new champion, and the one who has been there longest leaves.
+  setNewest('miner', newest(6), 3)
+  expect(picks('miner', 4)).toEqual([6, 5, 4, 6])
+  // One that starts from nothing has them one after another.
+  setNewest('hunter', newest(1), 3)
+  expect(picks('hunter', 2)).toEqual([1, 1])
+  setNewest('hunter', newest(2), 3)
+  expect(picks('hunter', 3)).toEqual([2, 1, 2])
 })
 
 describe('the average of pilots', () => {
   it('is that of the last trials, and unknown before the first one', () => {
     const { setNewest, progress } = start()
     setNewest('miner', newest(1))
-    expect(progress().miner).toEqual({ generations: 1, average: undefined })
+    expect(progress().miner).toMatchObject({
+      generations: 1,
+      average: undefined,
+    })
     setNewest('miner', newest(9, 3000, 2000))
-    expect(progress().miner).toEqual({ generations: 9, average: 2500 })
-  })
-
-  it('is that of all heroes', () => {
-    const { setHeroes, progress } = start()
-    setHeroes('miner', [hero(9, 3000), hero(12, 1000)])
-    expect(progress().miner).toEqual({ generations: 12, average: 2000 })
+    expect(progress().miner).toMatchObject({ generations: 9, average: 2500 })
   })
 })
 
@@ -91,6 +90,23 @@ describe('how far several goals are', () => {
       average: 2500,
     })
     expect(together(fleet, ['hunter'])).toEqual(fleet.hunter)
+  })
+
+  it('counts once what several colonies brought from Home', () => {
+    const colony = (generations: number, before: number) => ({
+      generations,
+      average: 1000,
+      origin: { goal: 'hunter' as const, generations: before },
+    })
+    const colonies: FleetProgress = {
+      rust: colony(2005, 2000),
+      ultima: colony(2012, 2010),
+      amber: colony(2000, 2000),
+      pale: { generations: 7, average: 1000 },
+    }
+    expect(together(colonies, ['amber'])?.generations).toBe(2000)
+    const all = together(colonies, ['rust', 'ultima', 'amber', 'pale'])
+    expect(all?.generations).toBe(2010 + 5 + 2 + 7)
   })
 
   it('has no average until each of them has one', () => {

@@ -59,15 +59,14 @@ describe('createGame', () => {
 
     it('leaves nothing of the old game', () => {
       const game = createGame({ seed: 'old' })
-      game.mutate((state) => spawnRock(state, PLACE, 2, game.rng))
+      const rock = spawnRock(game.state, PLACE, 2, game.rng)
       game.tick({}, 16)
-      expect(game.state.rocks.size).toBeGreaterThan(0)
       const { rng } = game
       game.reseed('new', 'p')
 
       expect(game.rng).not.toBe(rng)
       expect(game.state.now).toBe(0)
-      expect(game.state.rocks.size).toBe(0)
+      expect([...game.state.rocks.values()]).not.toContain(rock)
       expect([...game.state.players.keys()]).toEqual(['p'])
     })
   })

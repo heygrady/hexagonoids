@@ -11,6 +11,8 @@ export interface KeyPress {
   shortcut: boolean
   /** The focus is on a link or a field elsewhere on the page. */
   elsewhere: boolean
+  /** The camera is on the map of the worlds. */
+  onMap: boolean
 }
 
 /** What a key means in a menu. */
@@ -34,6 +36,8 @@ export type KeyRoute =
   | { to: 'skip-board' }
   /** Look from closer or from further away. */
   | { to: 'view' }
+  /** On the map: to the next world towards the sun or away from it, or down to this one. */
+  | { to: 'map'; go: 'left' | 'right' | 'down' }
   | { to: 'back' }
   | { to: 'menu'; key: MenuKey }
 
@@ -65,6 +69,12 @@ function menuKeyFor(key: string, typing: boolean): MenuKey | undefined {
 /** In many games this key changes the view. No screen speaks of it. */
 const VIEW_KEY = 'v'
 
+/** Whether a key means something in a game. */
+const isOurs = (key: string): boolean =>
+  flightControl(key) !== undefined ||
+  key === 'Enter' ||
+  key.toLowerCase() === VIEW_KEY
+
 /** Holding one of these moves on and on. Every other key counts once. */
 const REPEATING: ReadonlySet<MenuKey> = new Set(['up', 'down', 'left', 'right'])
 
@@ -85,13 +95,23 @@ export function routeKey(
   }
 
   if (isFlying(screen)) {
+    // On the way to the next world of a campaign nobody flies, and the camera knows where to go.
+    if (press.onMap && screen.game !== 'overseer') {
+      return { to: isOurs(press.key) ? 'nobody' : 'page' }
+    }
     if (press.key.toLowerCase() === VIEW_KEY) {
       return { to: press.repeat ? 'nobody' : 'view' }
     }
-    if (press.key === 'Enter' && screen.game === 'arena') {
+    const hasBoards = screen.phase === 'playing' && screen.game !== 'overseer'
+    if (press.key === 'Enter' && hasBoards) {
       return { to: press.repeat ? 'nobody' : 'skip-board' }
     }
-    if (flightControl(press.key) === undefined) return { to: 'page' }
+    const control = flightControl(press.key)
+    if (control === undefined) return { to: 'page' }
+    if (press.onMap) {
+      if (press.repeat || control === 'fire') return { to: 'nobody' }
+      return { to: 'map', go: control === 'thrust' ? 'down' : control }
+    }
     // A key that was already down when a menu closed must be pressed again.
     return { to: press.repeat ? 'nobody' : 'ship' }
   }

@@ -3,11 +3,12 @@ import type {
   Champion,
   EvolutionCheckpoint,
 } from '@neat-evolution/evolution-session'
-import { beforeEach, expect, it, vi } from 'vite-plus/test'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const storage = vi.hoisted(() => ({
   saved: new Map<string, unknown>(),
   blocked: false,
+  full: false,
 }))
 vi.mock('idb-keyval', () => {
   const open = () => {
@@ -17,11 +18,10 @@ vi.mock('idb-keyval', () => {
   return {
     createStore: () => ({}),
     get: async (key: string) => open().get(key),
-    set: async (key: string, value: unknown) => open().set(key, value),
     setMany: async (entries: Array<[string, unknown]>) => {
+      if (storage.full) throw new DOMException('Full', 'QuotaExceededError')
       for (const [key, value] of entries) open().set(key, value)
     },
-    clear: async () => open().clear(),
     keys: async () => [...open().keys()],
     delMany: async (keys: string[]) => {
       for (const key of keys) open().delete(key)
@@ -36,17 +36,19 @@ vi.mock('@neat-evolution/evolution-session', () => ({
   },
 }))
 
-import type { Hero } from '../../src/components/hexagonoids/training/heroes'
 import {
-  clearPopulations,
-  loadHeroes,
+  loadCrew,
   loadNewest,
   loadPopulation,
-  saveHeroes,
+  resetPopulations,
   savePopulation,
 } from '../../src/components/hexagonoids/training/savedPopulations'
 
-const champion = { algorithm: 'neat', genome: {} } as unknown as Champion
+const champion = {
+  algorithm: 'neat',
+  generation: 12,
+  genome: {},
+} as unknown as Champion
 /** What a champion of another neat-js looks like here. */
 const unreadable = { algorithm: 'neat' } as Champion
 const population = {
@@ -58,10 +60,13 @@ const population = {
 beforeEach(() => {
   storage.saved.clear()
   storage.blocked = false
+  storage.full = false
+  vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 it('gives back what was saved for a goal, and packs it', async () => {
-  await savePopulation('miner', population, [])
+  await savePopulation('miner', population, { averages: [] })
   expect(await loadPopulation('miner')).toEqual(population)
   expect(await loadPopulation('hunter')).toBeUndefined()
   const [bytes] = storage.saved.values()
@@ -69,7 +74,7 @@ it('gives back what was saved for a goal, and packs it', async () => {
 })
 
 it('gives the newest pilot and the last averages without the whole population', async () => {
-  await savePopulation('miner', population, [3, 2, 1])
+  await savePopulation('miner', population, { averages: [3, 2, 1] })
   expect(await loadNewest('miner')).toEqual({
     champion,
     averages: [3, 2, 1],
@@ -77,56 +82,161 @@ it('gives the newest pilot and the last averages without the whole population', 
   expect(await loadNewest('hunter')).toBeUndefined()
 })
 
-it('gives back the heroes for a goal', async () => {
-  const heroes: Hero[] = [{ champion, points: 6400, flights: 64 }]
-  expect(await loadHeroes('miner')).toEqual([])
-  await saveHeroes('miner', heroes)
-  expect(await loadHeroes('miner')).toEqual(heroes)
-  expect(await loadHeroes('hunter')).toEqual([])
-})
-
 it('ignores what it cannot read', async () => {
-  await savePopulation('miner', population, [])
+  await savePopulation('miner', population, { averages: [] })
   const [key = ''] = storage.saved.keys()
   storage.saved.set(key, new TextEncoder().encode('no gzip').buffer)
   expect(await loadPopulation('miner')).toBeUndefined()
 
-  const old = { champion: unreadable, points: 1, flights: 1 }
-  await saveHeroes('miner', [old, { ...old, champion }])
-  expect(await loadHeroes('miner')).toEqual([{ ...old, champion }])
-  await savePopulation('miner', { ...population, champion: unreadable }, [])
+  await savePopulation(
+    'miner',
+    { ...population, champion: unreadable },
+    { averages: [] }
+  )
   expect(await loadNewest('miner')).toBeUndefined()
 })
 
-it('drops what an older version saved', async () => {
-  await savePopulation('miner', population, [])
-  await saveHeroes('miner', [{ champion, points: 1, flights: 1 }])
-  const saved = [...storage.saved]
-  expect(saved).toHaveLength(3)
-  for (const [key, value] of saved) {
-    storage.saved.set(key.replace(/\d+$/, '1'), value)
+/** What is saved now, by its key. */
+const keys = () => [...storage.saved.keys()].sort()
+describe('a colony', () => {
+  it('has the pilots of Home with its goal, until it has learned something', async () => {
+    await savePopulation('hunter', population, { averages: [5] })
+    const saved = keys()
+
+    expect(await loadPopulation('rust')).toEqual(population)
+    expect(await loadNewest('rust')).toEqual({
+      champion,
+      averages: [5],
+      origin: { goal: 'hunter', generations: 12 },
+    })
+    // Pale mines, and there are no miners on Home.
+    expect(await loadPopulation('pale')).toBeUndefined()
+    expect(await loadNewest('pale')).toBeUndefined()
+    // Looking at them saves nothing.
+    expect(keys()).toEqual(saved)
+  })
+
+  it('goes on alone from there, and leaves the pilots of Home as they were', async () => {
+    await savePopulation('hunter', population, { averages: [5] })
+    const origin = { goal: 'hunter', generations: 12 } as const
+    const newer = { ...champion, generation: 13 }
+    await savePopulation(
+      'rust',
+      { ...population, generation: 13, champion: newer },
+      { averages: [6], origin }
+    )
+    expect(await loadNewest('rust')).toEqual({
+      champion: newer,
+      averages: [6],
+      origin,
+    })
+    expect(await loadPopulation('rust')).toMatchObject({ generation: 13 })
+    expect(await loadPopulation('hunter')).toEqual(population)
+    // Another colony with that goal still begins with those of Home.
+    expect(await loadPopulation('ultima')).toEqual(population)
+  })
+})
+
+it('reads several networks of a population, the best first', async () => {
+  const organism = (fitness: number | null) => ({
+    genome: { fitness },
+    organismState: { fitness },
+  })
+  const organisms = [3, 9, null, 1, 8, 2, 7, 4, 6, 5].map(organism)
+  const crewed = {
+    ...population,
+    population: { factoryOptions: { species: [[0, { organisms }]] } },
+  } as unknown as EvolutionCheckpoint
+  await savePopulation('hunter', crewed, { averages: [] })
+  const crew = await loadCrew('rust')
+  expect(crew.map(({ fitness }) => fitness)).toEqual([9, 8, 7, 6, 5, 4, 3, 2])
+  expect(crew[0]?.genome.factoryOptions).toEqual({ fitness: 9 })
+  expect(crew[0]?.generation).toBe(12)
+
+  expect(await loadCrew('pale')).toEqual([])
+  await savePopulation('miner', population, { averages: [] })
+  expect(await loadCrew('pale')).toEqual([])
+})
+
+/** What was saved before, by its key. Nothing may ever remove any of it. */
+const expectAll = (before: ReadonlyMap<string, unknown>) => {
+  for (const [key, value] of before) expect(storage.saved.get(key)).toBe(value)
+}
+
+it('puts a population aside before a younger one takes its place', async () => {
+  await savePopulation('miner', population, { averages: [7] })
+  const [first] = keys().map((key) => storage.saved.get(key))
+  const young = {
+    ...population,
+    generation: 1,
+    champion: { ...champion, generation: 1 },
+  }
+  await savePopulation('miner', young, { averages: [] })
+  expect(await loadPopulation('miner')).toEqual(young)
+  const kept = keys().filter((key) => key.startsWith('kept-'))
+  expect(kept).toHaveLength(2)
+  expect(kept.map((key) => storage.saved.get(key))).toContain(first)
+  // What follows is saved as ever.
+  await savePopulation('miner', young, { averages: [] })
+  expect(keys()).toHaveLength(4)
+})
+
+describe('a reset', () => {
+  /** Pilots of Home, of two worlds, and what an earlier build has left. */
+  async function fill() {
+    storage.saved.set('heroes-miner-3', ['a hero'])
+    storage.saved.set('newest-rust-2', 'another version')
+    await savePopulation('miner', population, { averages: [1] })
+    await savePopulation('pale', population, { averages: [2] })
+    await savePopulation('rust', population, { averages: [3] })
   }
 
-  expect(await loadPopulation('hunter')).toBeUndefined()
-  expect([...storage.saved]).toEqual(saved)
-  expect(await loadPopulation('miner')).toEqual(population)
-})
+  it('lets the pilots of Home and of all worlds start from nothing', async () => {
+    await fill()
+    await resetPopulations()
+    for (const id of ['miner', 'pale', 'rust', 'brim'] as const) {
+      expect(await loadNewest(id)).toBeUndefined()
+      expect(await loadPopulation(id)).toBeUndefined()
+      expect(await loadCrew(id)).toEqual([])
+    }
+  })
 
-it('clears all of them', async () => {
-  await savePopulation('miner', population, [])
-  await savePopulation('hunter', population, [])
-  await saveHeroes('hunter', [{ champion, points: 1, flights: 1 }])
-  await clearPopulations()
-  expect(storage.saved.size).toBe(0)
-})
+  it('keeps all of them, also after the next resets', async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 26) })
+    await fill()
+    const before = new Map(storage.saved)
+    await resetPopulations()
+    const kept = new Map(storage.saved)
+    expect(new Set(kept.values())).toEqual(new Set(before.values()))
+    expect(kept.has('heroes-miner-3')).toBe(true)
 
-it('goes on without storage', async () => {
-  storage.blocked = true
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-  await savePopulation('miner', population, [])
-  expect(warn).toHaveBeenCalledOnce()
-  await clearPopulations()
-  expect(await loadPopulation('miner')).toBeUndefined()
-  expect(await loadNewest('miner')).toBeUndefined()
-  expect(await loadHeroes('miner')).toEqual([])
+    vi.advanceTimersByTime(1000)
+    await savePopulation('miner', population, { averages: [9] })
+    await resetPopulations()
+    await resetPopulations()
+    expectAll(kept)
+    expect(keys()).toHaveLength(kept.size + 2)
+
+    // With their old names, those from before fly again.
+    const name = 'kept-2026-12-26T00:00:00.000Z-'
+    for (const [key, value] of kept) {
+      if (key.startsWith(name)) {
+        storage.saved.set(key.slice(name.length), value)
+      }
+    }
+    expect(await loadPopulation('miner')).toEqual(population)
+    expect(await loadNewest('rust')).toMatchObject({ averages: [3] })
+  })
+
+  it('changes nothing when there is no room, or no storage', async () => {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue()
+    await fill()
+    const before = new Map(storage.saved)
+    storage.full = true
+    await resetPopulations()
+    expect(storage.saved).toEqual(before)
+    storage.blocked = true
+    await resetPopulations()
+    expect(warn).toHaveBeenCalledTimes(2)
+  })
 })

@@ -4,7 +4,7 @@ import { bringInOpponent, isAfar } from './arena/arenaGame.js'
 import { beginRound } from './arena/rounds.js'
 import { expireBullets } from './bullet/bulletActions.js'
 import { detectCollisions, handleCollisions } from './collision/index.js'
-import { BULLET_LIFETIME, RADIUS } from './constants.js'
+import { BULLET_LIFETIME } from './constants.js'
 import { advanceGameTime } from './gameTime.js'
 import type { EngineHooks } from './hooks.js'
 import { accelerateShip } from './physics/accelerateShip.js'
@@ -14,7 +14,7 @@ import { moveShip } from './physics/moveShip.js'
 import { turnShip } from './physics/turnShip.js'
 import { isOpponent } from './player/isOpponent.js'
 import { canRegenerate, regeneratePlayer } from './player/playerActions.js'
-import { supplyRocks } from './rock/rockSupply.js'
+import { supplyGlobe } from './rock/globeRocks.js'
 import { fireBullet } from './ship/shipActions.js'
 import type { GameState, PlayerInputs } from './types.js'
 
@@ -44,7 +44,7 @@ function applyInputs(
   rng: RNG
 ): void {
   const now = state.now
-  const useFastThrust = state.useFastThrust
+  const { useFastThrust, world } = state
   for (const playerId in inputs) {
     const input = inputs[playerId]
     if (input == null) continue
@@ -85,7 +85,14 @@ function applyInputs(
       turnShip(ship, 1, dtMs, turnEasingAt(rightDuration, dtMs))
     }
     const thrustDuration = input.thrust ? now - player.thrustPressedAt! : 0
-    accelerateShip(ship, input.thrust, dtMs, thrustDuration, useFastThrust)
+    accelerateShip(
+      ship,
+      input.thrust,
+      dtMs,
+      thrustDuration,
+      useFastThrust,
+      world.stretch
+    )
     if (input.fire) {
       const bullet = fireBullet(state, ship, rng)
       if (bullet !== null) bullet.isFromAfar = isAfar(state, player, ship)
@@ -98,13 +105,13 @@ function applyInputs(
  */
 function moveEntities(state: GameState, dtMs: number): void {
   for (const ship of state.ships.values()) {
-    moveShip(ship, dtMs, RADIUS, state.useFastThrust)
+    moveShip(ship, dtMs, state.useFastThrust)
   }
   for (const rock of state.rocks.values()) {
-    moveRock(rock, dtMs, RADIUS, state.useFastThrust)
+    moveRock(rock, dtMs, state.useFastThrust)
   }
   for (const bullet of state.bullets.values()) {
-    moveBullet(bullet, dtMs, RADIUS, state.useFastThrust)
+    moveBullet(bullet, dtMs, state.useFastThrust)
   }
 }
 
@@ -120,9 +127,9 @@ function moveEntities(state: GameState, dtMs: number): void {
  * 6. Handle collisions (split rocks, kill players, score points)
  * 7. Regenerate dead players, when they have waited and a ship is left
  * 8. Bring in rocks
- * 9. Game over — endedAt set by killPlayer; onGameOver hook fired by handleCollisions
  *
- * In the arena everything goes on after that, except points and lives: see `arena/rounds.ts`.
+ * `killPlayer` ends a round, and `handleCollisions` then calls `onGameOver`. Everything goes on after that, except points and
+ * lives: see `arena/rounds.ts`.
  */
 /**
  * @param dtMs - Time delta in milliseconds
@@ -134,17 +141,12 @@ export function step(
   rng: RNG,
   hooks?: EngineHooks
 ): void {
-  // The world of the arena goes on after a round, and after the last one.
-  const gameOver = state.endedAt != null && state.mode !== 'arena'
-
   // 1. Advance game time
   advanceGameTime(state, dtMs)
   beginRound(state)
 
   // 2. Apply inputs
-  if (!gameOver) {
-    applyInputs(state, inputs, dtMs, rng)
-  }
+  applyInputs(state, inputs, dtMs, rng)
 
   // 3. Move entities
   moveEntities(state, dtMs)
@@ -153,34 +155,29 @@ export function step(
   expireBullets(state)
 
   // 5–6. Detect and handle collisions
-  if (!gameOver) {
-    handleCollisions(state, detectCollisions(state), rng, hooks)
-  }
+  handleCollisions(state, detectCollisions(state), rng, hooks)
 
   // 7. Regenerate players
-  if (!gameOver) {
-    for (const player of state.players.values()) {
-      if (!player.alive && canRegenerate(state, player.id)) {
-        if (isOpponent(player)) {
-          bringInOpponent(state, player, rng, hooks?.isRockOnScreen)
-        } else {
-          const pos = hooks?.getRegenerationPosition?.(player.id)
-          regeneratePlayer(state, player.id, rng, pos)
-        }
-        if (player.alive) hooks?.onPlayerRegenerated?.(player.id)
-      }
+  for (const player of state.players.values()) {
+    if (player.alive || !canRegenerate(state, player.id)) continue
+    if (isOpponent(player)) {
+      bringInOpponent(state, player, rng, hooks?.isRockOnScreen)
+    } else {
+      const pos = hooks?.getRegenerationPosition?.(player.id)
+      regeneratePlayer(state, player.id, rng, pos)
     }
+    if (player.alive) hooks?.onPlayerRegenerated?.(player.id)
   }
 
   // 8. Bring in rocks
-  if (!gameOver) supplyRocks(state, rng, hooks?.isRockOnScreen)
+  if (state.rockSupply) supplyGlobe(state, rng, hooks?.isRockOnScreen)
 }
 
 /**
  * Let the shots that are still in the air land, and score what they hit.
  *
- * In the game the score is final when the last ship is gone, so `step` stops counting hits. Training calls
- * this after the last crash: a good shot should not count for less because the pilot crashed before it hit.
+ * Training calls this after the last crash: a good shot should not count for less because the pilot crashed before it
+ * hit. It counts nothing after the end of a round.
  */
 export function landShots(
   state: GameState,

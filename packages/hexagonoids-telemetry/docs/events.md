@@ -5,13 +5,15 @@ here. All names begin with `hexagonoids.`.
 
 | Event        | When                                                          | Which question it answers                                       |
 | ------------ | ------------------------------------------------------------- | --------------------------------------------------------------- |
-| `game`       | a game or a world begins                                      | what was played, with which settings, and how far the pilots were |
+| `game`       | a game or a world begins                                      | what was played, on which world and with which settings, and how far the pilots were |
 | `generation` | each of the first 50 of a population, then every tenth        | do the pilots get better, and how fast?                         |
 | `trial`      | a champion has flown in games that had no part in its training | the same, in points that can be compared                       |
 | `lesson`     | a population has learned while its ships were away            | does the computer keep up with the deaths?                      |
 | `champion`   | every 50 generations; the network is the attachment           | what does such a pilot do in a test?                            |
 | `death`      | a ship is lost                                                | what do they die of, what did they do before, and did the player see it? |
 | `round`      | a round of the arena is over                                  | how long does it last, and who has the most points?             |
+| `campaign`   | the three rounds on a world of a campaign are over            | is it too easy or too hard there, and how many tries does it take? |
+| `turn`       | the envoy of a world has lost its last ship in the arena on Home | are the worlds balanced?                                    |
 | `world`      | every ten seconds of play                                     | too many rocks or too few, and is anybody there?                |
 | `frames`     | every ten seconds of play                                     | does it run smoothly?                                           |
 
@@ -26,6 +28,11 @@ here. All names begin with `hexagonoids.`.
 - **Owed.** Each lost ship is worth a generation. A lesson with more `owed` than `generations` means that the computer is behind. At the start
   of a game nothing is owed, but the pilots learn until their ships have come in.
 - **A life** goes from when a ship comes in until it is lost. `points`, `shots` and the hits are of that life only.
+- **A game of the campaign** has three numbers for each round: the points of the player, of the best pilot, and of all pilots together. The last
+  one decides who wins. With all three one can see what another rule would do.
+- **A turn** is four ships of an envoy, also from several rounds or games. The league of the game counts the same: it orders the worlds by the
+  middle one of the last 20.
+- **`from`** is the world of a population. The three of Home have none, and go by their goal.
 - **Seen** means that the middle of it is in the picture, with the camera as it is at that moment. Rocks and ships of `world` are counted four
   times a second.
 - **Near** means within 16 degrees of the player's ship. The simulations of the study count like that, so compare only `near` with them.

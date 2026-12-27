@@ -100,7 +100,7 @@ pilots.forEach(({ label, create, others }, c) => {
   const x0 = LEFT + c * (PANEL + GAP)
   svg.push(
     `<text x="${x0}" y="${TOP - 26}" font-size="15" font-weight="600" fill="${INK}">${label}</text>`,
-    `<text x="${x0}" y="${TOP - 9}" font-size="12" fill="${SOFT}">${others ? 'arena, 2 others' : 'alone in Play'}</text>`
+    `<text x="${x0}" y="${TOP - 9}" font-size="12" fill="${SOFT}">${others ? 'arena, 2 others' : 'alone'}</text>`
   )
   for (let i = 0; i < FLIGHTS; i++) {
     const { path, shots, hits, crash } = record(create, `picture-${i}`, others),

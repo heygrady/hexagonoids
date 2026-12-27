@@ -8,7 +8,6 @@
  *   MAX_DURATION = 1000                   — milliseconds for full easing
  */
 import { describe, expect, it } from 'vite-plus/test'
-import { RADIUS } from '../../../src/features/engine/constants.js'
 import {
   getThrustAccelerationFast,
   getThrustAccelerationQuaternion,
@@ -270,8 +269,8 @@ describe('accelerateShip — dynamic fast/parity across gameplay-like loops', ()
 
         accelerateShip(fast, thrusting, dtMs, thrustDuration, true)
         accelerateShip(slow, thrusting, dtMs, thrustDuration, false)
-        moveShip(fast, dtMs, RADIUS, true)
-        moveShip(slow, dtMs, RADIUS, false)
+        moveShip(fast, dtMs, true)
+        moveShip(slow, dtMs, false)
 
         expect(fast.yaw).toBeCloseTo(slow.yaw, 10)
         expect(fast.angularVelocity.x).toBeCloseTo(slow.angularVelocity.x, 5)
@@ -317,8 +316,8 @@ describe('accelerateShip — dynamic fast/parity across gameplay-like loops', ()
         turnShip(slow, turnDirection, dtMs, turnDuration)
         accelerateShip(fast, true, dtMs, thrustDuration, true)
         accelerateShip(slow, true, dtMs, thrustDuration, false)
-        moveShip(fast, dtMs, RADIUS, true)
-        moveShip(slow, dtMs, RADIUS, false)
+        moveShip(fast, dtMs, true)
+        moveShip(slow, dtMs, false)
       }
 
       expect(

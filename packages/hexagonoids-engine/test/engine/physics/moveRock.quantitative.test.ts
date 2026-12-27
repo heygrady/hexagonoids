@@ -63,7 +63,7 @@ describe('moveRock — quantitative distance per frame', () => {
       size: 2,
     })
 
-    moveRock(rock, dtMs, RADIUS)
+    moveRock(rock, dtMs)
 
     const actualArcDistance = arcDistanceFromPoints(
       start.x,
@@ -95,7 +95,7 @@ describe('moveRock — quantitative distance per frame', () => {
       size: 1,
     })
 
-    moveRock(rock, dtMs, RADIUS)
+    moveRock(rock, dtMs)
 
     const actualArcDistance = arcDistanceFromPoints(
       start.x,
@@ -127,7 +127,7 @@ describe('moveRock — quantitative distance per frame', () => {
       size: 0,
     })
 
-    moveRock(rock, dtMs, RADIUS)
+    moveRock(rock, dtMs)
 
     const actualArcDistance = arcDistanceFromPoints(
       start.x,
@@ -156,7 +156,7 @@ describe('moveRock — quantitative distance per frame', () => {
       ),
       size: 2,
     })
-    moveRock(rockLarge, dtMs, RADIUS)
+    moveRock(rockLarge, dtMs)
     const distLarge = arcDistanceFromPoints(
       start.x,
       start.y,
@@ -177,7 +177,7 @@ describe('moveRock — quantitative distance per frame', () => {
       ),
       size: 0,
     })
-    moveRock(rockSmall, dtMs, RADIUS)
+    moveRock(rockSmall, dtMs)
     const distSmall = arcDistanceFromPoints(
       start.x,
       start.y,

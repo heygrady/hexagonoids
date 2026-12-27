@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import {
   addCell,
+  addCircle,
   addInstance,
   addTriangles,
   createInstances,
@@ -11,6 +12,59 @@ import {
   emptyLists,
 } from '../../src/components/hexagonoids/render/instances'
 import { cellMatrices } from '../../src/components/hexagonoids/render/shapes'
+
+describe('addCircle', () => {
+  it('puts a circle around a point, and says in the free column how to draw it', () => {
+    const { circles } = createLists().map
+    const q = Quaternion.RotationAxis(new Vector3(0, 0, 1), 0.3)
+    const line = { line: 0.01, fade: 0.75, before: 0.1, after: 0.2 }
+    addCircle(circles, q, { x: 1, y: 2, z: 3 }, 0, 5, line, [1, 0.5, 0, 0.8])
+    expect(circles.count).toBe(1)
+    const matrix = Array.from(circles.matrices.subarray(0, 16))
+    const across = new Vector3(5, 0, 0).applyRotationQuaternion(q)
+    const near = (numbers: number[]) =>
+      numbers.map((number) => expect.closeTo(number, 5))
+    expect(matrix).toEqual(
+      near([
+        ...[across.x, across.y, across.z, 0],
+        ...[0.2, 0.1, 0.01, 0.75],
+        ...[0, 0, 5, 0],
+        ...[1, 2, 3, 1],
+      ])
+    )
+    expect(Array.from(circles.colors.subarray(0, 4))).toEqual(
+      near([1, 0.5, 0, 0.8])
+    )
+  })
+
+  it('can be a flat band, and hide what is in front of its middle', () => {
+    const { circles } = createLists().map
+    const none = { x: 0, y: 0, z: 0 }
+    const look = { band: 0.25, front: 1 }
+    addCircle(circles, Quaternion.Identity(), none, 0, 5, look, [1, 1, 1, 1])
+    const [front, line, band] = [3, 6, 11].map((i) => circles.matrices[i])
+    expect([front, line, band]).toEqual([1, 0, 0.25])
+  })
+
+  it('leaves out what does not fit', () => {
+    const { circles } = createLists().map
+    const room = circles.matrices.length / 16
+    for (let i = 0; i <= room; i++) {
+      const none = { x: i, y: 0, z: 0 }
+      addCircle(
+        circles,
+        Quaternion.Identity(),
+        none,
+        0,
+        1,
+        { line: 1 },
+        [1, 1, 1, 1]
+      )
+    }
+    expect(circles.count).toBe(room)
+    expect(circles.matrices.at(-4)).toBe(room - 1)
+  })
+})
 
 describe('addInstance', () => {
   it('turns, scales and moves a shape, and then carries it round the globe', () => {
@@ -61,7 +115,7 @@ describe('addInstance', () => {
 })
 
 describe('cells', () => {
-  it('have room for the whole globe, each with its own opacity', () => {
+  it('have room for all of Home, each with its own opacity', () => {
     const { cells } = createLists()
     const all = getRes0Cells().flatMap((cell) => cellToChildren(cell, 1))
     expect(all).toHaveLength(842)
@@ -72,9 +126,9 @@ describe('cells', () => {
       expected += triangles.length / 16
     }
     expect(cells.count).toBe(expected)
-    expect(cells.count * 16).toBe(cells.matrices.length)
+    expect(cells.count * 16).toBeLessThan(cells.matrices.length)
     expect(Array.from(cells.colors.slice(0, 4))).toEqual([1, 1, 1, 0])
-    expect(cells.colors.at(-1)).toBeCloseTo(841 / 842, 5)
+    expect(cells.colors[cells.count * 4 - 1]).toBeCloseTo(841 / 842, 5)
   })
 
   it('are left out whole when they do not fit', () => {

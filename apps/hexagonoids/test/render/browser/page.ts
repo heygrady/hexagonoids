@@ -1,6 +1,11 @@
 /** The page that `renderer.browser.ts` opens. It draws a still scene with nothing but the renderer. */
 
-import { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
+import {
+  Quaternion,
+  Vector3,
+  type WorldId,
+  worldOf,
+} from '@heygrady/hexagonoids-engine'
 import { latLngToCell } from 'h3-js'
 
 import {
@@ -9,7 +14,14 @@ import {
   ROCK_LARGE_SCALE,
   SHIP_SCALE,
 } from '../../../src/components/hexagonoids/constants'
+import {
+  addBody,
+  lightGround,
+} from '../../../src/components/hexagonoids/frame/bodies'
+import { createLight } from '../../../src/components/hexagonoids/frame/light'
 import { createPen } from '../../../src/components/hexagonoids/frame/lines'
+import { createMap } from '../../../src/components/hexagonoids/frame/map'
+import { createView } from '../../../src/components/hexagonoids/frame/view'
 import {
   CAPITAL,
   FONT_SIZE,
@@ -22,12 +34,17 @@ import {
   type Rotation,
 } from '../../../src/components/hexagonoids/render/instances'
 import {
+  BALL_OPACITY,
+  type SpotColor,
+} from '../../../src/components/hexagonoids/render/lamps'
+import {
   createRenderer,
+  type Ground,
   NoWebGpuError,
   type Renderer,
-  type SpotColor,
 } from '../../../src/components/hexagonoids/render/renderer'
 import { cellMatrices } from '../../../src/components/hexagonoids/render/shapes'
+import { WORLD_LIGHTS } from '../../../src/components/hexagonoids/worlds/worldLights'
 
 export type Thing = 'ship' | 'rock' | 'word' | 'cell' | 'marker'
 
@@ -37,6 +54,13 @@ export interface Tools {
   start(): Promise<string>
   /** Draw only these from now on, over the globe. */
   show(things: Thing[]): Promise<void>
+  /**
+   * Draw only a world from now on, as the map has it: in the light of the lamps, or as one of the others, whose light is in
+   * their shader.
+   */
+  showOnMap(id: WorldId, how: 'lit' | 'far'): Promise<void>
+  /** Make the renderer, and draw a single picture of the globe, and after a while one of a world as the map has it. */
+  drawTwo(id: WorldId): Promise<void>
   /** How far the camera is from the middle of the globe, from the next picture on. */
   distance: number
   /** How it is turned about its own place. */
@@ -67,12 +91,48 @@ let renderer: Renderer | undefined
 let shown: Thing[] = []
 let pictures = 0
 const spot: SpotColor = { color: [0.5, 0.5, 1], intensity: 3.7 }
+const home: Ground = { radius: RADIUS, light: WORLD_LIGHTS.home }
 /** The cell under the camera. */
 const middle = cellMatrices(latLngToCell(90, 0, 1), RADIUS)
+
+let onMap: [WorldId, 'lit' | 'far'] | undefined
+
+function drawOnMap(made: Renderer, id: WorldId, how: 'lit' | 'far') {
+  const view = createView(worldOf(id), innerWidth, innerHeight)
+  const map = createMap(view)
+  view.zoom = 'map'
+  map.move(1, false)
+  const stand = map.stand()
+  if (stand === undefined) throw new Error('No map')
+  const camera = map.camera()
+  const light = WORLD_LIGHTS[id]
+  const spot = createLight(light)(map.lampOver())
+  const ground = { radius: worldOf(id).radius, light }
+  const { rotation, distance, focus } = camera
+  const eye = new Vector3(0, distance, 0)
+    .applyRotationQuaternion(rotation)
+    .addInPlace(Object.assign(Vector3.Zero(), focus))
+  if (how === 'lit') {
+    const { lamp, brightness } = stand
+    lightGround(made.lists.map.ground, id, stand, eye, lamp, brightness)
+    return made.commit({ camera, spot, ground, stand })
+  }
+  const here = { ...stand, scale: 1 }
+  const over = stand.lamp.normalizeToNew()
+  const strength = { lamp: stand.brightness, poles: 1 }
+  const list = made.lists.map.far[id]
+  addBody(list, id, here, eye, { over, ...strength })
+  list.colors[3] = BALL_OPACITY
+  // The ground and the lamps are somewhere behind the camera.
+  const place = new Vector3(0, 500, 500)
+  made.commit({ camera, spot, ground: home, stand: { ...stand, place } })
+}
 
 function draw(made: Renderer) {
   const { lists } = made
   emptyLists(lists)
+  pictures++
+  if (onMap !== undefined) return drawOnMap(made, ...onMap)
   const has = (thing: Thing) => shown.includes(thing)
   if (has('ship')) {
     const { whole } = lists.ships.player
@@ -91,8 +151,13 @@ function draw(made: Renderer) {
   if (has('cell')) addCell(lists.cells, middle, 1)
   if (has('marker')) addTriangles(lists.markers, middle)
   const [rotation, tilt] = [Quaternion.Identity(), tools.tilt]
-  made.commit({ rotation, tilt, distance: tools.distance }, spot)
-  pictures++
+  const camera = { rotation, tilt, distance: tools.distance }
+  made.commit({ camera, spot, ground: home })
+}
+
+async function nextPictures() {
+  const before = pictures
+  while (pictures < before + 3) await new Promise(requestAnimationFrame)
 }
 
 const tools: Tools = {
@@ -119,8 +184,21 @@ const tools: Tools = {
   },
   async show(things) {
     shown = things
-    const before = pictures
-    while (pictures < before + 3) await new Promise(requestAnimationFrame)
+    onMap = undefined
+    await nextPictures()
+  },
+  async showOnMap(...how) {
+    onMap = how
+    await nextPictures()
+  },
+  async drawTwo(...far) {
+    const canvas = document.querySelector('canvas')
+    if (canvas === null) throw new Error('No canvas')
+    const made = await createRenderer(canvas, () => {})
+    made.draw(() => draw(made))
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    onMap = [...far, 'far']
+    made.draw(() => draw(made))
   },
   async stopAndDrawOne() {
     if (renderer === undefined) throw new Error('Not started')

@@ -1,5 +1,5 @@
 /**
- * The only file that knows about Babylon Lite.
+ * This and `mapScene.ts` are the only files that know about Babylon Lite.
  *
  * It makes the scene once. After that a frame fills lists and moves the camera and the light, so
  * nothing is created or thrown away while the game runs. It holds no signals and is not a component.
@@ -12,6 +12,7 @@ import {
   createEngine,
   createMeshFromData,
   createSceneContext,
+  createShaderMaterial,
   createSpotLight,
   createStandardMaterial,
   disposeEngine,
@@ -24,6 +25,7 @@ import {
   registerScene,
   renderFrame,
   resizeEngine,
+  resizeMeshGeometry,
   type StandardMaterialProps,
   setLightDiffuseColor,
   setLightIntensity,
@@ -33,7 +35,14 @@ import {
   setThinInstances,
   startEngine,
   stopEngine,
+  whenSceneBuildsComplete,
 } from '@babylonjs/lite'
+
+import {
+  Quaternion,
+  type SpatialPoint,
+  Vector3,
+} from '@heygrady/hexagonoids-engine'
 
 import {
   CAMERA_RADIUS,
@@ -41,6 +50,7 @@ import {
   RADIUS,
   SPOTLIGHT_HEIGHT,
 } from '../constants'
+import type { LightColor, WorldLight } from '../worlds/worldLights'
 import { type CameraPlace, FIELD_OF_VIEW, NUDGE, nudgeAt } from './camera'
 import { globeShape } from './globe'
 import {
@@ -49,35 +59,75 @@ import {
   type Lists,
   type Rotation,
 } from './instances'
+import {
+  BALL_OPACITY,
+  CELL_GREY,
+  FROM_NORTH,
+  FROM_SOUTH,
+  forThings,
+  GREY,
+  LAMP_ANGLE,
+  LAMP_EXPONENT,
+  lampRange,
+  SKY,
+  type SpotColor,
+} from './lamps'
+import { LIGHT_UNIFORMS } from './lightShader'
+import {
+  createMapScene,
+  createShade,
+  type MapScene,
+  type MapStand,
+  ORDER,
+  setRig,
+  SHADE_SIZE,
+} from './mapScene'
+import {
+  CELL_FRAGMENT,
+  CELL_VERTEX,
+  GROUND_FRAGMENT,
+  GROUND_VERTEX,
+} from './mapShaders'
 import { type Shape, triangleShape } from './shapes'
 
 type Color = [red: number, green: number, blue: number]
 
-const GREY: Color = [0x24 / 255, 0x24 / 255, 0x24 / 255]
 const CRIMSON: Color = [0xdc / 255, 0x14 / 255, 0x3c / 255]
-const MAGENTA: Color = [1, 0, 1]
-const TEAL: Color = [0, 1, 1]
 const BLACK: Color = [0, 0, 0]
 
-/** The camera sees this much further than the middle of the globe. */
-const PAST_THE_GLOBE = 12.6
+/** The camera sees this much further than the other side of the globe. */
+const PAST_THE_GLOBE = 7.6
+/** And with other bodies in the picture as far as this. It costs nothing to look so far. */
+const PAST_ALL_BODIES = 10_000
+
+/** Where the ground is without the map. */
+const HOME = { place: Vector3.Zero(), turn: Quaternion.Identity() }
 
 /** There is no WebGPU here: not in this browser, or not on this computer. */
 export class NoWebGpuError extends Error {
   override name = 'NoWebGpuError'
 }
 
-/** The colour of the light over the camera. Make a new one when it changes. */
-export interface SpotColor {
-  readonly color: Color
-  readonly intensity: number
+/** The globe, and the light around it. Make a new one for another world. */
+export interface Ground {
+  readonly radius: number
+  readonly light: WorldLight
+}
+
+/** Where everything stands for one picture. What there is to see is in the lists. */
+export interface Picture {
+  readonly camera: CameraPlace
+  readonly spot: SpotColor
+  readonly ground: Ground
+  /** On the map of the worlds: where the ground is. Else it is in the middle of the scene. */
+  readonly stand?: MapStand | undefined
 }
 
 export interface Renderer {
   /** Empty these and fill them again in every frame. */
   readonly lists: Lists
   /** Send the lists, and put the camera at its place, with its light behind it. */
-  commit(camera: CameraPlace, spot: SpotColor): void
+  commit(picture: Picture): void
   /** Draw from now on, as often as the screen can show it. The canvas can change its size at any time. */
   start(frame: Frame): void
   /** Draw no more until the next `start`. The last picture stays. */
@@ -107,22 +157,26 @@ export async function createRenderer(
   const lists = createLists()
   let drawing = await createDrawing(canvas, lists)
   let frame: Frame | undefined
-  let last: Parameters<Renderer['commit']> | undefined
+  let last: Picture | undefined
+  let hasBodies = false
   let disposed = false
 
   // Lite has `enableDeviceLostSceneRecovery` for this. In 1.48.0 it goes on using the matrices of the
   // old device, and that crashes the page.
   const replace = async () => {
     drawing.dispose()
-    drawing = await createDrawing(canvas, lists)
+    drawing = await createDrawing(canvas, lists, true)
     if (disposed) return drawing.dispose()
     watch()
     if (frame !== undefined) drawing.start(frame)
-    // The game is paused, and the new canvas is empty. The lists still hold the last picture.
-    else if (last !== undefined) {
-      const picture = last
-      drawing.draw(() => drawing.commit(...picture))
-    }
+    // The game is paused, and the new canvas is empty.
+    else drawAgain()
+  }
+  /** The last picture. The lists still hold it. Does nothing while the renderer draws anyway. */
+  const drawAgain = () => {
+    const picture = last
+    if (picture === undefined) return
+    drawing.draw(() => drawing.commit(picture))
   }
   const watch = () => {
     drawing.onLost(() => {
@@ -135,9 +189,15 @@ export async function createRenderer(
 
   return {
     lists,
-    commit(...picture) {
+    commit(picture) {
       last = picture
-      drawing.commit(...picture)
+      drawing.commit(picture)
+      if (hasBodies) return
+      hasBodies = true
+      // It takes a moment, and the first picture is there sooner without it. The title shows no sky.
+      setTimeout(() => {
+        if (!disposed) void drawing.addBodies().then(drawAgain)
+      })
     },
     start(each) {
       frame = each
@@ -159,16 +219,21 @@ export async function createRenderer(
 
 /** The scene on one graphics device. */
 interface Drawing extends Omit<Renderer, 'lists'> {
+  /** Make the shapes of the sky and the map. Resolves when the next picture can show them. */
+  addBodies(): Promise<void>
   onLost(callback: () => void): void
 }
 
 async function createDrawing(
   canvas: HTMLCanvasElement,
-  lists: Lists
+  lists: Lists,
+  /** Whether the sky has to be in the first picture. */
+  withBodies = false
 ): Promise<Drawing> {
   const engine = await startWebGpu(canvas)
   const scene = createSceneContext(engine)
-  scene.clearColor = { r: 15 / 255, g: 23 / 255, b: 41 / 255, a: 0.4 / 255 }
+  const [r, g, b, a] = SKY
+  scene.clearColor = { r, g, b, a }
 
   // The camera looks straight down, so "up" on the screen is -z.
   const camera = createBankedFreeCamera(
@@ -180,17 +245,13 @@ async function createDrawing(
   camera.nearPlane = 0.1
   scene.camera = camera
 
-  const up = createDirectionalLight([0, 1, 0], 2)
-  setLightDiffuseColor(up, MAGENTA)
-  up.specular = MAGENTA
-  const down = createDirectionalLight([0, -1, 0], 1.6)
-  setLightDiffuseColor(down, TEAL)
-  down.specular = TEAL
+  const up = createDirectionalLight([0, 1, 0], FROM_SOUTH)
+  const down = createDirectionalLight([0, -1, 0], FROM_NORTH)
   const spot = createSpotLight(
     [0, CAMERA_RADIUS + SPOTLIGHT_HEIGHT, NUDGE],
     [0, -1, 0],
-    Math.PI / 3.5,
-    2,
+    LAMP_ANGLE,
+    LAMP_EXPONENT,
     3.7
   )
   for (const light of [up, down, spot]) addToScene(scene, light)
@@ -204,11 +265,13 @@ async function createDrawing(
   }
 
   const ball = createStandardMaterial()
-  ball.diffuseColor = GREY
-  ball.specularColor = GREY
-  ball.emissiveColor = GREY
-  ball.alpha = 0.85
-  add('globe', globeShape(4.8), ball).renderOrder = 200
+  ball.diffuseColor = [GREY, GREY, GREY]
+  ball.specularColor = [GREY, GREY, GREY]
+  ball.emissiveColor = [GREY, GREY, GREY]
+  ball.alpha = BALL_OPACITY
+  // The first picture says which world it is.
+  const globe = add('globe', globeShape(RADIUS), ball)
+  globe.renderOrder = 200
 
   const drawn: Array<[Mesh, Instances]> = []
   const addList = (
@@ -225,12 +288,49 @@ async function createDrawing(
   }
 
   const lit = createStandardMaterial()
-  lit.diffuseColor = [0.6, 0.6, 0.6]
+  lit.diffuseColor = [CELL_GREY, CELL_GREY, CELL_GREY]
   lit.specularColor = BLACK
   lit.alpha = CELL_VISITED_OPACITY
   const cells = addList('cells', triangleShape(), lit, lists.cells)
   cells.renderOrder = 201
   setThinInstanceColors(cells, lists.cells.colors)
+
+  // The ground of a world with more than the three lamps of Home. Lite's own material cannot do that.
+  const own = (
+    name: string,
+    vertexSource: string,
+    fragmentSource: string,
+    isMany: boolean
+  ) =>
+    createShaderMaterial({
+      name,
+      vertexSource,
+      fragmentSource,
+      attributes: ['position', 'normal'],
+      uniforms: ['world', 'viewProjection', ...LIGHT_UNIFORMS],
+      useThinInstanceColors: isMany,
+      needAlphaBlending: true,
+    })
+  const groundLight = own('ground', GROUND_VERTEX, GROUND_FRAGMENT, false)
+  const cellLight = own('groundCells', CELL_VERTEX, CELL_FRAGMENT, true)
+  const addOwn = (name: string, { positions, normals, indices }: Shape) => {
+    const mesh = createMeshFromData(engine, name, positions, normals, indices)
+    addToScene(scene, mesh)
+    return mesh
+  }
+  const ownGlobe = addOwn('ground', globeShape(RADIUS))
+  ownGlobe.material = groundLight
+  ownGlobe.renderOrder = 200
+  const ownCells = addOwn('groundCells', triangleShape())
+  ownCells.material = cellLight
+  ownCells.renderOrder = 201
+  setThinInstances(
+    ownCells,
+    lists.cells.matrices,
+    lists.cells.matrices.length / 16
+  )
+  enableThinInstanceDynamicDrawCount(ownCells)
+  setThinInstanceColors(ownCells, lists.cells.colors)
 
   const marked = createStandardMaterial()
   marked.diffuseColor = CRIMSON
@@ -244,16 +344,34 @@ async function createDrawing(
   const common = createStandardMaterial()
   for (const list of lists.white) addList(list.name, list.shape, common, list)
   const words = addList('words', triangleShape(), common, lists.words)
-  words.renderOrder = 203
+  words.renderOrder = ORDER.words
   // Without this, Lite does not look at the opacity.
   words.hasVertexAlpha = true
   setThinInstanceColors(words, lists.words.colors)
 
+  let map: MapScene | undefined
+  let shade: Mesh | undefined
+  let showsBodies = false
+
   let sent: SpotColor | undefined
+  let sentBrightness = 1
+  let stands: Ground | undefined
   let frame: Frame | undefined
   let running = false
   let disposed = false
   let stopWatching = () => {}
+  const makeBodies = () => {
+    map = createMapScene(engine, scene, lists.map)
+    const { positions, normals, indices } = globeShape(stands?.radius ?? RADIUS)
+    shade = createMeshFromData(engine, 'shade', positions, normals, indices)
+    shade.material = createShade()
+    shade.renderOrder = ORDER.shade
+    shade.scaling.set(SHADE_SIZE, SHADE_SIZE, SHADE_SIZE)
+    setMeshVisible(shade, false)
+    addToScene(scene, shade)
+  }
+  if (withBodies) makeBodies()
+
   // Once only: Lite calls these back in the reverse of the order in which they were added.
   onBeforeRender(scene, (milliseconds) => frame?.(milliseconds))
   await registerScene(scene)
@@ -264,35 +382,112 @@ async function createDrawing(
     stopEngine(engine)
   }
 
+  const shine = (
+    light: typeof spot | typeof up,
+    [red, green, blue]: LightColor,
+    intensity: number
+  ) => {
+    const color: Color = [red, green, blue]
+    light.specular = color
+    setLightDiffuseColor(light, color)
+    setLightIntensity(light, intensity)
+  }
+  const standOn = (ground: Ground) => {
+    const { radius, light } = ground
+    if (radius !== (stands?.radius ?? RADIUS)) {
+      const { positions, normals, indices } = globeShape(radius)
+      resizeMeshGeometry(engine, globe, positions, normals, indices)
+      resizeMeshGeometry(engine, ownGlobe, positions, normals, indices)
+      if (shade !== undefined) {
+        resizeMeshGeometry(engine, shade, positions, normals, indices)
+      }
+    }
+    const of = (color: LightColor) =>
+      light.rig === undefined ? color : forThings({ color, intensity: 1 }).color
+    shine(up, of(light.south), FROM_SOUTH * light.brightness)
+    shine(down, of(light.north), FROM_NORTH * light.brightness)
+    stands = ground
+  }
+
+  /** Show the other bodies. The ground, its shade and its lamps go to where the world is on the map, and back. */
+  const showMap = (map: MapScene, stand?: MapStand) => {
+    const { far, sun, circles } = lists.map
+    const hasBodies = [...Object.values(far), sun, circles].some(
+      ({ count }) => count > 0
+    )
+    if (!hasBodies && !showsBodies) return
+    showsBodies = hasBodies
+    map.commit(canvas.width / canvas.height)
+    const { place, turn: turned } = stand ?? HOME
+    for (const ball of [globe, shade, ownGlobe, ownCells]) {
+      ball?.position.set(place.x, place.y, place.z)
+      ball?.rotationQuaternion.set(turned.x, turned.y, turned.z, turned.w)
+    }
+    if (shade !== undefined) setMeshVisible(shade, hasBodies)
+    up.direction.set(...turn(turned, 0, 1, 0))
+    down.direction.set(...turn(turned, 0, -1, 0))
+  }
+
   return {
     onLost(callback) {
       stopWatching = onEngineDeviceLost(engine, callback)
     },
-    commit({ rotation, distance, tilt }, spotColor) {
+    async addBodies() {
+      if (map === undefined) makeBodies()
+      // Else they would join the scene with the next picture, and only be in one of those after it.
+      await whenSceneBuildsComplete(scene)
+    },
+    commit({ camera: place, spot: spotColor, ground, stand }) {
+      const { rotation, distance, tilt, focus } = place
+      if (ground !== stands) standOn(ground)
+      const { radius } = ground
       for (const [mesh, { count }] of drawn) {
         setMeshVisible(mesh, count > 0)
         if (count > 0) setThinInstanceCount(mesh, count)
+      }
+      if (map !== undefined) showMap(map, stand)
+      const { rig } = lists.map.ground
+      const isOwn = lists.map.ground.count > 0
+      const cellCount = lists.cells.count
+      setMeshVisible(globe, !isOwn)
+      setMeshVisible(ownGlobe, isOwn)
+      setMeshVisible(ownCells, isOwn && cellCount > 0)
+      if (isOwn) {
+        setMeshVisible(cells, false)
+        for (const material of [groundLight, cellLight]) setRig(material, rig)
+        if (cellCount > 0) setThinInstanceCount(ownCells, cellCount)
+        setThinInstanceColors(ownCells, lists.cells.colors)
       }
       setThinInstanceColors(cells, lists.cells.colors)
       setThinInstanceColors(words, lists.words.colors)
 
       const nudge = nudgeAt(distance)
-      camera.position.set(...turn(rotation, 0, distance, nudge))
+      camera.position.set(...from(focus, turn(rotation, 0, distance, nudge)))
       // Without a tilt it looks at the middle of the globe.
       const [x, y, z] = turn(tilt, 0, -distance, -nudge)
-      camera.target.set(...turn(rotation, x, distance + y, nudge + z))
+      const target = turn(rotation, x, distance + y, nudge + z)
+      camera.target.set(...from(focus, target))
       camera.upVector.set(...turn(rotation, ...turn(tilt, 0, 0, -1)))
-      camera.farPlane = distance + PAST_THE_GLOBE
-      const lamp = distance + SPOTLIGHT_HEIGHT
-      spot.range = lamp + RADIUS
-      spot.position.set(...turn(rotation, 0, lamp, nudge))
-      spot.direction.set(...turn(rotation, 0, -1, 0))
+      const past = showsBodies ? PAST_ALL_BODIES : radius + PAST_THE_GLOBE
+      camera.farPlane = distance + past
+      if (stand === undefined) {
+        const lamp = distance + SPOTLIGHT_HEIGHT
+        spot.range = lampRange(lamp, radius)
+        spot.position.set(...turn(rotation, 0, lamp, nudge))
+        spot.direction.set(...turn(rotation, 0, -1, 0))
+      } else {
+        const { place, lamp } = stand
+        const height = lamp.length()
+        spot.range = lampRange(height, radius)
+        spot.position.set(place.x + lamp.x, place.y + lamp.y, place.z + lamp.z)
+        spot.direction.set(-lamp.x / height, -lamp.y / height, -lamp.z / height)
+      }
 
-      if (spotColor !== sent) {
+      const brightness = stand?.brightness ?? 1
+      if (spotColor !== sent || brightness !== sentBrightness) {
         sent = spotColor
-        spot.specular = spotColor.color
-        setLightDiffuseColor(spot, spotColor.color)
-        setLightIntensity(spot, spotColor.intensity)
+        sentBrightness = brightness
+        shine(spot, spotColor.color, spotColor.intensity * brightness)
       }
     },
     start(each) {
@@ -336,6 +531,15 @@ async function startWebGpu(canvas: HTMLCanvasElement): Promise<EngineContext> {
     const missing = gpu === undefined ? 'browser' : 'computer'
     throw new NoWebGpuError(`This ${missing} has no WebGPU`, { cause: error })
   }
+}
+
+/** A place that is counted from another one than the middle of the scene. */
+function from(
+  start: SpatialPoint | undefined,
+  [x, y, z]: Color
+): [x: number, y: number, z: number] {
+  if (start === undefined) return [x, y, z]
+  return [x + start.x, y + start.y, z + start.z]
 }
 
 /** Where a point goes when the rotation `q` carries it. */

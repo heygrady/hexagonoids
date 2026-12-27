@@ -11,6 +11,8 @@ import {
   roundDone,
   shipLost,
   trialDone,
+  campaignGameDone,
+  turnDone,
   worldSeen,
 } from '../src/index.js'
 import { list, report } from '../src/report.js'
@@ -55,7 +57,6 @@ const lost = (fields: Partial<FieldsOf<typeof shipLost>>) =>
 const generation = (number: number) =>
   event(generationDone, {
     goal: 'hunter',
-    fresh: false,
     generation: number,
     best: 1,
     species: 5,
@@ -64,7 +65,7 @@ const generation = (number: number) =>
     workers: 6,
   })
 const trial = (points: number) =>
-  event(trialDone, { goal: 'hunter', fresh: false, generation: 1, points })
+  event(trialDone, { goal: 'hunter', generation: 1, points })
 const world = { version: 2 as const, seconds: 10, zoom: 1 }
 const frames = { pictures: 600, median: 16.7, slowest: 20, dropped: 0 }
 
@@ -83,14 +84,12 @@ const page = report(
     ),
     event(lessonDone, {
       goal: 'hunter',
-      fresh: false,
       owed: 1,
       generations: 9,
       ms: 3600,
     }),
     event(lessonDone, {
       goal: 'hunter',
-      fresh: false,
       owed: 3,
       generations: 1,
       ms: 400,
@@ -204,6 +203,77 @@ it('says what everybody dies of', () => {
   ])
 })
 
+it('keeps the populations of the worlds apart', () => {
+  const rust = { goal: 'hunter', from: 'rust', generation: 7 }
+  const worlds = report(
+    session(
+      generation(1),
+      event(trialDone, { ...rust, points: 900 }),
+      event(generationDone, {
+        ...rust,
+        best: 1,
+        species: 1,
+        links: 500,
+        ms: 100,
+        workers: 6,
+      }),
+      lost({}),
+      lost({ from: 'rust' })
+    )
+  )
+  expect(cells(worlds, 'hunter')?.slice(0, 3)).toEqual([
+    'hunter',
+    '1 to 1',
+    '0',
+  ])
+  expect(cells(worlds, 'rust')?.slice(0, 3)).toEqual([
+    'rust (hunter)',
+    '7 to 7',
+    '1',
+  ])
+  const [, losses = ''] = worlds.split('What do they die of?')
+  expect(cells(losses, 'rust')?.slice(0, 2)).toEqual(['rust (hunter)', '1'])
+})
+
+it('says how good the envoys are, the best world first', () => {
+  expect(page).toContain('No envoy has finished a turn.')
+  const turn = (from: string, points: number) =>
+    event(turnDone, { from, points })
+  const turns = [turn('ultima', 100), turn('rust', 900), turn('rust', 300)]
+  const [, league = ''] = report(
+    session(...turns, turn('rust', 5000), turn('ultima', 200))
+  ).split('How good are the envoys of the worlds?')
+  expect(cells(league, 'rust')).toEqual(['rust', '3', '900', '300', '5,000'])
+  expect(cells(league, 'ultima')).toEqual(['ultima', '2', '150', '100', '200'])
+  expect(league.indexOf('rust')).toBeLessThan(league.indexOf('ultima'))
+})
+
+it('says how each world of the campaign went, and by which rule', () => {
+  expect(page).toContain('How hard is the campaign?\n  None was played.')
+  const game = (tries: number, ...mine: number[]) =>
+    event(campaignGameDone, {
+      world: 'rust',
+      place: 2,
+      tries,
+      won: tries === 2,
+      rocks: 'high',
+      opponents: 9,
+      rounds: mine.map((points) => ({
+        mine: points,
+        best: 2000,
+        together: 6000,
+      })),
+    })
+  const text = report(
+    session(game(1, 7000, 6000, 500), game(2, 9000, 8000, 3000))
+  )
+  expect(text).toMatch(/rust +2 +1 +lost +high +9 +7,000 : 6,000 \(2,000\)/)
+  expect(text).toMatch(/rust +2 +2 +won /)
+  expect(text).toContain(
+    'more points than all pilots together in 3 of 6 rounds, and more than the best one in 5.'
+  )
+})
+
 it('says whether the player met them', () => {
   expect(page).toContain(
     'Of 2 lost opponents, the player had seen 1 at some time, and 1 at the end.'
@@ -254,7 +324,7 @@ it('says how smoothly it ran, the rounds and the errors', () => {
 })
 
 it('has something to say about a session in which nothing happened', () => {
-  const short = report(session(event(gameStarted, { game: 'single' })))
+  const short = report(session(event(gameStarted, { game: 'observe' })))
   expect(short).toContain('No pilots have learned.')
   expect(short).toContain('Nobody has died.')
   expect(short).not.toMatch(/NaN|undefined|Infinity/)
@@ -262,11 +332,21 @@ it('has something to say about a session in which nothing happened', () => {
 
 it('lists the sessions, the newest first', () => {
   const [head, ...rows] = list([
-    session(event(gameStarted, { game: 'single' })),
-    session(event(gameStarted, { game: 'arena', opponents: 3 }), lost({})),
+    session(
+      event(gameStarted, {
+        game: 'arena',
+        world: 'home',
+        opponents: 0,
+        rocks: 'low',
+      })
+    ),
+    session(
+      event(gameStarted, { game: 'arena', world: 'pale', opponents: 3 }),
+      lost({})
+    ),
   ]).split('\n')
   expect(head).toContain('deaths')
   expect(rows).toHaveLength(2)
-  expect(rows[0]).toMatch(/^ {2}1 .* 1 .* 12 +arena, 3 opponents$/)
-  expect(rows[1]).toMatch(/^ {2}2 .* 0 .* 12 +single$/)
+  expect(rows[0]).toMatch(/^ {2}1 .* 1 .* 12 +arena on pale, 3 opponents$/)
+  expect(rows[1]).toMatch(/^ {2}2 .* 0 .* 12 +arena, alone, low rocks$/)
 })

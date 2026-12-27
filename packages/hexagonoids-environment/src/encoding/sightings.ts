@@ -11,7 +11,7 @@ import {
 
 import { DIRECTION_COUNT } from './layout.js'
 
-/** The size of a ship in radians. */
+/** The size of a ship in radians of Home. */
 export const SHIP_ANGLE = SHIP_RADIUS / RADIUS
 
 /** A crash that is further away than this many seconds is no danger yet. */
@@ -25,16 +25,16 @@ const BULLET_SECONDS = BULLET_LIFETIME / 1000
 const clamp = (value: number, low: number, high: number): number =>
   Math.min(Math.max(value, low), high)
 
-/** Where a thing is on the flat sheet under the ship, and how it moves there. */
+/** Where a thing is on the flat sheet under the ship, and how it moves there. All lengths are in radii of Home. */
 export interface Sighting {
   /** To the right of the ship. */
   right: number
   /** Ahead of the ship. */
   ahead: number
-  /** Speeds in radians per second, as seen from the ship. */
+  /** Speeds per second, as seen from the ship. */
   speedRight: number
   speedAhead: number
-  /** The size of the thing in radians. */
+  /** The size of the thing. */
   radius: number
 }
 
@@ -61,13 +61,15 @@ export function sight(
   radius: number,
   ship: ShipState,
   axes: ShipAxes,
+  /** From a length on this world to one on Home: 1 divided by the `stretch` of the world. */
+  scale: number,
   out: Sighting
 ): Sighting {
   const { x, y, z, angularVelocity } = thing
   const { forwardX, forwardY, forwardZ, rightX, rightY, rightZ } = axes
   out.radius = radius
-  out.right = x * rightX + y * rightY + z * rightZ
-  out.ahead = x * forwardX + y * forwardY + z * forwardZ
+  out.right = (x * rightX + y * rightY + z * rightZ) * scale
+  out.ahead = (x * forwardX + y * forwardY + z * forwardZ) * scale
 
   const wx = angularVelocity.x - ship.angularVelocity.x
   const wy = angularVelocity.y - ship.angularVelocity.y
@@ -75,8 +77,8 @@ export function sight(
   const vx = wy * z - wz * y
   const vy = wz * x - wx * z
   const vz = wx * y - wy * x
-  out.speedRight = vx * rightX + vy * rightY + vz * rightZ
-  out.speedAhead = vx * forwardX + vy * forwardY + vz * forwardZ
+  out.speedRight = (vx * rightX + vy * rightY + vz * rightZ) * scale
+  out.speedAhead = (vx * forwardX + vy * forwardY + vz * forwardZ) * scale
   return out
 }
 

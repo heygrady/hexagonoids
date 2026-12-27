@@ -33,7 +33,7 @@ async function compare(old, games) {
     return JSON.parse(child.stdout)
   }
 
-  for (const kind of ['play', 'arena', 'training']) {
+  for (const kind of ['alone', 'arena', 'training']) {
     let same = 0
     const total = { steps: 0, numbers: 0, ended: 0 }
     for (let seed = 0; seed < games; seed++) {
@@ -56,7 +56,7 @@ async function compare(old, games) {
   // Each pair plays the same game, one straight after the other, so that a busy machine slows both.
   const PAIRS = 15
   const middle = (list) => list.toSorted((a, b) => a - b)[(PAIRS - 1) / 2]
-  for (const kind of ['play', 'arena']) {
+  for (const kind of ['alone', 'arena']) {
     const pairs = Array.from({ length: PAIRS }, (_, seed) => {
       const order = seed % 2 === 0 ? [old, now] : [now, old]
       const [a, b] = order.map((f) => run(f, kind, seed, 'timed').microseconds)
@@ -122,11 +122,7 @@ function fly(engine, kind, seed, timed) {
     engine.createRulePilot(rng)
   )
   const start = () =>
-    kind === 'arena'
-      ? engine.startArena(state, 'p', 10, rng)
-      : state.players.size === 0
-        ? engine.startPlayer(state, 'p', rng)
-        : engine.restartGame(state, 'p', rng)
+    engine.startArena(state, 'p', kind === 'arena' ? 10 : 0, rng)
   start()
 
   // The usual screens, and the step that training uses.
@@ -187,8 +183,8 @@ function addState(record, state) {
       record.add(thing.yaw ?? 0, thing.size ?? 0, thing.firedAt ?? 0)
     }
   }
-  for (const { score, lives, wave } of state.players.values()) {
-    record.add(score, lives, wave)
+  for (const { score, lives } of state.players.values()) {
+    record.add(score, lives)
   }
   record.add(state.now)
 }

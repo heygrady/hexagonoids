@@ -8,7 +8,7 @@ import { createHeroPilot } from '@heygrady/hexagonoids-environment'
 import type { StaticExecutor } from '@neat-evolution/executor'
 
 import { useEngine } from './EngineProvider'
-import { onTick } from './FrameProvider'
+import { onTick, useFrame } from './FrameProvider'
 
 /**
  * Moves the game on before each picture, with the keys that the player holds.
@@ -27,7 +27,10 @@ export function useGameLoop(
     createHeroPilot(() => pickNetwork(id), createRulePilot(engine.rng), engine)
   )
 
+  const { map } = useFrame()
   onTick((milliseconds) => {
+    // On the map only the world that one looks at goes on.
+    if (map.chosen.id !== engine.state.world.id) return
     const keys = { ...flyOpponents(engine.state), [playerId]: inputs }
     engine.tick(keys, Math.min(milliseconds, MAX_DELTA))
   })

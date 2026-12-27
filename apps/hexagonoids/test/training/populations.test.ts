@@ -1,0 +1,75 @@
+import {
+  createGame,
+  startArena,
+  startOverseer,
+  worldOf,
+} from '@heygrady/hexagonoids-engine'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
+
+import {
+  clearLeague,
+  sendEnvoys,
+} from '../../src/components/hexagonoids/league/league'
+import {
+  crewsIn,
+  crewsOf,
+  goalOf,
+  nextCrews,
+} from '../../src/components/hexagonoids/training/populations'
+import {
+  COLONIES,
+  COLONY_IDS,
+} from '../../src/components/hexagonoids/worlds/colonies'
+import { stubStorage } from '../helpers/storage'
+
+const GOALS = ['hunter', 'miner', 'generalist']
+beforeEach(() => {
+  stubStorage(new Map())
+  clearLeague()
+})
+
+it('has a colony for each opponent that there can be, and each goal several times', () => {
+  expect(COLONY_IDS).toHaveLength(10)
+  const goals = COLONY_IDS.map(goalOf)
+  for (const goal of GOALS) {
+    expect(goals.filter((each) => each === goal).length).toBeGreaterThan(2)
+  }
+  // Whoever flies the same ship has another goal, or is far away on the journey.
+  const looks = COLONY_IDS.map((id) => COLONIES[id].look)
+  for (const [i, look] of looks.entries()) {
+    expect(looks.slice(i + 1, i + 3)).not.toContain(look)
+  }
+})
+
+describe('who can fly', () => {
+  it('is an envoy of each colony in the arena, on every world', () => {
+    for (const world of ['home', 'pale'] as const) {
+      expect(crewsOf('arena', world)).toEqual(COLONY_IDS)
+      expect(nextCrews('arena', world, 3)).toEqual(COLONY_IDS.slice(0, 3))
+      expect(nextCrews('arena', world, 0)).toEqual([])
+    }
+  })
+
+  it('is the population of the world for its overseer, and in a campaign', () => {
+    expect(crewsOf('overseer', 'home')).toEqual(GOALS)
+    expect(nextCrews('overseer', 'home', 30)).toEqual(GOALS)
+    expect(crewsOf('overseer', 'magnus')).toEqual(['magnus'])
+    expect(nextCrews('overseer', 'magnus', 30)).toEqual(['magnus'])
+    expect(crewsOf('campaign', 'pale')).toEqual(['pale'])
+  })
+})
+
+describe('who flies', () => {
+  it('is known from the players, on Home and elsewhere', () => {
+    const { state, rng } = createGame({ seed: 'crews' })
+    expect(crewsIn(state)).toEqual([])
+    startArena(state, 'player-1', 4, rng)
+    expect(crewsIn(state)).toEqual(GOALS)
+    sendEnvoys(state)
+    expect(crewsIn(state)).toEqual(COLONY_IDS.slice(0, 4))
+
+    const pale = createGame({ seed: 'crews', world: worldOf('pale') })
+    startOverseer(pale.state, 'player-1', 5, pale.rng)
+    expect(crewsIn(pale.state)).toEqual(['pale'])
+  })
+})

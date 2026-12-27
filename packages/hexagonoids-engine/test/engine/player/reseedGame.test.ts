@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import {
   createGame,
+  fireBullet,
+  GLOBE_ROCKS,
   reseedGame,
   resetIdCounter,
   startPlayer,
@@ -13,25 +15,31 @@ describe('reseedGame', () => {
     resetIdCounter()
   })
 
-  it('clears all entity maps and resets state fields', () => {
+  it('takes everything out, and sets the clock to zero', () => {
     const { state, rng } = createGame({ seed: 'test' })
     startPlayer(state, 'p1', rng)
-
-    // Verify entities exist before reseed
-    expect(state.ships.size).toBeGreaterThan(0)
-    expect(state.players.size).toBeGreaterThan(0)
+    startPlayer(state, 'p2', rng)
+    state.now = 5000
+    for (const ship of state.ships.values()) fireBullet(state, ship, rng)
+    expect(state.bullets.size).toBe(2)
 
     const freshRng = createRNG('new-seed')
     reseedGame(state, 'p1', freshRng)
 
-    // After reseed, all old entities are gone but new player/ship exist
-    // reseedGame calls startPlayer, so ships/players will have 1 each
-    expect(state.rocks.size).toBe(0)
     expect(state.bullets.size).toBe(0)
-    expect(state.players.get('p1')?.wave).toBe(0)
+    expect(state.ships.size).toBe(1)
+    expect([...state.players.keys()]).toEqual(['p1'])
     expect(state.now).toBe(0)
-    expect(state.startedAt).toBeNull()
+    expect(state.startedAt).toBe(0)
     expect(state.endedAt).toBeNull()
+  })
+
+  it('is the arena without opponents', () => {
+    const { state } = createGame({ seed: 'test' })
+    reseedGame(state, 'p1', createRNG('alone'))
+    expect(state.mode).toBe('arena')
+    expect(state.rocks.size).toBeGreaterThan(GLOBE_ROCKS)
+    expect(state.rockGrowth).toBeGreaterThan(0)
   })
 
   it('starts a player after clearing state', () => {

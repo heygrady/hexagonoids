@@ -1,6 +1,7 @@
 import {
   ARENA_RETURN_PERIOD,
   type GameState,
+  type PlayerState,
 } from '@heygrady/hexagonoids-engine'
 import type {
   EvolveLimits,
@@ -11,7 +12,7 @@ import type { GenerationReport } from './startPopulations'
 
 /** Which population flies a player's ship. Undefined for a person. */
 export type PopulationOf<Name extends string> = (
-  playerId: string
+  player: PlayerState
 ) => Name | undefined
 
 /**
@@ -24,9 +25,10 @@ export function learningUntil<Name extends string>(
   populationOf: PopulationOf<Name>
 ): Map<Name, number> {
   const until = new Map<Name, number>()
-  for (const { id, alive, diedAt } of players.values()) {
+  for (const player of players.values()) {
+    const { alive, diedAt } = player
     if (alive || diedAt === null) continue
-    const name = populationOf(id)
+    const name = populationOf(player)
     const back = diedAt + ARENA_RETURN_PERIOD
     if (name === undefined || back <= now) continue
     until.set(name, Math.max(back, until.get(name) ?? back))
@@ -99,7 +101,8 @@ export function learnOnDeath<Name extends string>({
   const lessons = new Map<Name, Lesson>()
   /** The players whose ships flew at the last look. */
   const flying = new Set<string>()
-  /** The time of the game at the last look. */
+  /** The world and the time of the game at the last look. */
+  let place: string | undefined
   let last = 0
   let ended = false
 
@@ -154,14 +157,15 @@ export function learnOnDeath<Name extends string>({
   }
 
   /** Each ship that has been lost since the last look is worth a generation. One that comes in for the first time is not. */
-  const count = ({ players, now }: GameState) => {
-    // Only a new game sets the clock back. Its ships are new, too.
-    if (now < last) flying.clear()
+  const count = ({ players, now, world }: GameState) => {
+    // Only a new game sets the clock back. Its ships are new, too, and so are those of another world.
+    if (now < last || world.id !== place) flying.clear()
     last = now
-    for (const { id, alive } of players.values()) {
-      if (alive) flying.add(id)
-      else if (flying.delete(id)) {
-        const name = populationOf(id)
+    place = world.id
+    for (const player of players.values()) {
+      if (player.alive) flying.add(player.id)
+      else if (flying.delete(player.id)) {
+        const name = populationOf(player)
         if (name === undefined) continue
         const lesson = lessonOf(name)
         lesson.owed = Math.min(MOST_OWED, lesson.owed + 1)

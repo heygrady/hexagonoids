@@ -4,6 +4,7 @@ import {
   ARENA_ENTRY_PERIOD,
   ARENA_RETURN_PERIOD,
   createGame,
+  HOME,
   headingTowardPoint,
   Quaternion,
   createOpponentPilots,
@@ -13,7 +14,6 @@ import {
   resetIdCounter,
   ROCK_LARGE_SIZE,
   ROCK_SMALL_SIZE,
-  restartGame,
   spawnRock,
   spawnShip,
   type SpatialPoint,
@@ -21,6 +21,7 @@ import {
   startOverseer,
   unitPointToQuaternion,
   Vector3,
+  worldOf,
 } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -53,17 +54,22 @@ import {
   SHIP_SHAPES,
   type ShipLook,
 } from '../../src/components/hexagonoids/ship/shipShapes'
+import {
+  clockNow,
+  setClock,
+} from '../../src/components/hexagonoids/worlds/solarSystem'
 import { isInPicture } from '../helpers/onScreen'
 
 const FRAME = 1000 / 60
 const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
 
 /** A game with a frame round it, as the site has it. */
-const start = (opponents = 0, startWith = startArena) => {
-  const game = createGame({ seed: 'frame' })
+const start = (opponents = 0, startWith = startArena, world = HOME) => {
+  // The ids say which shape a ship has. So a game is the same whatever ran before it.
+  resetIdCounter()
+  const game = createGame({ seed: 'frame', world })
   const { state, rng, tick } = game
-  if (opponents === 0) restartGame(state, DEFAULT_PLAYER_ID, rng)
-  else startWith(state, DEFAULT_PLAYER_ID, opponents, rng)
+  startWith(state, DEFAULT_PLAYER_ID, opponents, rng)
   const pilots = createOpponentPilots(() => createRulePilot(rng))
   const frame = createFrame(game, 1280, 720, (id) => Number(id.slice(5)) % 4)
   frame.startGame()
@@ -136,7 +142,9 @@ const play = (game: ReturnType<typeof start>, seconds: number) => {
     if (!used.every(Number.isFinite)) faults.add(`${name} has unsound numbers`)
     for (let i = 0; i < used.length; i += 16) {
       const height = Math.hypot(...used.subarray(i + 12, i + 15))
-      if (height < RADIUS * 0.98 || height > RADIUS * 1.25) {
+      // The words hang in front of the camera, and not over the ground.
+      const share = height / game.state.world.radius
+      if (name !== 'words' && (share < 0.975 || share > 1.02)) {
         faults.add(`${name} is ${height} from the middle of the globe`)
       }
     }
@@ -201,6 +209,52 @@ it('has room for an arena with 10 opponents', () => {
   expect(most.get('bullet')).toBeGreaterThan(40)
   // On a busy computer this takes longer than a test may by default.
 }, 30_000)
+
+it.each(['ultima', 'halo', 'magnus'] as const)(
+  'has room for an arena with the most rocks on %s',
+  (id) => {
+    const game = start(10, startArena, worldOf(id))
+    game.state.globeRocks = 128
+    game.player().lives = 10_000
+    game.player().startedAt = null
+    const near = play(game, 5)
+    nextZoom(game.frame.view)
+    nextZoom(game.frame.view)
+    const { most, faults } = play(game, 10)
+    expect([...near.faults, ...faults]).toEqual([])
+    expect(most.get('cells')).toBeGreaterThan(150)
+  },
+  30_000
+)
+
+it('goes to another world when a game starts there', () => {
+  const game = start()
+  const { frame, lists, state, rng, ship, draw } = game
+  const { ground } = frame.picture
+  expect(ground.radius).toBe(RADIUS)
+  state.world = worldOf('pale')
+  startArena(state, DEFAULT_PLAYER_ID, 0, rng)
+  frame.startGame()
+  draw()
+  draw()
+  expect(frame.picture.ground.radius).toBe(state.world.radius)
+  expect(frame.picture.ground.light).not.toEqual(ground.light)
+  expect(
+    Vector3.Dot(
+      pointUnderCamera(frame.view),
+      new Vector3(ship().x, ship().y, ship().z)
+    )
+  ).toBeGreaterThan(0.999)
+  const { matrices } = lists.ships.player.whole
+  expect(Math.hypot(...matrices.subarray(12, 15))).toBeCloseTo(
+    state.world.radius,
+    5
+  )
+  // It is the same ground until the next world.
+  const same = frame.picture.ground
+  frame.startGame()
+  expect(frame.picture.ground).toBe(same)
+})
 
 it('has room for an overseer with 60 pilots, and the whole globe in view', () => {
   const game = start(60, startOverseer)
@@ -423,7 +477,7 @@ describe('a camera that leans', () => {
     const { frame, state, player, next } = start()
     let known = new Map<string, Vector3>()
     let [entries, unseen, leant] = [0, 0, 0]
-    for (let picture = 0; picture < 60 * 60; picture++) {
+    for (let picture = 0; picture < 90 * 60; picture++) {
       player().lives = 3
       next(keysAt(picture))
       const now = new Map(
@@ -456,20 +510,20 @@ it('goes by the picture before at the start of a game', () => {
   const frame = createFrame(game, 1280, 720)
   const lists = createLists()
   frame.fill(lists)
-  const title = frame.spot
-  restartGame(game.state, DEFAULT_PLAYER_ID, game.rng)
+  const title = frame.picture.spot
+  startArena(game.state, DEFAULT_PLAYER_ID, 0, game.rng)
   frame.startGame()
   frame.fill(lists)
-  expect(frame.spot).toBe(title)
+  expect(frame.picture.spot).toBe(title)
   frame.fill(lists)
-  expect(frame.spot).not.toBe(title)
+  expect(frame.picture.spot).not.toBe(title)
 })
 
 it('gives the same picture again while the game is paused', () => {
   const game = start(10)
   play(game, 12)
   const { frame, lists, draw } = game
-  const [picture, spot] = [pictureOf(lists), frame.spot]
+  const [picture, spot] = [pictureOf(lists), frame.picture.spot]
   const camera = pointUnderCamera(frame.view)
   // The camera and what is off screen follow the last picture, so the first one after a stop can still differ.
   draw()
@@ -480,7 +534,7 @@ it('gives the same picture again while the game is paused', () => {
   for (let i = 0; i < 30; i++) draw()
   expect(pictureOf(lists)).toEqual(paused)
   expect(pointUnderCamera(frame.view)).toEqual(camera)
-  expect(frame.spot).toBe(spot)
+  expect(frame.picture.spot).toBe(spot)
 })
 
 describe('the camera', () => {
@@ -550,7 +604,7 @@ it('gives the light the colour of the latitude', () => {
     draw()
     state.now += FRAME
     draw()
-    return frame.spot
+    return frame.picture.spot
   }
   const [north, middle, south] = [lightAt(0.99), lightAt(0), lightAt(-0.99)]
   expect(north.color[1]).toBeGreaterThan(0.9)
@@ -561,6 +615,11 @@ it('gives the light the colour of the latitude', () => {
 
 it('lights the cells under what it draws, and no others', () => {
   const { frame, lists, state, rng, ship, draw } = start()
+  // Without the rocks, and when their cells have faded.
+  state.rocks.clear()
+  state.now += CELL_VISITED_DURATION
+  draw()
+  draw()
   expect([5, 6]).toContain(lists.cells.count)
   const { x, y, z } = ship()
   const farSide = { x: -x, y: -y, z: -z }
@@ -688,10 +747,30 @@ describe('a ship', () => {
   })
 })
 
+it('moves the moons with the time of the game, and never at a stroke', () => {
+  const { state, frame, next, draw } = start()
+  setClock(100_000)
+  for (let i = 0; i < 60; i++) next()
+  expect(clockNow()).toBeCloseTo(101_000)
+  // In a pause, and on the map.
+  for (let i = 0; i < 60; i++) draw()
+  expect(clockNow()).toBeCloseTo(101_000)
+  // The next game has a clock of its own, and so has the world that an overseer comes back to.
+  for (const now of [0, 600_000, 20_000]) {
+    state.now = now
+    frame.startGame()
+    draw()
+  }
+  expect(clockNow()).toBeGreaterThan(100_999)
+  expect(clockNow()).toBeLessThan(101_050)
+  setClock(0)
+})
+
 it('forgets the last game when a new one starts', () => {
   const picks: string[] = []
   const game = createGame({ seed: 'ids' })
-  restartGame(game.state, DEFAULT_PLAYER_ID, game.rng)
+  startArena(game.state, DEFAULT_PLAYER_ID, 0, game.rng)
+  game.state.rocks.clear()
   const frame = createFrame(game, 1280, 720, (id) => picks.push(id) % 4)
   const [ship] = game.state.ships.values()
   if (ship === undefined) throw new Error('No ship')

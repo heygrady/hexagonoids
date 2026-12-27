@@ -35,10 +35,10 @@ const releaseEngines = () => {
  */
 export function useGameSounds(paused: () => boolean): void {
   const engine = useEngine()
-  const { view } = useFrame()
+  const { map, view } = useFrame()
   /**
    * Where the player's ship is, or was until it crashed. After a round of the arena it is where the camera is, on its way to
-   * the best pilot.
+   * the best pilot. On the map of the worlds there is nobody to hear anything.
    */
   let ear: SpatialPoint | undefined
 
@@ -48,6 +48,7 @@ export function useGameSounds(paused: () => boolean): void {
   }
 
   useEngineEvent('onCollision', (a, b, type) => {
+    if (map.isOpen) return
     const { bullets, rocks, ships } = engine.state
     const bullet = bullets.get(a.id)
     if (type === 'bullet-rock') {
@@ -73,14 +74,17 @@ export function useGameSounds(paused: () => boolean): void {
   // heard when they are seen.
   const lastShots = new WeakMap<ShipState, number>()
   let lastNow = 0
+  let lastWorld = engine.state.world
   onPicture(() => {
-    const { endedAt, mode, now, players, ships } = engine.state
-    // The clock goes back when the overseer returns to the world. The shots in the air are old then.
-    const isBack = now < lastNow
+    const { endedAt, mode, now, players, ships, world } = engine.state
+    // The clock goes back when the overseer returns to a world, or comes to another one. The shots in the air are old then.
+    const isBack = now < lastNow || world !== lastWorld
     lastNow = now
+    lastWorld = world
     const shipId = players.get(DEFAULT_PLAYER_ID)?.shipId
     const ownShip = shipId == null ? undefined : ships.get(shipId)
-    if (ownShip !== undefined) ear = { ...ownShip }
+    if (map.isOpen) ear = undefined
+    else if (ownShip !== undefined) ear = { ...ownShip }
     else if (endedAt !== null && mode === 'arena') ear = pointUnderCamera(view)
 
     let isThrusting = false

@@ -18,6 +18,7 @@ export function spawnBullet(
   _rng: RNG
 ): BulletState {
   const id = generateId('bullet')
+  const { stretch } = game.world
 
   // 1. Start with ship's orientation
   let bulletOrientation = ship.orientation.clone()
@@ -31,7 +32,7 @@ export function spawnBullet(
 
   // 3. Pitch forward by GUN_DISTANCE
   bulletOrientation = bulletOrientation.multiply(
-    Quaternion.RotationYawPitchRoll(0, GUN_DISTANCE, 0)
+    Quaternion.RotationYawPitchRoll(0, GUN_DISTANCE * stretch, 0)
   )
   bulletOrientation.normalize()
 
@@ -40,7 +41,7 @@ export function spawnBullet(
   const firingVelocity = headingToAngularVelocity(
     bulletOrientation,
     0,
-    BULLET_SPEED
+    BULLET_SPEED * stretch
   )
   bulletVelocity.addInPlace(firingVelocity)
 

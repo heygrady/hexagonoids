@@ -1,3 +1,8 @@
+/**
+ * The numbers of the game. Everything on the ground is on a globe as large as Home here, so **angles and turns are those of
+ * Home**. On another world the same length is another angle: see `world.ts`.
+ */
+
 // ── Frame / timing ───────────────────────────────────────────────────────────
 
 /** Maximum milliseconds between frames (30 fps) */
@@ -8,7 +13,7 @@ export const MAX_DURATION = 1000
 
 // ── Sphere ───────────────────────────────────────────────────────────────────
 
-/** Radius of the surface sphere */
+/** Radius of Home's globe. Other worlds have their own. */
 export const RADIUS = 5
 
 // ── Ship movement ────────────────────────────────────────────────────────────
@@ -82,7 +87,7 @@ export const SPLIT_PARENT_INHERITANCE = 0.65
 export const SPLIT_BASE_SPEED_WEIGHT = 0.6
 export const SPLIT_SPEED_JITTER = 0.12
 
-// ── Collision radii, in world units. Divide by RADIUS for an angle. ──────────
+// ── Collision radii. They are lengths: divide by the radius of the world for an angle. ──
 
 export const SHIP_RADIUS = 0.11
 export const BULLET_RADIUS = SHIP_RADIUS / 12
@@ -126,34 +131,16 @@ export const ARENA_ROUNDS = 3
 /** Time in milliseconds that the player's new ship waits before a round begins. */
 export const ROUND_COUNTDOWN = 1000 * 3
 
-// ── Rocks that come in ───────────────────────────────────────────────────────
+// ── Rocks on the globe ───────────────────────────────────────────────────────
 
-/**
- * How far around a ship its rocks live, in radians. New rocks come in at this distance, and a rock that
- * drifts further away comes in again. A wide window shows about as much, from its middle to its corners, so
- * a rock that leaves the screen is soon back. More makes the game emptier, less makes it fuller.
- */
-export const ROCK_RANGE = 32 * DEG_TO_RAD
-
-/** A rock that comes in flies at the ship, give or take this angle, in radians. Less is more dangerous. */
-export const ROCK_AIM_SPREAD = 60 * DEG_TO_RAD
-
-/** Large rocks in the first wave. Every wave brings one more than the last. */
-export const WAVE_FIRST_ROCKS = 3
-
-/** Waves stop growing at this many large rocks. */
-export const WAVE_MOST_ROCKS = 12
-
-/** The next wave comes in when this many rocks, or fewer, are left around the ship. */
-export const WAVE_LEFTOVER_ROCKS = 2
-
-// ── Rocks in the arena ───────────────────────────────────────────────────────
-
-/**
- * How much rock is on the globe, counted in large ones, if nobody asks for another amount. The screen then shows as many as
- * in Play.
- */
+/** How much rock is on the globe, counted in large ones, if nobody asks for another amount. */
 export const GLOBE_ROCKS = 32
 
 /** Small pieces make up this share of the rock on the globe at most. More is a world of crumbs. */
 export const GLOBE_SMALL_SHARE = 1 / 3
+
+/** Each minute that a person lives alone in the arena brings so many times the rock that the round began with. */
+export const ALONE_ROCK_GROWTH = 1
+
+/** It never gets fuller than this, or a new ship would be lost before anybody can fly it. */
+export const ALONE_MOST_ROCKS = 160

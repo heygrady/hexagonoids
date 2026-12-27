@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
+import type { WorldId } from '@heygrady/hexagonoids-engine'
 import type { Browser, Page } from 'playwright-core'
 import { build } from 'vite'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vite-plus/test'
@@ -272,9 +273,55 @@ it('draws the last picture again when the device is lost in a pause', async () =
   expect(whitePixels(before, PLACES.ship)).toBeGreaterThan(50)
 })
 
+it('has the same colours for a world on the map with the lamps and without', async () => {
+  const { page, problems } = await open()
+  await page.evaluate(() => window.tools.start())
+  const world = async (id: WorldId, how: 'lit' | 'far') => {
+    await page.evaluate(([...all]) => window.tools.showOnMap(...all), [
+      id,
+      how,
+    ] as const)
+    return readPicture(page)
+  }
+  await world('home', 'lit')
+  // The shapes of the map take a moment.
+  await page.waitForTimeout(500)
+  const empty = await show(page)
+  // The first two have the lamps of Lite, and the others have a light of their own.
+  for (const id of ['home', 'haze', 'halo', 'ultima'] as const) {
+    const [lit, far] = [await world(id, 'lit'), await world(id, 'far')]
+    expect(different(lit, empty)).toBeGreaterThan(1000)
+    const steps = lit.pixels.map((value, i) =>
+      Math.abs(value - (far.pixels[i] ?? NaN))
+    )
+    // Out of 255. More than that only at the edge of the ball, where a pixel is a mix.
+    const visible = steps.filter((step) => step > 6).length
+    expect(visible / different(lit, empty)).toBeLessThan(0.01)
+  }
+  expect(problems).toEqual([])
+})
+
+it('has the other bodies in the first picture that shows them', async () => {
+  const { page, problems } = await open()
+  await page.evaluate(() => window.tools.drawTwo('deep'))
+  // A green ball near the middle, and nothing around it.
+  const picture = await readPicture(page)
+  const sky = { red: 15, green: 23, blue: 41 }
+  expect(colorAt(picture, 5, 5)).toEqual(sky)
+  expect(colorAt(picture, 634, 208).green).toBeGreaterThan(80)
+  expect(problems).toEqual([])
+})
+
 it('goes on when the graphics device is lost', async () => {
   const { page } = await open()
   await page.evaluate(() => window.tools.start())
+  const onMap = async () => {
+    await page.evaluate(() => window.tools.showOnMap('deep', 'far'))
+    // The shapes of the map take a moment.
+    await page.waitForTimeout(500)
+    return readPicture(page)
+  }
+  const mapBefore = await onMap()
   const before = await show(page, 'ship', 'rock', 'word', 'cell')
 
   await crashGraphics()
@@ -284,6 +331,8 @@ it('goes on when the graphics device is lost', async () => {
   expect(await page.evaluate(() => window.tools.losses)).toEqual(['unknown'])
   expect(await page.evaluate(() => window.tools.reports)).toEqual([])
   expect(different(after, before)).toBe(0)
+  expect(different(mapBefore, before)).toBeGreaterThan(1000)
+  expect(different(await onMap(), mapBefore)).toBe(0)
 })
 
 it('says so when a lost graphics device cannot be replaced', async () => {

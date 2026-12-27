@@ -2,6 +2,7 @@ import type { RNG } from '@neat-evolution/utils'
 
 import { findRoom } from '../arena/findRoom.js'
 import {
+  ALONE_MOST_ROCKS,
   GLOBE_SMALL_SHARE,
   ROCK_LARGE_SIZE,
   ROCK_MEDIUM_SIZE,
@@ -10,6 +11,7 @@ import {
 import type { EngineHooks } from '../hooks.js'
 import { dot, randomUnitPoint, type SpatialPoint } from '../maths/points.js'
 import type { GameState, RockState } from '../types.js'
+import { closenessOn } from '../world.js'
 import { destroyRock, spawnRock } from './rockActions.js'
 
 /** What a small, a medium and a large rock count for, in large ones. */
@@ -23,15 +25,52 @@ const ROCK_WORTH = {
 const MIX: ReadonlyArray<RockState['size']> = [2, 1, 1, 0, 0, 0, 0]
 
 /** A world starts with no rock this near to a ship, in radians. So hardly any is on the screen, and nobody crashes at once. */
-const START_ROOM_DOT = Math.cos((20 / 180) * Math.PI)
+const START_ROOM = (20 / 180) * Math.PI
+
+/** `rockAmount` for a world as large as Home. */
+function amountOnEarth(game: GameState): number {
+  const { endedAt, globeRocks, now, rockGrowth, roundStartedAt } = game
+  if (rockGrowth === 0 || roundStartedAt === null) return globeRocks
+  if (game.nextRoundAt !== null) return globeRocks
+  const minutes = ((endedAt ?? now) - roundStartedAt) / 60_000
+  const grown = globeRocks + rockGrowth * minutes
+  return Math.max(globeRocks, Math.min(ALONE_MOST_ROCKS, grown))
+}
+
+/**
+ * How much rock there should be on the globe now, counted in large ones. For a person who is alone it grows from the start of
+ * a round to its end, and never beyond `ALONE_MOST_ROCKS`. For the next round it is back at the start, already while that
+ * counts down. All of that goes with the surface, so every world is as full, and gets full as fast.
+ */
+export const rockAmount = (game: GameState): number =>
+  amountOnEarth(game) * game.world.surface
+
+/** Take rocks away, the first ones first and none that somebody looks at. Returns how much rock that was. */
+function takeAway(
+  game: GameState,
+  rocks: readonly RockState[],
+  surplus: number,
+  isRockOnScreen: EngineHooks['isRockOnScreen']
+): number {
+  let taken = 0
+  for (const rock of rocks) {
+    if (taken >= surplus) break
+    if (isRockOnScreen?.(rock) === true) continue
+    destroyRock(game, rock.id)
+    taken += ROCK_WORTH[rock.size]
+  }
+  return taken
+}
 
 /** Fill a new world with rocks of all sizes, all over the globe. */
 export function fillGlobe(game: GameState, rng: RNG): void {
+  const rocks = game.globeRocks * game.world.surface
+  const startRoom = closenessOn(game.world, START_ROOM)
   const ships = [...game.ships.values()]
   const isFree = (point: SpatialPoint) =>
-    ships.every((ship) => dot(ship, point) < START_ROOM_DOT)
+    ships.every((ship) => dot(ship, point) < startRoom)
 
-  for (let i = 0, sum = 0; sum < game.globeRocks; i++) {
+  for (let i = 0, sum = 0; sum < rocks; i++) {
     const size = MIX[i % MIX.length] ?? ROCK_LARGE_SIZE
     let point = randomUnitPoint(rng)
     while (!isFree(point)) point = randomUnitPoint(rng)
@@ -41,13 +80,15 @@ export function fillGlobe(game: GameState, rng: RNG): void {
 }
 
 /**
- * Keep the same amount of rock on the globe. A large one comes in when so much is gone, off screen and away from the ships.
+ * Keep as much rock on the globe as there should be. A large one comes in when so much is missing, off screen and away from the
+ * ships.
  *
  * Nobody has rocks of their own here, and none is lost, because a globe has no edges. They drift everywhere, so there are
  * always some, and never a swarm. A place that a ship has cleared stays quiet until others drift in.
  *
  * Only small pieces add up, because learned pilots seldom hit them. When there are too many, the oldest are gone, while
- * nobody looks. Otherwise the world would be full of crumbs.
+ * nobody looks. Otherwise the world would be full of crumbs. In the same way the newest rocks are gone when a full world has to
+ * be as it was at the start.
  */
 export function supplyGlobe(
   game: GameState,
@@ -61,19 +102,24 @@ export function supplyGlobe(
     if (size === ROCK_SMALL_SIZE) small += ROCK_WORTH[size]
   }
 
-  const mostSmall = game.globeRocks * GLOBE_SMALL_SHARE
-  if (small > mostSmall) {
+  const amount = rockAmount(game)
+  const surplusOfSmall = small - amount * GLOBE_SMALL_SHARE
+  if (surplusOfSmall > 0) {
     // The map has the oldest first.
-    for (const rock of game.rocks.values()) {
-      if (small <= mostSmall) break
-      if (rock.size !== ROCK_SMALL_SIZE || isRockOnScreen?.(rock)) continue
-      destroyRock(game, rock.id)
-      small -= ROCK_WORTH[rock.size]
-      all -= ROCK_WORTH[rock.size]
-    }
+    const pieces = [...game.rocks.values()].filter(
+      ({ size }) => size === ROCK_SMALL_SIZE
+    )
+    all -= takeAway(game, pieces, surplusOfSmall, isRockOnScreen)
   }
 
-  for (; all <= game.globeRocks - ROCK_WORTH[ROCK_LARGE_SIZE]; all++) {
+  // A new world can start with a little more than it should have.
+  const large = ROCK_WORTH[ROCK_LARGE_SIZE]
+  if (all > amount + large) {
+    const newest = [...game.rocks.values()].toReversed()
+    takeAway(game, newest, all - amount, isRockOnScreen)
+    return
+  }
+  for (; all <= amount - large; all++) {
     const point = findRoom(game, rng, { isRockOnScreen })
     spawnRock(game, point, ROCK_LARGE_SIZE, rng)
   }

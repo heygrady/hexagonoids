@@ -4,7 +4,6 @@ import {
   Vector3,
 } from '@heygrady/hexagonoids-engine'
 
-import { RADIUS } from '../../src/components/hexagonoids/constants'
 import { tiltAt, type View } from '../../src/components/hexagonoids/frame/view'
 import { FIELD_OF_VIEW } from '../../src/components/hexagonoids/render/camera'
 
@@ -18,10 +17,11 @@ export function onScreen(
   view: View,
   { x, y, z }: SpatialPoint
 ): { across: number; upward: number } | undefined {
+  const { radius } = view.world
   const own = new Vector3(x, y, z)
     .applyRotationQuaternion(back(view.rotation))
-    .scale(RADIUS)
-  if (own.y < RADIUS ** 2 / view.distance) return undefined
+    .scale(radius)
+  if (own.y < radius ** 2 / view.distance) return undefined
   const fromCamera = own
     .subtract(new Vector3(0, view.distance, 0))
     .applyRotationQuaternion(back(tiltAt(view)))

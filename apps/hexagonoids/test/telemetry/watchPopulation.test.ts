@@ -16,7 +16,8 @@ import {
   recordLesson,
   recordTrial,
 } from '../../src/components/hexagonoids/telemetry/recordLesson'
-import { watchPopulations } from '../../src/components/hexagonoids/telemetry/watchPopulations'
+import { watchPopulation } from '../../src/components/hexagonoids/telemetry/watchPopulation'
+import type { PopulationId } from '../../src/components/hexagonoids/training/populations'
 
 afterEach(() => setSink(undefined))
 
@@ -50,13 +51,13 @@ function populationAt(number: number) {
   return session
 }
 
-function watch(name: string, number = 0) {
+function watch(name: PopulationId, number = 0) {
   const events: RecordedEvent[] = []
   setSink((event) => events.push(event))
   const session = populationAt(number)
   const heard = vi.fn()
   session.onGeneration = heard
-  watchPopulations([[name, session as unknown as EvolutionSession]], 6)
+  watchPopulation(name, session as unknown as EvolutionSession, 6)
   const recorded = <Fields extends object>({ name: type }: EventType<Fields>) =>
     events.filter((event) => event.name === type)
   const fieldsOf = <Fields extends object>(type: EventType<Fields>) =>
@@ -71,7 +72,6 @@ it('records a generation, and leaves the population as it was', async () => {
   expect(fieldsOf(generationDone)).toHaveLength(2)
   expect(fieldsOf(generationDone)[1]).toEqual({
     goal: 'hunter',
-    fresh: false,
     generation: 2,
     best: 201,
     average: 151,
@@ -83,32 +83,34 @@ it('records a generation, and leaves the population as it was', async () => {
 })
 
 it('counts the time of a generation from the start of its lesson', async () => {
-  const { session, fieldsOf } = watch('fresh:miner')
+  const { session, fieldsOf } = watch('miner')
   await session.evolve({ generations: 1 })
   await session.evolve({ generations: 1 })
   expect(fieldsOf(generationDone)).toEqual([
-    expect.objectContaining({ goal: 'miner', fresh: true, ms: 20 }),
+    expect.objectContaining({ goal: 'miner', ms: 20 }),
     expect.objectContaining({ generation: 2, ms: 20 }),
   ])
 })
 
 it('records a lesson', () => {
   const { fieldsOf } = watch('miner')
-  recordLesson('fresh:hunter', {
+  recordLesson('hunter', {
     owed: 3,
     generations: 1,
     milliseconds: 6000.4,
   })
   expect(fieldsOf(lessonDone)).toEqual([
-    { goal: 'hunter', fresh: true, owed: 3, generations: 1, ms: 6000 },
+    { goal: 'hunter', owed: 3, generations: 1, ms: 6000 },
   ])
 })
 
 it('records a trial', () => {
   const { fieldsOf } = watch('miner')
   recordTrial('miner', 12, 1234.5)
+  recordTrial('rust', 3, 800)
   expect(fieldsOf(trialDone)).toEqual([
-    { goal: 'miner', fresh: false, generation: 12, points: 1235 },
+    { goal: 'miner', generation: 12, points: 1235 },
+    { goal: 'hunter', from: 'rust', generation: 3, points: 800 },
   ])
 })
 
@@ -120,8 +122,8 @@ it('records the first fifty generations, and then every tenth', async () => {
 
   const champions = recorded(championKept)
   expect(champions.map(({ fields }) => fields)).toEqual([
-    { goal: 'miner', fresh: false, generation: 50, best: 201 },
-    { goal: 'miner', fresh: false, generation: 100, best: 201 },
+    { goal: 'miner', generation: 50, best: 201 },
+    { goal: 'miner', generation: 100, best: 201 },
   ])
   expect(champions[0]?.attachment).toMatchObject({ fitness: 201.4 })
 })

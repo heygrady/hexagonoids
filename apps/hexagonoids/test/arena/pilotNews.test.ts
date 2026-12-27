@@ -10,12 +10,16 @@ import { act } from '../helpers/renderGame'
 const at = (generations: number, average?: number) => ({ generations, average })
 
 it('tells what the pilots have learned in each round, and in the whole game', () => {
-  const look = watchNews()
+  let progress: ReturnType<typeof at> | undefined
+  const look = watchNews(() => progress)
   const round = (
     startedAt: number,
     endedAt: number | null,
-    progress?: ReturnType<typeof at>
-  ) => act(() => look({ startedAt, endedAt }, progress))
+    now: ReturnType<typeof at>
+  ) => {
+    progress = now
+    act(() => look({ startedAt, endedAt }))
+  }
 
   round(1000, null, at(100, 700))
   round(1000, null, at(110, 800))

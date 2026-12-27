@@ -111,6 +111,12 @@
   height: 1em;
 }
 
+/* It has no meaning now. */
+.game-menu-row[aria-disabled='true'] {
+  opacity: 0.25;
+  pointer-events: none;
+}
+
 /* The ship points at the focused row. */
 .game-menu-marker {
   margin-bottom: 0.375em;
@@ -236,8 +242,14 @@
   opacity: 1;
 }
 
-/* After a new high score in the arena there is so much that all of it is a little smaller. */
-.game-menu-screen:has(.game-rounds):has(.game-menu-initials) {
+/* With a list of campaigns there are three. */
+.game-menu-tables:has(> :nth-child(3)) {
+  gap: calc(var(--u) * 5);
+  font-size: calc(var(--u) * 2.6);
+}
+
+/* After a new high score there is so much that all of it is a little smaller. */
+.game-menu-screen:has(.game-rounds, .campaign-worlds):has(.game-menu-initials) {
   gap: calc(var(--u) * 3.5);
 
   .game-result-score {

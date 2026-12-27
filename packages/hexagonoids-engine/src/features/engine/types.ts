@@ -1,5 +1,7 @@
+import type { WorldId } from '../worlds/worlds.js'
 import type { EngineHooks } from './hooks.js'
 import type { Quaternion, Vector3 } from './maths/vectors.js'
+import type { World } from './world.js'
 
 // ── Union types ──────────────────────────────────────────────────────────────
 
@@ -11,7 +13,8 @@ export type CollisionType =
   | 'ship-rock'
   | 'ship-ship'
 
-export type GameMode = 'single' | 'arena' | 'overseer'
+/** The arena is for people, with opponents or alone. An overseer looks after a world of pilots. */
+export type GameMode = 'arena' | 'overseer'
 
 // ── Entity references ────────────────────────────────────────────────────────
 
@@ -116,8 +119,13 @@ export interface PlayerState {
   id: string
   /** Whether it is an opponent in the arena, and not a person. Somebody else presses its keys. */
   opponent: boolean
+  /** The world that it comes from. It is the one that the game is on, until somebody says otherwise. The engine does not care. */
+  from: WorldId
   alive: boolean
+  /** An opponent's points start again after its fourth lost ship, and not with a round. Those of a person start with each round. */
   score: number
+  /** What it has made since the round began. That stays when its points start again. */
+  roundPoints: number
   /** How many ships are left after the one that flies, or after the next one while an opponent is away. */
   lives: number
 
@@ -132,9 +140,6 @@ export interface PlayerState {
 
   /** Timestamp (game time ms) when the player last regenerated */
   regeneratedAt: number | null
-
-  /** The number of the wave that the player is in. 0 until the first rocks come in. */
-  wave: number
 
   /** Timestamp (game time ms) when the left turn input started being held */
   leftPressedAt: number | null
@@ -161,13 +166,15 @@ export interface PlayerInputs {
 
 // ── Rounds ───────────────────────────────────────────────────────────────────
 
-/** The points that a player had when a round ended. */
+/** The points of a player when a round ended. */
 export interface RoundScore {
   playerId: string
   score: number
+  /** How many of them it made in this round. With a fourth lost ship in between, that is more than the score. */
+  made: number
 }
 
-/** A finished round of the arena: the points of everybody, the person first. */
+/** A finished round: the points of everybody, the person first. */
 export type Round = readonly RoundScore[]
 
 // ── Game state ───────────────────────────────────────────────────────────────
@@ -184,25 +191,34 @@ export interface GameState {
   /** Game mode */
   mode: GameMode
 
+  /** The globe that it is on. Change it only between two games. */
+  world: World
+
   /** Whether thrust and movement use the fast scalar maths. The slower, plain maths is there to check it. */
   useFastThrust: boolean
 
   /** Whether rocks come in by themselves. An exercise that places its own rocks turns this off. */
   rockSupply: boolean
 
-  /** How much rock there is on the globe of the arena, counted in large ones: see `supplyGlobe`. */
+  /**
+   * How full of rock the globe is when a round begins: so much would be on Home, counted in large ones. A smaller world has
+   * less, and a larger one more. See `rockAmount`.
+   */
   globeRocks: number
+
+  /** How much rock comes on top in each minute of a round. So much would be on Home, too. */
+  rockGrowth: number
 
   /** Timestamp (game time ms) when the game started */
   startedAt: number | null
 
-  /**
-   * Timestamp (game time ms) when the game ended, or a round of the arena. After a round it is null again when the next one
-   * begins.
-   */
+  /** Timestamp (game time ms) when the round began that is on, or the last one. Null before the first. */
+  roundStartedAt: number | null
+
+  /** Timestamp (game time ms) when a round ended. It is null again when the next one begins. */
   endedAt: number | null
 
-  /** The finished rounds of the arena. */
+  /** The finished rounds of the game. */
   rounds: Round[]
 
   /** Timestamp (game time ms) when the next round begins. Null while nobody counts down to one. */
@@ -213,6 +229,8 @@ export interface GameState {
 
 export interface EngineOptions {
   mode?: GameMode
+  /** Home, if nobody says otherwise. */
+  world?: World
   seed?: string
   useFastThrust?: boolean
   /** For every tick that gets no hooks of its own. */

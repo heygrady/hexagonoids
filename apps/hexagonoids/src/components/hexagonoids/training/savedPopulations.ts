@@ -1,19 +1,14 @@
-import type { GoalName } from '@heygrady/hexagonoids-environment'
+import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
 import type {
   Champion,
   EvolutionCheckpoint,
 } from '@neat-evolution/evolution-session'
-import {
-  clear,
-  createStore,
-  delMany,
-  get,
-  keys,
-  set,
-  setMany,
-} from 'idb-keyval'
+import { createStore, delMany, get, keys, setMany } from 'idb-keyval'
 
-import { type Hero, networkOf } from './heroes'
+import { COLONY_IDS, isColony } from '../worlds/colonies'
+import { pickCrew } from './crew'
+import { goalOf, type PopulationId } from './populations'
+import { networkOf } from './trial'
 
 /**
  * Raise this when a saved population should not go on, because the pilots now see, press or score something else.
@@ -26,27 +21,28 @@ let store: ReturnType<typeof createStore> | undefined
 const pilots = () =>
   (store ??= createStore('hexagonoids-pilots', 'populations'))
 
-const keyOf = (what: 'population' | 'newest' | 'heroes', goal: GoalName) =>
-  what === 'population' ? `${goal}-${VERSION}` : `${what}-${goal}-${VERSION}`
+const keyOf = (what: 'population' | 'newest', id: PopulationId) =>
+  what === 'population' ? `${id}-${VERSION}` : `newest-${id}-${VERSION}`
+
+/** The population on Home that another one began as a copy of, and how many generations that had then. */
+export interface Origin {
+  goal: GoalName
+  generations: number
+}
 
 /** The newest pilot of a population, and how good its last ones are. */
 export interface Newest {
   champion: Champion
   /** What the last champions that had a trial made in it, the newest first. */
   averages: number[]
+  /** Undefined when it started from nothing. */
+  origin?: Origin
 }
 
 /**
  * How many of these averages count. One alone jumps by luck, see `TRIAL_FLIGHTS`.
  */
 export const RECENT_AVERAGES = 10
-
-/** Forget the populations of other versions, which nothing reads any more. */
-async function dropOldOnes(): Promise<void> {
-  const all = await keys<string>(pilots())
-  const old = all.filter((key) => !key.endsWith(`-${VERSION}`))
-  if (old.length > 0) await delMany(old, pilots())
-}
 
 /** A population is 650 kB of text, and 130 kB like this. */
 const pack = (text: string): Promise<ArrayBuffer> =>
@@ -62,7 +58,6 @@ const unpack = (bytes: ArrayBuffer): Promise<string> =>
 /** Undefined when there is nothing, or nothing that can be read. */
 async function load<Value>(key: string): Promise<Value | undefined> {
   try {
-    await dropOldOnes()
     return await get<Value>(key, pilots())
   } catch {
     return undefined
@@ -78,9 +73,20 @@ async function save(write: () => Promise<void>): Promise<void> {
   }
 }
 
+/**
+ * Which saved population the pilots of this one come from. A world gets its own when it has learned for the first time. Until
+ * then it is the one of Home with the same goal.
+ */
+async function sourceOf(id: PopulationId): Promise<PopulationId> {
+  const isThere =
+    !isColony(id) || (await load(keyOf('newest', id))) !== undefined
+  return isThere ? id : goalOf(id)
+}
+
 /** A saved population, for a session to check. */
-export async function loadPopulation(goal: GoalName): Promise<unknown> {
-  const bytes = await load<ArrayBuffer>(keyOf('population', goal))
+export async function loadPopulation(id: PopulationId): Promise<unknown> {
+  const source = await sourceOf(id)
+  const bytes = await load<ArrayBuffer>(keyOf('population', source))
   try {
     return bytes && JSON.parse(await unpack(bytes))
   } catch {
@@ -99,40 +105,79 @@ const canFly = ({ champion }: { champion: Champion }) => {
 }
 
 /** Its newest pilot, without the whole population. */
-export async function loadNewest(goal: GoalName): Promise<Newest | undefined> {
-  const newest = await load<Newest>(keyOf('newest', goal))
-  return newest && canFly(newest) ? newest : undefined
+export async function loadNewest(
+  id: PopulationId
+): Promise<Newest | undefined> {
+  const source = await sourceOf(id)
+  const newest = await load<Newest>(keyOf('newest', source))
+  if (newest === undefined || !canFly(newest)) return undefined
+  if (source === id) return newest
+  const { generation } = newest.champion
+  return { ...newest, origin: { goal: goalOf(id), generations: generation } }
+}
+
+/** Several good networks of a population. This reads all of it. */
+export async function loadCrew(id: PopulationId): Promise<Champion[]> {
+  const population = await loadPopulation(id)
+  try {
+    const crew = pickCrew(population as EvolutionCheckpoint)
+    return crew.filter((champion) => canFly({ champion }))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Gives populations other names, with the time in them, so that nothing takes their places. Pilots can have evolved for days, so nothing
+ * here ever removes any. With their old names they would fly again: `kept-2026-12-26T09:30:00.000Z-pale-3` was `pale-3`.
+ */
+async function putAside(ids: readonly PopulationId[]): Promise<void> {
+  const names = ids.flatMap((id) => [
+    keyOf('population', id),
+    keyOf('newest', id),
+  ])
+  const saved = new Set(await keys<string>(pilots()))
+  const old = names.filter((name) => saved.has(name))
+  const now = new Date().toISOString()
+  const kept = await Promise.all(
+    old.map(async (name): Promise<[string, unknown]> => [
+      `kept-${now}-${name}`,
+      await get(name, pilots()),
+    ])
+  )
+  // If there is no room for the copies, this throws, and everything stays where it was.
+  await setMany(kept, pilots())
+  await delMany(old, pilots())
+}
+
+/** A new neat-js can refuse an old population, and then a new one begins in its place. */
+async function isRefused(
+  id: PopulationId,
+  { generation }: EvolutionCheckpoint
+): Promise<boolean> {
+  const old = await get<Newest>(keyOf('newest', id), pilots())
+  return old !== undefined && old.champion.generation > generation
 }
 
 export const savePopulation = (
-  goal: GoalName,
+  id: PopulationId,
   population: EvolutionCheckpoint,
-  averages: number[]
+  about: Omit<Newest, 'champion'>
 ): Promise<void> =>
   save(async () => {
-    const newest: Newest = { champion: population.champion, averages }
+    if (await isRefused(id, population)) await putAside([id])
+    const newest: Newest = { ...about, champion: population.champion }
     const bytes = await pack(JSON.stringify(population))
     await setMany(
       [
-        [keyOf('population', goal), bytes],
-        [keyOf('newest', goal), newest],
+        [keyOf('population', id), bytes],
+        [keyOf('newest', id), newest],
       ],
       pilots()
     )
   })
 
-/** The best pilots of all generations so far, the best first. */
-export const loadHeroes = async (goal: GoalName): Promise<Hero[]> =>
-  ((await load<Hero[]>(keyOf('heroes', goal))) ?? []).filter(canFly)
-
-export const saveHeroes = (goal: GoalName, heroes: Hero[]): Promise<void> =>
-  save(() => set(keyOf('heroes', goal), heroes, pilots()))
-
-/** Forgets the populations and the heroes. */
-export async function clearPopulations(): Promise<void> {
-  try {
-    await clear(pilots())
-  } catch {
-    // Without storage there is nothing to clear.
-  }
+/** Puts the populations of Home and of all worlds aside. The next ones start from nothing. */
+export async function resetPopulations(): Promise<void> {
+  await save(() => putAside([...GOAL_NAMES, ...COLONY_IDS]))
 }

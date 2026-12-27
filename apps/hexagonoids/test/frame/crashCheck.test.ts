@@ -9,7 +9,6 @@ import {
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
-  RADIUS,
   ROCK_LARGE_SCALE,
   SHIP_SCALE,
 } from '../../src/components/hexagonoids/constants'
@@ -28,13 +27,18 @@ const NOSE = 56 * SHIP_SCALE
 const TAIL = 40 * SHIP_SCALE
 const WING = 32 * SHIP_SCALE
 
-const places: Array<[name: string, x: number, y: number, z: number]> = [
+const HOME = 5
+const places: Array<
+  [name: string, x: number, y: number, z: number, radius?: number]
+> = [
   ['on the equator', 1, 0, 0],
   ['halfway to the north pole', 0, Math.SQRT1_2, Math.SQRT1_2],
   ['on the 180-degree line', -1, 0, 0],
   ['on the 180-degree line, far south', -0.6, -0.8, 0],
   ['at the north pole', 0, 1, 0],
   ['one degree from the south pole', Math.sin(Math.PI / 180), -1, 0],
+  ['on a small world', -1, 0, 0, 2.2],
+  ['on a giant', -1, 0, 0, 9.1],
 ]
 
 /** Twelve ways to look at a place. Whether two things touch must not depend on it. */
@@ -48,10 +52,11 @@ const facingsAt = ([x, y, z]: number[]) => {
 }
 
 /** The same place, that much further ahead and to the right. */
-const move = (facing: Quaternion, ahead: number, right: number) =>
-  facing
-    .multiply(Quaternion.RotationAxis(Vector3.Right(), ahead / RADIUS))
-    .multiply(Quaternion.RotationAxis(new Vector3(0, 0, 1), -right / RADIUS))
+const moveOn =
+  (radius: number) => (facing: Quaternion, ahead: number, right: number) =>
+    facing
+      .multiply(Quaternion.RotationAxis(Vector3.Right(), ahead / radius))
+      .multiply(Quaternion.RotationAxis(new Vector3(0, 0, 1), -right / radius))
 
 const shipAt = (orientation: Quaternion, look: ShipLook = 'player') =>
   placeShip({ orientation, yaw: 0 }, look)
@@ -65,8 +70,10 @@ const rockAt = (orientation: Quaternion): Placed => ({
 })
 const NOTCH_DEPTH = 2 * ROCK_LARGE_SCALE
 
-describe.each(places)('a ship %s', (_name, ...place) => {
-  const facings = facingsAt(place)
+describe.each(places)('a ship %s', (_name, ...where) => {
+  const [x, y, z, radius = HOME] = where
+  const move = moveOn(radius)
+  const facings = facingsAt([x, y, z])
   const answers = (check: (facing: Quaternion) => boolean) =>
     new Set(facings.map(check))
 
@@ -74,18 +81,19 @@ describe.each(places)('a ship %s', (_name, ...place) => {
     const ahead = NOSE + noseToNotch + NOTCH_DEPTH
     expect(ahead).toBeLessThan(SHIP_RADIUS + ROCK_LARGE_RADIUS)
     return answers((facing) =>
-      isTouching(shipAt(facing), rockAt(move(facing, ahead, 0)))
+      isTouching(shipAt(facing), rockAt(move(facing, ahead, 0)), radius)
     )
   }
   const touchesShip = (ahead: number, right: number) =>
     answers((facing) =>
-      isTouching(shipAt(facing), shipAt(move(facing, ahead, right)))
+      isTouching(shipAt(facing), shipAt(move(facing, ahead, right)), radius)
     )
   const isShotAt = (ahead: number, right: number, look?: ShipLook) =>
     answers((facing) =>
       isHit(
         shipAt(facing, look),
-        Vector3.Up().applyRotationQuaternion(move(facing, ahead, right))
+        Vector3.Up().applyRotationQuaternion(move(facing, ahead, right)),
+        radius
       )
     )
 

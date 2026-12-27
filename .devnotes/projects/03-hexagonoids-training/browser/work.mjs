@@ -4,7 +4,7 @@ const ID = 'player-1'
 const flyFirstShip = (agent, executor, seed, limit = 18000) => {
   const game = engine.createGame({ seed, useFastThrust: true }),
     { state, rng } = game
-  engine.startPlayer(state, ID, rng)
+  engine.startArena(state, ID, 0, rng)
   state.players.get(ID).lives = 0
   const c = { rng, memory: {}, executor },
     inputs = {}

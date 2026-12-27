@@ -11,7 +11,7 @@ decides this. The training gym is part of the question: does it belong in the ga
 
 What is there today:
 
-- **Play:** a main menu, a score, three lives, waves of rocks, pause, settings and high scores
+- **Play:** a main menu, a score, three lives, three rounds against other ships or alone, pause, settings and high scores
   ([261225-game-menus](../closed/261225-game-menus.md)). Sound effects are in
   ([261225-game-sound-effects](../closed/261225-game-sound-effects.md)). The controls are the keyboard only, so the game cannot be played on a phone.
 - **Watch:** observe mode shows an agent while it trains. It is for developers. The main menu lists it in

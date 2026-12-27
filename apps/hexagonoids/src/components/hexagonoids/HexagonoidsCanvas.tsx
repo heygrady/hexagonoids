@@ -7,7 +7,7 @@ import { EngineProvider } from './engine/EngineProvider'
 import { FrameProvider } from './engine/FrameProvider'
 import { InputBridgeProvider, useInputs } from './engine/InputBridgeProvider'
 import { useGameLoop } from './engine/useGameLoop'
-import { useTitleRocks } from './engine/useTitleRocks'
+import { useLeague } from './league/useLeague'
 import { GameMenu } from './menu/GameMenu'
 import { GameScreenProvider } from './menu/GameScreenProvider'
 import { SettingsProvider } from './menu/SettingsProvider'
@@ -15,6 +15,7 @@ import { AppModeProvider, useAppMode } from './modes/AppModeProvider'
 import { ObserveController } from './modes/ObserveController'
 import { ObserveOverlay } from './modes/ObserveOverlay'
 import { SpawnDebugController } from './modes/SpawnDebugController'
+import { MapName } from './overseer/MapName'
 import { GameSound } from './sound'
 import { GameTelemetry } from './telemetry/GameTelemetry'
 import { ArenaProgress } from './training/ArenaProgress'
@@ -28,16 +29,16 @@ export interface HexagonoidsCanvasProps extends Omit<
   initialAppMode?: AppMode
 }
 
-/** Normal play and the arena, from the player's keys. */
+/** The arena and the overseer's world, from the player's keys. */
 function PlayModeGameLoop() {
   useGameLoop(useInputs(), DEFAULT_PLAYER_ID, useArenaPilots())
+  useLeague()
   return null
 }
 
 /** Moves the game on, one way for each mode. */
 function ModeGameLoop() {
   const { appMode } = useAppMode()
-  useTitleRocks()
 
   return (
     <Switch>
@@ -69,6 +70,7 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
                   <ObserveOverlay />
                   <Scoreboard />
                   <ArenaProgress />
+                  <MapName />
                   <GameMenu />
                   <GameTelemetry />
                 </GameCanvas>

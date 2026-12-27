@@ -3,7 +3,6 @@ import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { setImmediate } from 'node:timers/promises'
 
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 
@@ -53,11 +52,17 @@ afterEach(() => {
   rmSync(folder, { recursive: true })
 })
 
-/** The only session, as soon as something of it has arrived. The seconds of the page fly by, and the network is real. */
+/** The real one, for the time that the network takes. */
+const { setTimeout: realTimeout } = globalThis
+
+/**
+ * The only session, as soon as something of it has arrived. The seconds of the page fly by, but not too fast: a request gives up
+ * after ten of them, and the network is real.
+ */
 async function arrived() {
-  for (let i = 0; i < 200; i++) {
-    await vi.advanceTimersByTimeAsync(1000)
-    await setImmediate()
+  for (let i = 0; i < 1000; i++) {
+    await vi.advanceTimersByTimeAsync(100)
+    await new Promise((resolve) => realTimeout(resolve, 5))
     const [session, ...others] = readSessions(folder)
     if (session === undefined) continue
     expect(others).toHaveLength(0)

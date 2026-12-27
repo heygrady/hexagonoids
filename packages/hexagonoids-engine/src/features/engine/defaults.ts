@@ -11,6 +11,7 @@ import type {
   RockState,
   ShipState,
 } from './types.js'
+import { HOME } from './world.js'
 
 /**
  * Default ship state. `orientation` and `angularVelocity` are omitted — callers
@@ -60,14 +61,15 @@ export const defaultBulletState: Omit<
 
 export const defaultPlayerState: Omit<PlayerState, 'id'> = {
   opponent: false,
+  from: HOME.id,
   alive: true,
   score: 0,
+  roundPoints: 0,
   lives: PLAYER_STARTING_LIVES,
   shipId: null,
   startedAt: null,
   diedAt: null,
   regeneratedAt: null,
-  wave: 0,
   leftPressedAt: null,
   rightPressedAt: null,
   thrustPressedAt: null,
@@ -79,11 +81,15 @@ export const defaultGameState: GameState = {
   bullets: new Map(),
   players: new Map(),
   now: 0,
-  mode: 'single',
+  mode: 'arena',
+  world: HOME,
   useFastThrust: true,
   rockSupply: true,
   globeRocks: GLOBE_ROCKS,
+  rockGrowth: 0,
   startedAt: null,
+  // Null, and not 0: when a whole number becomes one with decimals later, every step takes a tenth longer in V8.
+  roundStartedAt: null,
   endedAt: null,
   rounds: [],
   nextRoundAt: null,

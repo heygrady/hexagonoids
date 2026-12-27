@@ -24,9 +24,8 @@ and the same function, even if it is long. `step.test.ts` is one of those.
 `EngineHooks` (`src/features/engine/hooks.ts`) lets the caller react to what happens in a tick, and
 decide a few things, such as where a player comes back.
 
-There is no hook for a new wave, or for a rock or bullet that appears or goes. To test a new wave,
-read the player's `wave` after the step. To test a new or destroyed rock or bullet, compare
-`state.rocks.size` or `state.bullets.size` before and after. For a test that needs an empty world,
+There is no hook for a rock or bullet that appears or goes. To test that, compare `state.rocks.size` or
+`state.bullets.size` before and after. For a test that needs an empty world,
 set `state.rockSupply = false`.
 
 When a test passes in a mock hook, check that hook. If the test does not care about it, leave it out.

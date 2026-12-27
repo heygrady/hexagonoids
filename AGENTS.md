@@ -153,7 +153,7 @@ Three rules catch most mistakes:
 - The app: [structure](apps/hexagonoids/docs/structure.md), [testing](apps/hexagonoids/docs/testing.md),
   [Babylon Lite](apps/hexagonoids/docs/babylon-lite.md): upgrades, comparing pictures, measuring
 - The engine: [collisions](packages/hexagonoids-engine/docs/collisions.md),
-  [rocks and waves](packages/hexagonoids-engine/docs/rocks.md),
+  [how rocks fill the world](packages/hexagonoids-engine/docs/rocks.md),
   [seeding](packages/hexagonoids-engine/docs/seeding.md),
   [testing](packages/hexagonoids-engine/docs/testing.md)
 - What agents see and do: [encoding](packages/hexagonoids-environment/docs/encoding.md), and what they are

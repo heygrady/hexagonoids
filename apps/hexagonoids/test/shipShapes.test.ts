@@ -8,6 +8,10 @@ import {
   SHIP_SHAPES,
 } from '../src/components/hexagonoids/ship/shipShapes'
 import type { Outline } from '../src/components/hexagonoids/types'
+import {
+  COLONIES,
+  COLONY_IDS,
+} from '../src/components/hexagonoids/worlds/colonies'
 
 const isInside = ([x, y]: Outline[number], ring: Outline) =>
   ring.reduce((inside, [ax, ay], i) => {
@@ -61,6 +65,20 @@ describe('lookOf', () => {
   it('gives each game another mix, and keeps it', () => {
     expect(opponents(1234.5)).toEqual(opponents(1234.5))
     expect(opponents(1234.5)).not.toEqual(opponents(1235.5))
+  })
+
+  it('gives each colony its ship, and all seven are there', () => {
+    const colonies = COLONY_IDS.map((from, i) =>
+      lookOf({
+        ...defaultPlayerState,
+        id: `opponent-${i + 1}`,
+        opponent: true,
+        from,
+        startedAt: 1000 * i,
+      })
+    )
+    expect(colonies).toEqual(COLONY_IDS.map((id) => COLONIES[id].look))
+    expect(new Set(colonies)).toEqual(new Set(OPPONENT_LOOKS))
   })
 
   it('gives the player their own ship', () => {

@@ -22,6 +22,8 @@ declare global {
   interface Window {
     /** The populations that the page has heard of. */
     learning: Record<string, number>
+    /** Whether a champion has been through its trial games. */
+    tried: boolean
   }
 }
 
@@ -173,9 +175,22 @@ describe.each([
     expect(problems).toEqual([])
   })
 
+  /** The worlds take turns. With the 8 opponents that a player has at first, these go first. */
+  const FIRST = [
+    'amber',
+    'brim',
+    'cinder',
+    'halo',
+    'haze',
+    'magnus',
+    'pale',
+    'rust',
+  ]
+
   it('trains the pilots of the arena when their ships are away, and goes on after a reload', async () => {
     await page.addInitScript(() => {
       window.learning = {}
+      window.tried = false
       const Original = window.Worker
       window.Worker = class extends Original {
         constructor(...options: ConstructorParameters<typeof Worker>) {
@@ -184,6 +199,7 @@ describe.each([
             const { name, generation } = data.payload ?? {}
             if (generation !== undefined) {
               window.learning[name] ??= generation.number
+              window.tried ||= generation.averages.length > 0
             }
           })
         }
@@ -194,7 +210,6 @@ describe.each([
     // The sound has a worker too, which the page makes from a text.
     const workers = () =>
       page.workers().filter((worker) => !worker.url().startsWith('blob:'))
-    const average = page.getByText(/^AI average [\d,]+$/)
 
     await page.goto(site.url)
     const arena = page.getByRole('button', { name: 'Arena' })
@@ -207,8 +222,13 @@ describe.each([
 
     // All ships are away at the start of a game.
     await page.keyboard.press('Space')
-    await expect.poll(learning).toEqual({ generalist: 1, hunter: 1, miner: 1 })
-    await average.waitFor({ state: 'attached' })
+    await expect
+      .poll(learning)
+      .toEqual(Object.fromEntries(FIRST.map((world) => [world, 1])))
+    // A champion has come back from its games. The screen waits until those of all eight worlds have, which takes a slow computer minutes.
+    await expect
+      .poll(() => page.evaluate(() => window.tried), { timeout: 120_000 })
+      .toBe(true)
 
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'End game' }).click()
@@ -221,23 +241,20 @@ describe.each([
 
     await page.reload()
     await arena.click()
-    await average.waitFor({ state: 'attached' })
+    // One has the populations, and it learns nothing before a ship is lost.
+    await expect.poll(() => workers().length).toBeGreaterThan(1)
     expect(await learning()).toEqual({})
     await page.keyboard.press('Space')
     await expect
-      .poll(async () => Object.values(await learning()).map((n) => n > 1))
-      .toEqual([true, true, true])
-    expect(problems).toEqual([])
-  })
-
-  it('needs no training for heroes', async () => {
-    await page.goto(site.url)
-    await page.getByRole('button', { name: 'Arena' }).click()
-    await page.getByRole('button', { name: 'Next Population' }).click()
-    await page.getByRole('button', { name: 'Play' }).click()
-    const training = () =>
-      page.workers().filter((worker) => /worker/.test(worker.url()))
-    await expect.poll(training).toEqual([])
+      .poll(async () => {
+        const all = Object.entries(await learning()).toSorted()
+        return Object.fromEntries(all.map(([world, n]) => [world, n > 1]))
+      })
+      // The two that stayed at home the last time go first now, and they are new.
+      .toEqual({
+        ...{ cinder: true, brim: true, haze: true, magnus: true },
+        ...{ pale: true, rust: true, deep: false, ultima: false },
+      })
     expect(problems).toEqual([])
   })
 })
@@ -260,7 +277,7 @@ describe('the files of the production build', () => {
       expect(page.length).toBeGreaterThan(0)
       for (const source of page) {
         expect(source).toMatch(
-          /\/((train|population)\.worker|savedPopulations|heroes)\.ts$/
+          /\/((train|population)\.worker|savedPopulations|trial|colonies|populations)\.ts$/
         )
       }
     }

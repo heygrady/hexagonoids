@@ -6,7 +6,6 @@ import {
   MAX_SPEED,
   moveShip,
   Quaternion,
-  RADIUS,
   turnShip,
   Vector3,
 } from '../../../src/index.js'
@@ -78,7 +77,7 @@ describe('moveShip', () => {
     const xBefore = ship.x
     const yBefore = ship.y
     const zBefore = ship.z
-    moveShip(ship, 16, RADIUS)
+    moveShip(ship, 16)
     // Zero velocity -> no movement, xyz unchanged
     expect(ship.x).toBe(xBefore)
     expect(ship.y).toBe(yBefore)
@@ -90,7 +89,7 @@ describe('moveShip', () => {
     const xBefore = ship.x ?? 0
     const yBefore = ship.y ?? 1
     const zBefore = ship.z ?? 0
-    moveShip(ship, 100, RADIUS)
+    moveShip(ship, 100)
     // At least one xyz component should change
     const moved =
       Math.abs((ship.x ?? 0) - xBefore) > 0.001 ||
@@ -104,7 +103,7 @@ describe('moveShip', () => {
     // Apply thrust for several frames then check movement
     for (let i = 0; i < 10; i++) {
       accelerateShip(ship, true, 16, MAX_DURATION)
-      moveShip(ship, 16, RADIUS)
+      moveShip(ship, 16)
     }
     const dx = (ship.x ?? 1) - 1
     const dy = ship.y ?? 0

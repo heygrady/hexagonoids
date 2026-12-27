@@ -49,11 +49,14 @@ interface StepperProps {
   left: string
   right: string
   onPlace: (place: number) => void
+  /** It has no meaning now. The row stays where it is, dim, and nothing reaches it. */
+  isOff?: boolean | undefined
 }
 
 /** A row that steps through something. After the last comes the first again, so one key can reach them all. */
 const Stepper: Component<StepperProps> = (props) => {
   const step = (by: 1 | -1) => {
+    if (props.isOff === true) return
     const count = props.highest - props.lowest + 1
     const place = (props.place - props.lowest + by + count) % count
     props.onPlace(props.lowest + place)
@@ -65,8 +68,9 @@ const Stepper: Component<StepperProps> = (props) => {
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an input cannot show drawn text
       role="spinbutton"
-      tabindex={0}
+      tabindex={props.isOff === true ? undefined : 0}
       class="game-menu-row"
+      aria-disabled={props.isOff === true ? 'true' : undefined}
       aria-label={props.label}
       aria-valuemin={props.lowest}
       aria-valuemax={props.highest}
@@ -118,6 +122,7 @@ export interface MenuWordProps<Word extends string> {
   words: readonly Word[]
   value: Word
   onChange: (value: Word) => void
+  isOff?: boolean
 }
 
 const capitalized = (word: string) =>
@@ -137,6 +142,7 @@ export function MenuWord<Word extends string>(props: MenuWordProps<Word>) {
       highest={props.words.length}
       left={`Previous ${props.label}`}
       right={`Next ${props.label}`}
+      isOff={props.isOff}
       onPlace={(place) => {
         const word = props.words[place - 1]
         if (word !== undefined) props.onChange(word)

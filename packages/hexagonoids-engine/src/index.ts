@@ -1,13 +1,15 @@
 // Collision detection & handling
 
-// Arena — a game against other ships
+// Arena — a game on the whole globe, with other ships or without
 export { startArena, startOverseer } from './features/engine/arena/arenaGame.js'
 export { findFreePlace } from './features/engine/arena/findFreePlace.js'
 export { findRoom, type RoomRules } from './features/engine/arena/findRoom.js'
 export {
   hasNextRound,
   pointsOf,
+  startNextGame,
   startNextRound,
+  startWithCountdown,
   winnerOf,
 } from './features/engine/arena/rounds.js'
 // Bullet — actions & setters
@@ -30,6 +32,8 @@ export {
 // Constants
 export {
   ACCELERATION_RATE,
+  ALONE_MOST_ROCKS,
+  ALONE_ROCK_GROWTH,
   ARENA_COMPANY_RANGE,
   ARENA_ENTRY_PERIOD,
   ARENA_GUN_RANGE,
@@ -50,7 +54,6 @@ export {
   MAX_SPEED,
   PLAYER_STARTING_LIVES,
   RADIUS,
-  ROCK_AIM_SPREAD,
   ROCK_LARGE_RADIUS,
   ROCK_LARGE_SIZE,
   ROCK_LARGE_SPEED,
@@ -59,7 +62,6 @@ export {
   ROCK_MEDIUM_SIZE,
   ROCK_MEDIUM_SPEED,
   ROCK_MEDIUM_VALUE,
-  ROCK_RANGE,
   ROCK_SMALL_RADIUS,
   ROCK_SMALL_SIZE,
   ROCK_SMALL_SPEED,
@@ -77,9 +79,6 @@ export {
   SPLIT_SPEED_MAX_FACTOR,
   SPLIT_SPEED_MIN_FACTOR,
   TURN_RATE,
-  WAVE_FIRST_ROCKS,
-  WAVE_LEFTOVER_ROCKS,
-  WAVE_MOST_ROCKS,
 } from './features/engine/constants.js'
 export type { EngineInstance } from './features/engine/createGame.js'
 // Factory
@@ -127,7 +126,6 @@ export {
   canRegenerate,
   killPlayer,
   regeneratePlayer,
-  restartGame,
   scorePlayer,
   startPlayer,
 } from './features/engine/player/playerActions.js'
@@ -150,13 +148,7 @@ export {
   setLocation as setRockLocation,
   setSize as setRockSize,
 } from './features/engine/rock/rockSetters.js'
-export type { RockCentre } from './features/engine/rock/rockSupply.js'
-export {
-  returnLostRocks,
-  spawnWave,
-  supplyRocks,
-  waveSize,
-} from './features/engine/rock/rockSupply.js'
+export { fillGlobe, rockAmount } from './features/engine/rock/globeRocks.js'
 // Ship — actions & setters
 export {
   destroyShip,
@@ -187,6 +179,14 @@ export type {
   RoundScore,
   ShipState,
 } from './features/engine/types.js'
+export type { World } from './features/engine/world.js'
+export {
+  angleOn,
+  closenessOn,
+  createWorld,
+  HOME,
+  perWorld,
+} from './features/engine/world.js'
 // Pilots — who presses the keys of a ship
 export { createOpponentPilots } from './features/pilot/createOpponentPilots.js'
 export type { PilotHabits } from './features/pilot/createRulePilot.js'
@@ -195,3 +195,6 @@ export {
   rollHabits,
 } from './features/pilot/createRulePilot.js'
 export type { Pilot } from './features/pilot/pilot.js'
+// Worlds — the catalogue
+export type { WorldId } from './features/worlds/worlds.js'
+export { isWorldId, WORLDS, worldOf } from './features/worlds/worlds.js'

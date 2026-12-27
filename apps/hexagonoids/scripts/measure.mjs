@@ -3,7 +3,7 @@
 //
 //   node measure.mjs <runs> <build> [<build> ...]
 //
-// GAME says what to play: `play`, `arena` or `observe`. With LOAD_ONLY=1 it measures only the download and the
+// GAME says what to play: `alone`, `arena` or `observe`. With LOAD_ONLY=1 it measures only the download and the
 // first picture, and with PLAY_ONLY=1 only the frames.
 /* oxlint-disable unbound-method -- it wraps the browser's own methods to count calls */
 import { game, launch, open, serve, settle } from './browser.mjs'

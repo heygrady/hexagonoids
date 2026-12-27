@@ -1,9 +1,11 @@
 import {
   BULLET_TRAVEL_DISTANCE,
   canBeHit,
+  closenessOn,
   type GameState,
   getShipAxes,
   MAX_SPEED,
+  perWorld,
   RADIUS,
   ROCK_LARGE_RADIUS,
   ROCK_MEDIUM_RADIUS,
@@ -27,14 +29,19 @@ import {
  * times the shape of a wide screen.
  */
 const SIGHT_ANGLE = BULLET_TRAVEL_DISTANCE * (16 / 9)
-const SIGHT_DOT = Math.cos(SIGHT_ANGLE)
 
 /** At this distance the closeness of a rock is 0: as far as a bullet flies, seen on the sheet. */
 const ROCK_RANGE = Math.sin(BULLET_TRAVEL_DISTANCE)
-/** Ships are few, and a hunter has to know which way to go. So it is a quarter of the globe for them. */
+/** Ships are few, and a hunter has to know which way to go. So it is a quarter of the way round Home for them. */
 const SHIP_RANGE = 1
 
-/** Small, medium and large, in radians. */
+/** What is further away than this is not seen: the cosines. The sheet shows only this side of a globe. */
+const sightOn = perWorld((world) => ({
+  rocks: closenessOn(world, SIGHT_ANGLE),
+  ships: world.stretch < 1 ? closenessOn(world, Math.PI / 2) : 0,
+}))
+
+/** Small, medium and large, in radians of Home. */
 const ROCK_ANGLES = [
   ROCK_SMALL_RADIUS / RADIUS,
   ROCK_MEDIUM_RADIUS / RADIUS,
@@ -81,7 +88,8 @@ function createWatch(
 }
 
 /**
- * What an agent sees: `INPUT_COUNT` numbers, in the order of `INPUTS`. They are all 0 when it has no ship.
+ * What an agent sees: `INPUT_COUNT` numbers, in the order of `INPUTS`. They are all 0 when it has no ship. Distances and
+ * speeds are lengths, as everywhere in the game. So an agent of one world can fly on another.
  * `reuse` is an array from an earlier call. `aimsOff` is how far off its aim at ships is, in radians.
  */
 export function encodeGameState(
@@ -99,6 +107,10 @@ export function encodeGameState(
 
   const axes = getShipAxes(ship)
   const seen = createSighting()
+  const { stretch } = state.world
+  const scale = 1 / stretch
+  const sightEnd = sightOn(state.world)
+  const topSpeed = MAX_SPEED * stretch
 
   // The way a ship moves is the axis that it turns around, crossed with its place.
   const { x, y, z, angularVelocity: turning } = ship
@@ -106,9 +118,9 @@ export function encodeGameState(
   const vy = turning.z * x - turning.x * z
   const vz = turning.x * y - turning.y * x
   inputs[INPUTS.speed] =
-    (vx * axes.rightX + vy * axes.rightY + vz * axes.rightZ) / MAX_SPEED
+    (vx * axes.rightX + vy * axes.rightY + vz * axes.rightZ) / topSpeed
   inputs[INPUTS.speed + 1] =
-    (vx * axes.forwardX + vy * axes.forwardY + vz * axes.forwardZ) / MAX_SPEED
+    (vx * axes.forwardX + vy * axes.forwardY + vz * axes.forwardZ) / topSpeed
 
   const watchRock = createWatch(
     inputs,
@@ -118,8 +130,8 @@ export function encodeGameState(
     0
   )
   for (const rock of state.rocks.values()) {
-    if (x * rock.x + y * rock.y + z * rock.z < SIGHT_DOT) continue
-    watchRock(sight(rock, ROCK_ANGLES[rock.size], ship, axes, seen))
+    if (x * rock.x + y * rock.y + z * rock.z < sightEnd.rocks) continue
+    watchRock(sight(rock, ROCK_ANGLES[rock.size], ship, axes, scale, seen))
   }
 
   const watchShip = createWatch(
@@ -132,9 +144,8 @@ export function encodeGameState(
   for (const other of state.ships.values()) {
     // One that has just come back blinks, and nothing can hit it.
     if (other.id === shipId || !canBeHit(state, other)) continue
-    // On the other half of the globe.
-    if (x * other.x + y * other.y + z * other.z <= 0) continue
-    watchShip(sight(other, SHIP_ANGLE, ship, axes, seen))
+    if (x * other.x + y * other.y + z * other.z <= sightEnd.ships) continue
+    watchShip(sight(other, SHIP_ANGLE, ship, axes, scale, seen))
   }
   return inputs
 }

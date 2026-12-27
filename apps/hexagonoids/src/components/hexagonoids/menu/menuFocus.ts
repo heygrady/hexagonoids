@@ -1,7 +1,10 @@
 import type { MenuKey } from './routeKey'
 
+/** The rows that can have the focus. */
 const rowsIn = (menu: HTMLElement) => [
-  ...menu.querySelectorAll<HTMLElement>('.game-menu-row'),
+  ...menu.querySelectorAll<HTMLElement>(
+    '.game-menu-row:not([aria-disabled="true"])'
+  ),
 ]
 
 /** Focus the row that a screen starts on. */

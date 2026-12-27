@@ -27,6 +27,7 @@ import { headingToAngularVelocity } from '../physics/quaternionPhysics.js'
 import type { GameState, RockState } from '../types.js'
 import { rockValueForSize } from './rockHelpers.js'
 
+/** On Home, in radians per second. */
 function rockSpeedForSize(size: 0 | 1 | 2): number {
   switch (size) {
     case ROCK_LARGE_SIZE:
@@ -50,7 +51,7 @@ export function spawnRock(
 ): RockState {
   const id = generateId('rock')
   const orientation = unitPointToQuaternion(point.x, point.y, point.z)
-  const speed = rockSpeedForSize(size)
+  const speed = rockSpeedForSize(size) * game.world.stretch
   const randomHeading = localHeading ?? rng.gen() * Math.PI * 2
   const angularVelocity = headingToAngularVelocity(
     orientation,
@@ -90,6 +91,7 @@ export function splitRock(game: GameState, rock: RockState, rng: RNG): void {
     return
   }
 
+  const { stretch } = game.world
   const newSize = (rock.size - 1) as 0 | 1
   const parentWorldUp = Vector3.Up().applyRotationQuaternion(rock.orientation)
   const parentSpeed = rock.angularVelocity.length()
@@ -98,12 +100,12 @@ export function splitRock(game: GameState, rock: RockState, rng: RNG): void {
     parentSpeed > 0.001
       ? Vector3.Cross(rock.angularVelocity, parentWorldUp).normalize()
       : Vector3.Forward().applyRotationQuaternion(rock.orientation)
-  const childBaseSpeed = rockSpeedForSize(newSize)
+  const childBaseSpeed = rockSpeedForSize(newSize) * stretch
 
   for (const side of [-1, 1] as const) {
     // Always push siblings apart with a minimum roll offset. A roll around the path moves a piece to the
     // side. It is negative because a turn of the heading by a positive angle goes the other way.
-    const roll = side * SPLIT_ROLL_DISTANCE * (1 + rng.gen() * 0.5)
+    const roll = side * SPLIT_ROLL_DISTANCE * (1 + rng.gen() * 0.5) * stretch
     const push = Quaternion.RotationAxis(travel, -roll)
     const childOrientation = push.multiply(rock.orientation)
     childOrientation.normalize()

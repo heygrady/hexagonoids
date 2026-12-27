@@ -2,17 +2,14 @@ import { type Component, Show } from 'solid-js'
 
 import { useGameScreen } from './GameScreenProvider'
 import { describeGame } from './highScores'
-import type { GameType } from './screenState'
 import { VectorText } from './VectorText'
 
-/** The score of the game that has just ended, if it was this one. */
-export const LastScore: Component<{ game: GameType }> = (props) => {
+/** The score of the game that has just ended. */
+export const LastScore: Component = () => {
   const { screen } = useGameScreen()
   const text = () => {
-    const { game, lastGame } = screen()
-    return game !== props.game || lastGame === null
-      ? ''
-      : describeGame(lastGame)
+    const { lastGame } = screen()
+    return lastGame === null ? '' : describeGame(lastGame)
   }
 
   return (

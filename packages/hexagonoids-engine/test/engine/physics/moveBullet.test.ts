@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { BulletState } from '../../../src/index.js'
-import { moveBullet, Quaternion, RADIUS, Vector3 } from '../../../src/index.js'
+import { moveBullet, Quaternion, Vector3 } from '../../../src/index.js'
 import { pointFromLatLng } from '../../helpers/points.js'
 
 /** Create a fresh bullet state for testing. */
@@ -21,7 +21,7 @@ describe('moveBullet', () => {
     const xBefore = bullet.x
     const yBefore = bullet.y
     const zBefore = bullet.z
-    moveBullet(bullet, 16, RADIUS)
+    moveBullet(bullet, 16)
     expect(bullet.x).toBe(xBefore)
     expect(bullet.y).toBe(yBefore)
     expect(bullet.z).toBe(zBefore)
@@ -32,7 +32,7 @@ describe('moveBullet', () => {
     const xBefore = bullet.x ?? 0
     const yBefore = bullet.y ?? 1
     const zBefore = bullet.z ?? 0
-    moveBullet(bullet, 100, RADIUS)
+    moveBullet(bullet, 100)
     const moved =
       Math.abs((bullet.x ?? 0) - xBefore) > 0.001 ||
       Math.abs((bullet.y ?? 1) - yBefore) > 0.001 ||

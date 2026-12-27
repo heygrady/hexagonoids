@@ -36,9 +36,12 @@ after 200) and of the rule-based pilot, in the generalist's score.
 | shoot with purpose                   | all hits count in full when **three in ten** shots hit                                       | they never stop firing                                       | 11%, 6%, 7%; 1%                      |
 | shoot in flight                      | a hit counts in full from a **fifth of the top speed** on, and for nothing at rest           | a gun that turns on the spot is the best agent               | 6%, 10%, 7%; 18%                      |
 | keep moving                          | all hits count in full when the ship moves for **six tenths** of the flight                  | they wait for rocks, and move only to shoot                  | 1%, 1%, 1%; 1%                        |
+| get out of the way of rocks (not the miner) | in [close calls](#close-calls), a network keeps the **square of the share** that it gets away from | they see the rock and fly on: only 37% turned in the last second | 27%, none, 27%; 6% |
 
 Nothing here pays for being near a person or for being fun. What a person sees of them comes from the rules of
 [the arena](../../hexagonoids-engine/docs/arena.md), and has to be measured there.
+
+The numbers for close calls come from the exam of `dodge.mjs`, with pilots that learned with them.
 
 **How a pilot could cheat:** a short flight with one lucky kill, which is why a network has eight flights. A hunter can still
 fire at everything: three in ten is little, and a ship pays for many misses. Take care with another limit: the score used
@@ -53,30 +56,50 @@ ends at the first crash, or after two minutes. Each network flies four times in 
 
 - **They start in flight**, in any direction and with up to half of the top speed, so they have to fly from the first second.
 - **The company learns too.** Every ship that a pilot meets is one of its own generation, and that gets harder by itself.
+- **They can learn on any world of the game.** `createTraining({ world })` takes its radius and its amount of rock. A small one has fewer
+  seats (`seatsOn`), or the ships would do nothing but hit each other.
 - **Every generation gets new worlds**, so there is nothing to learn by heart.
 - **It is cheap.** A step of a world is a step of ten flights. A network alone among nine rule-based pilots takes about 30 times as
   long, because these compute more than a network.
 
-Observe mode is another thing: there each network flies alone, in games of Play. `createTraining({ alone: true })` does that.
+Observe mode is another thing: there each network flies [alone with the rocks](../../hexagonoids-engine/docs/rocks.md#alone-with-the-rocks).
+`createTraining({ alone: true })` does that.
+
+## Close calls
+
+After each world, its 20 networks all get the same four close calls (`src/evaluation/dodging.ts`). A close call is a moment from that
+world, two seconds before a ship hit a rock, with the rocks and ships that were there. A network flies on from there for three
+seconds. Its points are multiplied by the square of the share that it survives: with three of four it keeps 56%.
+
+- **Why:** pilots saw the rock in 96% of their crashes, one second before, and most of them did nothing. A rule-based pilot gets away
+  in 24 of 25 close calls, and a ship that nobody flies in every second one. A flight alone teaches it badly, because its
+  score is mostly luck. A close call is the same for all, so it shows who is better.
+- **How a pilot could cheat:** it cannot live on it, because without points there is nothing to keep. It could stay away from
+  everything. **The miner did**: it lived three times as long, and broke 7 rocks a minute in place of 16. So it has no close calls.
+  For the others, look at the ships and rocks a minute.
+- **What it costs:** about half more computing for a generation. A part of that is that pilots live longer.
+- Starting a flight in such a moment, without a score for it, taught nothing.
+
+The numbers are in [the living world's project](../../../.devnotes/projects/04-living-world/README.md#what-came-out-so-far).
 
 ## The scorecard
 
 One flight is mostly luck, and a champion is the luckiest of 100. So **a training score says nothing about how good a pilot
 is.** These numbers come from worlds that no training saw, with eight rule-based pilots. Each pilot has a full turn of four ships, as an opponent
-has before its points go back to 0. There is one training run for each goal.
+has before its points go back to 0. A row is 200 turns of the newest ten champions, for hunter and generalist from two training runs.
 
-| Pilot                       | Points | A ship lives | Rocks a minute | Ships a minute | Shots a minute | Of these hit |
-| --------------------------- | ------ | ------------ | -------------- | -------------- | -------------- | ------------ |
-| Rule-based                  | 5,396  | 28 s         | 7.1            | 1.8            | 15             | 58%          |
-| Generalist, 100 generations | 2,597  | 16 s         | 4.3            | 1.9            | 20             | 32%          |
-| Generalist, 200             | 3,915  | 18 s         | 3.5            | 2.8            | 20             | 32%          |
-| Generalist, 500 | 4,175 | 19 s | 2.8 | 2.9 | 21 | 27% |
-| Hunter, 200                 | 3,338  | 15 s         | 4.2            | 2.9            | 36             | 20%          |
-| Hunter, 500                 | 4,507  | 20 s         | 3.2            | 3.1            | 24             | 26%          |
-| Miner, 200                  | 2,186  | 16 s         | 14.7           | 0.2            | 43             | 34%          |
+| Pilot | Points | A ship lives | Into a rock, a minute | Rocks a minute | Ships a minute | Shots a minute | Of these hit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Rule-based | 5,568 | 28 s | 0.3 | 7.0 | 1.9 | 15 | 59% |
+| Generalist, 300 generations | 4,362 | 20 s | 1.3 | 3.3 | 2.9 | 21 | 28% |
+| Generalist, 500 | 5,338 | 21 s | 1.1 | 2.8 | 3.5 | 23 | 28% |
+| Hunter, 300 | 4,466 | 23 s | 1.0 | 1.6 | 2.8 | 18 | 26% |
+| Hunter, 500 | 4,965 | 23 s | 0.9 | 1.4 | 3.0 | 15 | 30% |
+| Miner, 500 | 2,384 | 16 s | 3.5 | 16.4 | 0.2 | 44 | 37% |
+| Holds thrust and fire, and sees nothing | 638 | 9 s | 6.4 | 6.4 | 0.3 | 49 | 14% |
 
 `scorecard.mjs` in [the living world's project](../../../.devnotes/projects/04-living-world/README.md) prints this table, and more. It
 raises an alarm when anything but points makes more than a fifth of a training score. **Run it at 200 and 500 generations for every
 change of a goal**, with two runs for each. After 50 generations, a goal that ends badly can still look good.
 
-[`demo exam`](../../hexagonoids-demo/README.md#exam) plays whole games of Play, for pilots that learned there.
+[`demo exam`](../../hexagonoids-demo/README.md#exam) plays whole rounds alone, for pilots that learned that way.

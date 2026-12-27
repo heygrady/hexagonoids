@@ -5,14 +5,13 @@
  * Each one flies straight, at one speed. So its age says where it is, and nothing has to be moved.
  */
 
-import { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
+import { Quaternion, Vector3, type World } from '@heygrady/hexagonoids-engine'
 
 import {
   BULLET_SCALE,
   EXPLOSION_LARGE_SPEED,
   EXPLOSION_SMALL_LIFETIME,
   EXPLOSION_SMALL_SPEED,
-  RADIUS,
   SHIP_SCALE,
   TURN_RATE,
 } from '../constants'
@@ -30,7 +29,7 @@ interface Flight {
   start: Quaternion
   /** What it turns about on its way round the globe. */
   axis: Vector3
-  /** Radians a second. */
+  /** Radians of Home a second. */
   speed: number
   bornAt: number
   /** Milliseconds. */
@@ -47,7 +46,7 @@ interface Piece extends Flight {
 }
 
 export interface Debris {
-  /** Sparks. The slowest is `speed` radians a second, and the first is gone after `lifetime` milliseconds. */
+  /** Sparks. The slowest is `speed` radians of Home a second, and the first is gone after `lifetime` milliseconds. */
   addSparks(at: Rotation, speed: number, lifetime: number, now: number): void
   /** The pieces of a ship, with sparks. */
   addWreck(at: Rotation, yaw: number, look: ShipLook, now: number): void
@@ -65,7 +64,7 @@ function axisFor(start: Quaternion, heading: number): Vector3 {
   ).normalize()
 }
 
-export function createDebris(): Debris {
+export function createDebris({ radius, stretch }: World): Debris {
   let sparks: Flight[] = []
   let pieces: Piece[] = []
 
@@ -77,9 +76,9 @@ export function createDebris(): Debris {
     yaw: number,
     scale: number
   ) => {
-    const angle = flight.speed * seconds(flight, now)
+    const angle = flight.speed * stretch * seconds(flight, now)
     const q = Quaternion.RotationAxis(flight.axis, angle).multiply(flight.start)
-    addInstance(list, q, 0, RADIUS, 0, yaw, scale)
+    addInstance(list, q, 0, radius, 0, yaw, scale)
   }
 
   const addSparks: Debris['addSparks'] = (at, speed, lifetime, now) => {

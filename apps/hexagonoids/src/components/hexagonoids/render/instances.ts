@@ -3,7 +3,10 @@
  * them straight from the state of the game, and gives them to the renderer. The arrays are made once.
  */
 
+import type { SpatialPoint } from '@heygrady/hexagonoids-engine'
+
 import type { ShipLook } from '../ship/shipShapes'
+import { ALL_BODIES, type BodyId } from '../worlds/solarSystem'
 import {
   BULLET,
   FLAME_SHAPE,
@@ -29,6 +32,12 @@ export interface Instances {
 /** A colour for each matrix as well: red, green, blue and opacity. */
 export interface ColoredInstances extends Instances {
   colors: Float32Array
+}
+
+/** One of the other bodies. It is there once or not at all, and its light comes from here. */
+export interface BallInstances extends ColoredInstances {
+  /** The light on it, and where the camera is, all in its own space. The names are those of the uniforms in `lightShader.ts`. */
+  rig: Readonly<Record<string, number | readonly number[]>>
 }
 
 /** Every place where one shape is drawn, in the white material that ships and rocks share. */
@@ -57,28 +66,46 @@ export interface Lists {
   readonly words: ColoredInstances
   /** The triangles of the cells that spawn debug marks in red. Empty in play. */
   readonly markers: Instances
+  /** What there is on the map of the worlds. All of it is empty in play. */
+  readonly map: MapLists
+}
+
+/** These have their colours from here, and not from the lamps, which all shine on one world. */
+export interface MapLists {
+  /** The world that has the lamps, if its light is not the one of Home. */
+  readonly ground: BallInstances
+  readonly far: Record<BodyId, BallInstances>
+  readonly sun: BallInstances
+  /** Circles in thin lines, flat on the ground. See `addCircle`. */
+  readonly circles: ColoredInstances
+  /** The triangles of words. */
+  readonly signs: ColoredInstances
 }
 
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
- * - all rocks of a game, should they have the same shape: about 300 on the globe with the most rocks, and 340 if half of them
+ * - all rocks of a game, should they have the same shape: on Magnus with the most rocks about 1000, and 1130 if half of them
  *   are medium and the other half small;
  * - the bullets of the overseer's world, where 60 pilots shoot at most 7 each, and the 6 sparks of each thing that they
  *   hit;
  * - a flame for each of 61 ships;
  * - a few: the player's ship, 12 other ships that look the same and their wreckage;
- * - all 842 cells of the globe: 830 with 6 sides and 12 with 5;
+ * - 2048 cells: more than the 842 of Home, and on Halo and Magnus, which have 5882, more than are lit at a time;
  * - the triangles of the board of the arena, when it is open and has 10 opponents with many points: 1600;
- * - markers for 50 rocks, the ship and 64 places on the border.
+ * - markers for 50 rocks, the ship and 64 places on the border;
+ * - circles: 16 orbits, and the rings of Halo;
+ * - a name on the map, and a line below it.
  */
 const ROOM = {
-  rocks: 512,
+  rocks: 1152,
   bullets: 1024,
   flames: 64,
   few: 32,
-  cells: 5040,
+  cells: 12_288,
   words: 3072,
   markers: 1024,
+  circles: 32,
+  signs: 1024,
 }
 
 export function createInstances(room: number): Instances {
@@ -88,6 +115,11 @@ export function createInstances(room: number): Instances {
 const createColoredInstances = (room: number): ColoredInstances => ({
   ...createInstances(room),
   colors: new Float32Array(room * 4).fill(1),
+})
+
+const createBall = (): BallInstances => ({
+  ...createColoredInstances(1),
+  rig: {},
 })
 
 export function createLists(): Lists {
@@ -113,11 +145,22 @@ export function createLists(): Lists {
     cells: createColoredInstances(ROOM.cells),
     words: createColoredInstances(ROOM.words),
     markers: createInstances(ROOM.markers),
+    map: {
+      far: Object.fromEntries(
+        ALL_BODIES.map((id) => [id, createBall()])
+      ) as MapLists['far'],
+      sun: createBall(),
+      ground: createBall(),
+      circles: createColoredInstances(ROOM.circles),
+      signs: createColoredInstances(ROOM.signs),
+    },
   }
 }
 
-export function emptyLists({ white, cells, words, markers }: Lists): void {
-  for (const list of white) list.count = 0
+export function emptyLists({ white, cells, words, markers, map }: Lists): void {
+  for (const list of [...white, ...Object.values(map.far)]) list.count = 0
+  for (const list of [map.ground, map.sun, map.circles, map.signs])
+    list.count = 0
   cells.count = 0
   words.count = 0
   markers.count = 0
@@ -143,8 +186,42 @@ export function addCell(
 }
 
 /**
+ * Add a circle around a point: `q` turns it, and `yaw` says where it starts. `line` is how thick it is, as a share of half of the
+ * screen's height. Of the circle, the angles `before` and `after` the start are left out. `fade` is the share of the light that is
+ * lost on the other side, and `front` the share of what is nearer to the camera than the middle. With a `band`, it is no line but a
+ * band, which goes so far inwards and outwards, as a share of the radius.
+ */
+export function addCircle(
+  list: ColoredInstances,
+  q: Rotation,
+  { x, y, z }: SpatialPoint,
+  yaw: number,
+  radius: number,
+  {
+    line = 0,
+    band = 0,
+    fade = 0,
+    front = 0,
+    before = 0,
+    after = 0,
+  }: Partial<
+    Record<'line' | 'band' | 'fade' | 'front' | 'before' | 'after', number>
+  >,
+  [red, green, blue, opacity]: readonly [number, number, number, number]
+): void {
+  const i = list.count
+  addInstance(list, q, 0, 0, 0, yaw, radius)
+  if (list.count === i) return
+  // The second column is free, because the circle is flat. So is the last row.
+  list.matrices.set([front, after, before, line, fade], i * 16 + 3)
+  list.matrices[i * 16 + 11] = band
+  list.matrices.set([x, y, z], i * 16 + 12)
+  list.colors.set([red, green, blue, opacity], i * 4)
+}
+
+/**
  * Add one thing to a list: turned by `yaw`, sized by `scale`, moved to `(x, y, z)`, and then carried
- * round the globe by `q`. A thing on the ground is at `(0, RADIUS, 0)`.
+ * round the globe by `q`. A thing on the ground is at `(0, radius, 0)`, with the radius of the world.
  */
 export function addInstance(
   list: Instances,

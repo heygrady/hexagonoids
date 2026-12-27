@@ -313,6 +313,10 @@ export function ObserveController() {
 
     const ended = engine.state.endedAt != null
     if (!ended) return
+    // This is one flight, and not a game of rounds, so there is no result of one.
+    engine.mutate((state) => {
+      state.rounds = []
+    })
 
     if (trySwitchToLatest('gameover')) return
 

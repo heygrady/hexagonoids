@@ -55,7 +55,10 @@ const click = (name: string) =>
 
 const board = () => screen.queryByRole('list', { name: 'Opponents' })
 const lines = () => within(board() ?? document.body).getAllByRole('listitem')
+/** Each line in words: where the envoy is from, and its points. */
 const points = () => lines().map(({ textContent }) => textContent)
+const pointsOf = (...points: number[]) =>
+  ['Pale', 'Rust', 'Haze', 'Cinder'].map((from, i) => `${from} ${points[i]}`)
 
 it('shows the points of all opponents, in the same order for the whole game', async () => {
   const { engine, state, lists, safeFrames, frames } = await renderGame(
@@ -65,7 +68,7 @@ it('shows the points of all opponents, in the same order for the whole game', as
   click('Arena')
   click('Play')
   frames()
-  expect(points()).toEqual(['0', '0', '0', '0'])
+  expect(points()).toEqual(pointsOf(0, 0, 0, 0))
 
   // They all come in, and then stand still in an empty world.
   safeFrames(330)
@@ -75,10 +78,11 @@ it('shows the points of all opponents, in the same order for the whole game', as
   })
   const [, first, , third] = state.players.values()
   if (first === undefined || third === undefined) throw new Error('No opponent')
+  for (const player of state.players.values()) player.score = 0
   third.score = 1200
   first.score = 50
   frames()
-  expect(points()).toEqual(['50', '0', '1200', '0'])
+  expect(points()).toEqual(pointsOf(50, 0, 1200, 0))
 
   // It is dim while its ship is away, and starts again at 0 after the last one.
   const opacities = () => {
@@ -89,10 +93,10 @@ it('shows the points of all opponents, in the same order for the whole game', as
   act(() => killPlayer(state, third.id))
   frames()
   expect(opacities().size).toBe(2)
-  expect(points()).toEqual(['50', '0', '1200', '0'])
+  expect(points()).toEqual(pointsOf(50, 0, 1200, 0))
   for (let i = 0; i < PLAYER_STARTING_LIVES; i++) killPlayer(state, third.id)
   frames()
-  expect(points()).toEqual(['50', '0', '0', '0'])
+  expect(points()).toEqual(pointsOf(50, 0, 0, 0))
 })
 
 it('changes the page only when a line changes', async () => {
@@ -110,10 +114,13 @@ it('changes the page only when a line changes', async () => {
   expect(changes).toEqual([])
 })
 
-it('is not there in Play', async () => {
+it('is not there in the first round of a player who is alone', async () => {
+  stubStorage(new Map([[SETTINGS_KEY, '{"opponents":0}']]))
   const { frames, lists } = await renderGame(() => mocks.engine)
+  click('Arena')
   click('Play')
   frames(2)
+  expect(screen.queryByRole('list')).toBeNull()
   expect(board()).toBeNull()
   // The score and three ships are all that the hud has.
   expect(lists.words.count).toBeLessThan(50)
