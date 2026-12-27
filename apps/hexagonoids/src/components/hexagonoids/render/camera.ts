@@ -39,7 +39,10 @@ export const nudgeAt = (distance: number): number =>
 const GLOBE_SHARE = 0.96
 
 /** From here one sees all that there is to see of a globe. `aspect` is the width of the screen, divided by its height. */
-export function globeDistance({ radius }: World, aspect: number): number {
+export function globeDistance(
+  { radius }: Pick<World, 'radius'>,
+  aspect: number
+): number {
   const slope = Math.tan(FIELD_OF_VIEW / 2) * Math.min(1, aspect)
   return radius / Math.sin(Math.atan(slope * GLOBE_SHARE))
 }

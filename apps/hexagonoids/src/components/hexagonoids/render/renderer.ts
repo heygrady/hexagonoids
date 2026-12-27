@@ -338,17 +338,11 @@ async function createDrawing(
   }
 
   /** The ground, its shade and its lamps go to where the world is on the map, and back. */
-  const showMap = ({ drawn, setAspect }: MapScene, stand?: MapStand) => {
+  const showMap = (map: MapScene, stand?: MapStand) => {
     const isOnMap = stand !== undefined
     if (!isOnMap && !wasOnMap) return
     wasOnMap = isOnMap
-    for (const [mesh, { colors, count }] of drawn) {
-      setMeshVisible(mesh, count > 0)
-      if (count === 0) continue
-      setThinInstanceCount(mesh, count)
-      setThinInstanceColors(mesh, colors)
-    }
-    setAspect(canvas.width / canvas.height)
+    map.commit(canvas.width / canvas.height)
     const { place, turn: turned } = stand ?? HOME
     for (const ball of [globe, shade]) {
       ball?.position.set(place.x, place.y, place.z)

@@ -27,19 +27,25 @@ import {
 } from '../render/camera'
 import {
   addCircle,
-  addInstance,
   type ColoredInstances,
   type Lists,
 } from '../render/instances'
+import { BALL_OPACITY } from '../render/lamps'
 import type { MapStand, Placement } from '../render/mapScene'
 import {
+  BARE_BODIES,
+  type BodyId,
+  HALO_RINGS,
+  isBare,
+  lightedAs,
   orbitOf,
   placeOf,
-  HALO_RINGS,
+  radiusOf,
   turnOf,
   WORLD_ORDER,
 } from '../worlds/solarSystem'
 import { type LightColor, WORLD_LIGHTS } from '../worlds/worldLights'
+import { addBody, addSun, inverse } from './bodies'
 import { BELOW_CAMERA, HALF_SCREEN, hudAt } from './hud'
 import { createPen, lineOn } from './lines'
 import { type Gliding, glide } from './motion'
@@ -74,6 +80,8 @@ const THINGS_UNTIL = 0.3
 /** How strong the lines are, and that of the chosen world. */
 const FAINT = 0.55
 const STRONG = 0.9
+/** The orbit of a bare body, where one cannot go. */
+const FAINTEST = 0.3
 /** No line or name is darker than this. */
 const READABLE = 0.5
 /** An orbit begins and ends so far from its world, in the radii of that. */
@@ -122,7 +130,6 @@ export interface WorldMap {
 
 const still = (value = 0): Gliding => ({ value, speed: 0 })
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
-const inverse = ({ x, y, z, w }: Quaternion) => new Quaternion(-x, -y, -z, w)
 
 /** The shortest turn from one way to another. Both have a length of 1, and they are not opposite. */
 function turnTo(from: Vector3, to: Vector3): Quaternion {
@@ -147,8 +154,8 @@ function between(a: Quaternion, b: Quaternion, share: number): Quaternion {
 }
 
 /** Half of the one pole's light and half of the other's, as bright as the screen can show it. */
-function lightOf(id: WorldId): LightColor {
-  const { north, south } = WORLD_LIGHTS[id]
+function lightOf(id: BodyId): LightColor {
+  const { north, south } = WORLD_LIGHTS[lightedAs(id)]
   const mix = north.map((part, i) => part + (south[i] ?? 0))
   const most = Math.max(...mix)
   const [red = 1, green = 1, blue = 1] = mix.map((part) => part / most)
@@ -175,9 +182,9 @@ function paint(
 /** Half of the screen's height, at a distance of 1. */
 const slope = Math.tan(FIELD_OF_VIEW / 2)
 
-/** Everything about a world that never changes. */
+/** Everything about a body that never changes. */
 const SPOTS = Object.fromEntries(
-  WORLD_ORDER.map((id) => {
+  [...WORLD_ORDER, ...BARE_BODIES].map((id) => {
     const place = placeOf(id)
     const focus = place.scale(1 - PULL).addInPlace(MIDDLE.scale(PULL))
     return [
@@ -188,12 +195,12 @@ const SPOTS = Object.fromEntries(
         focus,
         orbit: orbitOf(id),
         light: lightOf(id),
-        below: WORLDS[id].radius * (id === 'halo' ? RINGS_BELOW : 1),
+        below: radiusOf(id) * (id === 'halo' ? RINGS_BELOW : 1),
       },
     ]
   })
 ) as Record<
-  WorldId,
+  BodyId,
   {
     place: Vector3
     turn: Quaternion
@@ -233,7 +240,7 @@ export function createMap(view: View): WorldMap {
   const turned = (turn: Quaternion) =>
     inverse(SPOTS[view.world.id].turn).multiply(turn)
 
-  const placement = (id: WorldId): Placement =>
+  const placement = (id: BodyId): Placement =>
     id === view.world.id
       ? HERE
       : { place: toScene(SPOTS[id].place), turn: turned(SPOTS[id].turn) }
@@ -373,15 +380,20 @@ export function createMap(view: View): WorldMap {
       const seen = clamp((share.value - 0.1) / 0.5)
       const flat = turned(Quaternion.Identity())
       const line = lineOn(view.height) / HALF_SCREEN
+      const place = camera()
+      const eye = new Vector3(0, place.distance, 0)
+        .applyRotationQuaternion(place.rotation)
+        .addInPlace(toScene(focusNow()))
 
-      for (const id of WORLD_ORDER) {
+      for (const id of [...WORLD_ORDER, ...BARE_BODIES]) {
         const { orbit, light, below } = SPOTS[id]
-        const { radius } = WORLDS[id]
-        const near = nearness(id)
-        const strength = FAINT + (STRONG - FAINT) * near
+        const radius = radiusOf(id)
+        const near = isBare(id) ? 0 : nearness(id)
+        const faint = isBare(id) ? FAINTEST : FAINT
+        const strength = faint + (STRONG - faint) * near
         const gap = (radius * ORBIT_GAP) / orbit.radius
         // Towards the camera it makes room for the name.
-        const name = (NAME_GAP + NAME_SIZE) * slope * mapDistance(WORLDS[id])
+        const name = (NAME_GAP + NAME_SIZE) * slope * mapDistance({ radius })
         const room = ((below + name) * DOWN) / orbit.radius
         addCircle(
           circles,
@@ -398,16 +410,15 @@ export function createMap(view: View): WorldMap {
           [...light, strength * seen]
         )
         if (id === lit().id) continue
-        const { place, turn } = placement(id)
-        const { x, y, z } = place.applyRotationQuaternion(inverse(turn))
-        addInstance(far[id], turn, x, y, z, 0, 1)
-        far[id].colors.set([1, 1, 1, seen])
+        const over = mapLampOver(SPOTS[id].place).applyRotationQuaternion(flat)
+        const at = { ...placement(id), scale: 1 }
+        addBody(far[id], id, at, eye, { over, lamp: MAP_BRIGHTNESS, poles: 1 })
+        far[id].colors[3] = seen * BALL_OPACITY
       }
 
-      const middle = toScene(Vector3.Zero())
-      const { x, y, z } = middle.applyRotationQuaternion(inverse(flat))
-      addInstance(sun, flat, x, y, z, 0, 1)
-      sun.colors.set([1, 1, 1, seen])
+      const middle = { place: toScene(Vector3.Zero()), turn: flat, scale: 1 }
+      addSun(sun, middle, eye, 1)
+      sun.colors[3] = seen
 
       const halo = placement('halo')
       for (const radius of HALO_RINGS) {
@@ -417,7 +428,7 @@ export function createMap(view: View): WorldMap {
           STRONG * seen,
         ])
       }
-      writeName(signs, camera())
+      writeName(signs, place)
     },
   }
 }

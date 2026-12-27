@@ -117,14 +117,15 @@ place behind the camera, and the score in front of it.
 camera, so the way there is a flight. Left and right go from world to world, thrust goes down to the one on the screen, and V goes back
 to the world of the game. The name of a world is all that the screen says.
 
-- **Where the worlds are** is in `worlds/solarSystem.ts`, with their moons and leaning axes. The distances are pressed together
-  much more than the sizes. Nothing moves along its orbit.
+- **Where everything is** is in `worlds/solarSystem.ts`: the worlds, and five bare bodies that nobody can go to. The distances are
+  pressed together much more than the sizes. Nothing moves along its orbit.
 - **The world of the game stays in the middle of the scene,** and the map is laid around it. So nothing that draws the game knows of the
   map. `map.camera()` is between the camera of the game and that of the map, and `map.things` shrinks ships and rocks on the way.
-- **The lamps can only shine on one world,** which is `map.lit`. That one has the real globe. The others are plain meshes with the colours
-  that the lamps would give them, worked out once in `lamps.ts`. The real lamps go to the chosen world as soon as the cells of the
-  game's world are dark, and nobody sees the change: a browser test compares both, and they are the same to 6 steps of 255. **If
-  a lamp or the material of the globe changes in `renderer.ts`, change `lamps.ts` too.** That test fails otherwise.
+- **The lamps can only shine on one world,** which is `map.lit`. That one has the real globe. The others have a shader that does the
+  same sums (`mapShaders.ts`), with the light from `frame/bodies.ts`. A bare body has the light of the world that it belongs to. The real
+  lamps go to the chosen world as soon as the cells of the game's world are dark, and nobody sees the change: a browser test
+  compares both, and they are the same to 6 steps of 255. **If a lamp or the material of the globe changes in `renderer.ts`, change
+  `mapShaders.ts` too.** That test fails otherwise.
 - **Orbits and rings** are circles in one list. A shader makes their lines equally thick on the screen, however far away they are. The
   orbit of the chosen world leaves room for its name.
 - **`mapScene.ts` makes the shapes** when the first game as the overseer starts, which takes about 0.1 seconds once. Without the map its

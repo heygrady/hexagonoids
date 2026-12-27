@@ -3,10 +3,10 @@
  * them straight from the state of the game, and gives them to the renderer. The arrays are made once.
  */
 
-import type { SpatialPoint, WorldId } from '@heygrady/hexagonoids-engine'
+import type { SpatialPoint } from '@heygrady/hexagonoids-engine'
 
 import type { ShipLook } from '../ship/shipShapes'
-import { WORLD_ORDER } from '../worlds/solarSystem'
+import { BARE_BODIES, type BodyId, WORLD_ORDER } from '../worlds/solarSystem'
 import {
   BULLET,
   FLAME_SHAPE,
@@ -32,6 +32,19 @@ export interface Instances {
 /** A colour for each matrix as well: red, green, blue and opacity. */
 export interface ColoredInstances extends Instances {
   colors: Float32Array
+}
+
+/** One of the other bodies. It is there once or not at all, and its light comes from here. */
+export interface BallInstances extends ColoredInstances {
+  /** Where the camera and the lamp are, from its middle, and turned as it is. */
+  readonly eye: Float32Array
+  readonly lamp: Float32Array
+  /** The colour of the lamp, as strong as it is. */
+  readonly spot: Float32Array
+  /** How far the lamp reaches. */
+  range: number
+  /** How strong the light at its poles is: 1 is as in the game. */
+  strength: number
 }
 
 /** Every place where one shape is drawn, in the white material that ships and rocks share. */
@@ -66,9 +79,8 @@ export interface Lists {
 
 /** These have their colours from here, and not from the lamps, which all shine on one world. */
 export interface MapLists {
-  /** The other worlds, each in one place. The opacity counts, and the colours are in the shapes. */
-  readonly far: Record<WorldId, ColoredInstances>
-  readonly sun: ColoredInstances
+  readonly far: Record<BodyId, BallInstances>
+  readonly sun: BallInstances
   /** Circles in thin lines, flat on the ground. See `addCircle`. */
   readonly circles: ColoredInstances
   /** The triangles of words. */
@@ -86,7 +98,7 @@ export interface MapLists {
  * - 2048 cells: more than the 842 of Home, and on Halo and Magnus, which have 5882, more than are lit at a time;
  * - the triangles of the board of the arena, when it is open and has 10 opponents with many points: 1600;
  * - markers for 50 rocks, the ship and 64 places on the border;
- * - circles: 11 orbits, those round the sun and the rings of Halo;
+ * - circles: 16 orbits, and the rings of Halo;
  * - a name on the map, and a line below it.
  */
 const ROOM = {
@@ -108,6 +120,15 @@ export function createInstances(room: number): Instances {
 const createColoredInstances = (room: number): ColoredInstances => ({
   ...createInstances(room),
   colors: new Float32Array(room * 4).fill(1),
+})
+
+const createBall = (): BallInstances => ({
+  ...createColoredInstances(1),
+  eye: new Float32Array(3),
+  lamp: new Float32Array(3),
+  spot: new Float32Array(3),
+  range: 1,
+  strength: 1,
 })
 
 export function createLists(): Lists {
@@ -135,9 +156,9 @@ export function createLists(): Lists {
     markers: createInstances(ROOM.markers),
     map: {
       far: Object.fromEntries(
-        WORLD_ORDER.map((id) => [id, createColoredInstances(1)])
+        [...WORLD_ORDER, ...BARE_BODIES].map((id) => [id, createBall()])
       ) as MapLists['far'],
-      sun: createColoredInstances(1),
+      sun: createBall(),
       circles: createColoredInstances(ROOM.circles),
       signs: createColoredInstances(ROOM.signs),
     },

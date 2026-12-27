@@ -65,10 +65,40 @@ export function globeShape(radius: number): Shape {
   const places = ball.points()
   const pointsAt = (size: number) =>
     places.map(([lat, lng]) => latLngToPoint(lat, lng, size))
-  const points = pointsAt(radius - depthOf(radius))
   const faces = facesOf.get(ball) ?? qh(pointsAt(HOME_BALL))
   facesOf.set(ball, faces)
+  return solidShape(pointsAt(radius - depthOf(radius)), faces)
+}
 
+/** A small rock: a ball that is as wide as it is on one side only. */
+export function lumpShape(radius: number): Shape {
+  const points = LUMP.map(([x, y, z]): Point => [
+    x * radius,
+    y * radius,
+    z * radius,
+  ])
+  return solidShape(points, qh(points))
+}
+
+const LUMP: Point[] = [
+  [1, 0.1, 0],
+  [0.6, 0.55, 0.3],
+  [0.5, 0.35, -0.55],
+  [0.55, -0.5, 0.35],
+  [0.45, -0.45, -0.5],
+  [0, 0.7, -0.1],
+  [-0.05, 0.3, 0.72],
+  [0, -0.68, 0.05],
+  [-0.1, -0.25, -0.75],
+  [-0.55, 0.5, -0.35],
+  [-0.6, 0.4, 0.4],
+  [-0.55, -0.45, 0.4],
+  [-0.8, -0.3, -0.25],
+  [-0.92, 0.1, 0.1],
+]
+
+/** Every face is flat. */
+function solidShape(points: Point[], faces: number[][]): Shape {
   const positions: number[] = []
   const normals: number[] = []
   for (const face of faces) {

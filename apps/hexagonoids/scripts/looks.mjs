@@ -1,5 +1,5 @@
 // node looks.mjs <folder> [--worlds home,pale] [--lats 60,0,-60] [--lngs 0] [--zooms normal,globe] [--seconds 6] [--size 960x540] [--lights file.json]
-// Pictures of a game on each world, from places of one's choice, and all of them on one sheet: a row for each world. It needs no
+// Pictures of a game on each world, from places of one's choice, or of the map (`--zooms map`), and all of them on one sheet: a row for each world. It needs no
 // build. The game is the same every time. Rule-based pilots fly the others. `--lights` tries other lights: a file with some
 // of those in `worldLights.ts`, by the ids of the worlds.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -47,7 +47,7 @@ try {
   const page = await browser.newPage({ viewport: { width, height } })
   page.on('pageerror', (error) => console.log(`ERROR ${error.message}`))
   page.on('console', (m) => {
-    if (m.type() === 'error') console.log(m.text().slice(0, 400))
+    if (m.type() !== 'log') console.log(m.text().slice(0, 600))
   })
   await page.route('**/*', (route) => {
     const body = code.get(new URL(route.request().url()).pathname)
@@ -61,6 +61,11 @@ try {
   })
   await page.goto('https://looks.test/')
   await page.waitForFunction(() => 'look' in window)
+  // The shapes of the map take a moment after the first picture.
+  await page.evaluate(() =>
+    window.look({ world: 'home', lat: 0, lng: 0, zoom: 'map', seconds: 0 })
+  )
+  await page.waitForTimeout(500)
 
   const rows = []
   for (const world of worlds) {
