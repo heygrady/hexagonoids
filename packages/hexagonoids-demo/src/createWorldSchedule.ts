@@ -6,11 +6,71 @@ import {
 } from '@neat-evolution/core'
 import type { EvaluationSchedule } from '@neat-evolution/evaluation-schedule'
 
+export interface AdaptiveGamesOptions {
+  /** Flights per network before the ramp begins. Defaults to 40. */
+  minGames?: number | undefined
+  /** Flights per network once the ramp completes. Defaults to 80. */
+  maxGames?: number | undefined
+  /** First generation where games begin to ramp up. Defaults to 100. */
+  rampStart?: number | undefined
+  /** Generation where games reach `maxGames`. Defaults to 140. */
+  rampEnd?: number | undefined
+}
+
+export const DEFAULT_ADAPTIVE_GAMES: {
+  readonly minGames: number
+  readonly maxGames: number
+  readonly rampStart: number
+  readonly rampEnd: number
+} = {
+  minGames: 40,
+  maxGames: 80,
+  rampStart: 100,
+  rampEnd: 140,
+}
+
+/** Smoothly ramps total flights per network from `minGames` to `maxGames` across generations. */
+export function gamesForGeneration(
+  generation: number,
+  options: AdaptiveGamesOptions = {}
+): number {
+  const minGames = options.minGames ?? DEFAULT_ADAPTIVE_GAMES.minGames
+  const maxGames = options.maxGames ?? DEFAULT_ADAPTIVE_GAMES.maxGames
+  const rampStart = options.rampStart ?? DEFAULT_ADAPTIVE_GAMES.rampStart
+  const rampEnd = options.rampEnd ?? DEFAULT_ADAPTIVE_GAMES.rampEnd
+  if (generation < rampStart || maxGames <= minGames) return minGames
+  if (rampEnd <= rampStart || generation >= rampEnd) return maxGames
+  const t = (generation - rampStart) / (rampEnd - rampStart)
+  return Math.round(minGames + t * (maxGames - minGames))
+}
+
+/** Converts a target total flight count for a generation into an integer number of arena rounds. */
+export function roundsForGeneration(
+  generation: number,
+  flightsPerWorld: number,
+  baseRounds: number,
+  options: AdaptiveGamesOptions = {}
+): number {
+  const safeFlights = Math.max(1, flightsPerWorld)
+  const targetGames = gamesForGeneration(generation, options)
+  return Math.max(baseRounds, Math.round(targetGames / safeFlights))
+}
+
 export interface WorldScheduleOptions {
   /** How often each network flies in a world. Each time it has other company. */
   rounds: number
   /** How many networks share a world. There can be more than seats, and the rest waits. */
   networks: number
+  /** Flights per network in each world, used to convert adaptive games targets to rounds. */
+  flightsPerWorld?: number | undefined
+  /** Optional adaptive games schedule that increases rounds for mature populations. */
+  adaptiveGames?: AdaptiveGamesOptions | undefined
+  /** Generation number to start from (used when resuming from a checkpoint). */
+  initialGeneration?: number | undefined
+}
+
+interface SavedWorldScheduleState {
+  generation: number
 }
 
 /**
@@ -18,11 +78,37 @@ export interface WorldScheduleOptions {
  * average of its worlds.
  */
 export function createWorldSchedule({
-  rounds,
+  rounds: baseRounds,
   networks,
+  flightsPerWorld = 10,
+  adaptiveGames,
+  initialGeneration = 0,
 }: WorldScheduleOptions): EvaluationSchedule {
+  let generation = initialGeneration
+
   return {
+    save: (): SavedWorldScheduleState => ({ generation }),
+    restore: (saved) => {
+      if (
+        typeof saved === 'object' &&
+        saved !== null &&
+        'generation' in saved &&
+        typeof (saved as { generation: unknown }).generation === 'number'
+      ) {
+        generation = (saved as SavedWorldScheduleState).generation
+      }
+    },
     async *evaluate({ rng, evaluateGroup }, genomes) {
+      generation++
+      const rounds =
+        adaptiveGames !== undefined
+          ? roundsForGeneration(
+              generation,
+              flightsPerWorld,
+              baseRounds,
+              adaptiveGames
+            )
+          : baseRounds
       const entries = [...genomes]
       const deal = rng.derive('deal')
       const worlds: Array<Array<GenomeEntry<AnyGenome>>> = []

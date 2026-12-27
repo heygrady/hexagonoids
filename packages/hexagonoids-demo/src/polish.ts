@@ -24,6 +24,8 @@ import { createRNG } from '@neat-evolution/utils'
 
 export type OptimizerName = 'SNES' | 'AntitheticES' | 'PGPE' | 'CMAES'
 
+export type { OptimizerState }
+
 export interface PolishStepReport {
   step: number
   meanFitness: number
@@ -31,6 +33,23 @@ export interface PolishStepReport {
   champion: Champion
   elapsedMs: number
 }
+
+/** One world evaluation task containing antithetic mirror pairs `(2i, 2i + 1)`. */
+export interface WorldEvaluationTask {
+  round: number
+  worldIndex: number
+  /** Candidate indices into the optimizer's `ask()` array, in mirror-pair order. */
+  indices: number[]
+  /** Candidate weight vectors aligned with `indices`. */
+  weights: Float64Array[]
+  /** Deterministic seed for this world. */
+  seed: string
+}
+
+/** Evaluates a single world task and returns scores aligned with `task.indices`. */
+export type EvaluateWorldFn = (
+  task: WorldEvaluationTask
+) => number[] | Promise<number[]>
 
 export interface PolishOptions {
   /** Which continuous weight optimizer to run. Defaults to `'SNES'`. */
@@ -61,6 +80,32 @@ export interface PolishOptions {
   seed?: string | undefined
   /** Optional progress callback invoked after each optimizer step. */
   onStep?: ((report: PolishStepReport) => void) | undefined
+}
+
+export interface PolishAsyncOptions extends PolishOptions {
+  /**
+   * Optional custom world evaluator (for example, fanning worlds out across `SharedWorkers`).
+   * When omitted, creates the local environment and evaluates worlds with `Promise.all`.
+   */
+  evaluateWorld?: EvaluateWorldFn | undefined
+  /**
+   * Optional override for the returned champion's `generation` field.
+   * Defaults to `champion.generation + completedSteps`.
+   */
+  preserveGeneration?: boolean | undefined
+}
+
+export interface PolishStepOptions {
+  /** Candidates per step (must be even for antithetic mirror pairs). Defaults to 100. */
+  populationSize?: number | undefined
+  /** Independent worlds per candidate per step. Defaults to 4. */
+  rounds?: number | undefined
+  /** Pilots per world (must be even so mirror pairs share the same world). Defaults to 20. */
+  worldSize?: number | undefined
+  /** Preserve `champion.generation` instead of incrementing it. */
+  preserveGeneration?: boolean | undefined
+  /** Start timestamp for `elapsedMs`. Defaults to `performance.now()`. */
+  startedAt?: number | undefined
 }
 
 export interface PolishResult {
@@ -169,6 +214,144 @@ function createOptimizer(
 }
 
 /**
+ * Deals optimizer candidates into world evaluation tasks while keeping mirror pairs
+ * `(2i, 2i + 1)` together in the same world for Common Random Numbers.
+ */
+export function buildPolishWorlds(
+  candidates: readonly Float64Array[],
+  stepRng: ReturnType<typeof createRNG>,
+  rounds: number,
+  worldSize: number
+): WorldEvaluationTask[] {
+  const evenPop = Math.max(2, candidates.length - (candidates.length % 2))
+  const evenWorld = Math.max(2, worldSize - (worldSize % 2))
+  const pairCount = evenPop / 2
+  const pairsPerWorld = Math.max(1, Math.floor(evenWorld / 2))
+  const tasks: WorldEvaluationTask[] = []
+
+  for (let round = 0; round < rounds; round++) {
+    const deal = stepRng.derive(`deal:${round}`)
+    const pairOrder = Array.from({ length: pairCount }, (_, p) => ({
+      p,
+      key: deal.gen(),
+    }))
+      .sort((a, b) => a.key - b.key)
+      .map(({ p }) => p)
+
+    let worldIndex = 0
+    for (let i = 0; i < pairOrder.length; i += pairsPerWorld) {
+      const groupPairs = pairOrder.slice(i, i + pairsPerWorld)
+      const indices: number[] = []
+      const weights: Float64Array[] = []
+      for (const p of groupPairs) {
+        const pos = candidates[2 * p]
+        const neg = candidates[2 * p + 1]
+        if (pos !== undefined && neg !== undefined) {
+          indices.push(2 * p, 2 * p + 1)
+          weights.push(pos, neg)
+        }
+      }
+      tasks.push({
+        round,
+        worldIndex,
+        indices,
+        weights,
+        seed: stepRng.derive(`r:${round}:w:${worldIndex}`).toSeed(),
+      })
+      worldIndex++
+    }
+  }
+
+  return tasks
+}
+
+function applyPolishWorldScores(
+  fitnesses: Float64Array,
+  tasks: readonly WorldEvaluationTask[],
+  worldScores: readonly (readonly number[])[],
+  rounds: number
+): void {
+  for (let t = 0; t < tasks.length; t++) {
+    const task = tasks[t]
+    const scores = worldScores[t]
+    if (task === undefined || scores === undefined) continue
+    for (let j = 0; j < task.indices.length; j++) {
+      const idx = task.indices[j]
+      if (idx !== undefined) {
+        fitnesses[idx] = (fitnesses[idx] ?? 0) + (scores[j] ?? 0) / rounds
+      }
+    }
+  }
+}
+
+function finalizePolishStep(
+  champion: Champion,
+  opt: ContinuousOptimizer,
+  fitnesses: Float64Array,
+  completedSteps: number,
+  startedAt: number,
+  preserveGeneration: boolean
+): PolishStepReport {
+  opt.tell(fitnesses)
+  let sum = 0
+  for (let i = 0; i < fitnesses.length; i++) sum += fitnesses[i] ?? 0
+  const meanFitness = sum / Math.max(1, fitnesses.length)
+  const generation = preserveGeneration
+    ? champion.generation
+    : champion.generation + completedSteps
+  const nextChampion = withLinkWeights(
+    champion,
+    opt.mean,
+    opt.bestFitness,
+    generation
+  )
+
+  return {
+    step: opt.step,
+    meanFitness,
+    bestFitness: opt.bestFitness,
+    champion: nextChampion,
+    elapsedMs: performance.now() - startedAt,
+  }
+}
+
+/**
+ * Runs a single asynchronous continuous-optimizer step, fanning all world tasks
+ * out in parallel via `evaluateWorld`.
+ */
+export async function polishStepAsync(
+  champion: Champion,
+  opt: ContinuousOptimizer,
+  stepRng: ReturnType<typeof createRNG>,
+  evaluateWorld: EvaluateWorldFn,
+  completedSteps: number,
+  {
+    populationSize = 100,
+    rounds = 4,
+    worldSize = 20,
+    preserveGeneration = false,
+    startedAt = performance.now(),
+  }: PolishStepOptions = {}
+): Promise<PolishStepReport> {
+  const evenPop = Math.max(2, populationSize - (populationSize % 2))
+  const candidates = opt.ask(evenPop, stepRng)
+  const tasks = buildPolishWorlds(candidates, stepRng, rounds, worldSize)
+  const worldScores = await Promise.all(
+    tasks.map((task) => Promise.resolve(evaluateWorld(task)))
+  )
+  const fitnesses = new Float64Array(evenPop)
+  applyPolishWorldScores(fitnesses, tasks, worldScores, rounds)
+  return finalizePolishStep(
+    champion,
+    opt,
+    fitnesses,
+    completedSteps,
+    startedAt,
+    preserveGeneration
+  )
+}
+
+/**
  * Polishes a trained champion's link weights using a continuous black-box optimizer
  * (default: `SNES`) from `@neat-evolution/evolution-optimizer`.
  *
@@ -195,7 +378,6 @@ export function polishChampion(
   }: PolishOptions = {}
 ): PolishResult {
   const evenPop = Math.max(2, populationSize - (populationSize % 2))
-  const evenWorld = Math.max(2, worldSize - (worldSize % 2))
   const flightsPerWorld = Math.max(1, Math.round(games / rounds))
   const algorithm = algorithmById(champion.algorithm)
   const environment = createEnvironment({
@@ -227,70 +409,125 @@ export function polishChampion(
 
     const stepRng = rng.derive(`step:${opt.step}`)
     const candidates = opt.ask(evenPop, stepRng)
-    const executors = candidates.map((weights) =>
-      championExecutor(algorithm, withLinkWeights(champion, weights))
-    )
-
-    // Keep mirror pairs (2i, 2i+1) together in the same world for Common Random Numbers.
-    const pairCount = evenPop / 2
-    const pairsPerWorld = Math.max(1, Math.floor(evenWorld / 2))
+    const tasks = buildPolishWorlds(candidates, stepRng, rounds, worldSize)
+    const worldScores = tasks.map((task) => {
+      const groupExecutors = task.weights.map((weights) =>
+        championExecutor(algorithm, withLinkWeights(champion, weights))
+      )
+      return evaluateGroup(groupExecutors, {
+        rng: createRNG(task.seed),
+      })
+    })
     const fitnesses = new Float64Array(evenPop)
-
-    for (let round = 0; round < rounds; round++) {
-      const deal = stepRng.derive(`deal:${round}`)
-      const pairOrder = Array.from({ length: pairCount }, (_, p) => ({
-        p,
-        key: deal.gen(),
-      }))
-        .sort((a, b) => a.key - b.key)
-        .map(({ p }) => p)
-
-      let worldIndex = 0
-      for (let i = 0; i < pairOrder.length; i += pairsPerWorld) {
-        const groupPairs = pairOrder.slice(i, i + pairsPerWorld)
-        const indices: number[] = []
-        const groupExecutors = []
-        for (const p of groupPairs) {
-          indices.push(2 * p, 2 * p + 1)
-          const pos = executors[2 * p]
-          const neg = executors[2 * p + 1]
-          if (pos !== undefined && neg !== undefined) {
-            groupExecutors.push(pos, neg)
-          }
-        }
-        const worldRng = stepRng.derive(`r:${round}:w:${worldIndex++}`)
-        const scores = evaluateGroup(groupExecutors, {
-          rng: worldRng,
-        })
-        for (let j = 0; j < indices.length; j++) {
-          const idx = indices[j]
-          if (idx !== undefined) {
-            fitnesses[idx] = (fitnesses[idx] ?? 0) + (scores[j] ?? 0) / rounds
-          }
-        }
-      }
-    }
-
-    opt.tell(fitnesses)
+    applyPolishWorldScores(fitnesses, tasks, worldScores, rounds)
     completedSteps++
 
-    let sum = 0
-    for (let i = 0; i < fitnesses.length; i++) sum += fitnesses[i] ?? 0
-    const meanFitness = sum / fitnesses.length
-    latestChampion = withLinkWeights(
+    const report = finalizePolishStep(
       champion,
-      opt.mean,
-      opt.bestFitness,
-      champion.generation + completedSteps
+      opt,
+      fitnesses,
+      completedSteps,
+      startedAt,
+      false
     )
+    latestChampion = report.champion
+    onStep?.(report)
+  }
 
-    onStep?.({
-      step: opt.step,
-      meanFitness,
-      bestFitness: opt.bestFitness,
-      champion: latestChampion,
-      elapsedMs: performance.now() - startedAt,
+  return {
+    champion: latestChampion,
+    steps: completedSteps,
+    elapsedMs: performance.now() - startedAt,
+    state: opt.toState(),
+  }
+}
+
+/**
+ * Asynchronous version of `polishChampion` that evaluates all worlds in each step
+ * concurrently via `Promise.all` (or via a caller-supplied `evaluateWorld` callback).
+ *
+ * Mirror pairs `(2i, 2i + 1)` are always placed in the same world for Common Random Numbers.
+ */
+export async function polishChampionAsync(
+  champion: Champion,
+  {
+    optimizer: optimizerName = 'SNES',
+    state,
+    goal: goalName = 'hunter',
+    world: worldId,
+    populationSize = 100,
+    games = 40,
+    rounds = 4,
+    worldSize = 20,
+    maxTicks = goalName === 'miner' ? 1_200 : undefined,
+    sigma = 0.15,
+    steps = 20,
+    secondsLimit,
+    seed = 'snes-polish',
+    onStep,
+    evaluateWorld,
+    preserveGeneration = false,
+  }: PolishAsyncOptions = {}
+): Promise<PolishResult> {
+  const initialWeights = extractLinkWeights(champion)
+  const opt = createOptimizer(optimizerName, initialWeights, sigma, state)
+  const rng = createRNG(seed)
+
+  let worldEvaluator = evaluateWorld
+  if (worldEvaluator === undefined) {
+    const flightsPerWorld = Math.max(1, Math.round(games / rounds))
+    const algorithm = algorithmById(champion.algorithm)
+    const environment = createEnvironment({
+      goal: goalName,
+      games: flightsPerWorld,
+      ...(maxTicks !== undefined && { maxTicks }),
+      ...(worldId !== undefined && { world: worldId }),
     })
+    const evaluateGroup = environment.evaluateGroup?.bind(environment)
+    if (evaluateGroup === undefined) {
+      throw new Error('Hexagonoids environment does not support evaluateGroup')
+    }
+    worldEvaluator = (task) => {
+      const groupExecutors = task.weights.map((weights) =>
+        championExecutor(algorithm, withLinkWeights(champion, weights))
+      )
+      return evaluateGroup(groupExecutors, {
+        rng: createRNG(task.seed),
+      })
+    }
+  }
+
+  const startedAt = performance.now()
+  let completedSteps = 0
+  let latestChampion = champion
+
+  for (let step = 0; step < steps; step++) {
+    if (
+      secondsLimit !== undefined &&
+      step > 0 &&
+      (performance.now() - startedAt) / 1000 >= secondsLimit
+    ) {
+      break
+    }
+
+    const stepRng = rng.derive(`step:${opt.step}`)
+    completedSteps++
+    const report = await polishStepAsync(
+      champion,
+      opt,
+      stepRng,
+      worldEvaluator,
+      completedSteps,
+      {
+        populationSize,
+        rounds,
+        worldSize,
+        preserveGeneration,
+        startedAt,
+      }
+    )
+    latestChampion = report.champion
+    onStep?.(report)
   }
 
   return {

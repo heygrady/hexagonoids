@@ -14,7 +14,10 @@ import {
   algorithmSettings,
   DEFAULT_TRAINING_METHOD,
 } from './algorithmSettings.js'
-import { createWorldSchedule } from './createWorldSchedule.js'
+import {
+  type AdaptiveGamesOptions,
+  createWorldSchedule,
+} from './createWorldSchedule.js'
 
 export interface TrainingOptions extends Pick<
   EvolutionSessionOptions,
@@ -29,8 +32,16 @@ export interface TrainingOptions extends Pick<
   populationSize?: number | undefined
   /** What the agents are trained for: 'miner' by default. */
   goal?: GoalName | undefined
-  /** How many flights each network has in a generation. A flight ends at the first crash. */
+  /**
+   * How many flights each network has in a generation. A flight ends at the first crash.
+   * When omitted in arena training, uses the adaptive games schedule (40 → 80 from gen 100–140).
+   */
   games?: number | undefined
+  /**
+   * Ramp flights per network smoothly for mature populations.
+   * Defaults to `true` when `games` is omitted and `alone` is `false`.
+   */
+  adaptiveGames?: boolean | AdaptiveGamesOptions | undefined
   /** A flight stops after this many steps, if the ship still flies then. */
   maxTicks?: number | undefined
   /** They learn on this world. Home by default. */
@@ -42,33 +53,72 @@ export interface TrainingOptions extends Pick<
 /** How a generation shares the arena: 4 independent worlds cut luck and opponent-pairing noise. */
 const WORLDS = { rounds: 4, networks: 20 }
 
+/** Default flights per network before adaptive ramping begins. */
+const DEFAULT_GAMES = 40
+
 /** Miners live ~50 s on average even though survival counts in full from 30 s; capping at 40 s speeds them up ~25–40%. */
 const MINER_MAX_TICKS = 1_200
+
+function checkpointGeneration(checkpoint: unknown): number {
+  if (
+    typeof checkpoint === 'object' &&
+    checkpoint !== null &&
+    'generation' in checkpoint &&
+    typeof (checkpoint as { generation: unknown }).generation === 'number'
+  ) {
+    return (checkpoint as { generation: number }).generation
+  }
+  return 0
+}
 
 /** Creates a session that evolves agents for the asteroid game. */
 export function createTraining({
   method = DEFAULT_TRAINING_METHOD,
   populationSize = 100,
   goal,
-  games = 40,
+  games,
+  adaptiveGames,
   maxTicks = goal === 'miner' ? MINER_MAX_TICKS : undefined,
   world,
   alone = false,
   ...sessionOptions
 }: TrainingOptions = {}): EvolutionSession {
+  const resolvedGames = games ?? DEFAULT_GAMES
+  const flightsPerWorld = alone
+    ? resolvedGames
+    : Math.max(1, Math.round(resolvedGames / WORLDS.rounds))
+  const resolvedAdaptive: AdaptiveGamesOptions | undefined = alone
+    ? undefined
+    : adaptiveGames === true
+      ? { minGames: resolvedGames }
+      : adaptiveGames === false
+        ? undefined
+        : adaptiveGames !== undefined
+          ? adaptiveGames
+          : games === undefined
+            ? { minGames: DEFAULT_GAMES }
+            : undefined
+
   return new EvolutionSession({
     ...sessionOptions,
     ...algorithmSettings(method),
     environment: createEnvironment({
       ...(goal != null && { goal }),
-      games: alone ? games : Math.max(1, Math.round(games / WORLDS.rounds)),
+      games: flightsPerWorld,
       ...(maxTicks != null && { maxTicks }),
       ...(world != null && { world }),
     }),
     // Alone, all networks of a generation play the same games. The next generation plays others.
     schedule: alone
       ? new IndependentEvaluationSchedule({ seedMode: 'shared' })
-      : createWorldSchedule(WORLDS),
+      : createWorldSchedule({
+          ...WORLDS,
+          flightsPerWorld,
+          ...(resolvedAdaptive !== undefined && {
+            adaptiveGames: resolvedAdaptive,
+          }),
+          initialGeneration: checkpointGeneration(sessionOptions.checkpoint),
+        }),
     population: { populationSize },
   })
 }

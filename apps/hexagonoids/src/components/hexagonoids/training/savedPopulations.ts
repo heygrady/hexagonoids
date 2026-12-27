@@ -1,3 +1,4 @@
+import type { OptimizerState } from '@heygrady/hexagonoids-demo'
 import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
 import type {
   Champion,
@@ -37,6 +38,8 @@ export interface Newest {
   averages: number[]
   /** Undefined when it started from nothing. */
   origin?: Origin
+  /** Optional SNES optimizer state for resuming hybrid CPPN → SNES polishing. */
+  optimizerState?: OptimizerState
 }
 
 /**
