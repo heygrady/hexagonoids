@@ -1,3 +1,8 @@
+import {
+  type EngineInstance,
+  type SpatialPoint,
+  type Vector3,
+} from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -9,6 +14,7 @@ import {
   getShip,
   look,
   movementAhead,
+  PLAYER_ID,
   press,
   putRock,
   SEEDS,
@@ -16,6 +22,30 @@ import {
   startFlight,
   stop,
 } from '../helpers/flight.js'
+
+const ENEMY_ID = 'player-2'
+
+function putBullet(
+  engine: EngineInstance,
+  point: SpatialPoint,
+  angularVelocity: Vector3,
+  playerId: string
+) {
+  engine.mutate((state) => {
+    const id = `test-bullet-${state.bullets.size}`
+    state.bullets.set(id, {
+      id,
+      orientation: getShip(engine).orientation,
+      x: point.x,
+      y: point.y,
+      z: point.z,
+      angularVelocity,
+      firedAt: state.now,
+      playerId,
+      isFromAfar: false,
+    })
+  })
+}
 
 /** A game with a rock ahead that flies at the ship. */
 function sendRock(seed: string, share = 0.2) {
@@ -71,5 +101,48 @@ describe('danger', () => {
     const [danger, ...more] = entriesOf(look(engine).danger)
     expect(more).toEqual([])
     expect(danger?.direction).toBeGreaterThanOrEqual(4)
+  })
+
+  it('includes an incoming enemy bullet in the right sector, rising toward 1 as impact nears', () => {
+    const engine = startFlight('enemy-bullet')
+    flyFar(engine)
+    stop(engine)
+    const ahead = shoot(engine)
+    const toward = movementAhead(engine, -1)
+    const ship = getShip(engine)
+
+    putBullet(engine, along(ship, ahead, 0.25), toward, ENEMY_ID)
+    const [farDanger, ...farMore] = entriesOf(look(engine).danger)
+    expect(farMore).toEqual([])
+    expect(farDanger?.direction === 3 || farDanger?.direction === 4).toBe(true)
+    expect(farDanger?.value).toBeGreaterThan(0)
+
+    engine.mutate((state) => state.bullets.clear())
+    putBullet(engine, along(ship, ahead, 0.04), toward, ENEMY_ID)
+    const [nearDanger, ...nearMore] = entriesOf(look(engine).danger)
+    expect(nearMore).toEqual([])
+    expect(nearDanger?.direction).toBe(farDanger?.direction)
+    expect(nearDanger?.value).toBeGreaterThan(farDanger?.value ?? 0)
+    expect(nearDanger?.value).toBeGreaterThan(0.9)
+  })
+
+  it('ignores the ship’s own bullets', () => {
+    const engine = startFlight('own-bullet')
+    flyFar(engine)
+    stop(engine)
+    const ahead = shoot(engine)
+    const toward = movementAhead(engine, -1)
+    putBullet(engine, along(getShip(engine), ahead, 0.1), toward, PLAYER_ID)
+    expect(entriesOf(look(engine).danger)).toEqual([])
+  })
+
+  it('is 0 for an enemy bullet flying away', () => {
+    const engine = startFlight('bullet-away')
+    flyFar(engine)
+    stop(engine)
+    const ahead = shoot(engine)
+    const away = movementAhead(engine, 1)
+    putBullet(engine, along(getShip(engine), ahead, 0.1), away, ENEMY_ID)
+    expect(entriesOf(look(engine).danger)).toEqual([])
   })
 })
