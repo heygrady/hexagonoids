@@ -29,15 +29,13 @@ import {
   ALL_BODIES,
   type BodyId,
   isBare,
-  lightedAs,
   radiusOf,
   SUN_RADIUS,
 } from '../worlds/solarSystem'
 import { trailsOf } from '../worlds/trails'
-import { type LightColor, WORLD_LIGHTS } from '../worlds/worldLights'
 import { globeShape, lumpShape } from './globe'
 import type { BallInstances, ColoredInstances, MapLists } from './instances'
-import { SUNLIGHT } from './lamps'
+import { LIGHT_UNIFORMS } from './lightShader'
 import {
   BALL_FRAGMENT,
   BALL_VERTEX,
@@ -110,6 +108,12 @@ export const ORDER = {
   circles: 211,
   signs: 212,
   words: 213,
+}
+
+export function setRig(material: ShaderMaterial, rig: BallInstances['rig']) {
+  for (const [name, value] of Object.entries(rig)) {
+    setShaderUniform(material, name, value)
+  }
 }
 
 export interface MapScene {
@@ -208,8 +212,7 @@ export function createMapScene(
       needAlphaBlending: true,
       ...more,
     })
-  const color = (name: string, defaultValue?: LightColor) =>
-    ({ name, type: 'vec3<f32>', defaultValue }) as const
+  const color = (name: string) => ({ name, type: 'vec3<f32>' }) as const
   const number = (name: string) =>
     ({ name, type: 'f32', defaultValue: 1 }) as const
 
@@ -232,17 +235,12 @@ export function createMapScene(
     balls.push([ball, list])
   }
   for (const id of ALL_BODIES) {
-    const { north, south } = WORLD_LIGHTS[lightedAs(id)]
-    addBall(id, shapeOf(id), lists.far[id], BALL_FRAGMENT, [
-      ...['eye', 'lamp', 'spot'].map((name) => color(name)),
-      ...['range', 'strength'].map(number),
-      color('north', north),
-      color('south', south),
-    ])
+    addBall(id, shapeOf(id), lists.far[id], BALL_FRAGMENT, LIGHT_UNIFORMS)
   }
   addBall('sun', withCells(globeShape(SUN_RADIUS)), lists.sun, SUN_FRAGMENT, [
     color('eye'),
-    color('spot', SUNLIGHT),
+    color('up'),
+    color('spot'),
   ])
 
   const thin = material('circles', CIRCLE_VERTEX, [number('aspect')], {
@@ -262,12 +260,7 @@ export function createMapScene(
       }
       for (const [ball, list] of balls) {
         if (list.count === 0) continue
-        setShaderUniform(ball, 'eye', list.eye)
-        setShaderUniform(ball, 'spot', list.spot)
-        if (list === lists.sun) continue
-        setShaderUniform(ball, 'lamp', list.lamp)
-        setShaderUniform(ball, 'range', list.range)
-        setShaderUniform(ball, 'strength', list.strength)
+        setRig(ball, list.rig)
       }
       setShaderUniform(thin, 'aspect', aspect)
     },

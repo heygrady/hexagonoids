@@ -12,6 +12,7 @@ import {
   createEngine,
   createMeshFromData,
   createSceneContext,
+  createShaderMaterial,
   createSpotLight,
   createStandardMaterial,
   disposeEngine,
@@ -34,6 +35,7 @@ import {
   setThinInstances,
   startEngine,
   stopEngine,
+  whenSceneBuildsComplete,
 } from '@babylonjs/lite'
 
 import {
@@ -62,6 +64,7 @@ import {
   CELL_GREY,
   FROM_NORTH,
   FROM_SOUTH,
+  forThings,
   GREY,
   LAMP_ANGLE,
   LAMP_EXPONENT,
@@ -69,14 +72,22 @@ import {
   SKY,
   type SpotColor,
 } from './lamps'
+import { LIGHT_UNIFORMS } from './lightShader'
 import {
   createMapScene,
   createShade,
   type MapScene,
   type MapStand,
   ORDER,
+  setRig,
   SHADE_SIZE,
 } from './mapScene'
+import {
+  CELL_FRAGMENT,
+  CELL_VERTEX,
+  GROUND_FRAGMENT,
+  GROUND_VERTEX,
+} from './mapShaders'
 import { type Shape, triangleShape } from './shapes'
 
 type Color = [red: number, green: number, blue: number]
@@ -158,11 +169,14 @@ export async function createRenderer(
     if (disposed) return drawing.dispose()
     watch()
     if (frame !== undefined) drawing.start(frame)
-    // The game is paused, and the new canvas is empty. The lists still hold the last picture.
-    else if (last !== undefined) {
-      const picture = last
-      drawing.draw(() => drawing.commit(picture))
-    }
+    // The game is paused, and the new canvas is empty.
+    else drawAgain()
+  }
+  /** The last picture. The lists still hold it. Does nothing while the renderer draws anyway. */
+  const drawAgain = () => {
+    const picture = last
+    if (picture === undefined) return
+    drawing.draw(() => drawing.commit(picture))
   }
   const watch = () => {
     drawing.onLost(() => {
@@ -182,7 +196,7 @@ export async function createRenderer(
       hasBodies = true
       // It takes a moment, and the first picture is there sooner without it. The title shows no sky.
       setTimeout(() => {
-        if (!disposed) drawing.addBodies()
+        if (!disposed) void drawing.addBodies().then(drawAgain)
       })
     },
     start(each) {
@@ -205,8 +219,8 @@ export async function createRenderer(
 
 /** The scene on one graphics device. */
 interface Drawing extends Omit<Renderer, 'lists'> {
-  /** Make the shapes of the sky and the map. */
-  addBodies(): void
+  /** Make the shapes of the sky and the map. Resolves when the next picture can show them. */
+  addBodies(): Promise<void>
   onLost(callback: () => void): void
 }
 
@@ -281,6 +295,43 @@ async function createDrawing(
   cells.renderOrder = 201
   setThinInstanceColors(cells, lists.cells.colors)
 
+  // The ground of a world with more than the three lamps of Home. Lite's own material cannot do that.
+  const own = (
+    name: string,
+    vertexSource: string,
+    fragmentSource: string,
+    isMany: boolean
+  ) =>
+    createShaderMaterial({
+      name,
+      vertexSource,
+      fragmentSource,
+      attributes: ['position', 'normal'],
+      uniforms: ['world', 'viewProjection', ...LIGHT_UNIFORMS],
+      useThinInstanceColors: isMany,
+      needAlphaBlending: true,
+    })
+  const groundLight = own('ground', GROUND_VERTEX, GROUND_FRAGMENT, false)
+  const cellLight = own('groundCells', CELL_VERTEX, CELL_FRAGMENT, true)
+  const addOwn = (name: string, { positions, normals, indices }: Shape) => {
+    const mesh = createMeshFromData(engine, name, positions, normals, indices)
+    addToScene(scene, mesh)
+    return mesh
+  }
+  const ownGlobe = addOwn('ground', globeShape(RADIUS))
+  ownGlobe.material = groundLight
+  ownGlobe.renderOrder = 200
+  const ownCells = addOwn('groundCells', triangleShape())
+  ownCells.material = cellLight
+  ownCells.renderOrder = 201
+  setThinInstances(
+    ownCells,
+    lists.cells.matrices,
+    lists.cells.matrices.length / 16
+  )
+  enableThinInstanceDynamicDrawCount(ownCells)
+  setThinInstanceColors(ownCells, lists.cells.colors)
+
   const marked = createStandardMaterial()
   marked.diffuseColor = CRIMSON
   marked.specularColor = BLACK
@@ -309,8 +360,7 @@ async function createDrawing(
   let running = false
   let disposed = false
   let stopWatching = () => {}
-  const addBodies = () => {
-    if (map !== undefined) return
+  const makeBodies = () => {
     map = createMapScene(engine, scene, lists.map)
     const { positions, normals, indices } = globeShape(stands?.radius ?? RADIUS)
     shade = createMeshFromData(engine, 'shade', positions, normals, indices)
@@ -320,7 +370,7 @@ async function createDrawing(
     setMeshVisible(shade, false)
     addToScene(scene, shade)
   }
-  if (withBodies) addBodies()
+  if (withBodies) makeBodies()
 
   // Once only: Lite calls these back in the reverse of the order in which they were added.
   onBeforeRender(scene, (milliseconds) => frame?.(milliseconds))
@@ -347,12 +397,15 @@ async function createDrawing(
     if (radius !== (stands?.radius ?? RADIUS)) {
       const { positions, normals, indices } = globeShape(radius)
       resizeMeshGeometry(engine, globe, positions, normals, indices)
+      resizeMeshGeometry(engine, ownGlobe, positions, normals, indices)
       if (shade !== undefined) {
         resizeMeshGeometry(engine, shade, positions, normals, indices)
       }
     }
-    shine(up, light.south, FROM_SOUTH * light.brightness)
-    shine(down, light.north, FROM_NORTH * light.brightness)
+    const of = (color: LightColor) =>
+      light.rig === undefined ? color : forThings({ color, intensity: 1 }).color
+    shine(up, of(light.south), FROM_SOUTH * light.brightness)
+    shine(down, of(light.north), FROM_NORTH * light.brightness)
     stands = ground
   }
 
@@ -366,7 +419,7 @@ async function createDrawing(
     showsBodies = hasBodies
     map.commit(canvas.width / canvas.height)
     const { place, turn: turned } = stand ?? HOME
-    for (const ball of [globe, shade]) {
+    for (const ball of [globe, shade, ownGlobe, ownCells]) {
       ball?.position.set(place.x, place.y, place.z)
       ball?.rotationQuaternion.set(turned.x, turned.y, turned.z, turned.w)
     }
@@ -379,7 +432,11 @@ async function createDrawing(
     onLost(callback) {
       stopWatching = onEngineDeviceLost(engine, callback)
     },
-    addBodies,
+    async addBodies() {
+      if (map === undefined) makeBodies()
+      // Else they would join the scene with the next picture, and only be in one of those after it.
+      await whenSceneBuildsComplete(scene)
+    },
     commit({ camera: place, spot: spotColor, ground, stand }) {
       const { rotation, distance, tilt, focus } = place
       if (ground !== stands) standOn(ground)
@@ -389,6 +446,18 @@ async function createDrawing(
         if (count > 0) setThinInstanceCount(mesh, count)
       }
       if (map !== undefined) showMap(map, stand)
+      const { rig } = lists.map.ground
+      const isOwn = lists.map.ground.count > 0
+      const cellCount = lists.cells.count
+      setMeshVisible(globe, !isOwn)
+      setMeshVisible(ownGlobe, isOwn)
+      setMeshVisible(ownCells, isOwn && cellCount > 0)
+      if (isOwn) {
+        setMeshVisible(cells, false)
+        for (const material of [groundLight, cellLight]) setRig(material, rig)
+        if (cellCount > 0) setThinInstanceCount(ownCells, cellCount)
+        setThinInstanceColors(ownCells, lists.cells.colors)
+      }
       setThinInstanceColors(cells, lists.cells.colors)
       setThinInstanceColors(words, lists.words.colors)
 

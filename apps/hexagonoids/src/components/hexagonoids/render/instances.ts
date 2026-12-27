@@ -36,15 +36,8 @@ export interface ColoredInstances extends Instances {
 
 /** One of the other bodies. It is there once or not at all, and its light comes from here. */
 export interface BallInstances extends ColoredInstances {
-  /** Where the camera and the lamp are, from its middle, and turned as it is. */
-  readonly eye: Float32Array
-  readonly lamp: Float32Array
-  /** The colour of the lamp, as strong as it is. */
-  readonly spot: Float32Array
-  /** How far the lamp reaches. */
-  range: number
-  /** How strong the light at its poles is: 1 is as in the game. */
-  strength: number
+  /** The light on it, and where the camera is, all in its own space. The names are those of the uniforms in `lightShader.ts`. */
+  rig: Readonly<Record<string, number | readonly number[]>>
 }
 
 /** Every place where one shape is drawn, in the white material that ships and rocks share. */
@@ -79,6 +72,8 @@ export interface Lists {
 
 /** These have their colours from here, and not from the lamps, which all shine on one world. */
 export interface MapLists {
+  /** The world that has the lamps, if its light is not the one of Home. */
+  readonly ground: BallInstances
   readonly far: Record<BodyId, BallInstances>
   readonly sun: BallInstances
   /** Circles in thin lines, flat on the ground. See `addCircle`. */
@@ -124,11 +119,7 @@ const createColoredInstances = (room: number): ColoredInstances => ({
 
 const createBall = (): BallInstances => ({
   ...createColoredInstances(1),
-  eye: new Float32Array(3),
-  lamp: new Float32Array(3),
-  spot: new Float32Array(3),
-  range: 1,
-  strength: 1,
+  rig: {},
 })
 
 export function createLists(): Lists {
@@ -159,6 +150,7 @@ export function createLists(): Lists {
         ALL_BODIES.map((id) => [id, createBall()])
       ) as MapLists['far'],
       sun: createBall(),
+      ground: createBall(),
       circles: createColoredInstances(ROOM.circles),
       signs: createColoredInstances(ROOM.signs),
     },
@@ -167,7 +159,8 @@ export function createLists(): Lists {
 
 export function emptyLists({ white, cells, words, markers, map }: Lists): void {
   for (const list of [...white, ...Object.values(map.far)]) list.count = 0
-  for (const list of [map.sun, map.circles, map.signs]) list.count = 0
+  for (const list of [map.ground, map.sun, map.circles, map.signs])
+    list.count = 0
   cells.count = 0
   words.count = 0
   markers.count = 0

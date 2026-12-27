@@ -168,7 +168,7 @@ describe('the sky', () => {
     const look = () => {
       const { far } = fill()
       const [cells = 0, , , opacity = 0] = far.pale.colors
-      return { cells, opacity, poles: far.pale.strength, count: far.pale.count }
+      return { cells, opacity, count: far.pale.count }
     }
     view.zoom = 'globe'
     easeZoom(view, 60_000)

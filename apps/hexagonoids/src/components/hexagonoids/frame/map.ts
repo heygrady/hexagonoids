@@ -25,13 +25,14 @@ import {
   mapDistance,
   lampBetween,
   mapLampOver,
+  nudgeAt,
 } from '../render/camera'
 import {
   addCircle,
   type ColoredInstances,
   type Lists,
 } from '../render/instances'
-import { BALL_OPACITY, SUNLIGHT } from '../render/lamps'
+import { BALL_OPACITY } from '../render/lamps'
 import type { MapStand } from '../render/mapScene'
 import {
   ALL_BODIES,
@@ -53,7 +54,9 @@ import {
   type BodyPlace,
   createSkyTest,
   inverse,
+  lightGround,
   reachOf,
+  SKY_SIZE,
   spreadOf,
 } from './bodies'
 import { BELOW_CAMERA, HALF_SCREEN, hudAt } from './hud'
@@ -97,10 +100,7 @@ const SKY_NIGHT = 0.5
 const SKY_OPACITY = 0.5
 /** In the sky, a body that looks smaller than this (the sine of the angle) could be taken for a shot. It is not there. */
 const SMALLEST = 0.003
-/** On the map all distances are pressed together. In the sky everything looks this much smaller, as if it were further away. */
-const SKY_SIZE = 0.6
-/** A sun that is less bright is redder. */
-const SKY_SUN = [0.58, 0.4, 0.14] as const
+const SKY_SUN = 0.75
 const SKY_RINGS = 0.45
 /** The space between two of Halo's rings, but for the gap, is filled with this share of their light. */
 const RING_BANDS = [
@@ -218,35 +218,25 @@ function paint(
 /** Half of the screen's height, at a distance of 1. */
 const slope = Math.tan(FIELD_OF_VIEW / 2)
 
-/** Everything about a body that never changes. */
-const SPOTS = Object.fromEntries(
-  ALL_BODIES.map((id) => {
-    const place = placeOf(id)
-    const focus = place.scale(1 - PULL).addInPlace(MIDDLE.scale(PULL))
-    return [
-      id,
-      {
-        place,
-        turn: turnOf(id),
-        focus,
-        orbit: orbitOf(id),
-        light: lightOf(id),
-        below: radiusOf(id) * (id === 'halo' ? RINGS_BELOW : 1),
-      },
-    ]
-  })
-) as Record<
-  BodyId,
-  {
-    place: Vector3
-    turn: Quaternion
-    focus: Vector3
-    orbit: ReturnType<typeof orbitOf>
-    light: LightColor
+const LIGHTS = Object.fromEntries(
+  ALL_BODIES.map((id) => [id, lightOf(id)])
+) as Record<BodyId, LightColor>
+
+/** Everything about a body that the map needs. */
+const spotOf = (id: BodyId) => {
+  const place = placeOf(id)
+  return {
+    place,
+    turn: turnOf(id),
+    get focus() {
+      return place.scale(1 - PULL).addInPlace(MIDDLE.scale(PULL))
+    },
+    orbit: orbitOf(id),
+    light: LIGHTS[id],
     /** How far down it goes on the screen, with all that belongs to it. */
-    below: number
+    below: radiusOf(id) * (id === 'halo' ? RINGS_BELOW : 1),
   }
->
+}
 
 export function createMap(view: View): WorldMap {
   let chosen = view.world
@@ -270,11 +260,11 @@ export function createMap(view: View): WorldMap {
 
   /** From the space of the map to the scene, which is that of the game's world. */
   const toScene = (point: Vector3) => {
-    const { place, turn } = SPOTS[view.world.id]
+    const { place, turn } = spotOf(view.world.id)
     return point.subtract(place).applyRotationQuaternion(inverse(turn))
   }
   const turned = (turn: Quaternion) =>
-    inverse(SPOTS[view.world.id].turn).multiply(turn)
+    inverse(spotOf(view.world.id).turn).multiply(turn)
 
   /** How much is left of the sky of the game. */
   const sky = () => {
@@ -297,7 +287,7 @@ export function createMap(view: View): WorldMap {
   const placement = (id: BodyId): BodyPlace =>
     id === view.world.id
       ? HERE
-      : placeIn(eyeOf(camera()), SPOTS[id].place, SPOTS[id].turn)
+      : placeIn(eyeOf(camera()), spotOf(id).place, spotOf(id).turn)
 
   const camera = (): CameraPlace => {
     const { rotation, distance } = view
@@ -325,7 +315,7 @@ export function createMap(view: View): WorldMap {
     const world = lit()
     const { place, turn } = placement(world.id)
     const over = Vector3.Up().applyRotationQuaternion(rotation)
-    const goal = mapLampOver(SPOTS[world.id].place).applyRotationQuaternion(
+    const goal = mapLampOver(spotOf(world.id).place).applyRotationQuaternion(
       turned(Quaternion.Identity())
     )
     const far = share.value
@@ -340,7 +330,7 @@ export function createMap(view: View): WorldMap {
 
   /** How near the camera is to a world, from 0 to 1. */
   const nearness = (id: WorldId) =>
-    clamp(1 - focusNow().subtract(SPOTS[id].focus).length() / 12)
+    clamp(1 - focusNow().subtract(spotOf(id).focus).length() / 12)
 
   const writeName = (list: ColoredInstances, place: CameraPlace) => {
     const { name } = WORLDS[chosen.id]
@@ -355,7 +345,7 @@ export function createMap(view: View): WorldMap {
       .applyRotationQuaternion(back)
     const unit = BELOW_CAMERA / -from.y
     const size = NAME_SIZE * HALF_SCREEN
-    const below = SPOTS[chosen.id].below * unit + NAME_GAP * HALF_SCREEN + size
+    const below = spotOf(chosen.id).below * unit + NAME_GAP * HALF_SCREEN + size
     const bottom = -from.z * unit - below
     const start = list.count
     createPen(list, hud, view.height, strength).wordsAround(
@@ -364,7 +354,7 @@ export function createMap(view: View): WorldMap {
       bottom,
       { size, opacity: 1 }
     )
-    paint(list, start, list.count, SPOTS[chosen.id].light)
+    paint(list, start, list.count, spotOf(chosen.id).light)
   }
 
   return {
@@ -397,13 +387,13 @@ export function createMap(view: View): WorldMap {
     },
     move(milliseconds, glides) {
       if (!isOpen()) chosen = view.world
-      const home = SPOTS[view.world.id].place
+      const home = spotOf(view.world.id).place
       if (!isShown()) {
         if (!isOpen()) return
         lookAt(home)
         Object.assign(height, still(Math.log(mapDistance(chosen))))
       }
-      const goal = isOpen() ? SPOTS[chosen.id].focus : home
+      const goal = isOpen() ? spotOf(chosen.id).focus : home
       const isHome = chosen.id === view.world.id
       const time = glides ? milliseconds : 60_000
       const go = (gliding: Gliding, to: number, stiffness = STIFFNESS) =>
@@ -428,7 +418,7 @@ export function createMap(view: View): WorldMap {
         distance: far,
       }
     },
-    fill({ map: { far, sun, circles, signs } }) {
+    fill({ map: { far, sun, circles, signs, ground } }) {
       const seen = clamp((share.value - 0.1) / 0.5)
       const left = sky()
       /** From how it is in the sky to how it is on the map. */
@@ -450,13 +440,13 @@ export function createMap(view: View): WorldMap {
       const above = Vector3.Up().applyRotationQuaternion(turned(MAP_ROTATION))
       for (const id of ALL_BODIES) {
         if (id === lit().id) continue
-        const { place, turn } = SPOTS[id]
+        const { place, turn } = spotOf(id)
         const at = id === view.world.id ? HERE : placeIn(eye, place, turn)
         if (!isSeen(at, radiusOf(id))) continue
         const toCamera = eye.subtract(at.place).normalize()
         const over = lampBetween(
           toCamera.scaleInPlace(left).addInPlace(above.scale(1 - left)),
-          SPOTS[id].place.applyRotationQuaternion(flat),
+          spotOf(id).place.applyRotationQuaternion(flat),
           change(SKY_NIGHT, 1)
         )
         addBody(far[id], id, at, eye, {
@@ -476,14 +466,22 @@ export function createMap(view: View): WorldMap {
 
       const middle = placeIn(eye, Vector3.Zero(), Quaternion.Identity())
       if (isSeen(middle, SUN_RADIUS)) {
-        const [red, green, blue] = SKY_SUN
-        const [mostRed, mostGreen, mostBlue] = SUNLIGHT
-        addSun(sun, middle, eye, [
-          change(red, mostRed),
-          change(green, mostGreen),
-          change(blue, mostBlue),
-        ])
+        const bright = change(SKY_SUN, 1)
+        const up = new Vector3(0, 0, -1).applyRotationQuaternion(
+          place.rotation.multiply(place.tilt)
+        )
+        addSun(sun, middle, eye, up, [bright, bright, bright])
+        sun.colors[3] = change(0.75, BALL_OPACITY)
       }
+
+      const over =
+        stand()?.lamp ??
+        new Vector3(
+          0,
+          view.distance + SPOTLIGHT_HEIGHT,
+          nudgeAt(view.distance)
+        ).applyRotationQuaternion(view.rotation)
+      lightGround(ground, lit().id, stand() ?? HERE, eye, over, lampOnMap())
 
       const halo = placement('halo')
       if (isSeen(halo, reachOf('halo'))) {
@@ -501,7 +499,7 @@ export function createMap(view: View): WorldMap {
             0,
             radius * halo.scale,
             { ...look, front },
-            [...SPOTS.halo.light, opacity * strength]
+            [...spotOf('halo').light, opacity * strength]
           )
         for (const { from, to, light } of RING_BANDS) {
           const [a = 0, b = 0] = [HALO_RINGS[from], HALO_RINGS[to]]
@@ -512,7 +510,7 @@ export function createMap(view: View): WorldMap {
       if (!isShown()) return
 
       for (const id of ALL_BODIES) {
-        const { orbit, light, below } = SPOTS[id]
+        const { orbit, light, below } = spotOf(id)
         const radius = radiusOf(id)
         const near = isBare(id) ? 0 : nearness(id)
         const faint = isBare(id) ? FAINTEST : FAINT

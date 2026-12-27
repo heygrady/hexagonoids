@@ -19,9 +19,7 @@ Magnus from Brim, Halo with its rings from Amber, and a huge sun from Cinder. [H
 - [x] It takes about half a millisecond of a picture, and all pictures stay under the 8.3 ms of a screen with 120 a second ([numbers](../../projects/05-solar-system/README.md#what-the-sky-costs)).
 - [ ] The owner has played below it.
 
-## Later
-
-- More than two lights on some worlds, and eclipses.
+Then came [more lights and eclipses](261226-game-world-lights.md).
 
 ## Log
 

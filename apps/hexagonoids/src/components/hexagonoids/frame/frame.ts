@@ -34,6 +34,7 @@ import {
   EXPLOSION_MEDIUM_SPEED,
   EXPLOSION_SMALL_LIFETIME,
   EXPLOSION_SMALL_SPEED,
+  MAX_DELTA,
   ROCK_LARGE_SCALE,
   ROCK_MEDIUM_SCALE,
   ROCK_SMALL_SCALE,
@@ -52,6 +53,7 @@ import type { Picture } from '../render/renderer'
 import { ROCK_SHAPES } from '../rock/rockShapes'
 import { lookOf } from '../ship/lookOf'
 import { SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
+import { passTime } from '../worlds/solarSystem'
 import { WORLD_LIGHTS } from '../worlds/worldLights'
 import { createRockArrivals, grownAfter } from './arrivals'
 import { createCells } from './cells'
@@ -379,6 +381,8 @@ export function createFrame(
         scenery.debris.resetClock(before, now)
       }
       const milliseconds = Math.max(0, now - before)
+      // Another game can have a clock that is far ahead. The moons do not jump then.
+      passTime(Math.min(milliseconds, MAX_DELTA))
       lastNow = now
       arrivals.look(engine.state.rocks, now)
       const rocks = new Map([...engine.state.rocks, ...arrivals.leaving])

@@ -1,7 +1,10 @@
-// node looks.mjs <folder> [--worlds home,pale] [--lats 60,0,-60] [--lngs 0] [--sees home,sun] [--zooms normal,globe] [--seconds 6] [--size 960x540] [--lights file.json]
+// node looks.mjs <folder> [--worlds home,pale] [--lats 60,0,-60] [--lngs 0] [--sees home,sun] [--over] [--zooms normal,globe] [--seconds 6] [--times 0,273] [--size 960x540] [--lights file.json]
 // Pictures of a game on each world, from places of one's choice, or of the map (`--zooms map`), and all of them on one sheet: a row for each world. It needs no
-// build. The game is the same every time. Rule-based pilots fly the others. `--lights` tries other lights: a file with some
-// of those in `worldLights.ts`, by the ids of the worlds.
+// build. The game is the same every time. Rule-based pilots fly the others.
+//
+// `--sees` puts the player where a body is beside the globe, or right over the player with `--over`. `--times` says what the clock of the
+// solar system shows, in seconds: Brim is dark at 273, Amber at 41, and the shadow of Brim is on Magnus at 118. `--lights` tries other
+// lights: a file with some of those in `worldLights.ts`, by the ids of the worlds.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,9 +27,12 @@ const lngs = option('lngs', '0').split(',').map(Number)
 const sees = option('sees')?.split(',')
 const zooms = option('zooms', 'normal,globe').split(',')
 const seconds = Number(option('seconds', 6))
+const times = option('times')?.split(',').map(Number)
 const [width, height] = option('size', '960x540').split('x').map(Number)
 const file = option('lights')
 const lights = file === undefined ? {} : JSON.parse(readFileSync(file, 'utf8'))
+// The bodies are over the player, and not beside the globe.
+const over = words.includes('--over')
 const [out] = words
 mkdirSync(out, { recursive: true })
 
@@ -63,9 +69,9 @@ try {
   })
   await page.goto('https://looks.test/')
   await page.waitForFunction(() => 'look' in window)
-  // The shapes of the map take a moment after the first picture.
+  // The other bodies are made after the first picture.
   await page.evaluate(() =>
-    window.look({ world: 'home', lat: 0, lng: 0, zoom: 'map', seconds: 0 })
+    window.look({ world: 'home', lat: 0, lng: 0, zoom: 'normal', seconds: 0 })
   )
   await page.waitForTimeout(500)
 
@@ -74,18 +80,32 @@ try {
     const pictures = []
     for (const zoom of zooms) {
       const places =
-        sees?.map((body) => ({ lat: 0, lng: 0, sees: body })) ??
-        lats.flatMap((lat) => lngs.map((lng) => ({ lat, lng })))
+        sees?.flatMap((body) =>
+          (times ?? [undefined]).map((time) => ({
+            lat: 0,
+            lng: 0,
+            sees: body,
+            over,
+            time,
+          }))
+        ) ??
+        lats.flatMap((lat) =>
+          lngs.flatMap((lng) =>
+            times === undefined
+              ? [{ lat, lng }]
+              : times.map((time) => ({ lat, lng, time }))
+          )
+        )
       for (const place of places) {
-        {
-          const what = { world, ...place, zoom, seconds, light: lights[world] }
-          await page.evaluate((each) => window.look(each), what)
-          await page.waitForTimeout(80)
-          const png = await page.screenshot()
-          const name = place.sees ?? `${place.lat}-${place.lng}`
-          writeFileSync(join(out, `${world}-${zoom}-${name}.png`), png)
-          pictures.push(png.toString('base64'))
-        }
+        const what = { world, ...place, zoom, seconds, light: lights[world] }
+        await page.evaluate((each) => window.look(each), what)
+        await page.waitForTimeout(80)
+        const png = await page.screenshot()
+        const { lat, lng, time } = place
+        const name = [world, zoom, place.sees ?? `${lat}-${lng}`]
+        if (time !== undefined) name.push(time)
+        writeFileSync(join(out, `${name.join('-')}.png`), png)
+        pictures.push(png.toString('base64'))
       }
     }
     rows.push([world, pictures])

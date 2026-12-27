@@ -30,6 +30,7 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 - The overseer has a map of the worlds, and flies from one to the next. It waits for the owner to fly it
   ([261226-game-solar-map](../tickets/open/261226-game-solar-map.md)).
 - The other worlds hang in the sky of each one ([261226-game-sky](../tickets/open/261226-game-sky.md)).
+- Most worlds have more than two lights, and two moons have eclipses ([261226-game-world-lights](../tickets/open/261226-game-world-lights.md)).
 - The sound effects are done
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done

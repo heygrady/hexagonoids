@@ -14,7 +14,10 @@ import {
   ROCK_LARGE_SCALE,
   SHIP_SCALE,
 } from '../../../src/components/hexagonoids/constants'
-import { addBody } from '../../../src/components/hexagonoids/frame/bodies'
+import {
+  addBody,
+  lightGround,
+} from '../../../src/components/hexagonoids/frame/bodies'
 import { createLight } from '../../../src/components/hexagonoids/frame/light'
 import { createPen } from '../../../src/components/hexagonoids/frame/lines'
 import { createMap } from '../../../src/components/hexagonoids/frame/map'
@@ -56,6 +59,8 @@ export interface Tools {
    * their shader.
    */
   showOnMap(id: WorldId, how: 'lit' | 'far'): Promise<void>
+  /** Make the renderer, and draw a single picture of the globe, and after a while one of a world as the map has it. */
+  drawTwo(id: WorldId): Promise<void>
   /** How far the camera is from the middle of the globe, from the next picture on. */
   distance: number
   /** How it is turned about its own place. */
@@ -103,11 +108,15 @@ function drawOnMap(made: Renderer, id: WorldId, how: 'lit' | 'far') {
   const light = WORLD_LIGHTS[id]
   const spot = createLight(light)(map.lampOver())
   const ground = { radius: worldOf(id).radius, light }
-  if (how === 'lit') return made.commit({ camera, spot, ground, stand })
   const { rotation, distance, focus } = camera
   const eye = new Vector3(0, distance, 0)
     .applyRotationQuaternion(rotation)
     .addInPlace(Object.assign(Vector3.Zero(), focus))
+  if (how === 'lit') {
+    const { lamp, brightness } = stand
+    lightGround(made.lists.map.ground, id, stand, eye, lamp, brightness)
+    return made.commit({ camera, spot, ground, stand })
+  }
   const here = { ...stand, scale: 1 }
   const over = stand.lamp.normalizeToNew()
   const strength = { lamp: stand.brightness, poles: 1 }
@@ -181,6 +190,15 @@ const tools: Tools = {
   async showOnMap(...how) {
     onMap = how
     await nextPictures()
+  },
+  async drawTwo(...far) {
+    const canvas = document.querySelector('canvas')
+    if (canvas === null) throw new Error('No canvas')
+    const made = await createRenderer(canvas, () => {})
+    made.draw(() => draw(made))
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    onMap = [...far, 'far']
+    made.draw(() => draw(made))
   },
   async stopAndDrawOne() {
     if (renderer === undefined) throw new Error('Not started')

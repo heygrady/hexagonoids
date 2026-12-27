@@ -1,16 +1,24 @@
-/** The light over the camera takes the colour of the latitude that it is over. Each world has its own two colours. */
+/** The light over the camera takes the colour of the latitude that it is over. It is the light on ships, rocks, shots and numbers. */
 
 import { type SpatialPoint, Vector3 } from '@heygrady/hexagonoids-engine'
 import { cellToLatLng } from 'h3-js'
 
 import { nudgeAt } from '../render/camera'
-import { colorOfLatitude, type SpotColor } from '../render/lamps'
+import {
+  colorOfLatitude,
+  forThings,
+  lampLight,
+  latitudeUnder,
+  type SpotColor,
+} from '../render/lamps'
 import type { WorldLight } from '../worlds/worldLights'
 import { cellAt } from './cells'
 import type { View } from './view'
 
 /** The colour changes in steps, from one of these cells to the next. 5882 of them cover the globe. */
 const RESOLUTION = 2
+/** On a world with a rig, in steps of so many degrees. */
+const STEP = 2
 
 /** The way to the lamp when the camera is over the top of the globe. */
 const LAMP = new Vector3(0, 1, nudgeAt(1))
@@ -23,14 +31,20 @@ export const lampOver = ({ rotation }: Pick<View, 'rotation'>): Vector3 =>
 export function createLight(
   light: WorldLight
 ): (lamp: SpatialPoint) => SpotColor {
-  let cell = ''
+  let place: string | number = ''
   let color = colorOfLatitude(light, 0)
+  const isPlain = light.rig === undefined
   return (lamp) => {
-    const under = cellAt(lamp, RESOLUTION)
-    if (under !== cell) {
-      cell = under
-      color = colorOfLatitude(light, cellToLatLng(cell)[0])
-    }
+    // On some worlds the colours drift, also while the camera stands still. So there it goes by them, and not by the ground.
+    const under = isPlain
+      ? cellAt(lamp, RESOLUTION)
+      : Math.round(latitudeUnder(light, lamp) / STEP)
+    if (under === place) return color
+    place = under
+    color =
+      typeof under === 'string'
+        ? colorOfLatitude(light, cellToLatLng(under)[0])
+        : forThings(lampLight(light, lamp))
     return color
   }
 }

@@ -9,6 +9,7 @@ pilots, and a person travels from one to the next.
 2. **A map of the worlds,** on which the overseer flies from one to the next. How it works is in the app's docs too, and the work is in
    [its ticket](../../tickets/open/261226-game-solar-map.md).
 3. **The other worlds in the sky** of each one. The work is in [its ticket](../../tickets/open/261226-game-sky.md).
+4. **More lights than two** on most worlds, with shadows and eclipses. The work is in [its ticket](../../tickets/open/261226-game-world-lights.md).
 
 **To try the map:** start the overseer and press V three times. Left and right go from world to world, thrust goes down, and V goes back.
 
@@ -74,6 +75,8 @@ and with it:
 So the sky takes up to about half a millisecond of the 8.3 that a screen with 120 pictures a second leaves, and the slowest picture took 6.4 ms. Other
 work on the machine makes more of a difference: when that was heavy, single pictures took up to 26 ms with the sky and 80 ms without it.
 
+**The lights** of step 4 made no difference that one could measure: Magnus and Halo took 2.1 to 2.6 ms with them, and the same without.
+
 ## Choices
 
 - **Hexagons.** H3 has steps of seven in area, so 2.6 in width. Each world takes the nearest one. Seen on the screen, a hexagon is 1.16 to 1.42
@@ -85,9 +88,32 @@ work on the machine makes more of a difference: when that was heavy, single pict
 - **The worlds hang on one side of the sun,** so that the next one to the left and to the right is always on the screen, at least a part of it.
 - **The map is lit from the side of the sun,** and 2.4 times as bright as in the game. From above the camera, as in the game, the worlds
   look flat, and as bright as in the game they look dull next to the sun.
-- **A world is two lights.** The lamps are those of Home, in the same places, with the same balance between them. Ground, ships and rocks are grey
-  and white everywhere. The two colours of a world are strong, 56 to 140 degrees apart and never opposite, so that a third clear one
-  appears where they meet, as violet does on Home. They are in `worlds/worldLights.ts`. Pale and Ultima are icy, so they are paler.
+- **A world is its lamps.** Ground, ships and rocks are grey and white everywhere. All worlds have the lamps of Home, in the same places, with the
+  same balance between them. Two colours of a world are strong and never opposite, so that a third clear one appears where they
+  meet, as violet does on Home. They are in `worlds/worldLights.ts`.
+- **What most worlds have besides,** so that no two are lit alike:
+
+  | World  | Light                                                                                          |
+  | ------ | ---------------------------------------------------------------------------------------------- |
+  | Ultima | one cold light from the side of the sun, and a night where the lamp over the ship is a third as strong |
+  | Pale   | soft silver, and the teal and magenta of Home from the side where that hangs                    |
+  | Brim   | deep red all over, amber from the side of Magnus, and an eclipse                                |
+  | Cinder | a sunset of three colours: yellow, hot pink and violet                                          |
+  | Amber  | two colours as before, and an eclipse                                                           |
+  | Rust   | two colours with a sharp edge between them                                                      |
+  | Deep   | three colours that lean to one side and drift round the globe in 3 minutes                      |
+  | Halo   | two colours, and the thin shadows of its rings                                                  |
+  | Magnus | amber and crimson in turns from north to south, and the round shadow of Brim                    |
+
+- **Slow and rare.** Brim is dark for about 40 seconds in 5 minutes, and Amber for about 35 seconds in 7. The shadow of a moon is on its planet for about
+  as long, and one can fly into it and out again. Home has no eclipse.
+- **An eclipse goes by what one sees.** The sun and the planets look 0.6 times as large in the sky, so the shadow is as much smaller. It is dark while the
+  sun is behind the planet, and not a moment longer.
+- **How dark it gets.** On Brim a sixth of the light is left, because the glow of Magnus stays. Amber has no such glow, and with a sixth it was a black
+  ball. It keeps two fifths, so one still sees its two colours and where one has flown.
+- **Left out:** a glow from Halo on Amber. Mint on purple is grey.
+- **Magnus hangs 7 degrees further back** on its orbit than at first. Home was before the sun as seen from Brim, just when the eclipse began.
+- **The sun has the stripes of an old sunset,** and is the only thing that shines by itself.
 - **In the sky the bodies are half see-through,** and look 0.6 times as large as from their distance on the map. Larger or less see-through ones
   looked like walls, and one could not see where a dark globe ends in front of a dark giant. Their lamp is nearer to the camera than on the
   map, or most of them would show their night side.
