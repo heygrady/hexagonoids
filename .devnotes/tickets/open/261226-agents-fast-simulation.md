@@ -16,6 +16,8 @@ The newest game, and not `91503214` or `feat/neat-agent`. Of the engine and the 
 - **How pilots train.** `scenarios/` and `curriculum/` are gone. `flyTogether` replaces them: ten pilots fly in one world as each other's opponents, with
   a rule-based pilot in the place of the person. A pilot that crashes makes room for the next.
 - **What they are scored for.** `goals.ts` has a hunter, a miner and a generalist. `dodging.ts` finds the moments before a crash and replays them.
+- **Where to look.** In `packages/hexagonoids-environment/src/`: `evaluation/flyTogether.ts`, `evaluation/dodging.ts`, `evaluation/goals.ts`,
+  `evaluation/flightRecorder.ts` and `encoding/`.
 - **What they see.** 30 numbers and not 90: `encoding/layout.ts`. Two of them say where to aim, and one group how soon something hits.
 - **Rocks.** There are no waves any more. A globe has a number of rocks and gets it back: `rock/globeRocks.ts`.
 - **Worlds.** The radius is a value of the game, not a constant. There are eleven worlds.
