@@ -173,6 +173,18 @@ describe.each([
     expect(problems).toEqual([])
   })
 
+  /** The worlds take turns. With the 8 opponents that a player has at first, these go first. */
+  const FIRST = [
+    'amber',
+    'brim',
+    'cinder',
+    'halo',
+    'haze',
+    'magnus',
+    'pale',
+    'rust',
+  ]
+
   it('trains the pilots of the arena when their ships are away, and goes on after a reload', async () => {
     await page.addInitScript(() => {
       window.learning = {}
@@ -207,7 +219,9 @@ describe.each([
 
     // All ships are away at the start of a game.
     await page.keyboard.press('Space')
-    await expect.poll(learning).toEqual({ generalist: 1, hunter: 1, miner: 1 })
+    await expect
+      .poll(learning)
+      .toEqual(Object.fromEntries(FIRST.map((world) => [world, 1])))
     await average.waitFor({ state: 'attached' })
 
     await page.keyboard.press('Escape')
@@ -221,12 +235,20 @@ describe.each([
 
     await page.reload()
     await arena.click()
-    await average.waitFor({ state: 'attached' })
+    // One has the populations, and it learns nothing before a ship is lost.
+    await expect.poll(() => workers().length).toBeGreaterThan(1)
     expect(await learning()).toEqual({})
     await page.keyboard.press('Space')
     await expect
-      .poll(async () => Object.values(await learning()).map((n) => n > 1))
-      .toEqual([true, true, true])
+      .poll(async () => {
+        const all = Object.entries(await learning()).toSorted()
+        return Object.fromEntries(all.map(([world, n]) => [world, n > 1]))
+      })
+      // The two that stayed at home the last time go first now, and they are new.
+      .toEqual({
+        ...{ cinder: true, brim: true, haze: true, magnus: true },
+        ...{ pale: true, rust: true, deep: false, ultima: false },
+      })
     expect(problems).toEqual([])
   })
 
@@ -260,7 +282,7 @@ describe('the files of the production build', () => {
       expect(page.length).toBeGreaterThan(0)
       for (const source of page) {
         expect(source).toMatch(
-          /\/((train|population)\.worker|savedPopulations|heroes)\.ts$/
+          /\/((train|population)\.worker|savedPopulations|heroes|colonies|populations)\.ts$/
         )
       }
     }
