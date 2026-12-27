@@ -7,10 +7,8 @@ import { useGameScreen } from '../menu/GameScreenProvider'
 import {
   aimMoods,
   aimTrack,
-  crowdAround,
   type Moods,
   moveMoods,
-  nextCombatState,
   type TrackChoice,
   type TrackContext,
 } from './moods'
@@ -56,27 +54,21 @@ export function useMoods(): Accessor<Moods> {
   return moods
 }
 
-/** Which sheet, style, and tempo glide should play for the current screen, world, and crowd. */
+/**
+ * Which sheet, style, rig, and tempo glide should play for the current screen
+ * and world. Never changes mid-flight due to nearby rocks or ships.
+ */
 export function useTrack(): Accessor<TrackChoice> {
   const { state } = useEngine()
   const frame = useFrame()
   const { screen, paused } = useGameScreen()
 
   let prevContext: TrackContext | undefined
-  let inCombat = false
 
   const pick = () => {
     const { phase, sub } = screen()
     const context = resolveTrackContext(phase, sub, paused(), frame.map.isOpen)
-    const crowd =
-      context === 'playing'
-        ? crowdAround(state, pointUnderCamera(frame.view))
-        : 0
-    const next = aimTrack(context, state.world.id, crowd, {
-      inCombat,
-      prevContext,
-    })
-    inCombat = context === 'playing' ? nextCombatState(inCombat, crowd) : false
+    const next = aimTrack(context, state.world.id, { prevContext })
     prevContext = context
     return next
   }
@@ -86,8 +78,7 @@ export function useTrack(): Accessor<TrackChoice> {
     setTrack((prev) =>
       prev.sheet === next.sheet &&
       prev.style === next.style &&
-      prev.rig === next.rig &&
-      prev.tempoBars === next.tempoBars
+      prev.rig === next.rig
         ? prev
         : next
     )

@@ -87,11 +87,6 @@ export interface TrackChoice {
 /** Where the player currently is, for choosing the active soundtrack sheet. */
 export type TrackContext = 'menu' | 'setup' | 'map' | 'playing'
 
-/** Weighted nearby objects at or above which arena combat escalates to `forge-1`. */
-export const HIGH_CROWD = 12
-/** Weighted nearby objects at or below which combat drops back to the world's base track. */
-export const LOW_CROWD = 6
-
 /** Smooth tempo glide between menus or across the solar map. */
 export const GLIDE_TEMPO_BARS = 8
 /** Punchy tempo glide when launching from menus/map into active gameplay. */
@@ -109,8 +104,8 @@ const WORLD_TRACKS: Record<WorldId, BaseTrack> = {
   rust: { sheet: 'circuit-1', style: 'grid', rig: 'grid' },
   cinder: { sheet: 'crown-1', style: 'starlight', rig: 'grid' },
   halo: { sheet: 'crown-1', style: 'starlight', rig: 'grid' },
-  magnus: { sheet: 'pulse-song-1', style: 'outrun', rig: 'outrun' },
-  brim: { sheet: 'forge-1', style: 'darksynth', rig: 'outrun' },
+  magnus: { sheet: 'pulse-song-1', style: 'outrun', rig: 'grid' },
+  brim: { sheet: 'forge-1', style: 'darksynth', rig: 'grid' },
 }
 
 const MENU_TRACK: BaseTrack = {
@@ -123,36 +118,21 @@ const MAP_TRACK: BaseTrack = {
   style: 'starlight',
   rig: 'grid',
 }
-const COMBAT_TRACK: BaseTrack = {
-  sheet: 'forge-1',
-  style: 'darksynth',
-  rig: 'outrun',
-}
-
-/**
- * Hysteresis for high-crowd combat music: enters at `HIGH_CROWD` (12) and
- * exits only once the area clears down to `LOW_CROWD` (6).
- */
-export function nextCombatState(inCombat: boolean, crowd: number): boolean {
-  if (inCombat) return crowd > LOW_CROWD
-  return crowd >= HIGH_CROWD
-}
 
 export interface AimTrackOptions {
-  /** Whether the previous tick was already in escalated high-crowd combat. */
-  inCombat?: boolean
   /** Previous track context, used to make menu/map -> playing transitions punchy. */
   prevContext?: TrackContext
 }
 
 /**
- * Selects the soundtrack sheet, style, and tempo glide for the active screen,
- * world, and nearby crowd.
+ * Selects the soundtrack sheet, style, rig, and tempo glide for the active
+ * screen and world. Kept rock-steady during flight: `crowdAround` only drives
+ * `moods.energy` (vertical stem layering and brightness), never track/tempo
+ * switches mid-flight.
  */
 export function aimTrack(
   context: TrackContext,
   worldId: WorldId,
-  crowd = 0,
   options: AimTrackOptions = {}
 ): TrackChoice {
   const starting =
@@ -165,9 +145,7 @@ export function aimTrack(
   if (context === 'map' || context === 'setup') {
     return { ...MAP_TRACK, tempoBars }
   }
-  const escalated = nextCombatState(options.inCombat ?? false, crowd)
-  const base = escalated ? COMBAT_TRACK : WORLD_TRACKS[worldId]
-  return { ...base, tempoBars }
+  return { ...WORLD_TRACKS[worldId], tempoBars }
 }
 
 /** How much is going on around a place. The ship right there is the player's, and does not count. */
@@ -193,9 +171,9 @@ export function aimMoods(
   return { ...air, energy: ALONE + (WILD - ALONE) * wildness }
 }
 
-/** Seconds in which most of a change is done. It gets busy sooner than calm. */
-const RISE = 6
-const FALL = 14
+/** Seconds in which most of a change is done. It breathes like a film score: slower to rise and even slower to fall. */
+const RISE = 10
+const FALL = 18
 /** The way from one world to another. */
 const TRAVEL = 8
 
