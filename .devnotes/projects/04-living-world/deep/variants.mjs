@@ -51,10 +51,12 @@ export const VARIANTS = {
       ],
     },
   },
-  /** All flights in a world count as one long flight, and its score is points a minute: `measure.mjs` says that it has less luck. */
-  rate: { build: 'rate', options: {} },
-  rate24: { build: 'rate', options: { games: 24 } },
-  rate40: { build: 'rate', options: { games: 40 } },
+  /**
+   * All flights in a world count as one long flight, and its score is the root of its points a minute, less for a bad aim and for
+   * standing still, times the share of close calls. `measure.mjs` says that it has less luck. Nobody learned with it yet.
+   */
+  root: { build: 'root', options: {} },
+  root24: { build: 'root', options: { games: 24 } },
   /** An old population with young visitors, see `visit.mjs`. */
   visit: { build: 'lessons', options: {} },
   /** Close calls for a population that learned without them for 1,000 generations. */
