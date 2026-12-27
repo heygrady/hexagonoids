@@ -8,5 +8,6 @@ export {
   roundDone,
   shipLost,
   trialDone,
+  turnDone,
   worldSeen,
 } from './events.js'

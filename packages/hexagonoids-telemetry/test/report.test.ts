@@ -11,6 +11,7 @@ import {
   roundDone,
   shipLost,
   trialDone,
+  turnDone,
   worldSeen,
 } from '../src/index.js'
 import { list, report } from '../src/report.js'
@@ -202,6 +203,51 @@ it('says what everybody dies of', () => {
     '25%',
     '0.5',
   ])
+})
+
+it('keeps the populations of the worlds apart', () => {
+  const mars = { goal: 'hunter', from: 'mars', fresh: false, generation: 7 }
+  const worlds = report(
+    session(
+      generation(1),
+      event(trialDone, { ...mars, points: 900 }),
+      event(generationDone, {
+        ...mars,
+        best: 1,
+        species: 1,
+        links: 500,
+        ms: 100,
+        workers: 6,
+      }),
+      lost({}),
+      lost({ from: 'mars' })
+    )
+  )
+  expect(cells(worlds, 'hunter')?.slice(0, 3)).toEqual([
+    'hunter',
+    '1 to 1',
+    '0',
+  ])
+  expect(cells(worlds, 'mars')?.slice(0, 3)).toEqual([
+    'mars (hunter)',
+    '7 to 7',
+    '1',
+  ])
+  const [, losses = ''] = worlds.split('What do they die of?')
+  expect(cells(losses, 'mars')?.slice(0, 2)).toEqual(['mars (hunter)', '1'])
+})
+
+it('says how good the envoys are, the best world first', () => {
+  expect(page).toContain('No envoy has finished a turn.')
+  const turn = (from: string, points: number) =>
+    event(turnDone, { from, points })
+  const turns = [turn('pluto', 100), turn('mars', 900), turn('mars', 300)]
+  const [, league = ''] = report(
+    session(...turns, turn('mars', 5000), turn('pluto', 200))
+  ).split('How good are the envoys of the worlds?')
+  expect(cells(league, 'mars')).toEqual(['mars', '3', '900', '300', '5,000'])
+  expect(cells(league, 'pluto')).toEqual(['pluto', '2', '150', '100', '200'])
+  expect(league.indexOf('mars')).toBeLessThan(league.indexOf('pluto'))
 })
 
 it('says whether the player met them', () => {

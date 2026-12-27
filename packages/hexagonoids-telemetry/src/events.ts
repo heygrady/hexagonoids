@@ -1,10 +1,14 @@
 import { defineEvent } from '@heygrady/telemetry'
 
-/** The version of a hunter, miner or generalist, and how far it is. */
-interface Pilot {
+/** A population: hunters, miners or generalists, and which world they are from. */
+type Population = {
   goal: string
-  generation: number
+  /** Missing for the populations of Earth, and for all in builds where the worlds had none. */
+  from?: string
 }
+
+/** The version of a pilot. */
+type Pilot = Population & { generation: number }
 
 /** A game began, or a world of the overseer. */
 export const gameStarted = defineEvent<{
@@ -16,55 +20,59 @@ export const gameStarted = defineEvent<{
   opponents?: number
   rocks?: string
   population?: string
-  /** The generations that the pilots for each goal have had by then. */
+  /** The generations that each population has had by then, by the name of its world. Those of Earth have the name of a goal. */
   generations?: Record<string, number>
 }>('hexagonoids.game')
 
 /** A population of pilots has a new generation. */
-export const generationDone = defineEvent<{
-  goal: string
-  /** It lives for one game only, and nothing of it is saved. */
-  fresh: boolean
-  generation: number
-  /** What the best network got in training, and what all of them got on average. */
-  best: number
-  average?: number
-  species: number
-  /** Of the best network. */
-  links: number
-  /** How long this generation took. */
-  ms: number
-  workers: number
-}>('hexagonoids.generation')
+export const generationDone = defineEvent<
+  Population & {
+    /** It lives for one game only, and nothing of it is saved. */
+    fresh: boolean
+    generation: number
+    /** What the best network got in training, and what all of them got on average. */
+    best: number
+    average?: number
+    species: number
+    /** Of the best network. */
+    links: number
+    /** How long this generation took. */
+    ms: number
+    workers: number
+  }
+>('hexagonoids.generation')
 
 /** A champion has flown in games that had no part in its training. See `tryOut` in the app. */
-export const trialDone = defineEvent<{
-  goal: string
-  fresh: boolean
-  /** The one that it is the champion of. */
-  generation: number
-  /** What a pilot made there, on average. */
-  points: number
-}>('hexagonoids.trial')
+export const trialDone = defineEvent<
+  Population & {
+    fresh: boolean
+    /** The one that it is the champion of. */
+    generation: number
+    /** What a pilot made there, on average. */
+    points: number
+  }
+>('hexagonoids.trial')
 
 /** A population has learned while one of its ships was away. */
-export const lessonDone = defineEvent<{
-  goal: string
-  fresh: boolean
-  /** How many generations its lost ships were still worth at the start. More than it finished means that it is behind. */
-  owed: number
-  /** How many it finished. */
-  generations: number
-  ms: number
-}>('hexagonoids.lesson')
+export const lessonDone = defineEvent<
+  Population & {
+    fresh: boolean
+    /** How many generations its lost ships were still worth at the start. More than it finished means that it is behind. */
+    owed: number
+    /** How many it finished. */
+    generations: number
+    ms: number
+  }
+>('hexagonoids.lesson')
 
 /** The best network of a generation. The network itself is the attachment, so that it can fly in the engine without a page. */
-export const championKept = defineEvent<{
-  goal: string
-  fresh: boolean
-  generation: number
-  best: number
-}>('hexagonoids.champion')
+export const championKept = defineEvent<
+  Population & {
+    fresh: boolean
+    generation: number
+    best: number
+  }
+>('hexagonoids.champion')
 
 /** A ship was lost. */
 export const shipLost = defineEvent<
@@ -100,6 +108,13 @@ export const roundDone = defineEvent<{
   /** Of each player. */
   points: Record<string, number>
 }>('hexagonoids.round')
+
+/** The envoy of a world has lost its last ship in the arena on Earth. These points decide its place in the league. */
+export const turnDone = defineEvent<{
+  from: string
+  /** What it made with all of its ships. They can be from more than one round, and from more than one game. */
+  points: number
+}>('hexagonoids.turn')
 
 /** What the person saw in the last ten seconds: what has its middle in the picture, also from further away. */
 export const worldSeen = defineEvent<{
