@@ -47,12 +47,12 @@ person was on Home with 80 rocks, and nobody knows yet how fast people are elsew
 | 9     | Deep   | 112   | 10     | 0%                          | 7%                                       | 47%                                              |
 | 10    | Ultima | 128   | 7      | 0%                          | 18%                                      | 67%                                              |
 
-### A second table
+### Two tables for the pilots
 
-It is in the code next to the first one, and not in use. The number of pilots goes by the place alone there and never falls, so Haze is not harder than
-the two worlds after it. Eight is the most: with more, small worlds get crowded. The owner's first games decide which one it is.
+Both are in the code. The second one is in use: the number of pilots goes by the place alone and never falls, so Haze is not harder than the two
+worlds after it. Eight is the most: with more, small worlds get crowded. The first one gives a giant more pilots than a small world.
 
-| Place | World  | Pilots now | Won by a person | Pilots by place | Won by a person |
+| Place | World  | Pilots by size | Won by a person | Pilots by place | Won by a person |
 | ----- | ------ | ---------- | --------------- | --------------- | --------------- |
 | 1     | Pale   | 3          | 99 to 100%      | 3               | 99 to 100%      |
 | 2     | Rust   | 5          | 89 to 98%       | 4               | 98 to 100%      |
@@ -90,3 +90,4 @@ The number of pilots decides it, and the rocks hardly do. Of 36 rounds on each w
 - 2026-12-26: the first version.
 - 2026-12-26: opponents keep their points from round to round now, so a world has a count of its own for each round.
 - 2026-12-26: the end with all worlds and the list of high scores, and the second table.
+- 2026-12-26: the table by place is in use.

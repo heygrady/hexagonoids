@@ -71,6 +71,7 @@ Two folders have plain functions and no Solid:
 | `arrivals.ts`     | how large a new ship or rock is while it comes in, and a rock that goes     |
 | `cells.ts`        | which hexagons are lit, and how they fade                                   |
 | `debris.ts`       | sparks, and the pieces of a broken ship                                     |
+| `bodies.ts`       | the other worlds in the sky, and the light on all of them                   |
 | `light.ts`        | the colour of the light over the camera                                     |
 | `drawHud.ts`      | all of the hud: the three below, and how it goes away at the end of a game  |
 | `score.ts`        | the score and the lives                                                     |
@@ -87,9 +88,22 @@ makes everything that depends on it anew when a game starts on another world: th
 tells the renderer which ball to draw. The camera is as high over the ground everywhere, so a ship is as large on the screen as on Home.
 Things behind the horizon are not drawn. On a small world that is much of what is near, and the ball lets light through.
 
-`worlds/worldLights.ts` has the light of each world: a colour over each pole, and how bright it is. Nothing is painted. The address
-`?world=pale` puts the page on another world, and no menu says so. The numbers of opponents and ships in the menu are those of
+The address `?world=pale` puts the page on another world, and no menu says so. The numbers of opponents and ships in the menu are those of
 Home, and `menu/settings.ts` makes them fit. Of the games on one world, only those on Home have high scores.
+
+**The light of a world** is in `worlds/worldLights.ts`: a colour over each pole, and how bright it is. The ground is grey everywhere, ships
+and rocks are white, and nothing is painted. Most worlds have a `rig` with more: a third colour, a sharp edge, bands, a glow from the planet, a
+night, or shadows. Home and Haze have none, and the lamps of Lite light all of them.
+
+- **The ground of a world with a rig** and its cells have a shader of their own. Its light is one piece of code, `render/lightShader.ts`, and all
+  bodies in the sky and on the map have the same. `rigOf` in `frame/bodies.ts` fills in its numbers. So a world looks the same from all sides.
+- **Ships, rocks, shots and numbers** have the lamps of Lite on every world. No shadow falls on them, so they are easy to see in the dark. Where
+  the colour is dark to the eye, as crimson is, `forThings` puts some white into their light.
+- **Two moons move,** Brim and Amber, by the clock in `worlds/solarSystem.ts`. It goes on with the game, stands still in a pause and while one
+  looks at another world on the map, and a new game does not set it back. Nothing else about the light has a time of its own, except the colours
+  of Deep, which drift.
+- **Eclipses follow from that table and that clock.** When the planet is before the sun in the sky of the moon, the moon gets dark. When the moon
+  is before the sun, its round shadow wanders over the ground of the planet. `eclipse` in the rig says how much light is left.
 
 **A new game** has to call `frame.startGame()`, right after the engine starts it. That puts the camera over the ship.
 
@@ -118,23 +132,26 @@ camera, so the way there is a flight. Left and right go from world to world, thr
 to the world of the game. The name of a world is all that the screen says.
 
 - **Where everything is** is in `worlds/solarSystem.ts`: the worlds, and five bare bodies that nobody can go to. The distances are
-  pressed together much more than the sizes. Nothing moves along its orbit.
+  pressed together much more than the sizes. Two moons go round their planets, once in 5 and in 7 minutes.
 - **The world of the game stays in the middle of the scene,** and the map is laid around it. So nothing that draws the game knows of the
   map. `map.camera()` is between the camera of the game and that of the map, and `map.things` shrinks ships and rocks on the way.
 - **The lamps can only shine on one world,** which is `map.lit`. That one has the real globe. The others have a shader that does the
-  same sums (`mapShaders.ts`), with the light from `frame/bodies.ts`. A bare body has the light of the world that it belongs to. The real
-  lamps go to the chosen world as soon as the cells of the game's world are dark, and nobody sees the change: a browser test
+  same sums (`mapShaders.ts` and `lightShader.ts`), with the light from `frame/bodies.ts`. A bare body has the light of the world that it belongs
+  to. The real lamps go to the chosen world as soon as the cells of the game's world are dark, and nobody sees the change: a browser test
   compares both, and they are the same to 6 steps of 255. **If a lamp or the material of the globe changes in `renderer.ts`, change
-  `mapShaders.ts` too.** That test fails otherwise.
+  those shaders too.** That test fails otherwise.
 - **Orbits and rings** are circles in one list. A shader makes their lines equally thick on the screen, however far away they are. The
   orbit of the chosen world leaves room for its name.
+- **A moon that moves** takes the camera along, or it would always be a little ahead, and the picture would jump on arrival. Its orbit rises
+  behind the planet (`rise`), so the planet never hides it. While it is behind the planet its name is beside it, and not on the planet.
+  The name fades over when the moon gets there.
 - **`mapScene.ts` makes the shapes** of the other bodies right after the first picture, which takes about 0.05 seconds once. While none of them
   is in the picture its lists are empty, and the game draws just what it drew before.
 - **Only the world on the screen goes on.** `useGameLoop` does nothing while the camera is at another one, and nothing is heard on the map.
 - The map has room for one more line under the name.
 
 **The sky** has the same bodies, on every world and in every mode. They are the shapes of the map, from the same table, so one sees
-each of them in the direction where the map has it. They stand still, and rise and set because one flies round the globe. Nothing goes on there.
+each of them in the direction where the map has it. They rise and set because one flies round the globe. Nobody plays there.
 
 - **They are always behind the globe.** On the map some are nearer than the camera is when it shows the whole globe. So `spreadOf` moves
   all of them away and makes them larger by the same amount, which looks the same from the camera.
@@ -281,7 +298,8 @@ The arena, from world to world. `campaign/campaign.ts` has the rules and what is
 - **Who wins a round** is in `campaign/roundPoints.ts`: the player, with more points than all pilots of the world together have made in this round.
   Two of three rounds open the next world. Fewer, and the next three rounds begin at once on the same one.
 - **The flight** (`campaign/crossing.ts`) goes up to the map, over to the next world and down with 3, 2, 1. It uses the overseer's map,
-  but no key does anything there. The first world begins with it as well.
+  but no key does anything there. The first world begins with it as well. The clock of the moons stands still on the way and never jumps, so
+  Brim and Amber have their eclipses here too, whichever round it is.
 - **The board** has that sum below the list, with the name of the world. The lines above it have what each pilot has made with
   its four ships, also in earlier rounds. After a round it does not open into a list of all: `frame/versus.ts` draws
   the player next to the world, one line for each round so far.

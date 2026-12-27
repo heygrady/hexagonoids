@@ -26,6 +26,7 @@ import { opponentsOn } from '../src/components/hexagonoids/menu/settings'
 import { FIELD_OF_VIEW } from '../src/components/hexagonoids/render/camera'
 import { createRenderer } from '../src/components/hexagonoids/render/renderer'
 import {
+  setClock,
   type BodyId,
   placeOf,
   turnOf,
@@ -41,10 +42,13 @@ export interface Look {
   lat: number
   lng: number
   sees?: BodyId | 'sun'
+  over?: boolean
   zoom: Zoom
   seconds: number
   /** Another light than the one of the world. */
   light?: WorldLight
+  /** What the clock of the solar system says at the end. */
+  time?: number
 }
 
 const FRAME = 1000 / 60
@@ -56,7 +60,13 @@ const renderer = createRenderer(canvas, (error) => {
 })
 
 /** The place from where a body is halfway between the globe and the right edge of the screen, or as near to that as it gets. */
-function placeToSee(id: WorldId, body: BodyId | 'sun', zoom: Zoom) {
+function placeToSee(
+  id: WorldId,
+  body: BodyId | 'sun',
+  zoom: Zoom,
+  /** Whether the body is behind the camera, and over the player. */
+  over: boolean
+) {
   const view = createView(worldOf(id), innerWidth, innerHeight)
   view.zoom = zoom
   easeZoom(view, 60_000)
@@ -66,12 +76,13 @@ function placeToSee(id: WorldId, body: BodyId | 'sun', zoom: Zoom) {
     .subtract(placeOf(id))
     .applyRotationQuaternion(new Quaternion(-x, -y, -z, w))
     .normalize()
+    .scaleInPlace(over ? -1 : 1)
   const half = Math.tan(FIELD_OF_VIEW / 2)
   const edge = (half * innerWidth) / innerHeight
   const globe = Math.tan(
     Math.asin(Math.min(0.99, view.world.radius / view.distance))
   )
-  const goal = Math.min(edge * 0.8, (globe + edge) / 2)
+  const goal = over ? 0 : Math.min(edge * 0.8, (globe + edge) / 2)
   let best = { off: Number.POSITIVE_INFINITY, lat: 0, lng: 0 }
   for (let lat = -88; lat <= 88; lat += 1) {
     for (let lng = -180; lng < 180; lng += 1) {
@@ -96,9 +107,12 @@ function placeToSee(id: WorldId, body: BodyId | 'sun', zoom: Zoom) {
   return best
 }
 
-async function look({ sees, ...what }: Look) {
+async function look({ sees, over = false, ...what }: Look) {
   const { world: id, zoom, seconds, light } = what
-  const { lat, lng } = sees === undefined ? what : placeToSee(id, sees, zoom)
+  const time = (what.time ?? seconds) * 1000
+  setClock(time)
+  const { lat, lng } =
+    sees === undefined ? what : placeToSee(id, sees, zoom, over)
 
   const { lists, draw, commit } = await renderer
   if (light !== undefined) Object.assign(WORLD_LIGHTS, { [id]: light })
@@ -143,6 +157,7 @@ async function look({ sees, ...what }: Look) {
     if (left < 300) player.regeneratedAt = null
     frame.fill(lists)
   }
+  setClock(time)
   draw(() => {
     frame.fill(lists)
     commit(frame.picture)

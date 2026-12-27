@@ -287,7 +287,8 @@ it('has the same colours for a world on the map with the lamps and without', asy
   // The shapes of the map take a moment.
   await page.waitForTimeout(500)
   const empty = await show(page)
-  for (const id of ['home', 'halo', 'deep', 'ultima'] as const) {
+  // The first two have the lamps of Lite, and the others have a light of their own.
+  for (const id of ['home', 'haze', 'halo', 'ultima'] as const) {
     const [lit, far] = [await world(id, 'lit'), await world(id, 'far')]
     expect(different(lit, empty)).toBeGreaterThan(1000)
     const steps = lit.pixels.map((value, i) =>
@@ -297,6 +298,17 @@ it('has the same colours for a world on the map with the lamps and without', asy
     const visible = steps.filter((step) => step > 6).length
     expect(visible / different(lit, empty)).toBeLessThan(0.01)
   }
+  expect(problems).toEqual([])
+})
+
+it('has the other bodies in the first picture that shows them', async () => {
+  const { page, problems } = await open()
+  await page.evaluate(() => window.tools.drawTwo('deep'))
+  // A green ball near the middle, and nothing around it.
+  const picture = await readPicture(page)
+  const sky = { red: 15, green: 23, blue: 41 }
+  expect(colorAt(picture, 5, 5)).toEqual(sky)
+  expect(colorAt(picture, 634, 208).green).toBeGreaterThan(80)
   expect(problems).toEqual([])
 })
 

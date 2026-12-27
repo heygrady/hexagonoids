@@ -54,6 +54,10 @@ import {
   SHIP_SHAPES,
   type ShipLook,
 } from '../../src/components/hexagonoids/ship/shipShapes'
+import {
+  clockNow,
+  setClock,
+} from '../../src/components/hexagonoids/worlds/solarSystem'
 import { isInPicture } from '../helpers/onScreen'
 
 const FRAME = 1000 / 60
@@ -741,6 +745,25 @@ describe('a ship', () => {
     }
     expect([0, 0.4, 0.6, 1.1, 1.6].map(flamesAt)).toEqual([1, 1, 0, 1, 0])
   })
+})
+
+it('moves the moons with the time of the game, and never at a stroke', () => {
+  const { state, frame, next, draw } = start()
+  setClock(100_000)
+  for (let i = 0; i < 60; i++) next()
+  expect(clockNow()).toBeCloseTo(101_000)
+  // In a pause, and on the map.
+  for (let i = 0; i < 60; i++) draw()
+  expect(clockNow()).toBeCloseTo(101_000)
+  // The next game has a clock of its own, and so has the world that an overseer comes back to.
+  for (const now of [0, 600_000, 20_000]) {
+    state.now = now
+    frame.startGame()
+    draw()
+  }
+  expect(clockNow()).toBeGreaterThan(100_999)
+  expect(clockNow()).toBeLessThan(101_050)
+  setClock(0)
 })
 
 it('forgets the last game when a new one starts', () => {

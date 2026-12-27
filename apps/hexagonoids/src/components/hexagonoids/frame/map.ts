@@ -25,17 +25,19 @@ import {
   mapDistance,
   lampBetween,
   mapLampOver,
+  nudgeAt,
 } from '../render/camera'
 import {
   addCircle,
   type ColoredInstances,
   type Lists,
 } from '../render/instances'
-import { BALL_OPACITY, SUNLIGHT } from '../render/lamps'
+import { BALL_OPACITY } from '../render/lamps'
 import type { MapStand } from '../render/mapScene'
 import {
   ALL_BODIES,
   type BodyId,
+  goesRound,
   HALO_RINGS,
   isBare,
   lightedAs,
@@ -53,7 +55,9 @@ import {
   type BodyPlace,
   createSkyTest,
   inverse,
+  lightGround,
   reachOf,
+  SKY_SIZE,
   spreadOf,
 } from './bodies'
 import { BELOW_CAMERA, HALF_SCREEN, hudAt } from './hud'
@@ -74,6 +78,11 @@ const ARRIVED = 0.0005
 /** The name of a world: how large, and how far below. Both are shares of half of the screen's height. */
 const NAME_SIZE = 0.1
 const NAME_GAP = 0.1
+/** The same when it is beside a moon, and about how wide it is with the words below it. */
+const NAME_ASIDE = 0.05
+const NAME_WIDTH = 0.45
+/** How long it takes to fade, when it changes to another side of a moon. */
+const NAME_MS = 400
 /** The words below it: how large next to the name, and how far below, in their own size. */
 const NOTE_SIZE = 0.5
 const NOTE_GAP = 1.9
@@ -100,10 +109,7 @@ const SKY_NIGHT = 0.5
 const SKY_OPACITY = 0.5
 /** In the sky, a body that looks smaller than this (the sine of the angle) could be taken for a shot. It is not there. */
 const SMALLEST = 0.003
-/** On the map all distances are pressed together. In the sky everything looks this much smaller, as if it were further away. */
-const SKY_SIZE = 0.6
-/** A sun that is less bright is redder. */
-const SKY_SUN = [0.58, 0.4, 0.14] as const
+const SKY_SUN = 0.75
 const SKY_RINGS = 0.45
 /** The space between two of Halo's rings, but for the gap, is filled with this share of their light. */
 const RING_BANDS = [
@@ -225,45 +231,40 @@ function paint(
 /** Half of the screen's height, at a distance of 1. */
 const slope = Math.tan(FIELD_OF_VIEW / 2)
 
-/** Everything about a body that never changes. */
-const SPOTS = Object.fromEntries(
-  ALL_BODIES.map((id) => {
-    const place = placeOf(id)
-    const focus = place.scale(1 - PULL).addInPlace(MIDDLE.scale(PULL))
-    return [
-      id,
-      {
-        place,
-        turn: turnOf(id),
-        focus,
-        orbit: orbitOf(id),
-        light: lightOf(id),
-        below: radiusOf(id) * (id === 'halo' ? RINGS_BELOW : 1),
-      },
-    ]
-  })
-) as Record<
-  BodyId,
-  {
-    place: Vector3
-    turn: Quaternion
-    focus: Vector3
-    orbit: ReturnType<typeof orbitOf>
-    light: LightColor
+const LIGHTS = Object.fromEntries(
+  ALL_BODIES.map((id) => [id, lightOf(id)])
+) as Record<BodyId, LightColor>
+
+/** Everything about a body that the map needs. */
+const spotOf = (id: BodyId) => {
+  const place = placeOf(id)
+  return {
+    place,
+    turn: turnOf(id),
+    get focus() {
+      return place.scale(1 - PULL).addInPlace(MIDDLE.scale(PULL))
+    },
+    orbit: orbitOf(id),
+    light: LIGHTS[id],
     /** How far down it goes on the screen, with all that belongs to it. */
-    below: number
+    below: radiusOf(id) * (id === 'halo' ? RINGS_BELOW : 1),
   }
->
+}
 
 export function createMap(view: View): WorldMap {
   let chosen = view.world
   let note = ''
+  let nameSide: 'below' | 'left' | 'right' = 'below'
+  /** Goes down to 0 and up again when the name changes to another side of a moon. */
+  let nameShare = 1
   /** How far the camera is on its way from the game to the map. */
   const share = still()
   /** What it looks at, in the space of the map. */
   const focus = { x: still(), y: still(), z: still() }
   const height = still(Math.log(mapDistance(chosen)))
   const glow = still(1)
+  /** The world of the game, and where it was in the last picture. */
+  let last = { id: view.world.id, place: placeOf(view.world.id) }
 
   const isOpen = () => view.zoom === 'map'
   const isShown = () => share.value > 0
@@ -278,11 +279,11 @@ export function createMap(view: View): WorldMap {
 
   /** From the space of the map to the scene, which is that of the game's world. */
   const toScene = (point: Vector3) => {
-    const { place, turn } = SPOTS[view.world.id]
+    const { place, turn } = spotOf(view.world.id)
     return point.subtract(place).applyRotationQuaternion(inverse(turn))
   }
   const turned = (turn: Quaternion) =>
-    inverse(SPOTS[view.world.id].turn).multiply(turn)
+    inverse(spotOf(view.world.id).turn).multiply(turn)
 
   /** How much is left of the sky of the game. */
   const sky = () => {
@@ -305,7 +306,7 @@ export function createMap(view: View): WorldMap {
   const placement = (id: BodyId): BodyPlace =>
     id === view.world.id
       ? HERE
-      : placeIn(eyeOf(camera()), SPOTS[id].place, SPOTS[id].turn)
+      : placeIn(eyeOf(camera()), spotOf(id).place, spotOf(id).turn)
 
   const camera = (): CameraPlace => {
     const { rotation, distance } = view
@@ -333,7 +334,7 @@ export function createMap(view: View): WorldMap {
     const world = lit()
     const { place, turn } = placement(world.id)
     const over = Vector3.Up().applyRotationQuaternion(rotation)
-    const goal = mapLampOver(SPOTS[world.id].place).applyRotationQuaternion(
+    const goal = mapLampOver(spotOf(world.id).place).applyRotationQuaternion(
       turned(Quaternion.Identity())
     )
     const far = share.value
@@ -348,11 +349,26 @@ export function createMap(view: View): WorldMap {
 
   /** How near the camera is to a world, from 0 to 1. */
   const nearness = (id: WorldId) =>
-    clamp(1 - focusNow().subtract(SPOTS[id].focus).length() / 12)
+    clamp(1 - focusNow().subtract(spotOf(id).focus).length() / 12)
+
+  /** A moon that is behind its planet has its name beside it, away from the planet. Below the moon it would be on that. */
+  const bestSide = () => {
+    const { angle } = orbitOf(chosen.id)
+    if (!goesRound(chosen.id) || Math.sin(angle) <= 0) return 'below'
+    return Math.cos(angle) > 0 ? 'right' : 'left'
+  }
+  const placeName = () => {
+    nameSide = bestSide()
+    nameShare = 1
+  }
+  const choose = (world: World) => {
+    chosen = world
+    placeName()
+  }
 
   const writeName = (list: ColoredInstances, place: CameraPlace) => {
     const { name } = WORLDS[chosen.id]
-    const strength = nearness(chosen.id) * share.value ** 4
+    const strength = nearness(chosen.id) * share.value ** 4 * nameShare
     if (strength < 0.01) return
     const hud = hudAt(place)
     // Where the world is on the screen, in the units of the hud.
@@ -363,17 +379,27 @@ export function createMap(view: View): WorldMap {
       .applyRotationQuaternion(back)
     const unit = BELOW_CAMERA / -from.y
     const size = NAME_SIZE * HALF_SCREEN
-    const below = SPOTS[chosen.id].below * unit + NAME_GAP * HALF_SCREEN + size
-    const bottom = -from.z * unit - below
+    const small = size * NOTE_SIZE
+    const under = small * NOTE_GAP
+    const down =
+      nameSide === 'below'
+        ? spotOf(chosen.id).below * unit + NAME_GAP * HALF_SCREEN + size
+        : (size - (note === '' ? 0 : under)) / 2
+    const bottom = -from.z * unit - down
+    const middle = -from.x * unit
+    const aside = chosen.radius * unit + NAME_ASIDE * HALF_SCREEN
     const start = list.count
     const pen = createPen(list, hud, view.height, strength)
-    pen.wordsAround(name, -from.x * unit, bottom, { size, opacity: 1 })
-    if (note !== '') {
-      const small = size * NOTE_SIZE
-      const under = bottom - small * NOTE_GAP
-      pen.wordsAround(note, -from.x * unit, under, { size: small, opacity: 1 })
+    const write = (words: string, y: number, high: number) => {
+      const style = { size: high, opacity: 1 }
+      if (nameSide === 'below') pen.wordsAround(words, middle, y, style)
+      else if (nameSide === 'right') {
+        pen.wordsFrom(words, middle + aside, y, style)
+      } else pen.words(words, middle - aside, y, style)
     }
-    paint(list, start, list.count, SPOTS[chosen.id].light)
+    write(name, bottom, size)
+    if (note !== '') write(note, bottom - under, small)
+    paint(list, start, list.count, spotOf(chosen.id).light)
   }
 
   return {
@@ -401,7 +427,7 @@ export function createMap(view: View): WorldMap {
       return glow.value
     },
     goTo(world) {
-      if (isOpen() && chosen.id !== world) chosen = worldOf(world)
+      if (isOpen() && chosen.id !== world) choose(worldOf(world))
     },
     get note() {
       return note
@@ -411,17 +437,29 @@ export function createMap(view: View): WorldMap {
     },
     step(by) {
       const next = WORLD_ORDER[WORLD_ORDER.indexOf(chosen.id) + by]
-      if (isOpen() && next !== undefined) chosen = worldOf(next)
+      if (isOpen() && next !== undefined) choose(worldOf(next))
     },
     move(milliseconds, glides) {
       if (!isOpen()) chosen = view.world
-      const home = SPOTS[view.world.id].place
+      const { id } = view.world
+      const home = placeOf(id)
+      // A moon goes on round its planet meanwhile, and takes the camera along. Else that would always be a little behind.
+      if (last.id === id) {
+        for (const axis of ['x', 'y', 'z'] as const) {
+          focus[axis].value += home[axis] - last.place[axis]
+        }
+      }
+      last = { id, place: home }
       if (!isShown()) {
         if (!isOpen()) return
         lookAt(home)
+        placeName()
         Object.assign(height, still(Math.log(mapDistance(chosen))))
       }
-      const goal = isOpen() ? SPOTS[chosen.id].focus : home
+      const way = bestSide() === nameSide ? 1 : -1
+      nameShare = clamp(nameShare + (way * milliseconds) / NAME_MS)
+      if (nameShare === 0) nameSide = bestSide()
+      const goal = isOpen() ? spotOf(chosen.id).focus : home
       const isHome = chosen.id === view.world.id
       const time = glides ? milliseconds : 60_000
       const go = (gliding: Gliding, to: number, stiffness = STIFFNESS) =>
@@ -446,7 +484,7 @@ export function createMap(view: View): WorldMap {
         distance: far,
       }
     },
-    fill({ map: { far, sun, circles, signs } }) {
+    fill({ map: { far, sun, circles, signs, ground } }) {
       const seen = clamp((share.value - 0.1) / 0.5)
       const left = sky()
       /** From how it is in the sky to how it is on the map. */
@@ -468,13 +506,13 @@ export function createMap(view: View): WorldMap {
       const above = Vector3.Up().applyRotationQuaternion(turned(MAP_ROTATION))
       for (const id of ALL_BODIES) {
         if (id === lit().id) continue
-        const { place, turn } = SPOTS[id]
+        const { place, turn } = spotOf(id)
         const at = id === view.world.id ? HERE : placeIn(eye, place, turn)
         if (!isSeen(at, radiusOf(id))) continue
         const toCamera = eye.subtract(at.place).normalize()
         const over = lampBetween(
           toCamera.scaleInPlace(left).addInPlace(above.scale(1 - left)),
-          SPOTS[id].place.applyRotationQuaternion(flat),
+          spotOf(id).place.applyRotationQuaternion(flat),
           change(SKY_NIGHT, 1)
         )
         addBody(far[id], id, at, eye, {
@@ -494,14 +532,22 @@ export function createMap(view: View): WorldMap {
 
       const middle = placeIn(eye, Vector3.Zero(), Quaternion.Identity())
       if (isSeen(middle, SUN_RADIUS)) {
-        const [red, green, blue] = SKY_SUN
-        const [mostRed, mostGreen, mostBlue] = SUNLIGHT
-        addSun(sun, middle, eye, [
-          change(red, mostRed),
-          change(green, mostGreen),
-          change(blue, mostBlue),
-        ])
+        const bright = change(SKY_SUN, 1)
+        const up = new Vector3(0, 0, -1).applyRotationQuaternion(
+          place.rotation.multiply(place.tilt)
+        )
+        addSun(sun, middle, eye, up, [bright, bright, bright])
+        sun.colors[3] = change(0.75, BALL_OPACITY)
       }
+
+      const over =
+        stand()?.lamp ??
+        new Vector3(
+          0,
+          view.distance + SPOTLIGHT_HEIGHT,
+          nudgeAt(view.distance)
+        ).applyRotationQuaternion(view.rotation)
+      lightGround(ground, lit().id, stand() ?? HERE, eye, over, lampOnMap())
 
       const halo = placement('halo')
       if (isSeen(halo, reachOf('halo'))) {
@@ -519,7 +565,7 @@ export function createMap(view: View): WorldMap {
             0,
             radius * halo.scale,
             { ...look, front },
-            [...SPOTS.halo.light, opacity * strength]
+            [...spotOf('halo').light, opacity * strength]
           )
         for (const { from, to, light } of RING_BANDS) {
           const [a = 0, b = 0] = [HALO_RINGS[from], HALO_RINGS[to]]
@@ -530,27 +576,38 @@ export function createMap(view: View): WorldMap {
       if (!isShown()) return
 
       for (const id of ALL_BODIES) {
-        const { orbit, light, below } = SPOTS[id]
+        const { orbit, light, below } = spotOf(id)
         const radius = radiusOf(id)
         const near = isBare(id) ? 0 : nearness(id)
         const faint = isBare(id) ? FAINTEST : FAINT
         const strength = faint + (STRONG - faint) * near
         const gap = (radius * ORBIT_GAP) / orbit.radius
-        // Towards the camera it makes room for the name.
-        const name = (NAME_GAP + NAME_SIZE) * slope * mapDistance({ radius })
-        const room = ((below + name) * DOWN) / orbit.radius
+        // It makes room for the name, on the side where that is. Where the orbit goes across the screen it need not.
+        const half = slope * mapDistance({ radius })
+        const across = Math.cos(orbit.angle)
+        const side = id === chosen.id ? nameSide : 'below'
+        const long =
+          side === 'below'
+            ? Math.min(1, 2 * Math.abs(across)) *
+              ((below + (NAME_GAP + NAME_SIZE) * half) * DOWN)
+            : Math.abs(Math.sin(orbit.angle)) *
+              (radius + (NAME_ASIDE + NAME_WIDTH) * half)
+        const room = long / orbit.radius
+        const named = id === chosen.id ? near * nameShare : near
+        const wide = gap + Math.max(0, room - gap) * named * seen
+        const isAfter = side === 'left' || (side === 'below' && across < 0)
         const { place, scale } = placeIn(eye, orbit.centre, HERE.turn)
         addCircle(
           circles,
-          flat,
+          turned(orbit.turn),
           place,
           Math.PI - orbit.angle,
           orbit.radius * scale,
           {
             line,
             fade: ORBIT_FADE,
-            after: gap,
-            before: gap + Math.max(0, room - gap) * near * seen,
+            after: isAfter ? wide : gap,
+            before: isAfter ? gap : wide,
           },
           [...light, strength * seen]
         )

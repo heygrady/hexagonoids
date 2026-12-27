@@ -16,13 +16,10 @@ Magnus from Brim, Halo with its rings from Amber, and a huge sun from Cinder. [H
 - [x] One can see where the globe ends, and read the numbers, in front of each of them.
 - [x] The flight to the map begins in the sky, without a jump.
 - [x] Without a body in the picture, the game draws the same as before.
-- [x] It takes 1.4 ms of a picture at most, and a usual picture stays under the 8.3 ms of a screen with 120 a second ([numbers](../../projects/05-solar-system/README.md#what-the-sky-costs)).
-- [ ] The slowest pictures are measured on a quiet machine.
+- [x] It takes about half a millisecond of a picture, and all pictures stay under the 8.3 ms of a screen with 120 a second ([numbers](../../projects/05-solar-system/README.md#what-the-sky-costs)).
 - [ ] The owner has played below it.
 
-## Later
-
-- More than two lights on some worlds, and eclipses.
+Then came [more lights and eclipses](261226-game-world-lights.md).
 
 ## Log
 

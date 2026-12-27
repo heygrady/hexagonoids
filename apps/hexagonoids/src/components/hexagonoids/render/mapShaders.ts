@@ -1,18 +1,9 @@
 /** The shaders of the other bodies, their orbits and their names. See `mapScene.ts`. */
 
 import { CELL_VISITED_OPACITY } from '../constants'
-import {
-  CELL_GREY,
-  FROM_NORTH,
-  FROM_SOUTH,
-  GREY,
-  LAMP_ANGLE,
-  LAMP_EXPONENT,
-  SHINE,
-  SKY,
-} from './lamps'
-
-const float = (value: number) => value.toFixed(6)
+import { SUN_RADIUS } from '../worlds/solarSystem'
+import { BALL_OPACITY, CELL_GREY, GREY, SKY } from './lamps'
+import { float, LIGHT } from './lightShader'
 
 const OUTPUT = `
 struct VertexOutput {
@@ -107,6 +98,11 @@ export const BALL_VERTEX = `${BALL_OUTPUT}
   return out;
 }`
 
+const GROUND = `min(vec3<f32>(1.0), light.flat * ${float(GREY)} + ${float(GREY)}) + light.glint * ${float(GREY)}`
+const CELL = `min(vec3<f32>(1.0), light.flat * ${float(CELL_GREY)})`
+/** A cell in the dark is not there. */
+const CELL_SEEN = `${CELL_VISITED_OPACITY} * min(1.0, max(light.flat.r, max(light.flat.g, light.flat.b)))`
+
 /**
  * The ground of the game, in the light that it would have there. There are many worlds to be seen at a time, and the lamps can only
  * shine on one. When the camera goes to another one, that gets the real light, and nobody should see the difference.
@@ -114,41 +110,57 @@ export const BALL_VERTEX = `${BALL_OUTPUT}
  * The lamps are in `lamps.ts`, and this does the same sums as a plain material of Lite.
  */
 export const BALL_FRAGMENT = `${BALL_OUTPUT}
-struct Light {
-  flat: vec3<f32>,
-  glint: vec3<f32>,
-};
-
-fn shine(light: ptr<function, Light>, normal: vec3<f32>, toEye: vec3<f32>, toLight: vec3<f32>, color: vec3<f32>) {
-  let half = normalize(toEye + toLight);
-  (*light).flat += color * max(0.0, dot(normal, toLight));
-  (*light).glint += color * pow(max(0.0, dot(normal, half)), ${float(SHINE)});
-}
-
+${LIGHT}
 @fragment fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
-  let normal = normalize(input.normal);
-  let toEye = normalize(shaderUniforms.eye - input.place);
-  var light = Light(vec3<f32>(0.0), vec3<f32>(0.0));
-  shine(&light, normal, toEye, vec3<f32>(0.0, -1.0, 0.0), shaderUniforms.south * shaderUniforms.strength * ${float(FROM_SOUTH)});
-  shine(&light, normal, toEye, vec3<f32>(0.0, 1.0, 0.0), shaderUniforms.north * shaderUniforms.strength * ${float(FROM_NORTH)});
-  let way = shaderUniforms.lamp - input.place;
-  let toLamp = normalize(way);
-  let inCone = dot(toLamp, normalize(shaderUniforms.lamp));
-  if (inCone >= ${float(Math.cos(LAMP_ANGLE / 2))}) {
-    let reach = max(0.0, 1.0 - length(way) / shaderUniforms.range);
-    shine(&light, normal, toEye, toLamp, shaderUniforms.spot * reach * pow(inCone, ${float(LAMP_EXPONENT)}));
-  }
-  let ground = min(vec3<f32>(1.0), light.flat * ${float(GREY)} + ${float(GREY)}) + light.glint * ${float(GREY)};
-  let cell = min(vec3<f32>(1.0), light.flat * ${float(CELL_GREY)});
-  // A cell in the dark is not there.
-  let lit = input.seen.y * ${CELL_VISITED_OPACITY} * min(1.0, max(light.flat.r, max(light.flat.g, light.flat.b)));
-  return overSky(mix(ground, cell, lit), input.seen.x);
+  let light = lightOn(input.place, normalize(input.normal));
+  return overSky(mix(${GROUND}, ${CELL}, input.seen.y * ${CELL_SEEN}), input.seen.x);
 }`
 
-/** The sun shines by itself. Its faces are a little darker the more they turn away. */
+/** The same for the world that one plays on. */
+export const GROUND_VERTEX = `${BALL_OUTPUT}
+@vertex fn mainVertex(input: VertexInput) -> VertexOutput {
+  var out: VertexOutput;
+  out.position = shaderSystem.viewProjection * shaderSystem.world * vec4<f32>(input.position, 1.0);
+  out.place = input.position;
+  out.normal = input.normal;
+  out.seen = vec2<f32>(1.0, 0.0);
+  return out;
+}`
+export const GROUND_FRAGMENT = `${BALL_OUTPUT}
+${LIGHT}
+@fragment fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
+  let light = lightOn(input.place, normalize(input.normal));
+  return vec4<f32>(${GROUND}, ${float(BALL_OPACITY)});
+}`
+
+/** And its cells. */
+export const CELL_VERTEX = `${BALL_OUTPUT}
+@vertex fn mainVertex(input: VertexInput) -> VertexOutput {
+  var out: VertexOutput;
+  let place = mat4x4<f32>(input.world0, input.world1, input.world2, input.world3) * vec4<f32>(input.position, 1.0);
+  out.position = shaderSystem.viewProjection * shaderSystem.world * place;
+  out.place = place.xyz;
+  out.normal = input.world1.xyz;
+  out.seen = vec2<f32>(0.0, input.instanceColor.a);
+  return out;
+}`
+export const CELL_FRAGMENT = `${BALL_OUTPUT}
+${LIGHT}
+@fragment fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
+  let light = lightOn(input.place, normalize(input.normal));
+  return vec4<f32>(${CELL}, input.seen.y * ${CELL_SEEN});
+}`
+
+/** The sun shines by itself: yellow at the top of the screen and pink at the bottom, with gaps that get wider. */
 export const SUN_FRAGMENT = `${BALL_OUTPUT}
 @fragment fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
-  let facing = dot(normalize(input.normal), normalize(shaderUniforms.eye));
-  let glow = 0.45 + 0.55 * max(0.0, facing);
-  return overSky(shaderUniforms.spot * glow, input.seen.x);
+  let eye = normalize(shaderUniforms.eye);
+  let up = normalize(shaderUniforms.up - eye * dot(shaderUniforms.up, eye));
+  let down = 0.5 - 0.5 * dot(input.place, up) / ${float(SUN_RADIUS)};
+  let color = mix(vec3<f32>(1.0, 0.86, 0.18), vec3<f32>(1.0, 0.1, 0.5), smoothstep(0.25, 0.9, down));
+  let stripe = (down - 0.44) * 11.0;
+  let gap = 0.14 + 0.085 * floor(stripe);
+  let edge = fwidth(stripe);
+  let isThere = select(smoothstep(gap - edge, gap + edge, fract(stripe)), 1.0, stripe < 0.0);
+  return overSky(color * shaderUniforms.spot, input.seen.x * isThere);
 }`

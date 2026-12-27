@@ -12,6 +12,7 @@ pilots, and a person travels from one to the next.
    and the work is in [its ticket](../../tickets/open/261226-game-world-populations.md).
 4. **The other worlds in the sky** of each one. The work is in [its ticket](../../tickets/open/261226-game-sky.md).
 5. **The campaign,** from world to world. The work is in [its ticket](../../tickets/open/261226-game-campaign.md).
+6. **More lights than two** on most worlds, with shadows and eclipses. The work is in [its ticket](../../tickets/open/261226-game-world-lights.md).
 
 **To try the map:** start the overseer and press V three times. Left and right go from world to world, thrust goes down, and V goes back.
 
@@ -53,7 +54,8 @@ On Home nothing changed: whole games of every mode, what pilots see and one trai
 
 ## What the map costs
 
-`fly.mjs` flies the map in Chromium, one picture after the other. At 1728 by 1080 with two pixels for each, on a busy machine:
+`fly.mjs` flies the map in Chromium, one picture after the other. On a busy machine, and in the 1280 by 720 pixels
+that the game draws at most:
 
 | Where                      | The page, median | 99%    | With the graphics card, median | 99%    |
 | -------------------------- | ---------------- | ------ | ------------------------------ | ------ |
@@ -88,16 +90,18 @@ Points in a turn of four ships, for two populations of about 310 generations tha
 
 ## What the sky costs
 
-The same way, on Halo and Magnus with the whole globe in view and as many rocks as the overseer has there. Three runs each, with the sky and
-without it, on a very busy machine:
+The same way, on Halo and Magnus with the whole globe in view and as many rocks as the overseer has there. Three runs each, without the sky
+and with it:
 
-| Where  | The page, median | With the sky  | With the graphics card, median | With the sky  |
-| ------ | ---------------- | ------------- | ------------------------------ | ------------- |
-| Magnus | 0.8 to 0.9 ms    | 0.9 to 1.2 ms | 3.3 to 4.1 ms                  | 3.8 to 4.9 ms |
-| Halo   | 0.6 to 0.9 ms    | 0.7 to 1.0 ms | 1.6 to 4.5 ms                  | 2.0 to 5.9 ms |
+| Where  | The page, median | With the sky  | With the graphics card, median | With the sky  | 99%           | With the sky  |
+| ------ | ---------------- | ------------- | ------------------------------ | ------------- | ------------- | ------------- |
+| Magnus | 0.5 ms           | 0.5 to 0.7 ms | 1.6 to 1.8 ms                  | 2.0 to 2.5 ms | 2.4 to 2.8 ms | 2.8 to 5.3 ms |
+| Halo   | 0.5 to 0.7 ms    | 0.5 to 0.7 ms | 1.7 to 2.5 ms                  | 2.0 to 2.3 ms | 2.4 to 6.3 ms | 2.6 to 4.4 ms |
 
-So it takes about 0.1 ms of the processor and 0.4 to 1.4 ms with the graphics card, out of 8.3. The slowest pictures say little,
-because other work ran on the machine: 1 in 100 took more than 5 to 20 ms with the sky, and more than 7 to 12 ms without it.
+So the sky takes up to about half a millisecond of the 8.3 that a screen with 120 pictures a second leaves, and the slowest picture took 6.4 ms. Other
+work on the machine makes more of a difference: when that was heavy, single pictures took up to 26 ms with the sky and 80 ms without it.
+
+**The lights** of step 6 made no difference that one could measure: Magnus and Halo took 2.1 to 2.6 ms with them, and the same without.
 
 ## Choices
 
@@ -110,9 +114,34 @@ because other work ran on the machine: 1 in 100 took more than 5 to 20 ms with t
 - **The worlds hang on one side of the sun,** so that the next one to the left and to the right is always on the screen, at least a part of it.
 - **The map is lit from the side of the sun,** and 2.4 times as bright as in the game. From above the camera, as in the game, the worlds
   look flat, and as bright as in the game they look dull next to the sun.
-- **A world is two lights.** The lamps are those of Home, in the same places, with the same balance between them. Ground, ships and rocks are grey
-  and white everywhere. The two colours of a world are strong, 56 to 140 degrees apart and never opposite, so that a third clear one
-  appears where they meet, as violet does on Home. They are in `worlds/worldLights.ts`. Pale and Ultima are icy, so they are paler.
+- **A world is its lamps.** Ground, ships and rocks are grey and white everywhere. All worlds have the lamps of Home, in the same places, with the
+  same balance between them. Two colours of a world are strong and never opposite, so that a third clear one appears where they
+  meet, as violet does on Home. They are in `worlds/worldLights.ts`.
+- **What most worlds have besides,** so that no two are lit alike:
+
+  | World  | Light                                                                                          |
+  | ------ | ---------------------------------------------------------------------------------------------- |
+  | Ultima | one cold light from the side of the sun, and a night where the lamp over the ship is a third as strong |
+  | Pale   | soft silver, and the teal and magenta of Home from the side where that hangs                    |
+  | Brim   | deep red all over, amber from the side of Magnus, and an eclipse                                |
+  | Cinder | a sunset of three colours: yellow, hot pink and violet                                          |
+  | Amber  | two colours as before, and an eclipse                                                           |
+  | Rust   | two colours with a sharp edge between them                                                      |
+  | Deep   | three colours that lean to one side and drift round the globe in 3 minutes                      |
+  | Halo   | two colours, and the thin shadows of its rings                                                  |
+  | Magnus | amber and crimson in turns from north to south, and the round shadow of Brim                    |
+
+- **Slow and rare.** Brim is dark for about 40 seconds in 5 minutes, and Amber for about 35 seconds in 7. The shadow of a moon is on its planet for about
+  as long, and one can fly into it and out again. Home has no eclipse.
+- **An eclipse goes by what one sees.** The sun and the planets look 0.6 times as large in the sky, so the shadow is as much smaller. It is dark while the
+  sun is behind the planet, and not a moment longer.
+- **How dark it gets.** On Brim a sixth of the light is left, because the glow of Magnus stays. Amber has no such glow, and with a sixth it was a black
+  ball. It keeps two fifths, so one still sees its two colours and where one has flown.
+- **The orbits of Brim and Amber rise behind the planet,** by 25 and 10 degrees. On the map one looks down from the front, so a flat orbit went
+  behind Magnus. The eclipses are at the sides of the planet, where the rise changes nothing.
+- **Left out:** a glow from Halo on Amber. Mint on purple is grey.
+- **Magnus hangs 7 degrees further back** on its orbit than at first. Home was before the sun as seen from Brim, just when the eclipse began.
+- **The sun has the stripes of an old sunset,** and is the only thing that shines by itself.
 - **In the sky the bodies are half see-through,** and look 0.6 times as large as from their distance on the map. Larger or less see-through ones
   looked like walls, and one could not see where a dark globe ends in front of a dark giant. Their lamp is nearer to the camera than on the
   map, or most of them would show their night side.
@@ -129,4 +158,4 @@ because other work ran on the machine: 1 in 100 took more than 5 to 20 ms with t
 
 ## Not done
 
-- The choice between two tables for the pilots of the campaign. It waits for recorded games of people.
+- Whether the table for the pilots of the campaign is right for people. It waits for recorded games.
