@@ -1,22 +1,4 @@
-import fontData from './AsteroidsFont.json'
-
-interface Glyph {
-  /** How far to move on to the next letter. */
-  ha: number
-  /** The outline, as `m x y`, `l x y` and `z`, with y pointing up. */
-  o: string
-}
-
-const GLYPHS: Record<string, Glyph | undefined> = fontData.glyphs
-
-/** The top of the capitals, above the line the letters stand on. */
-const ASCENT = fontData.ascender
-
-/** From the top of the capitals to the bottom of a `g`. */
-export const TEXT_HEIGHT = fontData.ascender - fontData.descender
-
-/** The space that the font leaves after a letter. */
-const LETTER_GAP = 203
+import { CAPITAL, glyphOf, LETTER_GAP, NARROW_ONE } from './glyphs'
 
 export interface TextPath {
   /** The `d` of an SVG path, with y pointing down from the top of the capitals. */
@@ -24,24 +6,21 @@ export interface TextPath {
   width: number
 }
 
-/** Draw words as one SVG path, in the game's own letters. */
-export function textToPath(text: string): TextPath {
+/**
+ * Draw words as one SVG path, in the game's own letters. With `tabular` all digits are equally wide, for numbers that stand
+ * below each other or that change.
+ */
+export function textToPath(text: string, tabular = false): TextPath {
   let d = ''
   let x = 0
   for (const character of text) {
-    const glyph = GLYPHS[character] ?? GLYPHS['?']
-    if (glyph === undefined) continue
-
-    const parts = glyph.o.split(' ')
-    for (let i = 0; i < parts.length; i++) {
-      const command = parts[i]
-      if (command === 'z') d += 'Z'
-      if (command !== 'm' && command !== 'l') continue
-      const px = x + Number(parts[++i])
-      const py = ASCENT - Number(parts[++i])
-      d += `${command.toUpperCase()}${px} ${py}`
+    if (tabular && character === '1') x += NARROW_ONE
+    const { rings, advance } = glyphOf(character)
+    for (const ring of rings) {
+      const corners = ring.map(([px, py]) => `${x + px} ${CAPITAL - py}`)
+      d += `M${corners.join('L')}Z`
     }
-    x += glyph.ha
+    x += advance
   }
   return { d, width: Math.max(0, x - LETTER_GAP) }
 }

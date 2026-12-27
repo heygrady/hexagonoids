@@ -1,4 +1,5 @@
 import {
+  GLOBE_ROCKS,
   PLAYER_STARTING_LIVES,
   ROCK_LARGE_SIZE,
   ROCK_LARGE_VALUE,
@@ -54,9 +55,11 @@ export const defaultBulletState: Omit<
   y: 1,
   z: 0,
   firedAt: null,
+  isFromAfar: false,
 }
 
 export const defaultPlayerState: Omit<PlayerState, 'id'> = {
+  opponent: false,
   alive: true,
   score: 0,
   lives: PLAYER_STARTING_LIVES,
@@ -79,6 +82,9 @@ export const defaultGameState: GameState = {
   mode: 'single',
   useFastThrust: true,
   rockSupply: true,
+  globeRocks: GLOBE_ROCKS,
   startedAt: null,
   endedAt: null,
+  rounds: [],
+  nextRoundAt: null,
 }

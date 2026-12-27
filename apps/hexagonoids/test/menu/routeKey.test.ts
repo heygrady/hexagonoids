@@ -16,7 +16,14 @@ const route = (
 ) =>
   routeKey(
     screen,
-    { key, repeat: false, shortcut: false, elsewhere: false, ...press },
+    {
+      key,
+      repeat: false,
+      since: now,
+      shortcut: false,
+      elsewhere: false,
+      ...press,
+    },
     now
   )
 
@@ -34,6 +41,14 @@ describe('during a game', () => {
     for (const key of ['Enter', 'Tab', 'm', 'O', 'F5']) {
       expect(route(playing, key)).toEqual({ to: 'page' })
     }
+  })
+
+  it('ends the board of the arena with Enter, once for each press', () => {
+    const arena = screenAt('playing', 'arena')
+    expect(route(arena, 'Enter')).toEqual({ to: 'skip-board' })
+    expect(route(arena, 'Enter', { repeat: true })).toEqual({ to: 'nobody' })
+    expect(route(arena, ' ')).toEqual({ to: 'ship' })
+    expect(route(arena, 'Escape')).toEqual({ to: 'back' })
   })
 
   it('ignores a key that has been down since the menu', () => {
@@ -79,11 +94,28 @@ describe('in a menu', () => {
 })
 
 describe('right after a game', () => {
-  const over: ScreenState = { ...title, quietUntil: 1000 }
+  const over: ScreenState = {
+    ...initials,
+    quietUntil: 1000,
+    lockedUntil: 4000,
+  }
 
-  it.each([' ', 'Enter', 'Escape'])('%j waits a moment', (key) => {
-    expect(route(over, key, {}, 999)).toEqual({ to: 'nobody' })
-    expect(route(over, key, {}, 1000).to).not.toBe('nobody')
+  it.each([
+    ['Escape', 1000],
+    [' ', 4000],
+    ['Enter', 4000],
+    ['ArrowUp', 4000],
+    ['w', 4000],
+  ])('%j counts from %i on', (key, from) => {
+    expect(route(over, key, {}, from - 1)).toEqual({ to: 'nobody' })
+    expect(route(over, key, {}, from).to).toBe('menu')
+  })
+
+  it('wants a new press of a key that has been held since the game', () => {
+    const held = { repeat: true, since: 3999 }
+    expect(route(over, 'ArrowUp', held, 9000)).toEqual({ to: 'nobody' })
+    const again = { repeat: true, since: 4000 }
+    expect(route(over, 'ArrowUp', again, 9000).to).toBe('menu')
   })
 })
 
@@ -99,6 +131,6 @@ describe('on the initials screen', () => {
   })
 
   it('saves with Escape, so the score is never lost', () => {
-    expect(route(initials, 'Escape')).toEqual({ to: 'menu', key: 'save' })
+    expect(route(initials, 'Escape')).toEqual({ to: 'menu', key: 'leave' })
   })
 })

@@ -79,6 +79,23 @@ export default defineConfig({
         },
       },
       {
+        // These are for any project, and will move to a repository of their own.
+        files: ['packages/{telemetry,astro-telemetry}/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: ['@heygrady/*', '!@heygrady/telemetry'],
+                  message: 'The general packages know nothing of the game.',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
         files: ['**/*.test.{ts,tsx}'],
         plugins: ['vitest'],
         rules: {

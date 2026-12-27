@@ -1,40 +1,87 @@
 import { afterEach, expect, it, vi } from 'vite-plus/test'
+
 import {
+  type GameSettings,
   loadSettings,
+  rocksOfWorld,
   saveSettings,
   SETTINGS_KEY,
 } from '../../src/components/hexagonoids/menu/settings'
 import { blockStorage, stubStorage } from '../helpers/storage'
 
+/** As the game is before the player changes anything. */
+const FIRST: GameSettings = {
+  sound: true,
+  opponents: 8,
+  rocks: 'medium',
+  population: 'current',
+  ships: '30',
+  overseerRocks: 'medium',
+  lastGame: 'play',
+}
+
 afterEach(() => vi.unstubAllGlobals())
 
-it('has sound on until the player turns it off, and remembers that', () => {
+it('remembers what the player changes', () => {
   stubStorage()
-  expect(loadSettings()).toEqual({ sound: true, opponents: 4 })
-  saveSettings({ sound: false, opponents: 7 })
-  expect(loadSettings()).toEqual({ sound: false, opponents: 7 })
+  expect(loadSettings()).toEqual(FIRST)
+  const changed: GameSettings = {
+    sound: false,
+    opponents: 1,
+    rocks: 'high',
+    population: 'fresh',
+    ships: '10',
+    overseerRocks: 'low',
+    lastGame: 'overseer',
+  }
+  saveSettings(changed)
+  expect(loadSettings()).toEqual(changed)
 })
 
 it.each([
   '{',
   'null',
   '{"sound":"loud"}',
-  '{"opponents":1}',
-  '{"opponents":50}',
+  '{"opponents":0}',
+  '{"opponents":11}',
   '{"opponents":2.5}',
   '{"opponents":"3"}',
-])('reads %j as sound on and four opponents', (text) => {
+  '{"rocks":12}',
+  '{"rocks":"toString"}',
+  '{"population":"old"}',
+  '{"ships":30}',
+  '{"ships":"20"}',
+  '{"overseerRocks":"none"}',
+  '{"lastGame":"chess"}',
+])('reads %j as if nothing was saved', (text) => {
   stubStorage(new Map([[SETTINGS_KEY, text]]))
-  expect(loadSettings()).toEqual({ sound: true, opponents: 4 })
+  expect(loadSettings()).toEqual(FIRST)
 })
 
 it('keeps what is good', () => {
-  stubStorage(new Map([[SETTINGS_KEY, '{"sound":false}']]))
-  expect(loadSettings()).toEqual({ sound: false, opponents: 4 })
+  const text = '{"sound":false,"rocks":12,"population":"heroes"}'
+  stubStorage(new Map([[SETTINGS_KEY, text]]))
+  expect(loadSettings()).toEqual({
+    ...FIRST,
+    sound: false,
+    population: 'heroes',
+  })
+})
+
+it('has more rock for a crowd of ships, but no swarm', () => {
+  const levels = ['low', 'medium', 'high', 'max'] as const
+  for (const ships of ['10', '30'] as const) {
+    expect(levels.map((level) => rocksOfWorld(ships, level))).toEqual([
+      20, 32, 80, 128,
+    ])
+  }
+  expect(levels.map((level) => rocksOfWorld('60', level))).toEqual([
+    28, 45, 80, 128,
+  ])
 })
 
 it('works when storage is blocked', () => {
   blockStorage()
-  expect(() => saveSettings({ sound: false, opponents: 3 })).not.toThrow()
-  expect(loadSettings()).toEqual({ sound: true, opponents: 4 })
+  expect(() => saveSettings({ ...FIRST, sound: false })).not.toThrow()
+  expect(loadSettings()).toEqual(FIRST)
 })

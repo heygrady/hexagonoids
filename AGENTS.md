@@ -76,6 +76,14 @@ yarn vp run --filter '...@heygrady/hexagonoids-engine' pack   # engine and what 
 yarn vp run --last-details                                    # why each task was cached or not
 ```
 
+What happened in the play sessions on this computer, and a finished build that records them
+([how](packages/hexagonoids-telemetry/README.md)):
+
+```sh
+yarn telemetry        # the list; `yarn telemetry 1` describes the newest one
+LOCAL_TELEMETRY=1 yarn build && yarn playtest apps/hexagonoids/dist 4331
+```
+
 Builds are cached and tests never are. The build's inputs are listed in `pack.config.ts`; a build
 that starts to read another file must list it there.
 
@@ -93,6 +101,9 @@ bring with them. Add a row with every new package.
 | `tictactoe-game`             | Tic-tac-toe rules and simple players                   | —                                                          |
 | `tictactoe-environment`      | Tic-tac-toe matches, and an exact exam of a player     | tictactoe-game                                             |
 | `tictactoe-demo`             | Tic-tac-toe training and play in the terminal          | tictactoe-environment, tictactoe-game, tournament-strategy |
+| `telemetry`                  | Recording events, and keeping them in files            | —                                                          |
+| `astro-telemetry`            | The same for the pages of an Astro site                | telemetry                                                  |
+| `hexagonoids-telemetry`      | What the game records, and which question it answers   | telemetry                                                  |
 | `template-ts`                | The starting point for a new package                   | —                                                          |
 | `apps/hexagonoids` (private) | The site: rendering, input, game modes, both demos     | every package except template-ts and tournament-strategy   |
 
@@ -106,8 +117,9 @@ Packages. Any package that trains or runs a network may use it.
 - **Imports:** relative imports end in `.js`. Tests import from `vite-plus/test`.
 - **Exports point at `dist/`**: ES modules in `dist/esm`, CommonJS in `dist/cjs`, types in
   `dist/types`.
-- **One small worker file for each page that trains**, `train.worker.ts`, which calls `serveWorker`. No page
-  code in it, nothing that needs Node, and no Vite settings for it
+- **Small worker files for each page that trains:** `train.worker.ts`, which calls `serveWorker`, and in the game
+  `population.worker.ts`, which calls `servePopulations`. No page code in them, nothing that needs Node, and no Vite
+  settings for them
   ([how it works](apps/hexagonoids/docs/structure.md#training-in-the-browser)).
 - **Runs repeat from a seed.** Take the RNG as an argument; do not call `Math.random()` in the
   engine, the environments or `hexagonoids-demo`.
@@ -144,6 +156,7 @@ Three rules catch most mistakes:
   [rocks and waves](packages/hexagonoids-engine/docs/rocks.md),
   [seeding](packages/hexagonoids-engine/docs/seeding.md),
   [testing](packages/hexagonoids-engine/docs/testing.md)
-- What agents see, do and score: [encoding](packages/hexagonoids-environment/docs/encoding.md)
+- What agents see and do: [encoding](packages/hexagonoids-environment/docs/encoding.md), and what they are
+  rewarded for: [goals](packages/hexagonoids-environment/docs/goals.md)
 - Training: [the commands](packages/hexagonoids-demo/README.md),
   [profiling](packages/hexagonoids-demo/docs/profiling.md)

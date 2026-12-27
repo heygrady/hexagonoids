@@ -18,9 +18,12 @@ export function reseedGame(state: GameState, playerId: string, rng: RNG): void {
   state.players.clear()
 
   // Reset game state
+  state.mode = 'single'
   state.now = 0
   state.startedAt = null
   state.endedAt = null
+  state.rounds = []
+  state.nextRoundAt = null
 
   // Reset ID counter for deterministic entity IDs
   resetIdCounter()

@@ -12,6 +12,7 @@ export default defineConfig({
     input: ['public/**', 'astro.config.js', 'tsconfig.json'],
     dependencyInput: 'dist/**',
     output: ['dist/**', '.vercel/output/**', '.astro/**'],
+    env: ['LOCAL_TELEMETRY'],
   }),
   test: {
     environment: 'jsdom',

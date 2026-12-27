@@ -89,17 +89,17 @@ describe('cells', () => {
 
 it('has every list once, and empties them all', () => {
   const lists = createLists()
-  const { rocks, ships, flames, bullets, digits, white } = lists
+  const { rocks, ships, flames, bullets, white } = lists
   const parts = Object.values(ships).flatMap((ship) => [
     ship.whole,
     ...ship.pieces,
   ])
-  const all = [...rocks, ...parts, flames, bullets, ...digits]
+  const all = [...rocks, ...parts, flames, bullets]
   expect(white).toHaveLength(all.length)
   expect(new Set(white)).toEqual(new Set(all))
   expect(new Set(white.map(({ name }) => name)).size).toBe(white.length)
 
-  const changing = [...white, lists.cells, lists.markers]
+  const changing = [...white, lists.cells, lists.words, lists.markers]
   for (const list of changing) list.count = 3
   emptyLists(lists)
   expect(changing.every(({ count }) => count === 0)).toBe(true)

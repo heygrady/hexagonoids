@@ -1,4 +1,4 @@
-# What an agent sees, does and scores
+# What an agent sees and does
 
 An agent is a small neural network. Ten times a second it gets 30 numbers about the game and answers with
 four. The code is in `src/encoding/`, and `layout.ts` says where each number is. Agents are trained
@@ -71,8 +71,8 @@ learned with.
 
 - It looks and decides ten times a second (`DECISION_PERIOD`), and the keys follow one decision later, 100 to
   165 ms after the look.
-- It shoots at most once in 0.6 seconds, and its aim at a ship is up to 80° off, in the same way for 0.6 seconds
-  (`PILOT_HANDS`). With the ship's own trigger and an exact aim, four agents shoot down a person every few seconds.
+- It shoots at most once in 1.2 seconds, and its aim at a ship is up to 12° off, in the same way for 0.6 seconds
+  (`PILOT_HANDS`). With the ship's own trigger, four agents shoot down a person every few seconds.
 - When it gets a new ship, it lets go of all keys.
 
 ## Outputs
@@ -95,34 +95,5 @@ pressed, the stronger one wins. See `decodeOutputs.ts`.
 
 ## Score
 
-An agent is trained for one of three goals. A flight is scored in points of the game, from the start to the first
-crash, and the score of a network is the average of 8 flights. All networks of a generation play the same games,
-and the next generation plays others. The code is `src/evaluation/goals.ts`.
-
-| Goal           | Flies in                 | A rock     | A ship      | A second in motion | Counts in full from |
-| -------------- | ------------------------ | ---------- | ----------- | ------------------ | ------------------- |
-| **hunter**     | the arena, with 2 others | a tenth    | 1000 points | 45 points          | 30 seconds          |
-| **miner**      | Play, alone              | its points | nothing     | nothing            | 60 seconds          |
-| **generalist** | the arena, with 2 others | its points | 1000 points | 60 points          | 30 seconds          |
-
-The others in the arena are rule-based pilots, and one of them has the place of the person.
-
-**Flying in a natural way is a part of every goal**, in four ways:
-
-- A hit counts in full only when the ship flies at a fifth of its top speed or more. Below that it counts for less, and
-  for nothing at rest.
-- All hits count in full only when the ship is in motion for six tenths of the flight. Without this, some agents wait for
-  rocks, and move only to shoot.
-- All hits count in full only when three in ten shots hit. With one in ten, they count for a third.
-- All hits count in full only when the ship lasts for the time in the last column. Half the time makes it a half.
-
-Without the first three, the best agent is a gun that turns on the spot and never stops firing. The last one, and the pay for
-each second, keep an agent from flying straight at everything, because one ship shot down is worth so much.
-
-Take care when you add another factor. The score used to have four, for one-sided use of the buttons, and it gave random
-buttons as much as a pilot with five times the points
-([the study](../../../.devnotes/projects/03-hexagonoids-training/README.md)). So first measure what good and bad
-pilots get.
-
-One flight is mostly luck, so never judge an agent by its training score. `demo exam` in
-[`@heygrady/hexagonoids-demo`](../../hexagonoids-demo/README.md) plays whole games for that.
+An agent is trained for one of three goals, and its score is in points of the game:
+[what a pilot is rewarded for](goals.md).

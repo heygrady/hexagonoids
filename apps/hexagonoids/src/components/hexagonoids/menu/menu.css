@@ -18,6 +18,19 @@
   background: rgb(15 23 41 / 0.25);
 }
 
+/* The hud goes away behind the result of a game, and this comes in its place. */
+@media (prefers-reduced-motion: no-preference) {
+  .game-menu-fading-in {
+    animation: game-menu-fade-in 600ms ease;
+  }
+}
+
+@keyframes game-menu-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .game-menu-screen {
   --u: min(1cqh, 0.5625cqw);
 
@@ -38,9 +51,9 @@
 }
 
 .vector-text path,
-.game-menu-marker path,
+.ship-outline path,
 .game-menu-initial button path,
-.game-menu-number button path {
+.game-menu-steps button path {
   fill: currentColor;
   stroke: currentColor;
   stroke-width: 1px;
@@ -58,6 +71,18 @@
 
 .game-menu-score {
   font-size: calc(var(--u) * 6);
+}
+
+.game-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+  font-size: calc(var(--u) * 4);
+}
+
+.game-result-score {
+  font-size: calc(var(--u) * 14);
 }
 
 .game-menu-rows {
@@ -80,11 +105,16 @@
   outline: none;
 }
 
+.ship-outline {
+  display: block;
+  width: auto;
+  height: 1em;
+}
+
 /* The ship points at the focused row. */
 .game-menu-marker {
-  width: auto;
-  height: 0.75em;
-  margin-bottom: 0.333em;
+  margin-bottom: 0.375em;
+  font-size: 0.89em;
   visibility: hidden;
 }
 
@@ -104,32 +134,33 @@
   font-size: inherit;
 }
 
-/* The arrows beside a number show on the focused row only, but always work. */
-.game-menu-number {
+/* The arrows beside a number or a word show on the focused row only, but always work. */
+.game-menu-steps {
   display: flex;
   align-items: center;
+  margin-left: auto;
 }
 
-.game-menu-number .vector-text {
-  min-width: 1.9em;
+.game-menu-steps .vector-text {
+  min-width: calc(var(--widest) + 0.6em);
 }
 
-.game-menu-number .vector-text svg {
+.game-menu-steps .vector-text svg {
   margin-inline: auto;
 }
 
-.game-menu-number button {
+.game-menu-steps button {
   margin-bottom: 0.333em;
   padding: 0.2em;
   cursor: pointer;
   opacity: 0;
 }
 
-.game-menu-row:focus .game-menu-number button {
+.game-menu-row:focus .game-menu-steps button {
   opacity: 1;
 }
 
-.game-menu-number button svg {
+.game-menu-steps button svg {
   display: block;
   height: 0.8em;
 }
@@ -182,7 +213,7 @@
 }
 
 .game-menu-initial button path,
-.game-menu-number button path {
+.game-menu-steps button path {
   fill: none;
 }
 
@@ -203,4 +234,30 @@
 .game-menu-initial [role='spinbutton']:focus,
 .game-menu-initial:focus-within button {
   opacity: 1;
+}
+
+/* After a new high score in the arena there is so much that all of it is a little smaller. */
+.game-menu-screen:has(.game-rounds):has(.game-menu-initials) {
+  gap: calc(var(--u) * 3.5);
+
+  .game-result-score {
+    font-size: calc(var(--u) * 10);
+  }
+
+  .game-menu-initial {
+    font-size: calc(var(--u) * 7);
+  }
+
+  .game-menu-initial button {
+    padding: calc(var(--u) * 1.2);
+  }
+
+  .game-menu-initial button svg {
+    width: calc(var(--u) * 5);
+  }
+
+  .game-menu-row {
+    padding-block: calc(var(--u) * 1.2);
+    font-size: calc(var(--u) * 4.5);
+  }
 }

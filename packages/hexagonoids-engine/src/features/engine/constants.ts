@@ -111,6 +111,21 @@ export const ARENA_RETURN_PERIOD = 1000 * 4
 /** Opponents come in one after another in the first milliseconds of a game. */
 export const ARENA_ENTRY_PERIOD = 1000 * 5
 
+/** A new opponent's ship comes in this close to a person, in radians: on the same side of the globe. */
+export const ARENA_COMPANY_RANGE = 60 * DEG_TO_RAD
+
+/**
+ * What an opponent fires does people harm only when it was this close to one of them, in radians. It is a little less than
+ * what a wide window shows up and down, so a person sees who shoots.
+ */
+export const ARENA_GUN_RANGE = 11 * DEG_TO_RAD
+
+/** A game in the arena always has this many rounds, whoever wins them. */
+export const ARENA_ROUNDS = 3
+
+/** Time in milliseconds that the player's new ship waits before a round begins. */
+export const ROUND_COUNTDOWN = 1000 * 3
+
 // ── Rocks that come in ───────────────────────────────────────────────────────
 
 /**
@@ -131,3 +146,14 @@ export const WAVE_MOST_ROCKS = 12
 
 /** The next wave comes in when this many rocks, or fewer, are left around the ship. */
 export const WAVE_LEFTOVER_ROCKS = 2
+
+// ── Rocks in the arena ───────────────────────────────────────────────────────
+
+/**
+ * How much rock is on the globe, counted in large ones, if nobody asks for another amount. The screen then shows as many as
+ * in Play.
+ */
+export const GLOBE_ROCKS = 32
+
+/** Small pieces make up this share of the rock on the globe at most. More is a world of crumbs. */
+export const GLOBE_SMALL_SHARE = 1 / 3

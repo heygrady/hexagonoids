@@ -197,12 +197,22 @@ export function createRulePilot(
   const decide = (state: GameState, ship: ShipState): Plan => {
     const delay = reaction / 1000
     const around = lookAround(state, ship)
-    const rocks = around.filter(({ kind }) => kind === 'rock')
-    const ships = around.filter(({ kind }) => kind === 'ship')
+    const rocks: Sighting[] = []
+    const ships: Sighting[] = []
+    let nearest: Sighting | undefined
+    for (const thing of around) {
+      if (thing.kind === 'ship') {
+        ships.push(thing)
+        continue
+      }
+      rocks.push(thing)
+      if (nearest === undefined || thing.distance < nearest.distance) {
+        nearest = thing
+      }
+    }
 
     // A rock that is about to hit comes first. Then whatever is near: the ship it hunts, or a rock.
     const prey = pickPrey(state.now, ships)
-    const nearest = rocks.toSorted((a, b) => a.distance - b.distance)[0]
     const isPreyNear = prey !== undefined && prey.distance < SHOOTING_RANGE
     const isRockNear = nearest !== undefined && nearest.distance < ROCK_DISTANCE
     const target =

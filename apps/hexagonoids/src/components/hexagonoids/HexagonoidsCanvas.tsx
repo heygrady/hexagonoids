@@ -1,5 +1,6 @@
 import { type Component, Match, omit, Switch } from 'solid-js'
 
+import { Scoreboard } from './arena/Scoreboard'
 import { GameCanvas, type GameCanvasProps } from './canvas/GameCanvas'
 import { DEFAULT_PLAYER_ID } from './constants'
 import { EngineProvider } from './engine/EngineProvider'
@@ -15,6 +16,9 @@ import { ObserveController } from './modes/ObserveController'
 import { ObserveOverlay } from './modes/ObserveOverlay'
 import { SpawnDebugController } from './modes/SpawnDebugController'
 import { GameSound } from './sound'
+import { GameTelemetry } from './telemetry/GameTelemetry'
+import { ArenaProgress } from './training/ArenaProgress'
+import { useArenaPilots } from './training/useArenaPilots'
 import type { AppMode } from './types'
 
 export interface HexagonoidsCanvasProps extends Omit<
@@ -26,7 +30,7 @@ export interface HexagonoidsCanvasProps extends Omit<
 
 /** Normal play and the arena, from the player's keys. */
 function PlayModeGameLoop() {
-  useGameLoop(useInputs(), DEFAULT_PLAYER_ID)
+  useGameLoop(useInputs(), DEFAULT_PLAYER_ID, useArenaPilots())
   return null
 }
 
@@ -63,7 +67,10 @@ export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
                   <ModeGameLoop />
                   <GameSound />
                   <ObserveOverlay />
+                  <Scoreboard />
+                  <ArenaProgress />
                   <GameMenu />
+                  <GameTelemetry />
                 </GameCanvas>
               </GameScreenProvider>
             </SettingsProvider>

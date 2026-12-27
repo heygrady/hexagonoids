@@ -1,0 +1,39 @@
+/* It lies over the canvas and scales with it. A font size is the height of a capital letter. */
+.round-countdown {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  color: #fff;
+  pointer-events: none;
+}
+
+.round-countdown div {
+  position: absolute;
+  top: 12cqh;
+  right: 0;
+  left: 0;
+  font-size: 4.5cqh;
+}
+
+.round-countdown .vector-text svg {
+  margin-inline: auto;
+}
+
+.round-countdown .vector-text + .vector-text {
+  margin-top: 0.6em;
+  font-size: 3em;
+  animation: round-countdown-appear 0.4s;
+}
+
+@keyframes round-countdown-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .round-countdown * {
+    animation: none;
+  }
+}

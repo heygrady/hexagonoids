@@ -193,26 +193,11 @@ function addState(record, state) {
   record.add(state.now)
 }
 
-/** What training does: score a network on exercises, on saved scenes and on a whole game. */
+/** What training does: score a network in a few games for each goal. */
 function train(engine, environment, seed) {
   const record = createRecord()
   const random = seeded(seed)
   engine.resetIdCounter()
-
-  const bank = []
-  const game = engine.createGame({ seed: `bank-${seed}` })
-  engine.startPlayer(game.state, 'p', game.rng)
-  for (let i = 0; bank.length < 12 && i < 5000; i++) {
-    game.tick({ p: { thrust: i % 40 < 20, fire: true, left: i % 9 < 2 } }, 33)
-    if (game.state.endedAt != null) {
-      engine.restartGame(game.state, 'p', game.rng)
-    }
-    const { shipId } = game.state.players.get('p')
-    if (i % 60 === 59 && game.state.ships.has(shipId)) {
-      const id = `scene-${i}`
-      bank.push(environment.captureSnapshot(game.state, 'p', { id }))
-    }
-  }
 
   // A random network. It also takes in every number that the agent sees.
   let steps = 0
@@ -230,21 +215,13 @@ function train(engine, environment, seed) {
       return 1 / (1 + Math.exp(-sum))
     })
   }
-  const { simulation } = environment.DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG
-  const world = environment.createEnvironment({
-    simulation: {
-      ...simulation,
-      curriculumEnabled: true,
-      scenarioJitterSpeed: 0.2,
-    },
-    scenarioBank: bank,
-    scenarioWeight: 1,
-    fullGameWeight: 1,
-    curriculumWeight: 1,
-  })
-  const rng = { gen: () => seed + 0.5 }
-  const fitness = world.evaluate({ forward, isAsync: false }, { rng })
-  record.add(fitness)
-  record.mark()
-  return { ...record.end(), steps, ended: 1, fitness }
+  const rng = {
+    derive: (name) => ({ toSeed: () => `training-${seed}-${name}` }),
+  }
+  for (const goal of environment.GOAL_NAMES) {
+    const world = environment.createEnvironment({ goal, games: 4 })
+    record.add(world.evaluate({ forward }, { rng }))
+    record.mark()
+  }
+  return { ...record.end(), steps, ended: 4 * environment.GOAL_NAMES.length }
 }

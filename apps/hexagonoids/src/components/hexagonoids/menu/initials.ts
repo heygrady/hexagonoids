@@ -2,29 +2,32 @@ import type { MenuKey } from './routeKey'
 
 export const INITIALS_LENGTH = 3
 
-/** The place after the last letter: the Save row. */
-export const SAVE_PLACE = INITIALS_LENGTH
+/** The rows below the letters. Both save. */
+export const AGAIN_PLACE = INITIALS_LENGTH
+export const BACK_PLACE = INITIALS_LENGTH + 1
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 export interface InitialsEntry {
   letters: string
-  /** The letter being changed, counted from zero, or `SAVE_PLACE`. */
+  /** The letter being changed, counted from zero, or one of the rows. */
   place: number
+  /** The player has changed something. */
+  changed: boolean
 }
 
 export function isInitials(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Z]{3}$/.test(value)
 }
 
-/** With the initials from last time, one press saves. */
+/** It starts with the initials from last time. Nobody has to enter them again. */
 export function startEntry(lastInitials: string | null): InitialsEntry {
   return lastInitials === null
-    ? { letters: 'AAA', place: 0 }
-    : { letters: lastInitials, place: SAVE_PLACE }
+    ? { letters: 'AAA', place: 0, changed: false }
+    : { letters: lastInitials, place: AGAIN_PLACE, changed: false }
 }
 
-const clampPlace = (place: number) => Math.max(0, Math.min(SAVE_PLACE, place))
+const clampPlace = (place: number) => Math.max(0, Math.min(BACK_PLACE, place))
 
 export function moveTo(entry: InitialsEntry, place: number): InitialsEntry {
   return { ...entry, place: clampPlace(place) }
@@ -35,15 +38,16 @@ function replaceLetter(entry: InitialsEntry, letter: string): InitialsEntry {
   return {
     ...entry,
     letters: letters.slice(0, place) + letter + letters.slice(place + 1),
+    changed: true,
   }
 }
 
-/** Typing on the Save row starts again at the first letter. */
+/** Typing on a row starts again at the first letter. */
 export function typeLetter(
   entry: InitialsEntry,
   letter: string
 ): InitialsEntry {
-  const place = entry.place === SAVE_PLACE ? 0 : entry.place
+  const place = entry.place < INITIALS_LENGTH ? entry.place : 0
   return moveTo(replaceLetter({ ...entry, place }, letter), place + 1)
 }
 
@@ -55,27 +59,37 @@ export function stepLetter(entry: InitialsEntry, by: 1 | -1): InitialsEntry {
   return replaceLetter(entry, ALPHABET.charAt(index % ALPHABET.length))
 }
 
-/** What a key does on the initials screen. */
+/** What the player does next, once the initials are saved. */
+export type AfterInitials = 'again' | 'back'
+
+/**
+ * What a key does while the initials are on the screen.
+ *
+ * One press plays again. Only somebody who is entering letters goes on to the next one with it.
+ */
 export function pressInitialsKey(
   entry: InitialsEntry,
   key: MenuKey
-): InitialsEntry | 'save' {
+): InitialsEntry | AfterInitials {
   if (typeof key === 'object') return typeLetter(entry, key.letter)
 
-  const saving = entry.place === SAVE_PLACE
+  const { place, changed } = entry
+  const isLetter = place < INITIALS_LENGTH
   switch (key) {
     case 'up':
-      return saving ? moveTo(entry, 0) : stepLetter(entry, 1)
+      if (isLetter) return stepLetter(entry, 1)
+      return moveTo(entry, place === BACK_PLACE ? AGAIN_PLACE : 0)
     case 'down':
-      return stepLetter(entry, -1)
+      return isLetter ? stepLetter(entry, -1) : moveTo(entry, BACK_PLACE)
     case 'left':
     case 'erase':
-      return moveTo(entry, entry.place - 1)
+      return moveTo(entry, isLetter ? place - 1 : INITIALS_LENGTH - 1)
     case 'right':
-      return moveTo(entry, entry.place + 1)
+      return moveTo(entry, place + 1)
     case 'choose':
-      return saving ? 'save' : moveTo(entry, entry.place + 1)
-    case 'save':
-      return 'save'
+      if (isLetter && changed) return moveTo(entry, place + 1)
+      return place === BACK_PLACE ? 'back' : 'again'
+    case 'leave':
+      return 'back'
   }
 }

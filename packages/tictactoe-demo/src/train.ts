@@ -9,7 +9,11 @@ const GENERATIONS = 200
 
 const training = new Training({
   algorithm,
-  createWorker: () => new Worker(new URL('./train.worker.js', import.meta.url)),
+  createWorker: () =>
+    new Worker(new URL('./train.worker.js', import.meta.url), {
+      // A few MB are enough for new objects. Without a limit, V8 takes 128 MB in each worker.
+      resourceLimits: { maxYoungGenerationSizeMb: 12 },
+    }),
   onGeneration: (generation) => {
     if (generation % 10 === 0) console.log(`Generation ${generation}`)
   },

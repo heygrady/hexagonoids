@@ -5,11 +5,12 @@ import { type Component, createEffect, Show } from 'solid-js'
 
 import { useCanvasContainer, useInView } from '../canvas/GameCanvas'
 import { ArenaScreen } from './ArenaScreen'
+import { GameResult } from './GameResult'
 import { useGameScreen } from './GameScreenProvider'
 import { HighScoresScreen } from './HighScoresScreen'
-import { InitialsScreen } from './InitialsScreen'
 import { MainMenu } from './MainMenu'
 import { focusFirstRow, pressRowKey } from './menuFocus'
+import { OverseerScreen } from './OverseerScreen'
 import type { MenuKey } from './routeKey'
 import { isFlying } from './screenState'
 import { SettingsScreen } from './SettingsScreen'
@@ -24,6 +25,9 @@ export const GameMenu: Component = () => {
   let menu: HTMLElement | undefined
   let lastRow: HTMLElement | null = null
   let handleInitials: (key: MenuKey) => void = () => {}
+  const takeInitials = (handle: (key: MenuKey) => void) => {
+    handleInitials = handle
+  }
 
   useGameKeys(container, (key) => {
     if (screen().sub === 'initials') handleInitials(key)
@@ -41,7 +45,14 @@ export const GameMenu: Component = () => {
     }
   })
 
-  const shows = (sub: string | null) => screen().sub === sub
+  /** Taps and clicks that were meant for the game must not choose anything either. */
+  const dropWhileLocked = (event: Event) => {
+    if (performance.now() < screen().lockedUntil) event.stopPropagation()
+  }
+
+  const isOver = () => screen().phase === 'over'
+  const isResult = () => isOver() || screen().sub === 'initials'
+  const shows = (sub: string | null) => !isResult() && screen().sub === sub
 
   return (
     <Portal mount={container}>
@@ -49,11 +60,16 @@ export const GameMenu: Component = () => {
         <div
           ref={(element) => {
             menu = element
+            // Before any row hears of it.
+            element.addEventListener('click', dropWhileLocked, true)
           }}
           role="presentation"
           class={[
             'game-menu',
-            { 'game-menu-on-title': screen().phase === 'title' },
+            {
+              'game-menu-on-title': screen().phase === 'title' && !isResult(),
+              'game-menu-fading-in': isOver(),
+            },
           ]}
           onFocusIn={(event) => {
             if (event.target instanceof HTMLElement) lastRow = event.target
@@ -69,18 +85,17 @@ export const GameMenu: Component = () => {
           <Show when={shows('arena')}>
             <ArenaScreen />
           </Show>
+          <Show when={shows('overseer')}>
+            <OverseerScreen />
+          </Show>
           <Show when={shows('high-scores')}>
             <HighScoresScreen />
           </Show>
           <Show when={shows('settings')}>
             <SettingsScreen />
           </Show>
-          <Show when={shows('initials')}>
-            <InitialsScreen
-              onKeys={(handle) => {
-                handleInitials = handle
-              }}
-            />
+          <Show when={isResult()}>
+            <GameResult onKeys={takeInitials} />
           </Show>
         </div>
       </Show>

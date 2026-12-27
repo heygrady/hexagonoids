@@ -1,5 +1,5 @@
 import type { RNG } from '@neat-evolution/utils'
-import { dot, type SpatialPoint } from '../maths/points.js'
+import { dot, pointAround, type SpatialPoint } from '../maths/points.js'
 
 import {
   ROCK_AIM_SPREAD,
@@ -13,6 +13,7 @@ import type { EngineHooks } from '../hooks.js'
 import { unitPointToQuaternion } from '../physics/latLng.js'
 import { headingToAngularVelocity } from '../physics/quaternionPhysics.js'
 import type { GameState, RockState, ShipState } from '../types.js'
+import { supplyGlobe } from './globeRocks.js'
 import { headingTowardPoint, spawnRock } from './rockActions.js'
 
 /** What rocks gather around: a ship, or the middle of the title screen. */
@@ -36,41 +37,11 @@ export function waveSize(wave: number): number {
   return Math.min(WAVE_MOST_ROCKS, WAVE_FIRST_ROCKS + wave - 1)
 }
 
-/** The point at a distance (radians) from a centre, in a direction (radians, from an arbitrary zero). */
-export function pointAround(
-  centre: SpatialPoint,
-  bearing: number,
-  distance: number
-): SpatialPoint {
-  const { x, y, z } = centre
-  // Two directions along the ground, at a right angle to each other.
-  const nearPole = Math.abs(y) > 0.95
-  let ax = nearPole ? 0 : z
-  let ay = nearPole ? -z : 0
-  let az = nearPole ? y : -x
-  const length = Math.hypot(ax, ay, az)
-  ax /= length
-  ay /= length
-  az /= length
-  const bx = y * az - z * ay
-  const by = z * ax - x * az
-  const bz = x * ay - y * ax
-
-  const ahead = Math.cos(distance)
-  const alongA = Math.sin(distance) * Math.cos(bearing)
-  const alongB = Math.sin(distance) * Math.sin(bearing)
-  return {
-    x: x * ahead + ax * alongA + bx * alongB,
-    y: y * ahead + ay * alongA + by * alongB,
-    z: z * ahead + az * alongA + bz * alongB,
-  }
-}
-
 /**
- * Where something comes in, a rock or an opponent's ship: at the edge of a centre's range, off screen, and
+ * Where a rock comes in: at the edge of a centre's range, off screen, and
  * out of range of the others.
  */
-export function findEntry(
+function findEntry(
   centres: readonly SpatialPoint[],
   centre: SpatialPoint,
   rng: RNG,
@@ -226,13 +197,20 @@ export function returnLostRocks(
  * Each player has waves of their own. Ships that are close together share the rocks around them. No wave
  * comes while the world holds a wave's worth for every ship: those that the others have too many of soon
  * come round. So a crowd of ships is not a crowd of rocks.
+ *
+ * The arena has no waves: see `supplyGlobe`.
  */
 export function supplyRocks(
   game: GameState,
   rng: RNG,
   isRockOnScreen?: IsRockOnScreen
 ): void {
-  if (!game.rockSupply || game.ships.size === 0) return
+  if (!game.rockSupply) return
+  if (game.mode !== 'single') {
+    supplyGlobe(game, rng, isRockOnScreen)
+    return
+  }
+  if (game.ships.size === 0) return
   const ships = [...game.ships.values()]
   const near = returnLostRocks(game, ships, rng, isRockOnScreen)
   for (const [i, ship] of ships.entries()) {

@@ -3,9 +3,14 @@ import type { Component } from 'solid-js'
 import { BackRow } from './BackRow'
 import { useGameScreen } from './GameScreenProvider'
 import { LastScore } from './LastScore'
-import { MenuNumber, MenuRow } from './MenuRow'
+import { MenuNumber, MenuRow, MenuWord } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
-import { FEWEST_OPPONENTS, MOST_OPPONENTS } from './settings'
+import {
+  FEWEST_OPPONENTS,
+  MOST_OPPONENTS,
+  POPULATIONS,
+  ROCK_LEVELS,
+} from './settings'
 import { useSettings } from './SettingsProvider'
 
 /** Before a game in the arena, and after it: Play is the first row, so one key starts the next game. */
@@ -27,6 +32,18 @@ export const ArenaScreen: Component = () => {
           lowest={FEWEST_OPPONENTS}
           highest={MOST_OPPONENTS}
           onChange={(opponents) => change({ opponents })}
+        />
+        <MenuWord
+          label="Rocks"
+          words={ROCK_LEVELS}
+          value={settings().rocks}
+          onChange={(rocks) => change({ rocks })}
+        />
+        <MenuWord
+          label="Population"
+          words={POPULATIONS}
+          value={settings().population}
+          onChange={(population) => change({ population })}
         />
         <BackRow />
       </div>

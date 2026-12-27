@@ -1,26 +1,20 @@
-import type { GameMetrics } from './simulateGame.js'
+import type { GameMetrics } from './flightRecorder.js'
 
 /** What a pilot is trained for. All of it is in points of the game. */
 export interface Goal {
-  /** How many other ships there are. With 0 it flies in Play, and with more in the arena. */
-  others: number
   /** What a point for a rock is worth. */
   rock: number
   /** What a point for a ship is worth. */
   ship: number
-  /** Points for each second that the ship moves. */
-  second: number
-  /** Hits count in full only in a flight of at least so many seconds. */
-  lasts: number
 }
 
 export const GOALS = {
   /** Shoots down ships. Rocks count a little, because at first an agent hardly ever hits a ship. */
-  hunter: { others: 2, rock: 0.1, ship: 1, second: 45, lasts: 30 },
-  /** Shoots rocks, alone. */
-  miner: { others: 0, rock: 1, ship: 0, second: 0, lasts: 60 },
-  /** Plays for the score of the arena, where a ship is worth as much as 20 large rocks. */
-  generalist: { others: 2, rock: 1, ship: 1, second: 60, lasts: 30 },
+  hunter: { rock: 0.1, ship: 1 },
+  /** Shoots rocks. */
+  miner: { rock: 1, ship: 0 },
+  /** Plays for the scoreboard of the arena, where a ship is worth as much as 20 large rocks. */
+  generalist: { rock: 1, ship: 1 },
 } as const satisfies Record<string, Goal>
 
 export type GoalName = keyof typeof GOALS
@@ -33,11 +27,12 @@ const FULL_TRAVEL = 0.6
 const FULL_SPEED = 0.2
 /** From this share of shots that hit on, all hits count in full. */
 const FULL_AIM = 0.3
+/** From so many seconds on, all hits of a flight count in full. */
+const FULL_TIME = 30
 
 /**
- * The score of a flight. Flying in a natural way is a part of every goal: hits count in full only when the ship moves, most
- * of the time and at the hit itself, when the pilot aims and when it takes care of its ship. Without these, a gun that turns
- * on the spot and never stops firing is the best agent, or one that flies straight at everything.
+ * The score of a flight: points, and nothing else. A pilot gets less of them than the game gives when it stands still, wastes
+ * its shots or crashes early. It never gets more, and never anything for time. `docs/goals.md` has the reason for each part.
  */
 export function scoreFlight(goal: Goal, flight: GameMetrics): number {
   let points = 0
@@ -46,13 +41,10 @@ export function scoreFlight(goal: Goal, flight: GameMetrics): number {
   }
   const aim = flight.hits.length / Math.max(1, flight.shotsFired)
   const travel = flight.timeMoving / Math.max(1, flight.timeAlive)
-  const care =
-    goal.lasts > 0 ? Math.min(1, flight.timeAlive / 1000 / goal.lasts) : 1
   return (
     points *
-      Math.min(1, travel / FULL_TRAVEL) *
-      Math.min(1, aim / FULL_AIM) *
-      care +
-    (goal.second * flight.timeMoving) / 1000
+    Math.min(1, travel / FULL_TRAVEL) *
+    Math.min(1, aim / FULL_AIM) *
+    Math.min(1, flight.timeAlive / 1000 / FULL_TIME)
   )
 }

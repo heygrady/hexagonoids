@@ -1,6 +1,7 @@
-import type { RNG } from '@neat-evolution/utils'
+import { createRNG, type RNG } from '@neat-evolution/utils'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { EngineHooks, GameState } from '../../src/index.js'
+import { dot, randomPointNear } from '../../src/features/engine/maths/points.js'
+import type { EngineHooks, GameState, SpatialPoint } from '../../src/index.js'
 import {
   advanceGameTime,
   type CollisionPair,
@@ -70,6 +71,7 @@ describe('collision detection', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
+        isFromAfar: false,
         playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
@@ -91,6 +93,7 @@ describe('collision detection', () => {
         ...pointFromLatLng(0, 0),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
+        isFromAfar: false,
         playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)
@@ -178,6 +181,48 @@ describe('collision detection', () => {
     })
   })
 
+  describe('a world full of rocks', () => {
+    const RADII = [ROCK_SMALL_RADIUS, ROCK_MEDIUM_RADIUS, ROCK_LARGE_RADIUS]
+    const NEAR = { x: 0, y: 1, z: 0 }
+
+    it('finds what a look at every pair finds', () => {
+      // The second world has fewer rocks, and must not see those of the first.
+      for (const count of [200, 12]) {
+        const { state } = createGame()
+        const rng = createRNG(`world:${count}`)
+        for (let i = 0; i < count; i++) {
+          const size = ([0, 1, 2] as const)[i % 3] ?? 0
+          spawnRock(state, randomPointNear(NEAR, 0.5, rng), size, rng)
+        }
+        for (let i = 0; i < 20; i++) {
+          const at = randomPointNear(NEAR, 0.5, rng)
+          fireBullet(state, spawnShip(state, `p${i}`, at, rng), rng)
+        }
+        const rocksThatTouch = (thing: SpatialPoint, radius: number) =>
+          [...state.rocks.values()]
+            .filter((rock) => {
+              const reach = (radius + (RADII[rock.size] ?? 0)) / RADIUS
+              return dot(rock, thing) >= Math.cos(reach)
+            })
+            .map(({ id }) => id)
+        const expected = [
+          ...[...state.bullets.values()].flatMap((bullet) =>
+            rocksThatTouch(bullet, BULLET_RADIUS)
+              .slice(0, 1)
+              .map((rock) => [bullet.id, rock])
+          ),
+          ...[...state.ships.values()].flatMap((ship) =>
+            rocksThatTouch(ship, SHIP_RADIUS).map((rock) => [ship.id, rock])
+          ),
+        ]
+        if (count === 200) expect(expected.length).toBeGreaterThan(20)
+        expect(detectCollisions(state).map(({ a, b }) => [a.id, b.id])).toEqual(
+          expected
+        )
+      }
+    })
+  })
+
   describe('several rocks on one ship or bullet', () => {
     const DT = 1000 / 60
 
@@ -252,6 +297,7 @@ describe('collision detection', () => {
         ...entityPoint(rock),
         angularVelocity: ship.angularVelocity.clone(),
         firedAt: game.now,
+        isFromAfar: false,
         playerId: ship.playerId,
       }
       game.bullets.set(bullet.id, bullet)

@@ -1,6 +1,6 @@
 import { isRecord, readStored, writeStored } from '../utils/storage'
 import { isInitials } from './initials'
-import type { GameType, LastGame } from './screenState'
+import type { GameType, LastGame, ScoredGame } from './screenState'
 
 export const HIGH_SCORES_KEY = 'hexagonoids:high-scores'
 export const HIGH_SCORES_LENGTH = 10
@@ -25,11 +25,14 @@ export function rowFor(
   return better < HIGH_SCORES_LENGTH ? better : null
 }
 
+/** A row of the list in words, such as `New best` or `2nd best`. */
+export const describePlace = (row: number): string =>
+  `${['New', '2nd', '3rd'][row] ?? `${row + 1}th`} best`
+
 /** A finished game in a few words, such as `Score 9350, 2nd best`. */
 export function describeGame({ score, row }: LastGame): string {
   if (row === null) return `Score ${score}`
-  const place = ['new', '2nd', '3rd'][row] ?? `${row + 1}th`
-  return `Score ${score}, ${place} best`
+  return `Score ${score}, ${describePlace(row).toLowerCase()}`
 }
 
 function isHighScore(value: unknown): value is HighScore {
@@ -62,10 +65,14 @@ export function formatDay(date: Date): string {
 /** The name of each list in storage. */
 const LISTS = { play: 'scores', arena: 'arena' } as const
 
+const isScored = (game: GameType): game is ScoredGame =>
+  Object.hasOwn(LISTS, game)
+
 export interface HighScores {
-  list: (game: GameType) => readonly HighScore[]
+  list: (game: ScoredGame) => readonly HighScore[]
   lastInitials: () => string | null
-  madeTheList: (game: GameType, score: number) => boolean
+  /** The row that a score would get, or null when it is not good enough. */
+  rowOf: (game: GameType, score: number) => number | null
   /** Returns the row of the new score, or null when it is not on the list. */
   add: (game: GameType, initials: string, score: number) => number | null
 }
@@ -74,7 +81,7 @@ export interface HighScores {
  * The best scores of each game, kept in the browser. When storage is blocked, the lists last for this visit.
  */
 export function createHighScores(today = () => new Date()): HighScores {
-  let lists: Record<GameType, HighScore[]> = { play: [], arena: [] }
+  let lists: Record<ScoredGame, HighScore[]> = { play: [], arena: [] }
   let lastInitials: string | null = null
   let canSave = true
 
@@ -99,11 +106,13 @@ export function createHighScores(today = () => new Date()): HighScores {
       load()
       return lastInitials
     },
-    madeTheList: (game, score) => {
+    rowOf: (game, score) => {
+      if (!isScored(game)) return null
       load()
-      return rowFor(lists[game], score) !== null
+      return rowFor(lists[game], score)
     },
     add: (game, initials, score) => {
+      if (!isScored(game)) return null
       load()
       const row = rowFor(lists[game], score)
       if (row === null) return null

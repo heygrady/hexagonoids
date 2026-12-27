@@ -24,7 +24,7 @@ vi.mock('../../src/components/hexagonoids/modes/AppModeProvider', () => ({
 
 // Training needs web workers. The test hands over an agent that never presses a button.
 vi.mock(
-  '../../src/components/hexagonoids/modes/training/createObserveTrainingAdapter',
+  '../../src/components/hexagonoids/training/createObserveTrainingAdapter',
   () => ({
     createObserveTrainingAdapter: () => ({
       start: async () => {},

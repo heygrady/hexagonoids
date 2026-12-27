@@ -11,7 +11,11 @@ export interface EngineHooks {
   getRegenerationPosition?: (playerId: string) => SpatialPoint | undefined
   /**
    * Whether somebody would see a large rock at this point. A rock comes in only where the answer is no,
-   * and one that has drifted away is moved only then. Without this hook, nobody is watching.
+   * and one that has drifted away in Play is moved only then. The same goes for new ships of opponents in the
+   * arena, but not for those of an overseer. Without this hook, nobody is watching.
+   *
+   * Always answer for the same view. If it went by a camera that can be far away, nothing would come in on this side of
+   * the globe.
    */
   isRockOnScreen?: (point: SpatialPoint) => boolean
   /** Optional narrow-phase verification. Return false to reject a broad-phase collision. */

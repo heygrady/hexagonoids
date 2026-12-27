@@ -5,6 +5,8 @@ import { defineConfig } from 'vite-plus'
 // The tests that need a browser. They are not part of `yarn test`: run `yarn test:browser`.
 export default defineConfig({
   test: {
+    // Their games are no play sessions.
+    env: { LOCAL_TELEMETRY: '0' },
     root: fileURLToPath(new URL('.', import.meta.url)),
     include: ['**/*.browser.ts'],
     // Each file draws without a graphics card, which keeps the whole processor busy.

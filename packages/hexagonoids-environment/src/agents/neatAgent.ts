@@ -23,8 +23,8 @@ export interface Hands {
  * person every few seconds.
  */
 export const PILOT_HANDS: Hands = {
-  shotPause: 560,
-  aimError: (80 / 180) * Math.PI,
+  shotPause: 1200,
+  aimError: (12 / 180) * Math.PI,
 }
 
 /** Milliseconds that a pilot's aim is off in the same way. */

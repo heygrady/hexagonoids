@@ -1,6 +1,6 @@
 /** The page that `renderer.browser.ts` opens. It draws a still scene with nothing but the renderer. */
 
-import { Quaternion } from '@heygrady/hexagonoids-engine'
+import { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
 import { latLngToCell } from 'h3-js'
 
 import {
@@ -9,6 +9,11 @@ import {
   ROCK_LARGE_SCALE,
   SHIP_SCALE,
 } from '../../../src/components/hexagonoids/constants'
+import { createPen } from '../../../src/components/hexagonoids/frame/lines'
+import {
+  CAPITAL,
+  FONT_SIZE,
+} from '../../../src/components/hexagonoids/hud/glyphs'
 import {
   addCell,
   addInstance,
@@ -24,7 +29,7 @@ import {
 } from '../../../src/components/hexagonoids/render/renderer'
 import { cellMatrices } from '../../../src/components/hexagonoids/render/shapes'
 
-export type Thing = 'ship' | 'rock' | 'digit' | 'cell' | 'marker'
+export type Thing = 'ship' | 'rock' | 'word' | 'cell' | 'marker'
 
 /** What the test can do on this page. */
 export interface Tools {
@@ -48,7 +53,8 @@ export interface Tools {
   dispose(): void
 }
 
-const north: Rotation = { x: 0, y: 0, z: 0, w: 1 }
+/** The point of the globe under the camera. */
+const onTop = new Vector3(0, RADIUS, 0)
 /** Turn about the z axis, which moves a thing to the right on the screen. */
 const right = (angle: number): Rotation => ({
   x: 0,
@@ -76,9 +82,11 @@ function draw(made: Renderer) {
   if (has('rock') && rock !== undefined) {
     addInstance(rock, right(0.25), 0, RADIUS, 0, 0, ROCK_LARGE_SCALE)
   }
-  const [zero] = lists.digits
-  if (has('digit') && zero !== undefined) {
-    addInstance(zero, north, 0, RADIUS, 0, 0, 0.3)
+  if (has('word')) {
+    const place = { turned: Quaternion.Identity(), middle: onTop }
+    const size = (0.3 * CAPITAL) / FONT_SIZE
+    const style = { size, opacity: 1, bold: 0 }
+    createPen(lists.words, place, innerHeight).wordsFrom('0', 0, 0, style)
   }
   if (has('cell')) addCell(lists.cells, middle, 1)
   if (has('marker')) addTriangles(lists.markers, middle)

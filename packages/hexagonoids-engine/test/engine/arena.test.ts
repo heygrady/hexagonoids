@@ -1,26 +1,38 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
+  ARENA_COMPANY_RANGE,
   ARENA_ENTRY_PERIOD,
+  ARENA_GUN_RANGE,
   ARENA_KILL_VALUE,
   ARENA_RETURN_PERIOD,
   createGame,
+  createOpponentPilots,
+  createRulePilot,
   destroyShip,
   type EngineHooks,
   type EngineInstance,
   fireBullet,
   type GameState,
   isOpponent,
+  killPlayer,
+  PLAYER_STARTING_LIVES,
+  MAX_SPEED,
+  pointAround,
   resetIdCounter,
   restartGame,
-  ROCK_RANGE,
+  ROCK_LARGE_SIZE,
   SHIP_REGENERATION_GRACE_PERIOD,
+  spawnRock,
   type ShipState,
+  type SpatialPoint,
   startArena,
+  unitPointToQuaternion,
   Vector3,
 } from '../../src/index.js'
 
 const ME = 'player-1'
 const TICK = 16
+const DEG = Math.PI / 180
 
 let engine: EngineInstance
 let state: GameState
@@ -35,8 +47,8 @@ const shipOf = (playerId: string): ShipState => {
   return ship
 }
 
-const angleBetween = (a: ShipState, b: ShipState) =>
-  Math.acos(a.x * b.x + a.y * b.y + a.z * b.z)
+const angleBetween = (a: SpatialPoint, b: SpatialPoint) =>
+  Math.acos(Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z))
 
 /** Put a ship where another one is. */
 const moveOnto = (ship: ShipState, other: ShipState) => {
@@ -70,29 +82,28 @@ describe('startArena', () => {
     expect(new Set(cameAt).size).toBe(4)
   })
 
-  it('brings opponents in from outside the range of the player, on their way in', () => {
-    startArena(state, ME, 2, engine.rng)
+  it('brings opponents in at rest, on my side of the globe, off screen and with room', () => {
+    state.rockSupply = true
+    startArena(state, ME, 10, engine.rng, 48)
     const me = shipOf(ME)
-    const distances: number[] = []
-    const speeds: number[] = []
+    const isRockOnScreen = (point: SpatialPoint) =>
+      angleBetween(point, me) < 30 * DEG
+    let came = 0
     play(ARENA_ENTRY_PERIOD + TICK, {
+      isRockOnScreen,
+      verifyCollision: () => false,
       onPlayerRegenerated: (id) => {
-        distances.push(angleBetween(shipOf(id), me))
-        speeds.push(shipOf(id).angularVelocity.length())
+        came++
+        const ship = shipOf(id)
+        expect(ship.angularVelocity.length()).toBe(0)
+        expect(angleBetween(ship, me)).toBeGreaterThan(30 * DEG)
+        expect(angleBetween(ship, me)).toBeLessThan(ARENA_COMPANY_RANGE + 0.001)
+        for (const rock of state.rocks.values()) {
+          expect(angleBetween(ship, rock)).toBeGreaterThan(7.9 * DEG)
+        }
       },
     })
-    for (const distance of distances) {
-      expect(distance).toBeGreaterThan(ROCK_RANGE - 0.01)
-    }
-    expect(Math.min(...speeds)).toBeGreaterThan(0)
-    expect(angleBetween(shipOf('opponent-1'), me)).toBeLessThan(ROCK_RANGE)
-  })
-
-  it('keeps opponents off the screen when they come in', () => {
-    const isRockOnScreen = vi.fn(() => false)
-    startArena(state, ME, 2, engine.rng)
-    play(ARENA_ENTRY_PERIOD + TICK, { isRockOnScreen })
-    expect(isRockOnScreen).toHaveBeenCalled()
+    expect(came).toBe(10)
   })
 
   it('repeats from a seed', () => {
@@ -115,6 +126,58 @@ describe('startArena', () => {
     expect(state.mode).toBe('single')
     expect([...state.players.keys()]).toEqual([ME])
     expect(state.ships.size).toBe(1)
+  })
+})
+
+describe('a ship that comes in', () => {
+  it('is safe for a moment, like that of a person', () => {
+    startArena(state, ME, 1, engine.rng)
+    let cameAt = 0
+    play(ARENA_ENTRY_PERIOD + TICK, {
+      onPlayerRegenerated: () => {
+        cameAt = state.now
+      },
+    })
+    expect(cameAt).toBeGreaterThan(0)
+    const opponent = state.players.get('opponent-1')
+    const crashAt = (time: number) => {
+      play(time - state.now, { verifyCollision: () => false })
+      spawnRock(state, shipOf('opponent-1'), ROCK_LARGE_SIZE, engine.rng)
+      engine.tick({}, 0)
+      state.rocks.clear()
+    }
+    crashAt(cameAt + SHIP_REGENERATION_GRACE_PERIOD / 2)
+    expect(opponent?.alive).toBe(true)
+    crashAt(cameAt + SHIP_REGENERATION_GRACE_PERIOD + TICK)
+    expect(opponent?.alive).toBe(false)
+  })
+})
+
+describe('near a person', () => {
+  /** Puts an opponent so far from the person. */
+  const meetAt = (distance: number) => {
+    startArena(state, ME, 1, engine.rng)
+    play(ARENA_ENTRY_PERIOD + TICK)
+    const me = shipOf(ME)
+    const foe = shipOf('opponent-1')
+    me.angularVelocity = Vector3.Zero()
+    const { x, y, z } = pointAround(me, 1, distance)
+    foe.orientation = unitPointToQuaternion(x, y, z)
+    Object.assign(foe, { x, y, z })
+    foe.angularVelocity = Vector3.Zero()
+  }
+
+  it.each([
+    ['an opponent far from every person', 'opponent-1', 0.02, true],
+    ['an opponent near a person', 'opponent-1', -0.02, false],
+    ['a person, wherever the others are', ME, 0.02, false],
+  ])('%s shoots', (_, shooter, further, isFromAfar) => {
+    const fire = { left: false, right: false, thrust: false, fire: true }
+    meetAt(ARENA_GUN_RANGE + further)
+    engine.tick({ [shooter]: fire }, TICK)
+    expect([...state.bullets.values()]).toEqual([
+      expect.objectContaining({ playerId: shooter, isFromAfar }),
+    ])
   })
 })
 
@@ -142,6 +205,27 @@ describe('fights', () => {
     }
   }
 
+  it('a shot from afar goes through a person, and hits an opponent', () => {
+    const { me, foe } = startFight()
+    const shootFromAfar = (target: ShipState) => {
+      const bullet = fireBullet(state, shipOf('opponent-2'), engine.rng)
+      if (bullet === null) throw new Error('The gun is not ready')
+      bullet.isFromAfar = true
+      bullet.orientation = target.orientation.clone()
+      Object.assign(bullet, { x: target.x, y: target.y, z: target.z })
+      engine.tick({}, 0)
+    }
+    shootFromAfar(me)
+    expect(state.ships.has(me.id)).toBe(true)
+    expect(state.bullets.size).toBe(1)
+
+    state.bullets.clear()
+    play(1000, { verifyCollision: () => false })
+    shootFromAfar(foe)
+    expect(state.ships.has(foe.id)).toBe(false)
+    expect(state.players.get('opponent-2')?.score).toBe(ARENA_KILL_VALUE)
+  })
+
   it('a shot destroys a ship and scores for the player who fired it', () => {
     const { me, foe } = startFight()
     const hooks = { onCollision: vi.fn(), onPlayerDied: vi.fn() }
@@ -166,24 +250,6 @@ describe('fights', () => {
     engine.tick({}, 0)
     expect(state.players.get('opponent-1')?.alive).toBe(false)
     expect(state.players.get(ME)?.score).toBe(ARENA_KILL_VALUE)
-  })
-
-  it('no shot scores once the player has lost the last ship', () => {
-    const { me, foe } = startFight()
-    const player = state.players.get(ME)
-    if (player === undefined) throw new Error('No player')
-    player.lives = 0
-    moveOnto(shipOf('opponent-2'), me)
-    engine.tick({}, 0)
-    expect(state.endedAt).not.toBeNull()
-
-    const onScoreChanged = vi.fn()
-    shoot(me, foe)
-    expect(state.bullets.size).toBe(1)
-    play(200, { onScoreChanged })
-    expect(state.players.get('opponent-1')?.alive).toBe(true)
-    expect(player.score).toBe(0)
-    expect(onScoreChanged).not.toHaveBeenCalled()
   })
 
   it('two ships that touch are both lost, and nobody scores', () => {
@@ -232,7 +298,7 @@ describe('fights', () => {
 
   it('an opponent comes back after a while, as often as it takes', () => {
     startFight()
-    for (let times = 0; times < 5; times++) {
+    for (let times = 0; times < PLAYER_STARTING_LIVES + 2; times++) {
       const opponent = state.players.get('opponent-1')
       if (opponent === undefined) throw new Error('No opponent')
       if (state.players.get('opponent-2')?.alive !== true) {
@@ -248,8 +314,32 @@ describe('fights', () => {
       play(TICK * 4, hooks)
       expect(opponent.alive).toBe(true)
       expect(isOpponent(opponent)).toBe(true)
+      play(SHIP_REGENERATION_GRACE_PERIOD, hooks)
     }
     expect(state.endedAt).toBeNull()
+  })
+
+  it('an opponent starts again with no points when its last ship is gone', () => {
+    const { me } = startFight()
+    const opponent = state.players.get('opponent-1')
+    if (opponent === undefined) throw new Error('No opponent')
+    const crash = () => {
+      killPlayer(state, 'opponent-1')
+      return [opponent.score, opponent.lives]
+    }
+    opponent.score = 500
+
+    // As many ships as a person: the first, and one for each life.
+    for (let left = PLAYER_STARTING_LIVES - 1; left >= 0; left--) {
+      expect(crash()).toEqual([500, left])
+      play(ARENA_RETURN_PERIOD + TICK, { verifyCollision: () => false })
+      expect(opponent.alive).toBe(true)
+    }
+    expect(crash()).toEqual([0, PLAYER_STARTING_LIVES])
+    play(ARENA_RETURN_PERIOD + TICK, { verifyCollision: () => false })
+    expect(opponent.alive).toBe(true)
+    expect(state.endedAt).toBeNull()
+    expect(shipOf(ME)).toBe(me)
   })
 
   it('only the last ship of the player ends the game', () => {
@@ -265,7 +355,7 @@ describe('fights', () => {
     expect(state.endedAt).toBe(state.now)
   })
 
-  it('opponents wait while the player has no ship', () => {
+  it('opponents come back while the player has no ship', () => {
     const { me, foe } = startFight()
     moveOnto(foe, me)
     engine.tick({}, 0)
@@ -273,7 +363,34 @@ describe('fights', () => {
     if (player === undefined) throw new Error('No player')
     player.lives = 0 // It does not come back.
 
-    play(ARENA_RETURN_PERIOD * 2)
-    expect(state.players.get('opponent-1')?.alive).toBe(false)
+    play(ARENA_RETURN_PERIOD + TICK)
+    expect(player.alive).toBe(false)
+    expect(state.players.get('opponent-1')?.alive).toBe(true)
   })
+})
+
+it('moves nothing that lives, however far away it is', () => {
+  state.rockSupply = true
+  startArena(state, ME, 10, engine.rng)
+  const pilots = createOpponentPilots(() => createRulePilot(engine.rng))
+  const me = createRulePilot(engine.rng)
+  // Nothing here is faster than two ships, one after the other.
+  const most = (2 * MAX_SPEED * TICK) / 1000
+  const all = () => [...state.ships.values(), ...state.rocks.values()]
+  let farthest = 0
+  let gone = 0
+  for (let ms = 0; ms < 60_000; ms += TICK) {
+    const before = new Map(all().map(({ id, x, y, z }) => [id, { x, y, z }]))
+    engine.tick({ ...pilots(state), [ME]: me.fly(state, ME) }, TICK)
+    for (const thing of all()) {
+      const place = before.get(thing.id)
+      if (place === undefined) continue
+      farthest = Math.max(farthest, angleBetween(thing, place))
+      before.delete(thing.id)
+    }
+    gone += before.size
+  }
+  expect(farthest).toBeGreaterThan(0)
+  expect(farthest).toBeLessThan(most)
+  expect(gone).toBeGreaterThan(0)
 })

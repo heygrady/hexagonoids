@@ -50,7 +50,7 @@ const put = (ship: ShipState, { x, y, z }: SpatialPoint) => {
 const opposite = ({ x, y, z }: SpatialPoint) => ({ x: -x, y: -y, z: -z })
 
 const waveOf = ({ state }: EngineInstance, id = 'p1') =>
-  state.players.get(id)?.wave
+  state.players.get(id)?.wave ?? 0
 
 /** Nobody can crash, so that a test can go on for as long as it needs. */
 const keepSafe = ({ state }: EngineInstance) => {

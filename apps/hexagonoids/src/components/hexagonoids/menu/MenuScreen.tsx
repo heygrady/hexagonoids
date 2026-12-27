@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web'
-import { type Component, onSettled } from 'solid-js'
+import { type Component, onSettled, Show } from 'solid-js'
 
 import { useInView } from '../canvas/GameCanvas'
 import { focusFirstRow } from './menuFocus'
@@ -9,6 +9,8 @@ export interface MenuScreenProps {
   title: string
   /** The name of the game is drawn larger than other titles. */
   large?: boolean
+  /** Only screen readers get the title. */
+  isTitleHidden?: boolean
   children: JSX.Element
 }
 
@@ -28,9 +30,16 @@ export const MenuScreen: Component<MenuScreenProps> = (props) => {
       class="game-menu-screen"
       aria-label={props.title}
     >
-      <h2 class={['game-menu-title', { 'game-menu-title-large': props.large }]}>
-        <VectorText text={props.title} />
-      </h2>
+      <Show
+        when={!props.isTitleHidden}
+        fallback={<h2 class="sr-only">{props.title}</h2>}
+      >
+        <h2
+          class={['game-menu-title', { 'game-menu-title-large': props.large }]}
+        >
+          <VectorText text={props.title} />
+        </h2>
+      </Show>
       {props.children}
     </section>
   )

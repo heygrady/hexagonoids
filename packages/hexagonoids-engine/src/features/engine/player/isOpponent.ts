@@ -1,6 +1,6 @@
 import type { PlayerState } from '../types.js'
 
-/** An opponent in the arena always comes back. Everybody else has a number of lives. */
-export function isOpponent(player: Pick<PlayerState, 'lives'>): boolean {
-  return player.lives === Number.POSITIVE_INFINITY
+/** Opponents in the arena always come back, and a person does not. */
+export function isOpponent(player: Pick<PlayerState, 'opponent'>): boolean {
+  return player.opponent
 }
