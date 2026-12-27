@@ -6,6 +6,7 @@ import {
   ROUND_COUNTDOWN,
   startArena,
   startNextRound,
+  type WorldId,
 } from '@heygrady/hexagonoids-engine'
 import type { JSX } from '@solidjs/web'
 import {
@@ -60,6 +61,8 @@ export interface GameScreenContextValue {
   travel: () => void
   openTool: (mode: Exclude<AppMode, 'play'>) => void
   highScores: HighScores
+  /** The world of a game that is on, or that would start now. */
+  worldOfGame: (game: GameType) => WorldId
   /** The list that games in the arena count for, as it is set up now. */
   scoreList: () => ScoreList
 }
@@ -85,6 +88,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   /** Where the arena is. */
   const home = engine.state.world
   const worlds = createLivingWorlds(home)
+  /** Where the overseer is, or was last. */
+  const [overseen, setOverseen] = createSignal<WorldId>(home.id)
   const scoreList = () => (settings().opponents === 0 ? 'alone' : 'arena')
   // A change of mode starts again from its first screen.
   const [screen, setScreen] = createSignal<ScreenState>(() =>
@@ -99,6 +104,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const ships = shipsOn(state.world, chosen)
     const rocks = rocksOfWorld(chosen, overseerRocks)
     worlds.enter(state, { ships, rocks }, engine.rng)
+    setOverseen(state.world.id)
   }
 
   const startGame = (game: GameType) => {
@@ -211,6 +217,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     },
     setAway,
     travel,
+    worldOfGame: (game) => (game === 'overseer' ? overseen() : home.id),
     openTool: setAppMode,
     highScores,
     scoreList,

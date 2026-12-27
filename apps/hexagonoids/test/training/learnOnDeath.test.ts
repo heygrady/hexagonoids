@@ -5,12 +5,14 @@ import {
   type GameState,
   type PlayerState,
   startArena,
+  worldOf,
 } from '@heygrady/hexagonoids-engine'
 import type {
   Champion,
   EvolveLimits,
   Generation,
 } from '@neat-evolution/evolution-session'
+import { createRNG } from '@neat-evolution/utils'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import {
@@ -302,6 +304,20 @@ describe('learning on a death', () => {
       await finish('blue')
       look(next)
       expect(evolve).toHaveBeenCalledTimes(2)
+    })
+
+    it('owes nothing for the ships of another world, which wait there', async () => {
+      const state = arena()
+      const { look, evolve, finish } = start()
+      look(state)
+      const there = createGame({ seed: 'there', world: worldOf('pale') }).state
+      startArena(there, 'player-1', 3, createRNG('there'))
+      // Its clock can be ahead, and its ships were due back long ago.
+      there.now = state.now + 60_000
+      look(there)
+      await finish('red')
+      look(there)
+      expect(evolve).not.toHaveBeenCalled()
     })
   })
 

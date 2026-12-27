@@ -27,11 +27,11 @@ const hero = (generation: number, average: number) => ({
   flights: 40,
 })
 
-function start(size?: number) {
+function start() {
   let progress: FleetProgress = {}
   const fleet = createFleet((next) => {
     progress = next
-  }, size)
+  })
   return {
     ...fleet,
     progress: () => progress,
@@ -64,17 +64,17 @@ it('lets heroes take turns', () => {
 })
 
 it('gives the ships of a population that is alone several networks', () => {
-  const { setNewest, picks } = start(3)
+  const { setNewest, picks } = start()
   const others = [4, 3, 2, 1].map(champion)
-  setNewest('miner', newest(5), others)
+  setNewest('miner', newest(5), 3, others)
   expect(picks('miner', 4)).toEqual([5, 4, 3, 5])
   // The next ship gets the new champion, and the one who has been there longest leaves.
-  setNewest('miner', newest(6))
+  setNewest('miner', newest(6), 3)
   expect(picks('miner', 4)).toEqual([6, 5, 4, 6])
   // One that starts from nothing has them one after another.
-  setNewest('hunter', newest(1))
+  setNewest('hunter', newest(1), 3)
   expect(picks('hunter', 2)).toEqual([1, 1])
-  setNewest('hunter', newest(2))
+  setNewest('hunter', newest(2), 3)
   expect(picks('hunter', 3)).toEqual([2, 1, 2])
 })
 

@@ -5,16 +5,18 @@ import { useEngine } from '../engine/EngineProvider'
 import { onTick } from '../engine/FrameProvider'
 import { clearLeague } from '../league/league'
 import { useGameScreen } from '../menu/GameScreenProvider'
-import {
-  type GameType,
-  gameWithPilots,
-  isStartScreen,
-} from '../menu/screenState'
+import { gameWithPilots, isStartScreen } from '../menu/screenState'
 import type { PopulationChoice } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { type ArenaPilots, createArenaPilots } from './arenaPilots'
 import { type FleetProgress, type Progress, together } from './fleet'
-import { crewsIn, crewsOf, nextCrews, type PopulationId } from './populations'
+import {
+  crewsIn,
+  crewsOf,
+  type GamePlan,
+  nextCrews,
+  type PopulationId,
+} from './populations'
 import { clearWorlds } from './savedPopulations'
 
 const [fleetProgress, setFleetProgress] = createSignal<FleetProgress>({})
@@ -34,15 +36,15 @@ export const generationsByCrew = (): Record<string, number> =>
  */
 export function useProgress(): () => Progress | undefined {
   const { state } = useEngine()
-  const { screen } = useGameScreen()
+  const { screen, worldOfGame } = useGameScreen()
   const { settings } = useSettings()
 
   const crews = (): readonly PopulationId[] => {
     const game = gameWithPilots(screen())
     if (game === null) return []
+    const world = worldOfGame(game)
     if (!isStartScreen(screen().sub)) return crewsIn(state)
     const { opponents, population, ships } = settings()
-    const world = state.world.id
     return game === 'arena'
       ? nextCrews({ game, world, population }, opponents)
       : nextCrews({ game, world, population: 'current' }, Number(ships))
@@ -62,14 +64,14 @@ export function useArenaPilots(): (
   playerId: string
 ) => StaticExecutor | undefined {
   const engine = useEngine()
-  const { screen, paused, gameNumber } = useGameScreen()
+  const { screen, paused, gameNumber, worldOfGame } = useGameScreen()
   const { settings } = useSettings()
   let pilots: ArenaPilots | undefined
+  let crews: readonly PopulationId[] = []
 
-  const begin = (choice: PopulationChoice, game: GameType) => {
-    const { id: world } = engine.state.world
-    const crews = crewsOf({ game, world, population: choice })
-    pilots = createArenaPilots(choice, crews, setFleetProgress)
+  const begin = (choice: PopulationChoice) => {
+    pilots = createArenaPilots(choice, setFleetProgress)
+    return pilots
   }
   const end = () => {
     ended = pilots?.end() ?? ended
@@ -86,15 +88,26 @@ export function useArenaPilots(): (
   })
   createEffect(
     () => ({ choice: population(), game: game() }),
-    ({ choice, game }) => {
-      if (choice === undefined || game === null) return undefined
-      begin(choice, game)
+    ({ choice }) => {
+      if (choice === undefined) return undefined
+      begin(choice)
       return () => {
         end()
         setFleetProgress({})
       }
     }
   )
+  /** The overseer can fly to another world, and the workers go along. */
+  const plan = (): GamePlan | undefined => {
+    const [now, choice] = [game(), population()]
+    if (now === null || choice === undefined) return undefined
+    return { game: now, world: worldOfGame(now), population: choice }
+  }
+  createEffect(plan, (next) => {
+    if (next === undefined) return
+    crews = crewsOf(next)
+    pilots?.enter(crews)
+  })
 
   /** The number of the game that fresh pilots are in, with all of its rounds. Each game gets its own. */
   const freshGame = createMemo(() =>
@@ -106,7 +119,7 @@ export function useArenaPilots(): (
     if (last !== undefined && pilots !== undefined) {
       // At once, so that the workers are warm for the next game. How far these came stays on the screen until then.
       end()
-      begin('fresh', 'arena')
+      begin('fresh').enter(crews)
     }
     if (game !== undefined) setFleetProgress({})
   })

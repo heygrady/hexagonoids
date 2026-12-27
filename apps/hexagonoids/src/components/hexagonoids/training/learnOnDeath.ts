@@ -101,7 +101,8 @@ export function learnOnDeath<Name extends string>({
   const lessons = new Map<Name, Lesson>()
   /** The players whose ships flew at the last look. */
   const flying = new Set<string>()
-  /** The time of the game at the last look. */
+  /** The world and the time of the game at the last look. */
+  let place: string | undefined
   let last = 0
   let ended = false
 
@@ -156,10 +157,11 @@ export function learnOnDeath<Name extends string>({
   }
 
   /** Each ship that has been lost since the last look is worth a generation. One that comes in for the first time is not. */
-  const count = ({ players, now }: GameState) => {
-    // Only a new game sets the clock back. Its ships are new, too.
-    if (now < last) flying.clear()
+  const count = ({ players, now, world }: GameState) => {
+    // Only a new game sets the clock back. Its ships are new, too, and so are those of another world.
+    if (now < last || world.id !== place) flying.clear()
     last = now
+    place = world.id
     for (const player of players.values()) {
       if (player.alive) flying.add(player.id)
       else if (flying.delete(player.id)) {

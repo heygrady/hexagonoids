@@ -54,19 +54,14 @@ export function together(
 }
 
 interface Squad {
+  /** The next one to take a ship is the first of them, then the second, and so on. */
   pilots: Champion[]
   /** How often one of them has taken a ship. */
   turn: number
 }
 
-/**
- * The pilots of a game: a squad of each population. `onProgress` hears of each change. A squad has `size` different networks,
- * or fewer until there are so many.
- */
-export function createFleet(
-  onProgress: (progress: FleetProgress) => void,
-  size = 1
-) {
+/** The pilots of a game: a squad of each population. `onProgress` hears of each change. */
+export function createFleet(onProgress: (progress: FleetProgress) => void) {
   const squads = new Map<PopulationId, Squad>()
   let progress: FleetProgress = {}
 
@@ -89,10 +84,14 @@ export function createFleet(
   }
 
   return {
-    /** A population has a new champion, who flies its next ship. Without `others`, those who flew before it stay in the squad. */
+    /**
+     * A population has a new champion, who flies its next ship. The squad has `size` different networks, or fewer until there are
+     * so many. Without `others`, those who flew before the new one stay in it.
+     */
     setNewest: (
       id: PopulationId,
       { champion, averages, origin }: Newest,
+      size = 1,
       others = squads.get(id)?.pilots ?? []
     ): void =>
       setSquad(id, [champion, ...others].slice(0, size), averages, origin),

@@ -1491,6 +1491,31 @@ describe('overseer', () => {
       expect(game.lastCommit()?.[0].stand).toBeUndefined()
     })
 
+    it('has the pilots of each world on it, with the same workers', async () => {
+      const game = await openMap()
+      expect(mocks.newest.mock.calls.flat().sort()).toEqual([
+        'generalist',
+        'hunter',
+        'miner',
+      ])
+      press('ArrowRight', 'ArrowUp')
+      expect(game.state.world.id).toBe('pale')
+      expect(mocks.newest).toHaveBeenLastCalledWith('pale')
+      await vi.waitFor(() => {
+        game.frames(1)
+        expect([...mocks.evolving.keys()]).toEqual(['pale'])
+      })
+      act(() =>
+        mocks.reportGeneration('pale', {
+          champion: { generation: 7, fitness: 0 },
+          elapsedMs: 100,
+        })
+      )
+      expect(screen.getByText('7 generations')).toBeInTheDocument()
+      expect(mocks.startPopulations).toHaveBeenCalledOnce()
+      expect(mocks.closePopulations).not.toHaveBeenCalled()
+    })
+
     it('leaves the other games on Home, and brings the overseer back to the last world', async () => {
       const game = await openMap()
       press('ArrowRight', 'ArrowUp')
