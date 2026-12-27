@@ -61,22 +61,22 @@ export interface Lists {
 
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
- * - all rocks of a game, should they have the same shape: about 300 on the globe with the most rocks, and 340 if half of them
+ * - all rocks of a game, should they have the same shape: on Jupiter with the most rocks about 1000, and 1130 if half of them
  *   are medium and the other half small;
  * - the bullets of the overseer's world, where 60 pilots shoot at most 7 each, and the 6 sparks of each thing that they
  *   hit;
  * - a flame for each of 61 ships;
  * - a few: the player's ship, 12 other ships that look the same and their wreckage;
- * - all 842 cells of the globe: 830 with 6 sides and 12 with 5;
+ * - 2048 cells: more than the 842 of Earth, and on Saturn and Jupiter, which have 5882, more than are lit at a time;
  * - the triangles of the board of the arena, when it is open and has 10 opponents with many points: 1600;
  * - markers for 50 rocks, the ship and 64 places on the border.
  */
 const ROOM = {
-  rocks: 512,
+  rocks: 1152,
   bullets: 1024,
   flames: 64,
   few: 32,
-  cells: 5040,
+  cells: 12_288,
   words: 3072,
   markers: 1024,
 }
@@ -144,7 +144,7 @@ export function addCell(
 
 /**
  * Add one thing to a list: turned by `yaw`, sized by `scale`, moved to `(x, y, z)`, and then carried
- * round the globe by `q`. A thing on the ground is at `(0, RADIUS, 0)`.
+ * round the globe by `q`. A thing on the ground is at `(0, radius, 0)`, with the radius of the world.
  */
 export function addInstance(
   list: Instances,

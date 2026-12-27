@@ -23,11 +23,13 @@ import {
 } from '../../../src/components/hexagonoids/render/instances'
 import {
   createRenderer,
+  type Ground,
   NoWebGpuError,
   type Renderer,
   type SpotColor,
 } from '../../../src/components/hexagonoids/render/renderer'
 import { cellMatrices } from '../../../src/components/hexagonoids/render/shapes'
+import { WORLD_LIGHTS } from '../../../src/components/hexagonoids/worlds/worldLights'
 
 export type Thing = 'ship' | 'rock' | 'word' | 'cell' | 'marker'
 
@@ -67,6 +69,7 @@ let renderer: Renderer | undefined
 let shown: Thing[] = []
 let pictures = 0
 const spot: SpotColor = { color: [0.5, 0.5, 1], intensity: 3.7 }
+const earth: Ground = { radius: RADIUS, light: WORLD_LIGHTS.earth }
 /** The cell under the camera. */
 const middle = cellMatrices(latLngToCell(90, 0, 1), RADIUS)
 
@@ -91,7 +94,7 @@ function draw(made: Renderer) {
   if (has('cell')) addCell(lists.cells, middle, 1)
   if (has('marker')) addTriangles(lists.markers, middle)
   const [rotation, tilt] = [Quaternion.Identity(), tools.tilt]
-  made.commit({ rotation, tilt, distance: tools.distance }, spot)
+  made.commit({ rotation, tilt, distance: tools.distance }, spot, earth)
   pictures++
 }
 

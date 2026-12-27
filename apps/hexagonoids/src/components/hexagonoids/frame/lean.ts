@@ -7,7 +7,6 @@
 
 import { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
 
-import { RADIUS } from '../constants'
 import { FIELD_OF_VIEW } from '../render/camera'
 
 /**
@@ -88,11 +87,11 @@ export function moveLean(
  */
 export function tiltOf(
   { across, upward }: Lean,
-  distance: number,
+  /** The angle between straight down and the edge of the globe, as the camera sees it. */
+  horizon: number,
   /** The width of the window, divided by its height. */
   aspect: number
 ): Quaternion {
-  const horizon = Math.asin(RADIUS / distance)
   const most = (halfOfScreen: number) =>
     LEAN_STRENGTH * Math.max(0, horizon - halfOfScreen)
   const half = FIELD_OF_VIEW / 2

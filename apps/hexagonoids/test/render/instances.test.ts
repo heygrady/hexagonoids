@@ -61,7 +61,7 @@ describe('addInstance', () => {
 })
 
 describe('cells', () => {
-  it('have room for the whole globe, each with its own opacity', () => {
+  it('have room for all of Earth, each with its own opacity', () => {
     const { cells } = createLists()
     const all = getRes0Cells().flatMap((cell) => cellToChildren(cell, 1))
     expect(all).toHaveLength(842)
@@ -72,9 +72,9 @@ describe('cells', () => {
       expected += triangles.length / 16
     }
     expect(cells.count).toBe(expected)
-    expect(cells.count * 16).toBe(cells.matrices.length)
+    expect(cells.count * 16).toBeLessThan(cells.matrices.length)
     expect(Array.from(cells.colors.slice(0, 4))).toEqual([1, 1, 1, 0])
-    expect(cells.colors.at(-1)).toBeCloseTo(841 / 842, 5)
+    expect(cells.colors[cells.count * 4 - 1]).toBeCloseTo(841 / 842, 5)
   })
 
   it('are left out whole when they do not fit', () => {

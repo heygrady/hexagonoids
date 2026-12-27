@@ -1,20 +1,20 @@
 import {
+  EARTH,
   pointAround,
   Quaternion,
   ROCK_LARGE_RADIUS,
   Vector3,
+  type World,
+  worldOf,
 } from '@heygrady/hexagonoids-engine'
 import { cellToVertexes } from 'h3-js'
 import { describe, expect, it } from 'vite-plus/test'
 
-import {
-  CAMERA_RADIUS,
-  MAX_SPEED,
-  RADIUS,
-} from '../../src/components/hexagonoids/constants'
+import { MAX_SPEED } from '../../src/components/hexagonoids/constants'
 import {
   cellAt,
   createCells,
+  resolutionOf,
 } from '../../src/components/hexagonoids/frame/cells'
 import { NO_LEAN } from '../../src/components/hexagonoids/frame/lean'
 import {
@@ -25,6 +25,7 @@ import {
   follow,
   leanAhead,
   lookAt,
+  moveTo,
   pointUnderCamera,
   resize,
   tiltAt,
@@ -32,12 +33,15 @@ import {
   wouldSeeRock,
 } from '../../src/components/hexagonoids/frame/view'
 import { easeZoom, nextZoom } from '../../src/components/hexagonoids/frame/zoom'
-import { FIELD_OF_VIEW } from '../../src/components/hexagonoids/render/camera'
+import {
+  FIELD_OF_VIEW,
+  normalDistance,
+} from '../../src/components/hexagonoids/render/camera'
 import { createLists } from '../../src/components/hexagonoids/render/instances'
 
 /** All distances that the camera can have in a window. */
-const allZooms = (width: number, height: number) => {
-  const view = createView(width, height)
+const allZooms = (world: World, width: number, height: number) => {
+  const view = createView(world, width, height)
   return Array.from({ length: 3 }, () => {
     easeZoom(view, 10_000)
     const { distance } = view
@@ -52,17 +56,18 @@ const allZooms = (width: number, height: number) => {
  */
 const pointOnScreen = (view: View, across: number, upward: number): Vector3 => {
   const { rotation, distance, width, height } = view
+  const { radius } = view.world
   const slope = Math.tan(FIELD_OF_VIEW / 2)
   const [dx, dz] = [-across * slope * (width / height), -upward * slope]
   const line = new Vector3(dx, -1, dz).applyRotationQuaternion(tiltAt(view))
   // Walk down the line from the camera until it meets the globe.
   const a = line.lengthSquared()
   const b = -distance * line.y
-  const along = (b - Math.sqrt(b * b - a * (distance ** 2 - RADIUS ** 2))) / a
+  const along = (b - Math.sqrt(b * b - a * (distance ** 2 - radius ** 2))) / a
   return line
     .scale(along)
     .addInPlace(new Vector3(0, distance, 0))
-    .scale(1 / RADIUS)
+    .scale(1 / radius)
     .applyRotationQuaternion(rotation)
 }
 
@@ -75,14 +80,20 @@ const places = [
   new Vector3(-0.6, -0.8, 0),
   new Vector3(0.48, 0.6, -0.64),
 ]
-const windows: Array<[name: string, width: number, height: number]> = [
-  ['a wide window', 1280, 720],
-  ['a very wide window', 1720, 720],
-  ['a tall window', 390, 844],
+const [MOON, JUPITER] = [worldOf('moon'), worldOf('jupiter')]
+const windows: Array<
+  [name: string, width: number, height: number, world: World]
+> = [
+  ['a wide window', 1280, 720, EARTH],
+  ['a very wide window', 1720, 720, EARTH],
+  ['a tall window', 390, 844, EARTH],
+  ['a wide window over the Moon', 1280, 720, MOON],
+  ['a tall window over the Moon', 390, 844, MOON],
+  ['a wide window over Jupiter', 1280, 720, JUPITER],
 ]
 
 it('hangs right above the point that it looks at', () => {
-  const view = createView(1280, 720)
+  const view = createView(EARTH, 1280, 720)
   for (const place of places) {
     lookAt(view, place)
     // The camera is a hair's breadth off the middle, or it could not tell which way is up.
@@ -91,14 +102,16 @@ it('hangs right above the point that it looks at', () => {
   }
 })
 
-describe.each(windows)('in %s', (_name, width, height) => {
+describe.each(windows)('in %s', (_name, width, height, world) => {
+  const { radius } = world
+  const normal = normalDistance(world)
   const edge = [-0.99, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 0.99]
   const onScreen = edge.flatMap((x) => edge.map((y) => [x, y] as const))
 
-  const zooms = allZooms(width, height)
+  const zooms = allZooms(world, width, height)
 
   it.each(zooms)('draws all that is on the screen from %i away', (distance) => {
-    const view = { ...createView(width, height), distance }
+    const view = { ...createView(world, width, height), distance }
     for (const place of places) {
       lookAt(view, place)
       const isDrawn = createDrawnTest(view)
@@ -120,7 +133,7 @@ describe.each(windows)('in %s', (_name, width, height) => {
   ] as const
 
   it.each(zooms)('draws a rock in a corner from %i away', (distance) => {
-    const view = { ...createView(width, height), distance }
+    const view = { ...createView(world, width, height), distance }
     for (const place of places) {
       lookAt(view, place)
       const isDrawn = createDrawnTest(view)
@@ -130,7 +143,7 @@ describe.each(windows)('in %s', (_name, width, height) => {
         // In a very wide window the corners show the sky.
         if (Number.isNaN(corner.x)) continue
         const axis = Vector3.Cross(middle, corner).normalize()
-        const turn = Quaternion.RotationAxis(axis, ROCK_LARGE_RADIUS / RADIUS)
+        const turn = Quaternion.RotationAxis(axis, ROCK_LARGE_RADIUS / radius)
         expect(
           isDrawn(corner.applyRotationQuaternion(turn), ROCK_LARGE_RADIUS)
         ).toBe(true)
@@ -139,26 +152,28 @@ describe.each(windows)('in %s', (_name, width, height) => {
   })
 
   it.each(zooms)('draws all lit cells in view from %i away', (distance) => {
-    const view = { ...createView(width, height), distance }
+    const view = { ...createView(world, width, height), distance }
     for (const place of places) {
       lookAt(view, place)
       const seen = onScreen
         .map(([x, y]) => pointOnScreen(view, x, y))
         .filter(({ x }) => !Number.isNaN(x))
-      const cells = createCells()
+      const cells = createCells(world)
       for (const point of seen) cells.visit(point, 0)
       const { cells: list } = createLists()
       cells.fill(list, 0, createDrawnTest(view), () => 1)
 
-      const all = new Set(seen.map((point) => cellAt(point)))
+      const all = new Set(
+        seen.map((point) => cellAt(point, resolutionOf(world)))
+      )
       const triangles = [...all].map((cell) => cellToVertexes(cell).length)
       expect(list.count).toBe(triangles.reduce((sum, n) => sum + n, 0))
     }
   })
 
   it.each(zooms)('sees what is inside the edges from %i away', (distance) => {
-    const view = { ...createView(width, height), distance }
-    const leans = distance === CAMERA_RADIUS ? [-1, 0, 1] : [0]
+    const view = { ...createView(world, width, height), distance }
+    const leans = distance === normal ? [-1, 0, 1] : [0]
     for (const place of places) {
       for (const lean of leans) {
         lookAt(view, place)
@@ -182,7 +197,7 @@ describe.each(windows)('in %s', (_name, width, height) => {
       // In front of the horizon and not behind it, where that is on the screen.
       if (distance !== zooms[2]) continue
       const isSeen = createSeenTest(view)
-      const horizon = Math.acos(RADIUS / distance)
+      const horizon = Math.acos(radius / distance)
       for (let bearing = 0; bearing < 2 * Math.PI; bearing += 0.3) {
         const at = (angle: number) => pointAround(place, bearing, angle)
         expect(isSeen(at(horizon - 0.01))).toBe(true)
@@ -192,21 +207,26 @@ describe.each(windows)('in %s', (_name, width, height) => {
   })
 
   it('draws a rock up to the horizon when the whole globe is in view', () => {
-    const view = { ...createView(width, height), distance: zooms[2] ?? 0 }
+    const view = {
+      ...createView(world, width, height),
+      distance: zooms[2] ?? 0,
+    }
     for (const place of places) {
       lookAt(view, place)
       const isDrawn = createDrawnTest(view)
       const isDrawnNormally = createDrawnTest({
         ...view,
-        distance: CAMERA_RADIUS,
+        distance: normal,
       })
-      const horizon = Math.acos(RADIUS / view.distance)
+      const horizon = Math.acos(radius / view.distance)
       for (let bearing = 0; bearing < 2 * Math.PI; bearing += 0.3) {
         const at = (angle: number) => pointAround(place, bearing, angle)
         expect(isDrawn(at(horizon - 0.01), 0)).toBe(true)
         expect(isDrawn(at(horizon + 0.01), ROCK_LARGE_RADIUS)).toBe(true)
         const behind = [at(horizon + 0.5), ROCK_LARGE_RADIUS] as const
-        expect(isDrawn(...behind)).toBe(isDrawnNormally(...behind))
+        // The corners of a normal window are drawn even there. That is so on Earth, and no part of the globe.
+        const inCorner = !view.showsSky && isDrawnNormally(...behind)
+        expect(isDrawn(...behind)).toBe(inCorner)
       }
     }
   })
@@ -216,7 +236,7 @@ describe.each(windows)('in %s', (_name, width, height) => {
   )
 
   it.each(leans)('draws and sees all in view when it leans %i, %i', (x, y) => {
-    const view = createView(width, height)
+    const view = createView(world, width, height)
     for (const place of places) {
       lookAt(view, place)
       view.lean = { ...NO_LEAN, across: x, upward: y }
@@ -232,7 +252,7 @@ describe.each(windows)('in %s', (_name, width, height) => {
   })
 
   it('answers the rules of the game as if the view were normal', () => {
-    const view = createView(width, height)
+    const view = createView(world, width, height)
     const far = { ...view, distance: zooms[2] ?? 0 }
     const answers = new Set<boolean>()
     for (let angle = 0; angle < Math.PI; angle += 0.05) {
@@ -244,7 +264,7 @@ describe.each(windows)('in %s', (_name, width, height) => {
   })
 
   it('sees a rock whose edge reaches into the picture, and none far off', () => {
-    const view = createView(width, height)
+    const view = createView(world, width, height)
     for (const place of places) {
       lookAt(view, place)
       const middle = pointOnScreen(view, 0, 0)
@@ -261,7 +281,7 @@ describe.each(windows)('in %s', (_name, width, height) => {
         const beyond = (radians: number) =>
           border.applyRotationQuaternion(Quaternion.RotationAxis(axis, radians))
         expect(wouldSeeRock(view, border)).toBe(true)
-        expect(wouldSeeRock(view, beyond(ROCK_LARGE_RADIUS / RADIUS))).toBe(
+        expect(wouldSeeRock(view, beyond(ROCK_LARGE_RADIUS / radius))).toBe(
           true
         )
         expect(wouldSeeRock(view, beyond(0.4))).toBe(false)
@@ -272,8 +292,8 @@ describe.each(windows)('in %s', (_name, width, height) => {
 })
 
 it('sees more after the window gets wider', () => {
-  const view = createView(720, 720)
-  const wide = createView(1440, 720)
+  const view = createView(EARTH, 720, 720)
+  const wide = createView(EARTH, 1440, 720)
   const right = pointOnScreen(wide, 0.95, 0)
   expect(createDrawnTest(view)(right, 0)).toBe(false)
   resize(view, 1440, 720)
@@ -281,10 +301,18 @@ it('sees more after the window gets wider', () => {
   expect(view).toEqual(wide)
 })
 
-describe('follow', () => {
+it('looks at another world from its normal distance', () => {
+  const view = createView(EARTH, 1280, 720)
+  nextZoom(view)
+  easeZoom(view, 10_000)
+  moveTo(view, MOON)
+  expect(view).toEqual(createView(MOON, 1280, 720))
+})
+
+describe.each([EARTH, MOON, JUPITER])('follow, on $id', (world) => {
   /** How far the camera turns for a ship at that place on the screen. */
   const turn = (across: number, upward: number, milliseconds = 1000 / 60) => {
-    const view = createView(1280, 720)
+    const view = createView(world, 1280, 720)
     const before = pointUnderCamera(view)
     const ship = pointOnScreen(view, across, upward)
     follow(view, { ...view }, ship, milliseconds)
@@ -308,8 +336,10 @@ describe('follow', () => {
       [0, -1],
       [0.8, 0.8],
     ] as const) {
+      // The Moon ends before the sides of the screen.
+      const last = world === MOON && x !== 0 ? 0.75 : 0.95
       const near = turn(x * 0.7, y * 0.7)
-      const nearest = turn(x * 0.95, y * 0.95)
+      const nearest = turn(x * last, y * last)
       expect(near.nearer).toBeGreaterThan(0)
       expect(nearest.angle).toBeGreaterThan(near.angle)
     }
@@ -318,14 +348,30 @@ describe('follow', () => {
   it('stands still when no time passes', () => {
     expect(turn(0.95, 0, 0).angle).toBeLessThan(1e-9)
   })
+
+  it('keeps up with a ship at top speed, and gets to one behind the globe', () => {
+    const view = createView(world, 1280, 720)
+    const step = 1000 / 60
+    const start = pointUnderCamera(view)
+    const shipAt = (angle: number) => pointAround(start, 0.3, angle)
+    for (let i = 0; i < 600; i++) {
+      const angle = (i * step * MAX_SPEED * world.stretch) / 1000
+      follow(view, { ...view }, shipAt(angle), step)
+      expect(createSeenTest(view)(shipAt(angle))).toBe(true)
+    }
+    const other = pointUnderCamera(view).scale(-1)
+    const ship = pointAround(other, 0, 0.1)
+    for (let i = 0; i < 360; i++) follow(view, { ...view }, ship, step)
+    expect(createSeenTest(view)(ship)).toBe(true)
+  })
 })
 
 it('lets lit cells fade towards the horizon, and not where it looks', () => {
-  const view = createView(1280, 720)
+  const view = createView(EARTH, 1280, 720)
   const [place = Vector3.Up()] = places
   lookAt(view, place)
   const fadeAt = createHorizonFade(view)
-  const horizon = Math.acos(RADIUS / CAMERA_RADIUS)
+  const horizon = Math.acos(EARTH.radius / normalDistance(EARTH))
   const [corner, near, edge] = [0.55, 0.75, horizon].map((angle) =>
     fadeAt(pointAround(place, 1, angle))
   )
@@ -335,20 +381,20 @@ it('lets lit cells fade towards the horizon, and not where it looks', () => {
   expect(edge).toBeCloseTo(0)
 })
 
-describe('leanAhead', () => {
+describe.each([EARTH, MOON, JUPITER])('leanAhead, on $id', (world) => {
   /** The lean after a while, for a ship at a place on the screen that flies at a share of its top speed. */
   const leanOf = (
     at: [across: number, upward: number],
     way: [across: number, upward: number],
     speed: number
   ) => {
-    const view = createView(1280, 720)
+    const view = createView(world, 1280, 720)
     const ship = pointOnScreen(view, ...at)
     const flight = new Vector3(-way[0], 0, -way[1]).applyRotationQuaternion(
       view.rotation
     )
     const axis = Vector3.Cross(ship, flight).normalize()
-    const angularVelocity = axis.scale(speed * MAX_SPEED)
+    const angularVelocity = axis.scale(speed * MAX_SPEED * world.stretch)
     const { x, y, z } = ship
     for (let i = 0; i < 300; i++) {
       leanAhead(view, { x, y, z, angularVelocity }, 1000 / 60)
@@ -362,9 +408,10 @@ describe('leanAhead', () => {
     [1, 0],
     [-1, 0],
   ] as const)('leans to the edge that a ship flies at: %i, %i', (x, y) => {
-    const { across, upward } = leanOf([x * 0.7, y * 0.7], [x, y], 1)
-    expect(across).toBeCloseTo(x, 1)
-    expect(upward).toBeCloseTo(y, 1)
+    // Further out on the Moon a ship flies away from the camera more than across the screen.
+    const { across, upward } = leanOf([x * 0.6, y * 0.7], [x, y], 1)
+    expect(across * x + upward * y).toBeGreaterThan(0.85)
+    expect(Math.abs(across * y + upward * x)).toBeLessThan(0.05)
   })
 
   it('leans more for a faster ship, and for one that is nearer to the edge', () => {
@@ -385,7 +432,7 @@ describe('leanAhead', () => {
   })
 
   it('goes back when the ship is gone, and at once in a new game', () => {
-    const view = createView(1280, 720)
+    const view = createView(EARTH, 1280, 720)
     view.lean = { ...NO_LEAN, upward: 1 }
     leanAhead(view, undefined, 1000 / 60)
     expect(view.lean.upward).toBeLessThan(1)

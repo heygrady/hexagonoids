@@ -1,3 +1,4 @@
+import { EARTH } from '@heygrady/hexagonoids-engine'
 import { expect, it } from 'vite-plus/test'
 
 import {
@@ -16,7 +17,7 @@ const reach = (distance: number) =>
   FIELD_OF_VIEW / 2
 
 it('steps to twice as much, to the whole globe, and back to normal', () => {
-  const view = createView(1280, 720)
+  const view = createView(EARTH, 1280, 720)
   const step = () => {
     nextZoom(view)
     easeZoom(view, LONG)
@@ -34,7 +35,7 @@ it.each([
   [720, 720],
   [390, 844],
 ])('fits the globe in a window of %i by %i', (width, height) => {
-  const view = createView(width, height)
+  const view = createView(EARTH, width, height)
   nextZoom(view)
   nextZoom(view)
   easeZoom(view, LONG)
@@ -45,7 +46,10 @@ it.each([
 })
 
 it('goes there smoothly, and as fast at any frame rate', () => {
-  const [slow, fast] = [createView(1280, 720), createView(1280, 720)]
+  const [slow, fast] = [
+    createView(EARTH, 1280, 720),
+    createView(EARTH, 1280, 720),
+  ]
   nextZoom(slow)
   nextZoom(fast)
   let before = slow.distance

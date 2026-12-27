@@ -5,10 +5,19 @@ import {
   Quaternion,
   spawnRock,
   Vector3,
+  worldOf,
 } from '@heygrady/hexagonoids-engine'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { fireEvent, screen, within } from '@testing-library/dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
   engine: undefined as EngineInstance | undefined,
@@ -103,6 +112,7 @@ vi.mock(
 )
 
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
+import { opponentsOn } from '../../src/components/hexagonoids/menu/settings'
 import type { AppMode } from '../../src/components/hexagonoids/types'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 import { blockStorage, stubStorage } from '../helpers/storage'
@@ -1115,6 +1125,26 @@ describe('arena', () => {
     expect(table('Arena')[1]).toHaveTextContent('ACE')
     expect(table('Play')).toEqual([])
     expect(screen.getByText('No scores yet')).toBeInTheDocument()
+  })
+
+  it('is on the world that the address asks for, and has no list of scores there', async () => {
+    window.history.replaceState({}, '', '/?world=moon')
+    onTestFinished(() => window.history.replaceState({}, '', '/'))
+    const { state, player } = await start()
+    openArena()
+    press(' ')
+    expect(state.world).toEqual(worldOf('moon'))
+    // With the player, and half as many opponents as on Earth.
+    expect(opponentsOn(state.world, 8)).toBe(4)
+    expect(state.players.size).toBe(5)
+
+    player().score = 700
+    press('Escape')
+    click('End game')
+    // Nobody asks for initials.
+    expect(title()).toBe('Arena')
+    expect(screen.getByText('Score 700')).toBeInTheDocument()
+    expect(localStorage.getItem(HIGH_SCORES_KEY)).toBeNull()
   })
 
   it('does not leave its crowd of rocks behind the title', async () => {

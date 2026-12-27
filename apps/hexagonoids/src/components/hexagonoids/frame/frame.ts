@@ -19,6 +19,7 @@ import {
   SHIP_RADIUS,
   type ShipState,
   type SpatialPoint,
+  type World,
 } from '@heygrady/hexagonoids-engine'
 
 import { easeCubicInOut } from 'd3-ease'
@@ -33,7 +34,6 @@ import {
   EXPLOSION_MEDIUM_SPEED,
   EXPLOSION_SMALL_LIFETIME,
   EXPLOSION_SMALL_SPEED,
-  RADIUS,
   ROCK_LARGE_SCALE,
   ROCK_MEDIUM_SCALE,
   ROCK_SMALL_SCALE,
@@ -47,10 +47,11 @@ import {
   emptyLists,
   type Lists,
 } from '../render/instances'
-import type { SpotColor } from '../render/renderer'
+import type { Ground, SpotColor } from '../render/renderer'
 import { ROCK_SHAPES } from '../rock/rockShapes'
 import { lookOf } from '../ship/lookOf'
 import { SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
+import { WORLD_LIGHTS } from '../worlds/worldLights'
 import { createRockArrivals, grownAfter } from './arrivals'
 import { createCells } from './cells'
 import { isHit, isTouching, type Placed, placeShip } from './crashCheck'
@@ -64,6 +65,7 @@ import {
   follow,
   leanAhead,
   lookAt,
+  moveTo,
   pointUnderCamera,
   type View,
   wouldSeeRock,
@@ -109,6 +111,8 @@ type FrameHooks = Required<
 
 export interface GameFrame {
   readonly view: View
+  /** The globe under the game. Another object only when it changes. */
+  readonly ground: Ground
   /** The colour of the light over the camera. Another object only when it changes. */
   readonly spot: SpotColor
   /** What the page knows about the hud. Change it here. */
@@ -117,7 +121,7 @@ export interface GameFrame {
   readonly hooks: FrameHooks
   /**
    * Tell the frame that a new game has started, with everything from the last one gone. It puts the camera right
-   * above the player's ship. It also forgets what it knew, because observe mode uses the ids again.
+   * above the player's ship, also when the game is on another world. It forgets what it knew, because observe mode uses the ids again.
    */
   startGame(): void
   /** Mark cells in red until the next call, for spawn debug. See `spawnMarkers`. */
@@ -137,6 +141,17 @@ function forgetLost(known: Map<string, unknown>, all: Map<string, unknown>) {
   }
 }
 
+/** What is made for one world, and made again for another. */
+function createScenery(world: World) {
+  const light = WORLD_LIGHTS[world.id]
+  return {
+    ground: { radius: world.radius, light },
+    cells: createCells(world),
+    debris: createDebris(world),
+    lightOver: createLight(light),
+  }
+}
+
 export function createFrame(
   engine: { readonly state: GameState },
   width: number,
@@ -145,11 +160,10 @@ export function createFrame(
   pickRockShape: (rockId: string) => number = () =>
     Math.floor(Math.random() * ROCK_SHAPES.length)
 ): GameFrame {
-  const view = createView(width, height)
-  const cells = createCells()
-  const debris = createDebris()
-  const lightOver = createLight()
-  let spot = colorOfLatitude(0)
+  const { world } = engine.state
+  const view = createView(world, width, height)
+  let scenery = createScenery(world)
+  let spot = colorOfLatitude(scenery.ground.light, 0)
   let marked: Float32Array[] = []
   let lastNow: number | undefined
 
@@ -236,10 +250,10 @@ export function createFrame(
       if (target === undefined) return true
       if (type === 'bullet-ship') {
         const bullet = engine.state.bullets.get(a.id)
-        return bullet === undefined || isHit(target, bullet)
+        return bullet === undefined || isHit(target, bullet, view.world.radius)
       }
       const ship = place(a.id)
-      return ship === undefined || isTouching(ship, target)
+      return ship === undefined || isTouching(ship, target, view.world.radius)
     },
     onCollision(a, b, type) {
       const { now, rocks, ships } = engine.state
@@ -249,13 +263,18 @@ export function createFrame(
         const rock = rocks.get(b.id)
         if (rock === undefined) return
         const { speed, lifetime } = ROCK_LOOKS[rock.size]
-        debris.addSparks(rock.orientation, speed, lifetime, now)
+        scenery.debris.addSparks(rock.orientation, speed, lifetime, now)
         return
       }
       for (const { id } of [a, b]) {
         const ship = ships.get(id)
         if (ship === undefined) continue
-        debris.addWreck(ship.orientation, ship.yaw, lookOfShip(ship), now)
+        scenery.debris.addWreck(
+          ship.orientation,
+          ship.yaw,
+          lookOfShip(ship),
+          now
+        )
       }
     },
   }
@@ -264,13 +283,14 @@ export function createFrame(
     const { bullets, now, rocks, ships } = engine.state
     for (const things of [ships, rocks, bullets]) {
       for (const thing of things.values()) {
-        if (!hidden.has(thing.id)) cells.visit(thing, now)
+        if (!hidden.has(thing.id)) scenery.cells.visit(thing, now)
       }
     }
   }
 
   const addShips = ({ ships: lists, flames }: Lists, drawn: ShipState[]) => {
     const { now, players } = engine.state
+    const { radius } = view.world
     for (const ship of drawn) {
       const player = players.get(ship.playerId)
       const sinceNew = now - (player?.regeneratedAt ?? Number.NEGATIVE_INFINITY)
@@ -286,7 +306,7 @@ export function createFrame(
       const q = ship.orientation
       // Shapes point along x, and a ship with yaw 0 points along z.
       const yaw = ship.yaw - Math.PI / 2
-      addInstance(lists[look].whole, q, 0, RADIUS, 0, yaw, scale)
+      addInstance(lists[look].whole, q, 0, radius, 0, yaw, scale)
 
       const thrustSince = player?.thrustPressedAt
       if (thrustSince == null) continue
@@ -296,12 +316,15 @@ export function createFrame(
         forward * Math.sin(ship.yaw),
         forward * Math.cos(ship.yaw),
       ]
-      addInstance(flames, q, x, RADIUS, z, yaw, scale)
+      addInstance(flames, q, x, radius, z, yaw, scale)
     }
   }
 
   return {
     view,
+    get ground() {
+      return scenery.ground
+    },
     get spot() {
       return spot
     },
@@ -312,6 +335,11 @@ export function createFrame(
         each.clear()
       }
       nextShip = undefined
+      const { world } = engine.state
+      if (world !== view.world) {
+        moveTo(view, world)
+        scenery = createScenery(world)
+      }
       const ship = ownShip()
       if (ship !== undefined) lookAt(view, ship)
     },
@@ -323,8 +351,8 @@ export function createFrame(
       const before = lastNow ?? now
       // Observe mode starts each game with a clock of its own, and the overseer's world goes on where it stood still.
       if (now < before) {
-        cells.clear()
-        debris.resetClock(before, now)
+        scenery.cells.clear()
+        scenery.debris.resetClock(before, now)
       }
       const milliseconds = Math.max(0, now - before)
       lastNow = now
@@ -335,7 +363,7 @@ export function createFrame(
 
       const seen = { ...view, rotation: lastRotation }
       lightCells()
-      spot = lightOver(seen)
+      spot = scenery.lightOver(seen)
       const isDrawn = createDrawnTest(seen)
       followShip(seen, milliseconds)
       lastRotation = view.rotation
@@ -363,21 +391,22 @@ export function createFrame(
       shown = nextShown
       hidden = nextHidden
 
+      const { radius } = view.world
       emptyLists(lists)
       addShips(lists, drawnShips)
       for (const { id, orientation, size } of drawnRocks) {
         const list = lists.rocks[rockShape(id)]
         if (list === undefined) continue
         const scale = ROCK_LOOKS[size].scale * arrivals.sizeOf(id, now)
-        addInstance(list, orientation, 0, RADIUS, 0, ROCK_YAW, scale)
+        addInstance(list, orientation, 0, radius, 0, ROCK_YAW, scale)
       }
       for (const { orientation } of drawnBullets) {
-        addInstance(lists.bullets, orientation, 0, RADIUS, 0, 0, BULLET_SCALE)
+        addInstance(lists.bullets, orientation, 0, radius, 0, 0, BULLET_SCALE)
       }
-      debris.fill(lists, now)
+      scenery.debris.fill(lists, now)
 
       hud.fill(lists.words, engine.state, view, milliseconds)
-      cells.fill(lists.cells, now, isDrawn, createHorizonFade(view))
+      scenery.cells.fill(lists.cells, now, isDrawn, createHorizonFade(view))
       for (const triangles of marked) addTriangles(lists.markers, triangles)
     },
   }

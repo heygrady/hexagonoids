@@ -1,4 +1,4 @@
-import { unitPointToQuaternion } from '@heygrady/hexagonoids-engine'
+import { EARTH, unitPointToQuaternion } from '@heygrady/hexagonoids-engine'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import {
@@ -27,7 +27,7 @@ afterEach(() => {
 
 const createReader = () => {
   const lists = createLists()
-  const debris = createDebris()
+  const debris = createDebris(EARTH)
   const read = (now: number) => {
     emptyLists(lists)
     debris.fill(lists, now)

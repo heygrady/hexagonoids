@@ -1,7 +1,9 @@
 import {
+  closenessOn,
   type EngineHooks,
   type GameState,
   MAX_SPEED,
+  perWorld,
   type SpatialPoint,
 } from '@heygrady/hexagonoids-engine'
 import {
@@ -20,8 +22,8 @@ import { DEFAULT_PLAYER_ID } from '../constants'
 const SUM_UP_EVERY = 10_000
 /** How often to look at what is on the screen, in milliseconds. */
 const LOOK_EVERY = 250
-/** What is nearer to a ship than 16 degrees is on its screen for the simulations, which have no camera. This is the cosine. */
-const NEAR = Math.cos((16 * Math.PI) / 180)
+/** What is nearer to a ship than 16 degrees of Earth is on its screen for the simulations, which have no camera. */
+const NEAR = (16 * Math.PI) / 180
 
 type Death = FieldsOf<typeof shipLost>
 
@@ -74,8 +76,7 @@ const emptySums = () => ({
   near: { looks: 0, rocks: 0, ships: 0, company: 0 },
 })
 
-const isNear = (a: SpatialPoint, b: SpatialPoint) =>
-  a.x * b.x + a.y * b.y + a.z * b.z > NEAR
+const nearOn = perWorld((world) => closenessOn(world, NEAR))
 
 /**
  * Watches a game and records it: each ship that is lost, each round, and every ten seconds what was around the player and how
@@ -94,6 +95,9 @@ export function watchGame({
     string,
     Pick<Death, 'cause' | 'by' | 'speed' | 'thrust' | 'seenLast'>
   >()
+  const isNear = (a: SpatialPoint, b: SpatialPoint) =>
+    a.x * b.x + a.y * b.y + a.z * b.z > nearOn(state.world)
+
   let startedAt: number | null = null
   let roundBegan = 0
   let isRoundOn = false
@@ -254,7 +258,10 @@ export function watchGame({
           crashes.set(id, {
             cause,
             ...(by !== undefined && { by }),
-            speed: round(ship.angularVelocity.length() / MAX_SPEED, 2),
+            speed: round(
+              ship.angularVelocity.length() / (MAX_SPEED * state.world.stretch),
+              2
+            ),
             thrust: thrustPressedAt != null,
             ...(!isPerson(ship.playerId) && {
               seenLast: createSeenTest()(ship),
