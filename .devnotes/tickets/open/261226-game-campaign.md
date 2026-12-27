@@ -47,6 +47,32 @@ person was on Home with 80 rocks, and nobody knows yet how fast people are elsew
 | 9     | Deep   | 112   | 10     | 0%                          | 7%                                       | 47%                                              |
 | 10    | Ultima | 128   | 7      | 0%                          | 18%                                      | 67%                                              |
 
+### A second table
+
+It is in the code next to the first one, and not in use. The number of pilots goes by the place alone there and never falls, so Haze is not harder than
+the two worlds after it. Eight is the most: with more, small worlds get crowded. The owner's first games decide which one it is.
+
+| Place | World  | Pilots now | Won by a person | Pilots by place | Won by a person |
+| ----- | ------ | ---------- | --------------- | --------------- | --------------- |
+| 1     | Pale   | 3          | 99 to 100%      | 3               | 99 to 100%      |
+| 2     | Rust   | 5          | 89 to 98%       | 4               | 98 to 100%      |
+| 3     | Haze   | 8          | 25 to 74%       | 5               | 91 to 98%       |
+| 4     | Cinder | 6          | 60 to 91%       | 5               | 83 to 97%       |
+| 5     | Brim   | 5          | 86 to 98%       | 6               | 55 to 87%       |
+| 6     | Magnus | 10         | 16 to 52%       | 7               | 63 to 93%       |
+| 7     | Amber  | 8          | 26 to 77%       | 7               | 57 to 88%       |
+| 8     | Halo   | 10         | 14 to 53%       | 8               | 46 to 85%       |
+| 9     | Deep   | 10         | 7 to 47%        | 8               | 49 to 86%       |
+| 10    | Ultima | 7          | 18 to 67%       | 8               | 10 to 42%       |
+
+The first number of each pair is against networks of 310 generations, and the second against pilots as good as in the recordings.
+
+**Crowded** means here that three or more opponents are in the picture in more than 5% of the time. On Home with 10 of them it is 2.5%. With 8 at the
+late places it was 1.1 to 4.5% on every world that was tried, also on Pale and Rust, because so many rocks keep more pilots away. With 10 on Rust and few
+rocks it was 20%.
+
+### What decides it
+
 The number of pilots decides it, and the rocks hardly do. Of 36 rounds on each world the rule-based pilot wins 44 to 97% against one or two pilots,
 8 to 50% against three, 0 to 14% against four, and 0 to 3% against five. Large worlds have more pilots, so Haze is harder than its place says.
 
@@ -55,7 +81,7 @@ The number of pilots decides it, and the rocks hardly do. Of 36 rounds on each w
 - [x] All ten worlds can be played, one after the other, and the campaign goes on another day.
 - [x] The flight from one world to the next.
 - [x] The telemetry has each game: the world, the tries, and the points of the player, of the best pilot and of all of them.
-- [ ] An end with all worlds and their points, and a list of high scores.
+- [x] An end with all worlds and their points, and a list of high scores.
 - [ ] The table is right for people, by their recorded games.
 - [ ] The owner has played it.
 
@@ -63,3 +89,4 @@ The number of pilots decides it, and the rocks hardly do. Of 36 rounds on each w
 
 - 2026-12-26: the first version.
 - 2026-12-26: opponents keep their points from round to round now, so a world has a count of its own for each round.
+- 2026-12-26: the end with all worlds and the list of high scores, and the second table.

@@ -5,7 +5,7 @@ import {
   ROUND_COUNTDOWN,
 } from '@heygrady/hexagonoids-engine'
 import { fireEvent, screen } from '@testing-library/dom'
-import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
   engine: undefined as EngineInstance | undefined,
@@ -40,11 +40,12 @@ import {
   CRASH_MS,
 } from '../../src/components/hexagonoids/arena/roundFlow'
 import { CAMPAIGN_KEY } from '../../src/components/hexagonoids/campaign/campaign'
-import { STAGES } from '../../src/components/hexagonoids/campaign/stages'
+import { STAGE_ROCKS } from '../../src/components/hexagonoids/campaign/stages'
 import {
   DEFAULT_PLAYER_ID,
   KEY_LOCK_DURATION,
 } from '../../src/components/hexagonoids/constants'
+import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 
 // The first test loads the whole game.
@@ -129,9 +130,9 @@ it('goes from world to world, each with more rocks and more pilots', async () =>
   arrive()
   seen.push([state.world.id, state.players.size - 1, state.globeRocks])
   expect(seen).toEqual([
-    ['pale', 3, STAGES[0].rocks],
-    ['rust', 5, STAGES[1].rocks],
-    ['haze', 8, STAGES[2].rocks],
+    ['pale', 3, STAGE_ROCKS[0]],
+    ['rust', 5, STAGE_ROCKS[1]],
+    ['haze', 8, STAGE_ROCKS[2]],
   ])
   expect(texts[0]).toContain('You won 3 of 3. Next: Rust')
   expect(texts[1]).toContain('You won 2 of 3. Next: Haze')
@@ -140,8 +141,8 @@ it('goes from world to world, each with more rocks and more pilots', async () =>
   expect(texts[1]).toContain('Round 3 won: you 9000, Rust 5000')
   expect(saved()).toMatchObject({
     won: [
-      { points: 27_000, tries: 1 },
-      { points: 20_000, tries: 1 },
+      { points: 27_000, theirs: 9000, tries: 1 },
+      { points: 20_000, theirs: 15_000, tries: 1 },
     ],
     lost: 0,
   })
@@ -222,21 +223,67 @@ it('takes no keys on the way, and can be left there', async () => {
   expect(screen.getByRole('button', { name: 'Campaign' })).toHaveFocus()
 })
 
-it('ends after the tenth world, and begins again', async () => {
-  const won = Array.from({ length: 9 }, () => ({ points: 1000, tries: 1 }))
-  localStorage.setItem(
-    CAMPAIGN_KEY,
-    JSON.stringify({ ...(await orderOf()), won })
-  )
-  const { state, arrive, playWorld, framesFor } = await openCampaign()
-  expect(screen.getByText('World 10 of 10: Ultima')).toBeInTheDocument()
-  click('Play')
-  arrive()
-  expect(state.globeRocks).toBe(STAGES[9].rocks)
-  playWorld(WON, WON, WON)
-  expect(document.body).toHaveTextContent('That was the last world!')
-  framesFor(BOARD_MS + KEY_LOCK_DURATION)
-  expect(screen.getByText('36000')).toBeInTheDocument()
+describe('the end', () => {
+  /** The last world is won, and the result is there. */
+  async function finish() {
+    // The first one is from a time when the points of its pilots were not kept.
+    const won = Array.from({ length: 9 }, (_, i) =>
+      i === 0
+        ? { points: 1000, tries: 1 }
+        : { points: 1000, theirs: 400 + i, tries: 2 }
+    )
+    const campaign = { ...(await orderOf()), won }
+    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(campaign))
+    const game = await openCampaign()
+    click('Play')
+    game.arrive()
+    expect(game.state.world.id).toBe('ultima')
+    expect(game.state.globeRocks).toBe(STAGE_ROCKS[9])
+    game.playWorld(WON, WON, WON)
+    expect(document.body).toHaveTextContent('That was the last world!')
+    game.framesFor(BOARD_MS + KEY_LOCK_DURATION)
+    // Now it takes keys that were not meant for the ship.
+    const later = performance.now() + KEY_LOCK_DURATION
+    vi.spyOn(performance, 'now').mockReturnValue(later)
+    return game
+  }
+
+  it('has all worlds with the points of both sides, and the total', async () => {
+    const { state } = await finish()
+    expect(screen.getByText('36000')).toBeInTheDocument()
+    expect(document.body).toHaveTextContent('All 10 worlds won in 18 games')
+    const rows = screen.getAllByRole('row').map((row) => row.textContent)
+    const ultima = 3000 * (state.players.size - 1)
+    expect(rows.join(' ')).toBe(
+      `WorldYouAI Pale1000- Rust1000401 Haze1000402 Cinder1000403 Brim1000404 WorldYouAI Magnus1000405 Amber1000406 Halo1000407 Deep1000408 Ultima27000${ultima}`
+    )
+  })
+
+  it('has a list of high scores of its own', async () => {
+    await finish()
+    expect(document.body).toHaveTextContent('New best')
+    for (const letter of 'ace') press(letter)
+    click('Back')
+    expect(screen.getByText('All 10 worlds won')).toBeInTheDocument()
+    expect(document.body).toHaveTextContent('Score 36000, new best')
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
+    const lists = JSON.parse(localStorage.getItem(HIGH_SCORES_KEY) ?? 'null')
+    expect(lists.campaign).toMatchObject([{ initials: 'ACE', score: 36_000 }])
+    expect([lists.arena, lists.alone]).toEqual([[], []])
+
+    click('Back')
+    click('High scores')
+    const list = screen.getByRole('region', { name: 'Campaign' })
+    expect(list).toHaveTextContent('ACE36000')
+  })
+
+  it('is the beginning of a new campaign, in the order of now', async () => {
+    const { arrive, state } = await finish()
+    click('Play again')
+    arrive()
+    expect(state.world.id).toBe('pale')
+    expect(saved()).toMatchObject({ won: [], lost: 0 })
+  })
 })
 
 /** A campaign that stands at its start. */

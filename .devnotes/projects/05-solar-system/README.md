@@ -129,4 +129,4 @@ because other work ran on the machine: 1 in 100 took more than 5 to 20 ms with t
 
 ## Not done
 
-- The end of the campaign is plain: it has the points and no more, and no list of high scores.
+- The choice between two tables for the pilots of the campaign. It waits for recorded games of people.

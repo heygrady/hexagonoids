@@ -62,8 +62,8 @@ export function formatDay(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
-/** The lists: for a player who is alone in the arena, and for one with opponents. They have the same names in storage. */
-export type ScoreList = 'alone' | 'arena'
+/** The lists: for a player who is alone in the arena, for one with opponents, and for whole campaigns. They have the same names in storage. */
+export type ScoreList = 'alone' | 'arena' | 'campaign'
 
 export interface HighScores {
   list: (name: ScoreList) => readonly HighScore[]
@@ -76,7 +76,11 @@ export interface HighScores {
 
 /** The best scores, kept in the browser. When storage is blocked, the lists last for this visit. */
 export function createHighScores(today = () => new Date()): HighScores {
-  let lists: Record<ScoreList, HighScore[]> = { alone: [], arena: [] }
+  let lists: Record<ScoreList, HighScore[]> = {
+    alone: [],
+    arena: [],
+    campaign: [],
+  }
   let lastInitials: string | null = null
   let canSave = true
 
@@ -85,7 +89,11 @@ export function createHighScores(today = () => new Date()): HighScores {
     if (!canSave) return
     const saved = readStored(HIGH_SCORES_KEY)
     if (!isRecord(saved)) return
-    lists = { alone: toList(saved.alone), arena: toList(saved.arena) }
+    lists = {
+      alone: toList(saved.alone),
+      arena: toList(saved.arena),
+      campaign: toList(saved.campaign),
+    }
     lastInitials = isInitials(saved.lastInitials) ? saved.lastInitials : null
   }
 

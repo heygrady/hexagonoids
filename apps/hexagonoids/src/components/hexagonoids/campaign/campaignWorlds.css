@@ -1,0 +1,39 @@
+/* Two halves next to each other, and on a narrow screen one below the other. A font size is the height of a capital letter. */
+.campaign-worlds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 calc(var(--u) * 8);
+  font-size: calc(var(--u) * 2.6);
+}
+
+.campaign-worlds :is(td, th) {
+  height: 1.75em;
+  padding: 0 0.9em;
+  vertical-align: top;
+}
+
+/* So that both halves have the same columns. */
+.campaign-worlds :is(td, thead th) {
+  min-width: 6em;
+}
+
+.campaign-worlds tbody th {
+  min-width: 6.5em;
+}
+
+.campaign-worlds :is(tbody td, thead th) .vector-text svg {
+  margin-left: auto;
+}
+
+.campaign-worlds :is(th, td:last-child) {
+  opacity: 0.75;
+}
+
+.game-menu-screen:has(.game-menu-initials) .campaign-worlds {
+  font-size: calc(var(--u) * 2.4);
+}
+
+.campaign-end {
+  font-size: calc(var(--u) * 3);
+}

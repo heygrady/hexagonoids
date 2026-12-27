@@ -81,7 +81,7 @@ export interface GameScreenContextValue {
   highScores: HighScores
   /** The world of a game that is on, or that would start now. */
   worldOfGame: (game: GameType) => WorldId
-  /** The list that games in the arena count for, as it is set up now. */
+  /** The list that the game counts for: a campaign, or the arena as it is set up now. */
   scoreList: () => ScoreList
   campaign: Accessor<Campaign>
   /** Go back to the first world of the campaign. */
@@ -120,11 +120,15 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const crossing = createCrossing(frame)
   /** The world of the campaign where the player is, or flies to. */
   const [visited, setVisited] = createSignal<WorldId>(home.id)
-  const scoreList = () => (settings().opponents === 0 ? 'alone' : 'arena')
   // A change of mode starts again from its first screen.
   const [screen, setScreen] = createSignal<ScreenState>(() =>
     screenAt(appMode() === 'play' ? 'title' : 'tool')
   )
+
+  const scoreList = (): ScoreList => {
+    if (screen().game === 'campaign') return 'campaign'
+    return settings().opponents === 0 ? 'alone' : 'arena'
+  }
 
   const [gameNumber, setGameNumber] = createSignal(0)
   const [away, setAway] = createSignal(false)
@@ -268,9 +272,6 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       ? campaignPoints(campaign())
       : pointsOf(engine.state, DEFAULT_PLAYER_ID)
     const { endedAt, now, world } = engine.state
-    // The lists are of Home.
-    const isScored = screen().game === 'arena' && world.id === 'home'
-    const row = isScored ? highScores.rowOf(scoreList(), score) : null
     const at = performance.now()
     const locked = endedAt === null ? 0 : endedAt + KEY_LOCK_DURATION - now
     // The press that ends the board must not choose a row of the result as well.
@@ -278,6 +279,11 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const isOver = isCampaign
       ? nextWorld(campaign()) === undefined
       : isGameOver(engine.state)
+    // The lists of the arena are of Home. A campaign counts when all of its worlds are won.
+    const isScored = isCampaign
+      ? isOver
+      : screen().game === 'arena' && world.id === 'home'
+    const row = isScored ? highScores.rowOf(scoreList(), score) : null
     return { type: 'end', isOver, score, row, at, unlockAt }
   }
 

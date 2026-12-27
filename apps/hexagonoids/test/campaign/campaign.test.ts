@@ -72,14 +72,14 @@ describe('a game on a world', () => {
     const next = afterGame(start, [WON, LOST, WON])
     expect(nextWorld(start)).toBe('pale')
     expect(nextWorld(next)).toBe('rust')
-    expect(next.won).toEqual([{ points: 7000, tries: 1 }])
+    expect(next.won).toMatchObject([{ points: 7000, tries: 1 }])
   })
 
   it('is played again for fewer, and only the points of the last one count', () => {
     const lost = afterGame(start, [WON, LOST, LOST])
     expect(nextWorld(lost)).toBe('pale')
     const won = afterGame(lost, [WON, WON, WON])
-    expect(won.won).toEqual([{ points: 9000, tries: 2 }])
+    expect(won.won).toMatchObject([{ points: 9000, tries: 2 }])
     expect(won.lost).toBe(0)
   })
 
@@ -99,6 +99,12 @@ describe('the saved campaign', () => {
     const campaign = afterGame(newCampaign(NOBODY), [WON, WON, WON])
     saveCampaign(campaign)
     expect(loadCampaign()).toEqual(campaign)
+  })
+
+  it('may be from the time when only the points of the player were kept', () => {
+    const old = { order: COLONY_IDS, won: [{ points: 700, tries: 2 }], lost: 1 }
+    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(old))
+    expect(loadCampaign()).toEqual(old)
   })
 
   it.each([

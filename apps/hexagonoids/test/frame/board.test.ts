@@ -426,11 +426,10 @@ describe('in a campaign', () => {
     ])
     const { words, labels, ships } = wait(CRASH_MS + 2000)
     const shown = words.filter(({ opacity }) => opacity > 0)
+    const numbers = ['You', 'Home', '700', '700', '9000', '4250']
     expect(whats(shown)).toEqual([
       'Round 2 of 3',
-      ...['You', 'Home'],
-      ...['700', '700'],
-      ...['9000', '4250'],
+      ...numbers,
       'You won 1 of 3. Again!',
     ])
     expect(whats(labels)).toEqual(['Round 1', 'Round 2'])

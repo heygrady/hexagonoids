@@ -16,6 +16,12 @@ export function describeNext(campaign: Campaign): string {
   return `${describePlace(campaign)}: ${WORLDS[next].name}`
 }
 
+/** Below the score, when all worlds are won: `All 10 worlds won in 14 games`. */
+export function describeEnd(campaign: Campaign): string {
+  const games = campaign.won.reduce((sum, { tries }) => sum + tries, 0)
+  return `${describeNext(campaign)} in ${games} games`
+}
+
 /** The line below the last board of a game: how it ended, and where the player goes now. `after` is the campaign by then. */
 export function describeOutcome(
   rounds: number,

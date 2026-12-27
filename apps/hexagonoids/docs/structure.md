@@ -89,7 +89,7 @@ Things behind the horizon are not drawn. On a small world that is much of what i
 
 `worlds/worldLights.ts` has the light of each world: a colour over each pole, and how bright it is. Nothing is painted. The address
 `?world=pale` puts the page on another world, and no menu says so. The numbers of opponents and ships in the menu are those of
-Home, and `menu/settings.ts` makes them fit. Only Home has high scores.
+Home, and `menu/settings.ts` makes them fit. Of the games on one world, only those on Home have high scores.
 
 **A new game** has to call `frame.startGame()`, right after the engine starts it. That puts the camera over the ship.
 
@@ -276,7 +276,8 @@ speaks of others is different:
 The arena, from world to world. `campaign/campaign.ts` has the rules and what is saved, without the page. `GameScreenProvider` starts the games.
 
 - **The order** comes from the league of the arena when a campaign begins, the weakest world first (`orderByLeague`).
-- **How hard it is** goes by the place in the order: `campaign/stages.ts` has the rocks and the pilots of all ten.
+- **How hard it is** goes by the place in the order: `campaign/stages.ts` has the rocks and the pilots of all ten. There are two tables for the
+  pilots, and one line chooses. `pilotsBySize`, which is in use, gives a giant more pilots than a small world. `pilotsByPlace` goes by the place alone.
 - **Who wins a round** is in `campaign/roundPoints.ts`: the player, with more points than all pilots of the world together have made in this round.
   Two of three rounds open the next world. Fewer, and the next three rounds begin at once on the same one.
 - **The flight** (`campaign/crossing.ts`) goes up to the map, over to the next world and down with 3, 2, 1. It uses the overseer's map,
@@ -284,6 +285,8 @@ The arena, from world to world. `campaign/campaign.ts` has the rules and what is
 - **The board** has that sum below the list, with the name of the world. The lines above it have what each pilot has made with
   its four ships, also in earlier rounds. After a round it does not open into a list of all: `frame/versus.ts` draws
   the player next to the world, one line for each round so far.
+- **The end** comes after the tenth world, in the screen of any other result. `CampaignWorlds` has all worlds with the points of the player and of
+  their pilots. The score is the sum of the ten games that were won, and it has a list of high scores of its own.
 - **It counts as soon as the third round is over,** so nobody loses a world by leaving early.
 - **The pilots** are always those of the world that the player is on, and learn there as in the arena.
 
@@ -382,7 +385,7 @@ Four small keys in `localStorage`. The pilots of the arena are in IndexedDB: see
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
 | `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
-| `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone and with opponents, with their initials and date | under 2 KB    |
+| `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone, with opponents and of whole campaigns, with their initials and date | under 3 KB    |
 | `hexagonoids:campaign`   | the order of the worlds, and for each one that is won its points and how many games it took | under 1 KB |
 | `hexagonoids:league`     | the worlds in the order in which they send their next envoy, and for each the points of its last 20 turns in the arena on Home | under 2 KB |
 
