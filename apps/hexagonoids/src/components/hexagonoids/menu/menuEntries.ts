@@ -8,8 +8,7 @@ export interface MainMenuEntry {
 }
 
 /**
- * The main menu, from top to bottom. A new game mode is one more entry. It starts at once, like Play, or opens
- * a screen if there is something to choose, like Arena.
+ * The main menu, from top to bottom. A new game mode is one more entry, which opens a screen of its own.
  *
  * `paused` is the game that is paused, if there is one. The overseer's world does not end, so there one leaves it.
  */
@@ -26,7 +25,6 @@ export function mainMenuEntries(
           },
         ]
       : [
-          { label: 'Play', event: { type: 'start', game: 'play' } as const },
           { label: 'Arena', event: { type: 'open', sub: 'arena' } as const },
           {
             label: 'Overseer',

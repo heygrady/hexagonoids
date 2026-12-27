@@ -57,7 +57,8 @@ ends at the first crash, or after two minutes. Each network flies four times in 
 - **It is cheap.** A step of a world is a step of ten flights. A network alone among nine rule-based pilots takes about 30 times as
   long, because these compute more than a network.
 
-Observe mode is another thing: there each network flies alone, in games of Play. `createTraining({ alone: true })` does that.
+Observe mode is another thing: there each network flies [alone with the rocks](../../hexagonoids-engine/docs/rocks.md#alone-with-the-rocks).
+`createTraining({ alone: true })` does that.
 
 ## The scorecard
 
@@ -79,4 +80,4 @@ has before its points go back to 0. There is one training run for each goal.
 raises an alarm when anything but points makes more than a fifth of a training score. **Run it at 200 and 500 generations for every
 change of a goal**, with two runs for each. After 50 generations, a goal that ends badly can still look good.
 
-[`demo exam`](../../hexagonoids-demo/README.md#exam) plays whole games of Play, for pilots that learned there.
+[`demo exam`](../../hexagonoids-demo/README.md#exam) plays whole rounds alone, for pilots that learned that way.

@@ -6,19 +6,11 @@ import type { AfterInitials } from './initials'
  */
 export type Phase = 'title' | 'playing' | 'paused' | 'over' | 'tool'
 
-/** The games that a player can start. */
-export type GameType = 'play' | 'arena' | 'overseer'
-
-/** The games with a score. Each has its own high scores. */
-export type ScoredGame = Exclude<GameType, 'overseer'>
+/** The games that a player can start. Each has a screen of its own, from which it starts. */
+export type GameType = 'arena' | 'overseer'
 
 /** A screen on top of the main menu. It always leads back there. `initials` is the result of a game that made the list. */
-export type SubScreen =
-  | 'arena'
-  | 'overseer'
-  | 'high-scores'
-  | 'settings'
-  | 'initials'
+export type SubScreen = GameType | 'high-scores' | 'settings' | 'initials'
 
 export interface LastGame {
   score: number
@@ -63,7 +55,7 @@ export type ScreenEvent =
 /** How long a new menu ignores an Escape that was meant for the game. */
 export const QUIET_MS = 500
 
-export function screenAt(phase: Phase, game: GameType = 'play'): ScreenState {
+export function screenAt(phase: Phase, game: GameType = 'arena'): ScreenState {
   return {
     phase,
     game,
@@ -75,18 +67,13 @@ export function screenAt(phase: Phase, game: GameType = 'play'): ScreenState {
   }
 }
 
-/** The screen that starts a game: the main menu, or a screen of its own. */
-function startScreen(game: GameType): 'arena' | 'overseer' | null {
-  return game === 'play' ? null : game
-}
-
-const isStartScreen = (sub: SubScreen | null): sub is 'arena' | 'overseer' =>
+const isStartScreen = (sub: SubScreen | null): sub is GameType =>
   sub === 'arena' || sub === 'overseer'
 
-/** Whether a game can start from here: where it always starts, or from its result. */
+/** Whether a game can start from here: from its own screen, or from its result. */
 function canStart({ phase, game, sub }: ScreenState, next: GameType): boolean {
   if (phase === 'over') return sub === null && next === game
-  return phase === 'title' && sub === startScreen(next)
+  return phase === 'title' && sub === next
 }
 
 /**
@@ -121,7 +108,7 @@ export function nextScreen(
       }
       // A game that was ended in a pause has no result to look at, unless it made the list.
       const { isOver } = event
-      const plain = isOver ? null : startScreen(game)
+      const plain = isOver ? null : game
       return {
         ...screenAt(isOver ? 'over' : 'title', game),
         sub: event.row === null ? plain : 'initials',
@@ -138,7 +125,7 @@ export function nextScreen(
       return {
         ...state,
         phase: 'title',
-        sub: startScreen(game),
+        sub: game,
         lastGame: { ...state.lastGame, row: event.row },
       }
     case 'open':
@@ -149,7 +136,7 @@ export function nextScreen(
     case 'back':
       if (sub === 'initials') return state
       if (phase === 'over') {
-        return { ...state, phase: 'title', sub: startScreen(game) }
+        return { ...state, phase: 'title', sub: game }
       }
       return sub === null ? state : { ...state, sub: null, from: sub }
     case 'close-tool':
@@ -183,9 +170,10 @@ export function gameWithPilots({
   phase,
   game,
   sub,
-}: ScreenState): 'arena' | 'overseer' | null {
+}: ScreenState): GameType | null {
   if (isStartScreen(sub)) return sub
-  return phase !== 'title' || sub === 'initials' ? startScreen(game) : null
+  if (phase === 'tool' || (phase === 'title' && sub !== 'initials')) return null
+  return game
 }
 
 /** Whether the keys fly the ship. Otherwise a menu is open and gets them. */

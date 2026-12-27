@@ -13,14 +13,17 @@ import {
 } from './settings'
 import { useSettings } from './SettingsProvider'
 
-/** Before a game in the arena, and after it: Play is the first row, so one key starts the next game. */
+/**
+ * Before a game in the arena, and after it: Play is the first row, so one key starts the next game. Without opponents there are no
+ * pilots to choose.
+ */
 export const ArenaScreen: Component = () => {
   const { send } = useGameScreen()
   const { settings, change } = useSettings()
 
   return (
     <MenuScreen title="Arena">
-      <LastScore game="arena" />
+      <LastScore />
       <div class="game-menu-rows">
         <MenuRow
           label="Play"
@@ -43,6 +46,7 @@ export const ArenaScreen: Component = () => {
           label="Population"
           words={POPULATIONS}
           value={settings().population}
+          isOff={settings().opponents === 0}
           onChange={(population) => change({ population })}
         />
         <BackRow />

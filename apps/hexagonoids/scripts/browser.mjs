@@ -57,7 +57,12 @@ export const launch = () =>
 
 /** What the scripts can play. A page is ready when it shows `ready`. */
 const GAMES = {
-  play: { path: 'mode/play', ready: '.game-menu-screen' },
+  /** Without opponents. */
+  alone: {
+    path: 'mode/play',
+    ready: '.game-menu-screen',
+    settings: { sound: false, opponents: 0 },
+  },
   /** With 10 opponents. */
   arena: {
     path: 'mode/play',
@@ -68,7 +73,7 @@ const GAMES = {
   observe: { path: 'mode/observe', ready: '.observe-running' },
 }
 
-const { GAME = 'play' } = process.env
+const { GAME = 'alone' } = process.env
 /** The game to play, from the setting `GAME`. */
 export const game = GAMES[GAME]
 if (game === undefined) {

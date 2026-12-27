@@ -1,23 +1,36 @@
 import './scoreboard.css'
 
-import { ARENA_ROUNDS } from '@heygrady/hexagonoids-engine'
+import { ARENA_ROUNDS, pointsOf } from '@heygrady/hexagonoids-engine'
 import { Portal } from '@solidjs/web'
-import { type Component, createEffect, createSignal, For, Show } from 'solid-js'
+import {
+  type Component,
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Show,
+} from 'solid-js'
 
 import { useCanvasContainer } from '../canvas/GameCanvas'
+import { DEFAULT_PLAYER_ID } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { onPicture, useFrame } from '../engine/FrameProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
 import { arenaProgress } from '../training/useArenaPilots'
+import { describeTotal } from './aloneNews'
 import { roundNews, watchNews } from './pilotNews'
 import { countdownOf, roundStage } from './roundFlow'
 import { areSameLines, type ScoreLine, scoreLines } from './scoreLines'
 
+/** A round has a name. An opponent is only one line in a list of them. */
+const wordsOf = ({ mark, score }: ScoreLine) =>
+  'words' in mark ? `${mark.words} ${score}` : String(score)
+
 /**
- * What the page adds to the board of the arena, which `frame/board.ts` draws: what the pilots have learned in a round, the
- * countdown to the next one, and all of the board in words, for screen readers.
+ * What the page adds to the board of the arena, which `frame/board.ts` draws: one line of news about the round, the countdown to
+ * the next one, and all of the board in words, for screen readers.
  *
  * It looks at the game in every picture, and the page changes only when a line does.
  */
@@ -25,7 +38,7 @@ export const Scoreboard: Component = () => {
   const container = useCanvasContainer()
   const engine = useEngine()
   const frame = useFrame()
-  const { screen, paused } = useGameScreen()
+  const { screen, paused, highScores } = useGameScreen()
   const { settings } = useSettings()
 
   let shown: readonly ScoreLine[] = []
@@ -35,8 +48,15 @@ export const Scoreboard: Component = () => {
   const [count, setCount] = createSignal<number | null>(null)
 
   frame.hud.glides = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  createEffect(roundNews, (news) => {
-    frame.hud.news = news
+  /** What the pilots have learned in the round. A player who is alone has a total to beat instead. */
+  const news = createMemo(() => {
+    if (settings().opponents > 0) return roundNews()
+    if (!isResult()) return undefined
+    const total = pointsOf(engine.state, DEFAULT_PLAYER_ID)
+    return describeTotal(total, round(), highScores.list('alone')[0]?.score)
+  })
+  createEffect(news, (text) => {
+    frame.hud.news = text
   })
   const lookForNews = watchNews()
 
@@ -58,29 +78,34 @@ export const Scoreboard: Component = () => {
 
   // The board folds up in a pause, and all of it is gone behind the result of the game.
   const isOpen = () => isResult() && screen().phase === 'playing'
-  const isThere = () => lines().length > 0 && screen().phase !== 'over'
+  const isThere = () => screen().phase !== 'over'
+  const isAlone = () => settings().opponents === 0
+  const listName = () => {
+    if (isAlone()) return 'Your rounds'
+    return isOpen() ? `Points of round ${round()}` : 'Opponents'
+  }
 
   return (
     <Portal mount={container}>
       <Show when={isThere()}>
-        <div class="sr-only">
-          <Show when={isOpen()}>
-            <h3>{`Round ${round()} of ${ARENA_ROUNDS}`}</h3>
-          </Show>
-          <ul
-            aria-label={isOpen() ? `Points of round ${round()}` : 'Opponents'}
-          >
-            <For
-              each={lines().toSorted((a, b) => a.place - b.place)}
-              keyed={false}
-            >
-              {(line) => <li>{line().score}</li>}
-            </For>
-          </ul>
-          <Show when={isOpen()}>
-            <p>{roundNews()}</p>
-          </Show>
-        </div>
+        <Show when={lines().length > 0}>
+          <div class="sr-only">
+            <Show when={isOpen()}>
+              <h3>{`Round ${round()} of ${ARENA_ROUNDS}`}</h3>
+            </Show>
+            <ul aria-label={listName()}>
+              <For
+                each={lines().toSorted((a, b) => a.place - b.place)}
+                keyed={false}
+              >
+                {(line) => <li>{wordsOf(line())}</li>}
+              </For>
+            </ul>
+            <Show when={isOpen()}>
+              <p>{news()}</p>
+            </Show>
+          </div>
+        </Show>
         <Show when={!paused() && count()} keyed>
           {(seconds) => (
             <div class="round-countdown">

@@ -1,6 +1,7 @@
 import type { RNG } from '@neat-evolution/utils'
 
 import {
+  ALONE_ROCK_GROWTH,
   ARENA_COMPANY_RANGE,
   ARENA_GUN_RANGE,
   GLOBE_ROCKS,
@@ -60,7 +61,7 @@ export function isAfar(
   return findPeople(game).every((person) => dot(ship, person) < GUN_RANGE_DOT)
 }
 
-/** A world with opponents and rocks all over the globe. */
+/** A world with rocks all over the globe. */
 function startWorld(
   game: GameState,
   mode: 'arena' | 'overseer',
@@ -72,14 +73,17 @@ function startWorld(
   restartGame(game, playerId, rng)
   game.mode = mode
   game.globeRocks = rocks
+  game.rockGrowth = mode === 'arena' && opponents === 0 ? ALONE_ROCK_GROWTH : 0
   if (game.rockSupply) fillGlobe(game, rng)
   addOpponents(game, opponents)
 }
 
 /**
- * Start a game against other ships on the whole globe. The opponents come in one after another, soon after the start, and they
- * always come back. Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there is on the
- * globe, counted in large ones.
+ * Start a game on the whole globe. The opponents come in one after another, soon after the start, and they always come back.
+ * Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there is on the globe, counted in
+ * large ones.
+ *
+ * Without opponents a person is alone with the rocks. Nobody else thins them out, so there are more and more of them.
  */
 export function startArena(
   game: GameState,

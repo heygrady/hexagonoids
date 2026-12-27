@@ -36,7 +36,7 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
     this.config = { ...DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG, ...config }
   }
 
-  /** One network, alone in games of Play. */
+  /** One network, alone in the arena. */
   evaluate(
     executor: StaticExecutor,
     context?: PartialEvaluationContext

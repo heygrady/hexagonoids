@@ -75,6 +75,7 @@ it('shows the points of all opponents, in the same order for the whole game', as
   })
   const [, first, , third] = state.players.values()
   if (first === undefined || third === undefined) throw new Error('No opponent')
+  for (const player of state.players.values()) player.score = 0
   third.score = 1200
   first.score = 50
   frames()
@@ -110,10 +111,13 @@ it('changes the page only when a line changes', async () => {
   expect(changes).toEqual([])
 })
 
-it('is not there in Play', async () => {
+it('is not there in the first round of a player who is alone', async () => {
+  stubStorage(new Map([[SETTINGS_KEY, '{"opponents":0}']]))
   const { frames, lists } = await renderGame(() => mocks.engine)
+  click('Arena')
   click('Play')
   frames(2)
+  expect(screen.queryByRole('list')).toBeNull()
   expect(board()).toBeNull()
   // The score and three ships are all that the hud has.
   expect(lists.words.count).toBeLessThan(50)

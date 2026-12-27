@@ -75,7 +75,11 @@ const nameOfGame = ({
 }: FieldsOf<typeof gameStarted>) =>
   [
     game,
-    opponents === undefined ? undefined : `${opponents} opponents`,
+    opponents === 0
+      ? 'alone'
+      : opponents === undefined
+        ? undefined
+        : `${opponents} opponents`,
     rocks === undefined ? undefined : `${rocks} rocks`,
     population,
   ]

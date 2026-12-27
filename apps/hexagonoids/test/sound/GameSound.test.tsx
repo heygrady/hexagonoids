@@ -8,10 +8,10 @@ import {
   killPlayer,
   type PlayerInputState,
   pointAround,
-  restartGame,
   spawnRock,
   spawnShip,
   startFromCopy,
+  startArena,
 } from '@heygrady/hexagonoids-engine'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { render } from '@solidjs/web'
@@ -127,9 +127,9 @@ beforeEach(() => {
   mocks.hooks = {}
   mocks.frames.clear()
   Object.assign(mocks.view, createView(1280, 720))
-  mocks.engine = createGame({ mode: 'single', seed: 'sound' })
+  mocks.engine = createGame({ seed: 'sound' })
   engine().mutate((state) => {
-    restartGame(state, DEFAULT_PLAYER_ID, engine().rng)
+    startArena(state, DEFAULT_PLAYER_ID, 0, engine().rng)
     state.rocks.clear()
   })
   // New ships cannot be hit for the first few seconds.

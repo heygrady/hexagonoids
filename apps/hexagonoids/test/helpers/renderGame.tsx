@@ -1,4 +1,5 @@
 import {
+  ARENA_ROUNDS,
   type EngineInstance,
   type GameState,
   MAX_DELTA,
@@ -121,13 +122,16 @@ export async function renderGame(
     },
     scrollOutOfView: () => act(() => layout.setInView(false)),
     scrollIntoView: () => act(() => layout.setInView(true)),
-    /** Crash the ship into a rock on the player's last life. */
+    /** Crash the ship into a rock on the player's last life of the last round. All points were made in this round. */
     lastCrash: (score: number) => {
       // Without lives and without a ship, a player would wait for ever.
       if (!player().alive) throw new Error('No ship to crash')
-      engine.mutate(() => {
+      engine.mutate((draft) => {
         player().score = score
         player().lives = 0
+        draft.rounds = Array.from({ length: ARENA_ROUNDS - 1 }, () => [
+          { playerId: DEFAULT_PLAYER_ID, score: 0 },
+        ])
       })
       // New ships cannot be hit for the first few seconds.
       for (let time = 0; time < 5000; time += MAX_DELTA) {

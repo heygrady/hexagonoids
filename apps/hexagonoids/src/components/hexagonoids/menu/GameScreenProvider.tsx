@@ -2,7 +2,6 @@ import {
   findFreePlace,
   hasNextRound,
   pointsOf,
-  restartGame,
   ROUND_COUNTDOWN,
   startArena,
   startNextRound,
@@ -15,20 +14,17 @@ import {
   useContext,
 } from 'solid-js'
 
-import { canSkipBoard, isBoardDone, isGameOver } from '../arena/roundFlow'
-import {
-  BULLET_LIFETIME,
-  DEFAULT_PLAYER_ID,
-  KEY_LOCK_DURATION,
-} from '../constants'
+import { canSkipBoard, isGameOver, isRoundLeft } from '../arena/roundFlow'
+import { DEFAULT_PLAYER_ID, KEY_LOCK_DURATION } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
+import { showTitleWorld } from '../engine/titleWorld'
 import { pointUnderCamera } from '../frame/view'
 import { useAppMode } from '../modes/AppModeProvider'
 import { createLivingWorld } from '../overseer/livingWorld'
 import type { AppMode } from '../types'
-import { createHighScores, type HighScores } from './highScores'
+import { createHighScores, type HighScores, type ScoreList } from './highScores'
 import {
   type GameType,
   nextScreen,
@@ -39,9 +35,6 @@ import {
 } from './screenState'
 import { ROCKS, rocksOfWorld } from './settings'
 import { useSettings } from './SettingsProvider'
-
-/** The pieces of a ship fly for as long as a bullet, at most. */
-const LAST_CRASH_MS = BULLET_LIFETIME + 100
 
 /** The player's ship in a new round has room around it until this long after the countdown. */
 const ROOM_MS = 1000
@@ -56,12 +49,14 @@ export interface GameScreenContextValue {
   send: (event: ScreenEvent) => void
   /** End a paused game. Its score counts. */
   endGame: () => void
-  /** While the board of the arena is up: go on now, to the next round or to the result. Else it does nothing. */
+  /** While the result of a round is up: go on now, to the next round or to the result. Else it does nothing. */
   skipBoard: () => void
   /** The player looks at another window, or is back. */
   setAway: (away: boolean) => void
   openTool: (mode: Exclude<AppMode, 'play'>) => void
   highScores: HighScores
+  /** The list that games in the arena count for, as it is set up now. */
+  scoreList: () => ScoreList
 }
 
 const GameScreenContext = createContext<GameScreenContextValue | null>(null)
@@ -83,6 +78,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const { settings, change } = useSettings()
   const highScores = createHighScores()
   const world = createLivingWorld()
+  const scoreList = () => (settings().opponents === 0 ? 'alone' : 'arena')
   // A change of mode starts again from its first screen.
   const [screen, setScreen] = createSignal<ScreenState>(() =>
     screenAt(appMode() === 'play' ? 'title' : 'tool')
@@ -99,26 +95,19 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
         const { opponents, rocks } = settings()
         const amount = ROCKS[rocks]
         startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
-      } else if (game === 'overseer') {
+      } else {
         const { ships, overseerRocks } = settings()
         const rocks = rocksOfWorld(ships, overseerRocks)
         world.enter(state, { ships: Number(ships), rocks }, engine.rng)
-      } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
+      }
     })
     frame.startGame()
   }
 
-  /** Take the players out. The rocks stay and drift behind the title, and no more come in for the arena. */
   const clearGame = () => {
     engine.mutate((state) => {
       world.leave(state)
-      state.players.clear()
-      state.ships.clear()
-      state.bullets.clear()
-      state.endedAt = null
-      state.rounds = []
-      state.nextRoundAt = null
-      state.mode = 'single'
+      showTitleWorld(state, engine.rng)
     })
   }
 
@@ -132,7 +121,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
 
   const result = (): ScreenEvent => {
     const score = pointsOf(engine.state, DEFAULT_PLAYER_ID)
-    const row = highScores.rowOf(screen().game, score)
+    const isScored = screen().game === 'arena'
+    const row = isScored ? highScores.rowOf(scoreList(), score) : null
     const { endedAt, now } = engine.state
     const at = performance.now()
     const locked = endedAt === null ? 0 : endedAt + KEY_LOCK_DURATION - now
@@ -142,12 +132,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     return { type: 'end', isOver, score, row, at, unlockAt }
   }
 
-  const send = (request: ScreenEvent) => {
-    // After the last crash there is nothing left to pause, but the board of the arena has a clock.
-    const { endedAt, mode } = engine.state
-    const isLate =
-      request.type === 'pause' && endedAt !== null && mode !== 'arena'
-    const event = isLate ? result() : request
+  const send = (event: ScreenEvent) => {
     const next = nextScreen(screen(), event)
     if (next === screen()) return
 
@@ -168,20 +153,14 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     clearGame()
   })
 
-  /** What comes after the board. */
-  const leaveBoard = () => {
+  /** What comes after a round. */
+  const leaveRound = () => {
     if (hasNextRound(engine.state)) beginNextRound()
     else send(result())
   }
 
   onTick(() => {
-    const { state } = engine
-    const { endedAt, mode, now } = state
-    if (endedAt === null || screen().phase !== 'playing') return
-    if (mode === 'arena') {
-      if (isBoardDone(state)) leaveBoard()
-      // Let the last explosion finish before the result opens.
-    } else if (now - endedAt >= LAST_CRASH_MS) send(result())
+    if (screen().phase === 'playing' && isRoundLeft(engine.state)) leaveRound()
   })
 
   const value: GameScreenContextValue = {
@@ -195,11 +174,12 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     endGame: () => send(result()),
     skipBoard: () => {
       const isPlaying = screen().phase === 'playing'
-      if (isPlaying && canSkipBoard(engine.state)) leaveBoard()
+      if (isPlaying && canSkipBoard(engine.state)) leaveRound()
     },
     setAway,
     openTool: setAppMode,
     highScores,
+    scoreList,
   }
 
   return <GameScreenContext value={value}>{props.children}</GameScreenContext>

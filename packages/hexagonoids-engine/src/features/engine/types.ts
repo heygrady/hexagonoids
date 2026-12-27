@@ -11,7 +11,8 @@ export type CollisionType =
   | 'ship-rock'
   | 'ship-ship'
 
-export type GameMode = 'single' | 'arena' | 'overseer'
+/** The arena is for people, with opponents or alone. An overseer looks after a world of pilots. */
+export type GameMode = 'arena' | 'overseer'
 
 // ── Entity references ────────────────────────────────────────────────────────
 
@@ -133,9 +134,6 @@ export interface PlayerState {
   /** Timestamp (game time ms) when the player last regenerated */
   regeneratedAt: number | null
 
-  /** The number of the wave that the player is in. 0 until the first rocks come in. */
-  wave: number
-
   /** Timestamp (game time ms) when the left turn input started being held */
   leftPressedAt: number | null
 
@@ -167,7 +165,7 @@ export interface RoundScore {
   score: number
 }
 
-/** A finished round of the arena: the points of everybody, the person first. */
+/** A finished round: the points of everybody, the person first. */
 export type Round = readonly RoundScore[]
 
 // ── Game state ───────────────────────────────────────────────────────────────
@@ -190,19 +188,22 @@ export interface GameState {
   /** Whether rocks come in by themselves. An exercise that places its own rocks turns this off. */
   rockSupply: boolean
 
-  /** How much rock there is on the globe of the arena, counted in large ones: see `supplyGlobe`. */
+  /** How much rock there is on the globe when a round begins, counted in large ones: see `rockAmount`. */
   globeRocks: number
+
+  /** How much rock comes on top in each minute of a round, counted in large ones. */
+  rockGrowth: number
 
   /** Timestamp (game time ms) when the game started */
   startedAt: number | null
 
-  /**
-   * Timestamp (game time ms) when the game ended, or a round of the arena. After a round it is null again when the next one
-   * begins.
-   */
+  /** Timestamp (game time ms) when the round began that is on, or the last one. Null before the first. */
+  roundStartedAt: number | null
+
+  /** Timestamp (game time ms) when a round ended. It is null again when the next one begins. */
   endedAt: number | null
 
-  /** The finished rounds of the arena. */
+  /** The finished rounds of the game. */
   rounds: Round[]
 
   /** Timestamp (game time ms) when the next round begins. Null while nobody counts down to one. */

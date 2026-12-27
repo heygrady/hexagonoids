@@ -111,6 +111,12 @@
   height: 1em;
 }
 
+/* It has no meaning now. */
+.game-menu-row[aria-disabled='true'] {
+  opacity: 0.25;
+  pointer-events: none;
+}
+
 /* The ship points at the focused row. */
 .game-menu-marker {
   margin-bottom: 0.375em;

@@ -17,7 +17,7 @@ const FIRST: GameSettings = {
   population: 'current',
   ships: '30',
   overseerRocks: 'medium',
-  lastGame: 'play',
+  lastGame: 'arena',
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -27,7 +27,7 @@ it('remembers what the player changes', () => {
   expect(loadSettings()).toEqual(FIRST)
   const changed: GameSettings = {
     sound: false,
-    opponents: 1,
+    opponents: 0,
     rocks: 'high',
     population: 'fresh',
     ships: '10',
@@ -42,7 +42,7 @@ it.each([
   '{',
   'null',
   '{"sound":"loud"}',
-  '{"opponents":0}',
+  '{"opponents":-1}',
   '{"opponents":11}',
   '{"opponents":2.5}',
   '{"opponents":"3"}',
@@ -53,6 +53,8 @@ it.each([
   '{"ships":"20"}',
   '{"overseerRocks":"none"}',
   '{"lastGame":"chess"}',
+  // A game that there was once.
+  '{"lastGame":"play"}',
 ])('reads %j as if nothing was saved', (text) => {
   stubStorage(new Map([[SETTINGS_KEY, text]]))
   expect(loadSettings()).toEqual(FIRST)

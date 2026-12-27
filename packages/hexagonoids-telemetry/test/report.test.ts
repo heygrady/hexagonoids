@@ -254,7 +254,7 @@ it('says how smoothly it ran, the rounds and the errors', () => {
 })
 
 it('has something to say about a session in which nothing happened', () => {
-  const short = report(session(event(gameStarted, { game: 'single' })))
+  const short = report(session(event(gameStarted, { game: 'observe' })))
   expect(short).toContain('No pilots have learned.')
   expect(short).toContain('Nobody has died.')
   expect(short).not.toMatch(/NaN|undefined|Infinity/)
@@ -262,11 +262,11 @@ it('has something to say about a session in which nothing happened', () => {
 
 it('lists the sessions, the newest first', () => {
   const [head, ...rows] = list([
-    session(event(gameStarted, { game: 'single' })),
+    session(event(gameStarted, { game: 'arena', opponents: 0, rocks: 'low' })),
     session(event(gameStarted, { game: 'arena', opponents: 3 }), lost({})),
   ]).split('\n')
   expect(head).toContain('deaths')
   expect(rows).toHaveLength(2)
   expect(rows[0]).toMatch(/^ {2}1 .* 1 .* 12 +arena, 3 opponents$/)
-  expect(rows[1]).toMatch(/^ {2}2 .* 0 .* 12 +single$/)
+  expect(rows[1]).toMatch(/^ {2}2 .* 0 .* 12 +arena, alone, low rocks$/)
 })

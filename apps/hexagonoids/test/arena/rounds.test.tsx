@@ -42,7 +42,11 @@ import {
   BOARD_MS,
   CRASH_MS,
 } from '../../src/components/hexagonoids/arena/roundFlow'
-import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
+import {
+  DEFAULT_PLAYER_ID,
+  KEY_LOCK_DURATION,
+} from '../../src/components/hexagonoids/constants'
+import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
 import { SETTINGS_KEY } from '../../src/components/hexagonoids/menu/settings'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 import { stubStorage } from '../helpers/storage'
@@ -213,6 +217,100 @@ it('opens the scoreboard into the result, the best first, and folds it up again'
     '0',
     '0',
   ])
+})
+
+describe('a player who is alone', () => {
+  const useStorage = (best?: number) => {
+    const row = { initials: 'ACE', score: best, date: '2026-12-01' }
+    const lists = { alone: best === undefined ? [] : [row] }
+    stubStorage(
+      new Map([
+        [SETTINGS_KEY, '{"opponents":0}'],
+        [HIGH_SCORES_KEY, JSON.stringify(lists)],
+      ])
+    )
+  }
+  const texts = () =>
+    [...document.querySelectorAll('.sr-only, .game-menu')]
+      .map(({ textContent }) => textContent)
+      .join(' ')
+
+  it('plays three rounds, and never reads a word about others', async () => {
+    useStorage(5000)
+    const { state, framesFor, loseRound, lastCommit } = await startArena()
+    const distance = () => lastCommit()?.[0].distance ?? Number.NaN
+    const near = distance()
+    expect(texts()).toBe('')
+
+    loseRound(300)
+    framesFor(CRASH_MS - 100)
+    expect(boardTitle()).toBeNull()
+    expect(distance()).toBe(near)
+    framesFor(4000)
+    // The camera is on its way out, and it is back before the next round begins.
+    expect(distance()).toBeGreaterThan(near + 1)
+    expect(boardTitle()).toBe('Round 1 of 3')
+    expect(listed('Your rounds').map((line) => line.textContent)).toEqual([
+      'Round 1 300',
+    ])
+    expect(screen.getByText('Best 5000')).toBeInTheDocument()
+    framesFor(BOARD_MS - 3000)
+    expect(state.nextRoundAt).not.toBeNull()
+    framesFor(ROUND_COUNTDOWN)
+    expect(state.endedAt).toBeNull()
+    expect(distance()).toBeCloseTo(near, 3)
+
+    expect(listed('Your rounds')).toHaveLength(1)
+    loseRound(4000)
+    framesFor(CRASH_MS + 500)
+    expect(screen.getByText('Total 4300, best 5000')).toBeInTheDocument()
+    framesFor(BOARD_MS + ROUND_COUNTDOWN)
+    expect(state.endedAt).toBeNull()
+
+    // The last round has no board. Its result comes when the keys work again.
+    loseRound(50)
+    framesFor(KEY_LOCK_DURATION - 100)
+    expect([rows(), boardTitle()]).toEqual([[], null])
+    expect(distance()).toBeGreaterThan(near + 0.5)
+    framesFor(200)
+    expect(rows()).toEqual(expect.arrayContaining(['Play again', 'Back']))
+    const cells = within(screen.getByRole('table'))
+      .getAllByRole('row')
+      .map((row) => [...row.children].map(({ textContent }) => textContent))
+    expect(cells).toEqual([
+      ['Points', 'Round 1', 'Round 2', 'Round 3'],
+      ['You', '300', '4000', '50'],
+    ])
+    expect(screen.getByText('4350')).toBeInTheDocument()
+    expect(screen.getByText('Your best 5000')).toBeInTheDocument()
+    expect(screen.getByText('2nd best')).toBeInTheDocument()
+    expect(texts()).not.toMatch(/\bAI\b|generations|opponent/i)
+  })
+
+  it('reads what the best was when this game is better', async () => {
+    useStorage(500)
+    const { framesFor, loseRound } = await startArena()
+    loseRound(700)
+    framesFor(CRASH_MS + 500)
+    expect(screen.getByText('New best')).toBeInTheDocument()
+    for (const score of [50, 0]) {
+      framesFor(BOARD_MS + ROUND_COUNTDOWN)
+      loseRound(score)
+      framesFor(CRASH_MS + 500)
+    }
+    framesFor(KEY_LOCK_DURATION)
+    expect(screen.getByText('750')).toBeInTheDocument()
+    expect(screen.getByText('Best before 500')).toBeInTheDocument()
+  })
+
+  it('has nothing to beat in the first game', async () => {
+    useStorage()
+    const { framesFor, loseRound } = await startArena()
+    loseRound(700)
+    framesFor(CRASH_MS + 500)
+    expect(boardTitle()).toBe('Round 1 of 3')
+    expect(texts()).not.toMatch(/best/i)
+  })
 })
 
 describe('in a hurry', () => {

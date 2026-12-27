@@ -27,12 +27,12 @@ const Watcher: Component = () => {
       return { goal, ...(generation !== undefined && { generation }) }
     },
     describeGame: () => {
-      const { mode } = state
-      const game = appMode() === 'play' ? mode : appMode()
-      if (mode === 'single') return { game }
+      const game = appMode() === 'play' ? state.mode : appMode()
+      if (appMode() !== 'play') return { game }
       const { opponents, rocks, population, ships, overseerRocks } = settings()
+      if (game === 'arena' && opponents === 0) return { game, opponents, rocks }
       const generations = generationsByGoal()
-      return mode === 'arena'
+      return game === 'arena'
         ? { game, opponents, rocks, population, generations }
         : { game, opponents: Number(ships), rocks: overseerRocks, generations }
     },

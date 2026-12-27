@@ -75,10 +75,15 @@ const sizes = (page: Page) =>
   }))
 
 it('plays, stands still in a pause and out of view, and follows the window', async () => {
-  const { page, problems } = await open()
+  const { page, problems } = await open(() => {
+    // Without opponents, so without the workers in which they learn. Those cannot load a site from memory.
+    localStorage.setItem('hexagonoids:settings', '{"opponents":0}')
+  })
+  await page.getByRole('button', { name: 'Arena' }).waitFor()
+  await expect.poll(() => picturesFor(page)).toBeGreaterThan(0)
+  await page.keyboard.press('Space')
   const play = page.getByRole('button', { name: 'Play' })
   await play.waitFor()
-  await expect.poll(() => picturesFor(page)).toBeGreaterThan(0)
   await page.keyboard.press('Space')
   await play.waitFor({ state: 'detached' })
 

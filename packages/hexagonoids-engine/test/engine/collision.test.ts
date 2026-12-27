@@ -216,9 +216,10 @@ describe('collision detection', () => {
           ),
         ]
         if (count === 200) expect(expected.length).toBeGreaterThan(20)
-        expect(detectCollisions(state).map(({ a, b }) => [a.id, b.id])).toEqual(
-          expected
-        )
+        const found = detectCollisions(state)
+          .filter(({ b }) => b.type === 'rock')
+          .map(({ a, b }) => [a.id, b.id])
+        expect(found).toEqual(expected)
       }
     })
   })

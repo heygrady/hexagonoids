@@ -1,7 +1,8 @@
 # The arena
 
-A game against other ships, on the whole globe. `startArena(state, playerId, opponents, rng, rocks)` starts it, in place
-of `restartGame`. Everything else goes through `step()`, as in any game.
+A game on the whole globe, against other ships or alone with the rocks. `startArena(state, playerId, opponents, rng, rocks)`
+starts it. Everything else goes through `step()`, as in any game. With 0 opponents, the globe
+[gets fuller while the person lives](rocks.md#alone-with-the-rocks). All other rules stay.
 
 ## The rules
 
@@ -11,8 +12,7 @@ of `restartGame`. Everything else goes through `step()`, as in any game.
    loses the last ship ends [the round](#rounds).
 2. **Ships can shoot each other and crash into each other.** A ship that is shot down is worth
    `ARENA_KILL_VALUE` to the player who fired, also if that player has crashed since. When two ships crash
-   into each other, both are lost and nobody scores. A player's own bullets do no harm to them. These hits
-   count in the arena and in [the overseer's world](overseer.md), and not in a game of Play.
+   into each other, both are lost and nobody scores. A player's own bullets do no harm to them.
 3. **Nothing that lives is ever moved.** Ships and rocks are where they flew to, also on the other side of the globe. A
    ship that flies out of sight is still there, and one can go after it.
 4. **A new ship rests.** It comes in off screen, 8° or more from every rock, and as far from the other ships as can be
@@ -24,7 +24,7 @@ of `restartGame`. Everything else goes through `step()`, as in any game.
    `ARENA_RETURN_PERIOD`. It waits for nobody: while no person has a ship, it comes in anywhere.
 7. **Nobody is shot from off screen.** Opponents shoot rocks and each other wherever they are. But what an opponent
    fires further than `ARENA_GUN_RANGE` from every person goes through the ships of people.
-8. **The globe holds the same amount of rock all the time.** See [the rocks of the globe](rocks.md#the-rocks-of-the-globe).
+8. **The globe holds the same amount of rock all the time,** when there are opponents. See [how rocks fill the world](rocks.md).
 
 A person is a player who is not an opponent. In training nobody is there: a rule-based pilot flies that
 ship, and the networks that learn fly those of the opponents. So they learn with the same rules that they meet in the game
@@ -61,8 +61,8 @@ world never stops for it: rocks and opponents fly on, and opponents who are lost
   in that time.
 - **`pointsOf(state, playerId)`** adds up all rounds and the one that is on.
 
-Whoever shows the game decides when to go on. `hasNextRound(state)` says whether there is anything to go on to. Play and
-training have no rounds: they end with the last ship.
+Whoever shows the game decides when to go on. `hasNextRound(state)` says whether there is anything to go on to. Training never
+goes on: there a flight ends with its first crash.
 
 ## Pilots
 
@@ -111,5 +111,4 @@ that no two fly alike.
 | `reaction`            | 100 to 170 ms | they are slower to see and to act                          |
 
 A kill is worth 1000 because a large rock with all of its pieces is worth 1050, and because the small saucer
-of the arcade game was worth 1000. In simulated games the arena then pays 10 to 30% more per second than Play,
-and a game is about half as long.
+of the arcade game was worth 1000. In simulated games, opponents then pay 10 to 30% more per second than rocks in waves did.

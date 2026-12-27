@@ -38,17 +38,20 @@ describe('during a game', () => {
   })
 
   it('leaves every other key to the page', () => {
-    for (const key of ['Enter', 'Tab', 'm', 'O', 'F5']) {
+    for (const key of ['Tab', 'm', 'O', 'F5']) {
       expect(route(playing, key)).toEqual({ to: 'page' })
+    }
+    // Only the arena has a board that Enter can end.
+    for (const screen of [screenAt('tool'), screenAt('playing', 'overseer')]) {
+      expect(route(screen, 'Enter')).toEqual({ to: 'page' })
     }
   })
 
   it('ends the board of the arena with Enter, once for each press', () => {
-    const arena = screenAt('playing', 'arena')
-    expect(route(arena, 'Enter')).toEqual({ to: 'skip-board' })
-    expect(route(arena, 'Enter', { repeat: true })).toEqual({ to: 'nobody' })
-    expect(route(arena, ' ')).toEqual({ to: 'ship' })
-    expect(route(arena, 'Escape')).toEqual({ to: 'back' })
+    expect(route(playing, 'Enter')).toEqual({ to: 'skip-board' })
+    expect(route(playing, 'Enter', { repeat: true })).toEqual({ to: 'nobody' })
+    expect(route(playing, ' ')).toEqual({ to: 'ship' })
+    expect(route(playing, 'Escape')).toEqual({ to: 'back' })
   })
 
   it('ignores a key that has been down since the menu', () => {

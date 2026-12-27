@@ -1,6 +1,6 @@
 /**
- * The points of the opponents in the arena, at the right of the player's score. After a round the board opens up into the
- * result of all, and then it folds up again. See `arena/roundFlow.ts` for when.
+ * The points of the opponents in the arena, at the right of the player's score. Without opponents, those of the rounds so far.
+ * After a round the board opens up into the result of all, and then it folds up again. See `arena/roundFlow.ts` for when.
  */
 
 import { ARENA_ROUNDS, type GameState } from '@heygrady/hexagonoids-engine'
@@ -37,11 +37,13 @@ const NEWS_GAP = PERCENT
 const PITCH = 1.6
 const WIDTH = 7.5
 const SHIP = { size: 1.15, half: 0.6 }
+/** How wide a line is that has words before the points. */
+const WIDTH_OF_WORDS = 12
 
 const OPACITY = 1
 /** While a ship is away. */
 const AWAY = 0.75
-/** The player's line has thicker lines than the others. */
+/** The player's line in a result has thicker lines than the others. */
 const BOLD = 1.6
 
 const mix = (from: number, to: number, share: number) =>
@@ -100,22 +102,30 @@ export function createBoard() {
       const top = TOP - TITLE_ROOM * open
       const appeared = after(since, APPEAR_MS)
 
-      for (const [i, { id, isAway, look, score }] of lines.entries()) {
-        const isPlayer = look === 'player'
+      for (const [i, { id, isAway, isMain, mark, score }] of lines.entries()) {
         const rank = ranks.get(id) ?? i
-        const above = isPlayer ? rank : mix(i, rank, open)
+        const above = isMain ? rank : mix(i, rank, open)
         const bottom = top - size - above * size * PITCH
         const style = {
           size,
-          opacity: isPlayer
+          opacity: isMain
             ? appeared
             : mix(isAway ? AWAY : OPACITY, OPACITY, open),
-          bold: isPlayer ? BOLD : 1,
+          bold: isMain ? BOLD : 1,
         }
         pen.words(String(score), RIGHT, bottom, { ...style, tabular: true })
+        if ('words' in mark) {
+          pen.wordsFrom(
+            mark.words,
+            RIGHT - WIDTH_OF_WORDS * size,
+            bottom,
+            style
+          )
+          continue
+        }
         const x = RIGHT - (WIDTH - SHIP.half) * size
         const ship = { ...style, size: size * SHIP.size }
-        pen.ship(look, x, bottom + size / 2, ship)
+        pen.ship(mark.ship, x, bottom + size / 2, ship)
       }
       if (!isOpen) return
 

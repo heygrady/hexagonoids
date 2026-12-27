@@ -5,7 +5,8 @@ import type { GameType } from './screenState'
 
 export const SETTINGS_KEY = 'hexagonoids:settings'
 
-export const FEWEST_OPPONENTS = 1
+/** Without any, the player is alone with the rocks. */
+export const FEWEST_OPPONENTS = 0
 export const MOST_OPPONENTS = 10
 
 /** How many ships the overseer's world can have. With 30, each has about a screen of the globe for itself. */
@@ -39,7 +40,7 @@ export interface GameSettings {
   sound: boolean
   /** How many other ships there are in the arena. */
   opponents: number
-  /** How full of rocks the arena is. */
+  /** How full of rocks the arena is. A player who is alone starts with so many, and more and more come. */
   rocks: RockLevel
   population: PopulationChoice
   /** How many ships live in the overseer's world. */
@@ -57,7 +58,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   population: 'current',
   ships: '30',
   overseerRocks: 'medium',
-  lastGame: 'play',
+  lastGame: 'arena',
 }
 
 const isNumberOfOpponents = (value: unknown): value is number =>
@@ -76,7 +77,7 @@ const isShipCount = (value: unknown): value is ShipCount =>
   SHIP_COUNTS.some((count) => count === value)
 
 const isGame = (value: unknown): value is GameType =>
-  value === 'play' || value === 'arena' || value === 'overseer'
+  value === 'arena' || value === 'overseer'
 
 /** What was saved. Anything that makes no sense is as it was at first. */
 export function loadSettings(): GameSettings {

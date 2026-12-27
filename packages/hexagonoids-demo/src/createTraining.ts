@@ -32,7 +32,7 @@ export interface TrainingOptions extends Pick<
   games?: number | undefined
   /** A flight stops after this many steps, if the ship still flies then. */
   maxTicks?: number | undefined
-  /** Each network flies alone in games of Play, and not with the others of its generation in the arena. */
+  /** Each network flies alone in an arena of its own, and not with the others of its generation. */
   alone?: boolean | undefined
 }
 

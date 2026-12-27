@@ -1,5 +1,5 @@
 /**
- * All of the hud, in the scene: the player's score and lives, the points of the arena, and how far the pilots are. So the
+ * All of the hud, in the scene: the player's score and lives, the board of the arena, and how far the pilots are. So the
  * lights give it their colours. While the result of a game is open, all of it is away.
  */
 
@@ -17,7 +17,7 @@ import { tiltAt, type View } from './view'
 
 /** What the state of the game does not say. The page writes it down here. */
 export interface HudNotes {
-  /** What the pilots have learned in the last round. */
+  /** One line below the result of a round, such as what the pilots have learned in it. */
   news: string | undefined
   /** How far the pilots are, for the corner. */
   corner: readonly string[]

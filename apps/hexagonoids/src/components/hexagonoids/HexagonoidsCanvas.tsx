@@ -7,7 +7,6 @@ import { EngineProvider } from './engine/EngineProvider'
 import { FrameProvider } from './engine/FrameProvider'
 import { InputBridgeProvider, useInputs } from './engine/InputBridgeProvider'
 import { useGameLoop } from './engine/useGameLoop'
-import { useTitleRocks } from './engine/useTitleRocks'
 import { GameMenu } from './menu/GameMenu'
 import { GameScreenProvider } from './menu/GameScreenProvider'
 import { SettingsProvider } from './menu/SettingsProvider'
@@ -28,7 +27,7 @@ export interface HexagonoidsCanvasProps extends Omit<
   initialAppMode?: AppMode
 }
 
-/** Normal play and the arena, from the player's keys. */
+/** The arena and the overseer's world, from the player's keys. */
 function PlayModeGameLoop() {
   useGameLoop(useInputs(), DEFAULT_PLAYER_ID, useArenaPilots())
   return null
@@ -37,7 +36,6 @@ function PlayModeGameLoop() {
 /** Moves the game on, one way for each mode. */
 function ModeGameLoop() {
   const { appMode } = useAppMode()
-  useTitleRocks()
 
   return (
     <Switch>

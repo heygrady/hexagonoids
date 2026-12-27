@@ -1,4 +1,4 @@
-import { createGame, startPlayer } from '@heygrady/hexagonoids-engine'
+import { createGame, startArena } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { doNothingAgent } from '../../src/agents/doNothingAgent.js'
@@ -67,15 +67,18 @@ describe('simulateGame', () => {
     for (let i = 0; i < 20; i++) {
       // The same game, scored at the moment of the last crash
       const engine = createGame({ seed: `last-${i}`, useFastThrust: true })
-      startPlayer(engine.state, 'player-1', engine.rng)
+      startArena(engine.state, 'player-1', 0, engine.rng)
+      const player = engine.state.players.get('player-1')
+      if (player === undefined) throw new Error('No player')
+      player.lives = 0
       while (engine.state.endedAt === null) {
         engine.tick({ 'player-1': spin }, dtMs)
       }
-      const score = engine.state.players.get('player-1')?.score ?? 0
+      const { score } = player
 
       const metrics = simulateGame(
         () => spin,
-        { maxTicks: 100_000, dtMs },
+        { maxTicks: 100_000, dtMs, spareShips: 0 },
         `last-${i}`
       )
       expect(metrics.timeAlive).toBe(engine.state.now)
@@ -106,7 +109,7 @@ describe('simulateGame', () => {
     expect(flown).toEqual(fly(6000))
   })
 
-  it('can push each new ship of the agent, in Play and in the arena', () => {
+  it('can push each new ship of the agent, alone and among others', () => {
     for (const others of [0, 2]) {
       const config = { others, spareShips: 3, maxTicks: 4000 }
       const flown = (startSpeed: number) =>

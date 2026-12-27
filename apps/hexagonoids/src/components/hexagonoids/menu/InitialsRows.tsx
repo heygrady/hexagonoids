@@ -31,14 +31,14 @@ const PLACES = Array.from({ length: INITIALS_LENGTH }, (_, place) => place)
 
 /** For a score that made the list: the initials, and two rows to go on. Both rows save it. */
 export const InitialsRows: Component<InitialsRowsProps> = (props) => {
-  const { screen, send, highScores } = useGameScreen()
+  const { screen, send, highScores, scoreList } = useGameScreen()
   const start = startEntry(highScores.lastInitials())
   const [entry, setEntry] = createSignal(start)
   let rows: HTMLElement | undefined
 
   const save = (next: AfterInitials) => {
-    const { game, lastGame } = screen()
-    const row = highScores.add(game, entry().letters, lastGame?.score ?? 0)
+    const score = screen().lastGame?.score ?? 0
+    const row = highScores.add(scoreList(), entry().letters, score)
     send({ type: 'initials-saved', row, next })
   }
 

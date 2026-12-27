@@ -1,7 +1,7 @@
 /**
  * How things come in and go where one can see it: with the camera far away, or as an overseer. They grow and shrink, so
- * that nothing is there or gone from one picture to the next. In the normal view of Play and of the arena, all of this
- * happens off screen.
+ * that nothing is there or gone from one picture to the next. In the normal view of the arena, all of this happens off
+ * screen.
  */
 
 import { ROCK_LARGE_SIZE, type RockState } from '@heygrady/hexagonoids-engine'

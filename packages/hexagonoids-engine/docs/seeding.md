@@ -34,10 +34,10 @@ build and compares every number.
 
 ## Reset or restart
 
-| Function      | What it does                          | Clock   | Id counter | Used by                       |
-| ------------- | ------------------------------------- | ------- | ---------- | ----------------------------- |
-| `reseedGame`  | clears everything and starts a player | to zero | to zero    | `game.reseed`, observe mode   |
-| `restartGame` | clears the board and starts a player  | runs on | runs on    | the menus                     |
+| Function                        | What it does                                     | Clock   | Id counter | Used by                     |
+| ------------------------------- | ------------------------------------------------ | ------- | ---------- | --------------------------- |
+| `reseedGame`                    | clears everything and starts a player alone      | to zero | to zero    | `game.reseed`, observe mode |
+| `startArena`, `startOverseer`   | clear everything and start a player, and pilots  | runs on | runs on    | the menus                   |
 
 Use `reseedGame` when the run must repeat exactly. A player who presses a key to play again does not
 need that.

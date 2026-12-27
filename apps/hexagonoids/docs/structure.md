@@ -66,14 +66,14 @@ Two folders have plain functions and no Solid:
 | `frame.ts`        | one picture: ships, flames, rocks and bullets, and what the parts below add |
 | `view.ts`         | where the camera is, what it sees, and how it follows the ship              |
 | `lean.ts`         | how far the camera leans, and how it gets there                             |
-| `zoom.ts`         | how far away the camera is, in the steps of the view key                    |
+| `zoom.ts`         | how far away the camera is: the steps of the view key, and the pull back    |
 | `arrivals.ts`     | how large a new ship or rock is while it comes in, and a rock that goes     |
 | `cells.ts`        | which hexagons are lit, and how they fade                                   |
 | `debris.ts`       | sparks, and the pieces of a broken ship                                     |
 | `light.ts`        | the colour of the light over the camera                                     |
 | `drawHud.ts`      | all of the hud: the three below, and how it goes away at the end of a game  |
 | `score.ts`        | the score and the lives                                                     |
-| `board.ts`        | the points of the opponents, and the result of a round                      |
+| `board.ts`        | the points of the opponents or of the rounds, and the result of a round     |
 | `corner.ts`       | how far the pilots are                                                      |
 | `lines.ts`        | words and ships in lines, for the hud                                       |
 | `hud.ts`          | where the hud hangs, right under the camera                                 |
@@ -121,8 +121,8 @@ engine:
 | `isRockOnScreen`          | says whether the camera would see a rock from its normal distance, with its lean, so that none appears in view |
 | `onCollision`             | shows sparks for a hit rock and an explosion for a lost ship; visual only    |
 
-`engine/useTitleRocks.ts` keeps rocks around the title screen while the game has no players. How rocks come
-in and come back is in [the engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md).
+`engine/titleWorld.ts` has rocks on the globe behind the title and the menus, while the game has no players. The rocks of the last
+game stay there. How rocks come in is in [the engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md).
 
 The engine asks for the outline check in the middle of a tick, so the check uses the places and headings that things
 have at that moment, not those of the last picture. `frame/crashCheck.ts` is the same for a rock, another ship and a
@@ -164,13 +164,13 @@ the run:
 The fixed settings are in `modes/constants.ts`. An agent plays for ten seconds, or until its game ends,
 before a newer one can take over.
 
-## Play and Arena
+## Arena
 
-These are two of the games in the `play` mode of the page. `restartGame` starts Play, and `startArena` starts
-the arena, where other ships fly. The rules of the arena, its pilots and the numbers that tune it are in
+This is the main game: three rounds on the whole globe, against other ships or [alone](#alone-in-the-arena). `startArena` starts
+it. The rules of the arena, its pilots and the numbers that tune it are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
 
-- **Choices.** `menu/ArenaScreen.tsx` has 1 to 10 opponents, how many rocks there are, and who flies. The engine takes a number
+- **Choices.** `menu/ArenaScreen.tsx` has 0 to 10 opponents, how many rocks there are, and who flies. The engine takes a number
   of rocks for the whole globe. The three words for it are only here: `ROCKS` in `menu/settings.ts`.
 - **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. The pilots are networks that
   [learn when they lose a ship](#pilots-that-learn), and each new ship gets the newest. Until there is one, the ship
@@ -209,9 +209,28 @@ plan: a plain function of the engine's state, so a pause stops it too.
 - **What the pilots learned** gets its words from `training/progressWords.ts`, like the corner, and only from there. `arena/pilotNews.ts`
   counts it for a round and for the whole game.
 
+### Alone in the arena
+
+With 0 opponents a player has the globe alone, and it [gets fuller while they
+live](../../../packages/hexagonoids-engine/docs/rocks.md#alone-with-the-rocks). It is the same game with the same three rounds. Only what
+speaks of others is different:
+
+- **The board** is empty in the first round. Then it has the earlier rounds, where the opponents stand in other games. After a round
+  it opens, and the new round comes in below them in thicker lines. The line under them has the total and the best game so far
+  (`arena/aloneNews.ts`).
+- **The camera** has nobody to glide to. After the crash it pulls back, so slowly at first that one does not see it start, until the
+  whole globe is in the picture and the rocks drift on (`pullBack` in `frame/zoom.ts`). With the countdown it comes down again to the
+  new ship. For people who want less motion it stays where it is.
+- **After the third round** a board would say the same as the result. So there is only the globe (the stage `globe`), and when the
+  keys work again after four seconds, the result opens over it.
+- **The result** has the three rounds and the best game, or what was the best before this one.
+- **No pilots.** No worker starts, the corner has no generations, and Population is grey in the menu. It stays in its place, so the
+  rows do not jump when one goes from 0 to 1 opponent. The keys go past it.
+- **High scores** are in a list of their own.
+
 ## Overseer
 
-The third game: a world of pilots, and a player whom nobody sees or hits
+The second game: a world of pilots, and a player whom nobody sees or hits
 ([how it works](../../../packages/hexagonoids-engine/docs/overseer.md)). It flies with the same keys, camera and pilots as the
 arena. This is different:
 
@@ -237,14 +256,14 @@ of the games. High scores, Settings, the screens of the arena and the overseer, 
 content and lead back to it. If a new screen needs a menu of its own, look for a simpler way first.
 
 **One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
-(`title`, `playing`, `paused`, `over` when the last ship is lost, or `tool` for a developer tool), the game (`play`, `arena` or
+(`title`, `playing`, `paused`, `over` when the last ship is lost, or `tool` for a developer tool), the game (`arena` or
 `overseer`) and the open sub-screen (`arena`, `overseer`, `high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
 makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
 starts, pauses or ends a game, and it lets go of every key on the way. Another mode always starts from its
 own first screen: the title, or the tool.
 
 **Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
-entry. It starts at once, like Play, or opens a screen if there is something to choose first, like Arena.
+entry. It opens a screen of its own with what there is to choose, and Play as the first row.
 Add it to `GameType`. For high scores of its own, it also needs a list in `menu/highScores.ts`.
 The menu starts on the game that was played last.
 
@@ -257,14 +276,14 @@ The game also pauses by itself when the window loses the focus or the tab is hid
 pause.
 
 **The end of a game.** A game ends with the last crash, or with End game during a pause. After a crash the
-explosion plays out first, and in the arena the board of the last round. Then `menu/GameResult.tsx` opens, for all games with a
-score. It is one column in the middle and nothing else: the score, its place on the list, the rounds of the arena
+explosion plays out first, and then the board of the last round or the globe. Then `menu/GameResult.tsx` opens, for all games with a
+score. It is one column in the middle and nothing else: the score, its place on the list, the rounds
 (`arena/GameRounds.tsx`), the initials if the score made the list, Play again and Back. All of the hud goes away. The world goes on
 behind it, as dim as in a pause, and stops only while the player is in another window.
 
 **It takes one press to fly again.** Play again is the first row. That goes for a score that makes the list, too: both rows save it with
 the letters that are there. Back leads to the screen that started the game, with the score on a line under the title until the
-next one. After End game that screen opens at once, unless there are initials to ask for. In the arena the score is the points of all
+next one. After End game that screen opens at once, unless there are initials to ask for. The score is the points of all
 rounds together, also when the game was ended early. Developer tools never count.
 
 **After the last crash** people still press all keys. So for four seconds (`KEY_LOCK_DURATION`) no key, click or tap ends the board,
@@ -301,7 +320,7 @@ Two small keys in `localStorage`. The pilots of the arena are in IndexedDB: see 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
 | `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
-| `hexagonoids:high-scores` | the last initials used, and the best 10 scores of each game with their initials and date | under 2 KB    |
+| `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone and with opponents, with their initials and date | under 2 KB    |
 
 A list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
 as empty. When the browser blocks storage, the game keeps both in memory until the page closes.

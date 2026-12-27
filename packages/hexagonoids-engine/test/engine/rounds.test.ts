@@ -15,7 +15,6 @@ import {
   pointsOf,
   RADIUS,
   resetIdCounter,
-  restartGame,
   ROCK_LARGE_RADIUS,
   ROCK_LARGE_SIZE,
   ROUND_COUNTDOWN,
@@ -114,12 +113,12 @@ describe('the end of a round', () => {
     ])
   })
 
-  it('is the end of any other game, which has no rounds', () => {
-    restartGame(state, ME, engine.rng)
+  it('comes for a person who is alone as well', () => {
+    startArena(state, ME, 0, engine.rng)
     loseRound(300)
     expect(state.endedAt).toBe(state.now)
-    expect(state.rounds).toEqual([])
-    expect(hasNextRound(state)).toBe(false)
+    expect(state.rounds).toEqual([[{ playerId: ME, score: 300 }]])
+    expect(hasNextRound(state)).toBe(true)
     expect(pointsOf(state, ME)).toBe(300)
   })
 

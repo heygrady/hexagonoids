@@ -73,12 +73,10 @@
     },
   }
 
-  // Someone who turns, thrusts and fires. The space bar at frame 40 starts the game. The arena is the second
-  // row of the menu, and has a menu of its own.
+  // Someone who turns, thrusts and fires. The space bar at frame 40 opens the first row of the menu, which is the
+  // arena, and at frame 48 it starts the game there.
   const keysAt = (frame) => {
-    const isArena = window.game === 'arena'
-    if (isArena && frame === 32) return new Set(['ArrowDown'])
-    if (frame === 40 || (isArena && frame === 48)) return new Set([' '])
+    if (frame === 40 || frame === 48) return new Set([' '])
     if (frame < 60) return new Set()
     let a = Math.imul(Math.floor(frame / 12) + 1, 0x9e3779b1)
     a = Math.imul(a ^ (a >>> 15), 0x85ebca6b)

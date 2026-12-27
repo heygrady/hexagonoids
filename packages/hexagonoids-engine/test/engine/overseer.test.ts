@@ -11,7 +11,7 @@ import {
   killPlayer,
   pointAround,
   resetIdCounter,
-  restartGame,
+  startArena,
   ROCK_LARGE_SIZE,
   SHIP_REGENERATION_GRACE_PERIOD,
   type ShipState,
@@ -192,13 +192,13 @@ describe('the pilots', () => {
 
 it('leaves nothing behind for other games', () => {
   startOverseer(state, ME, 5, engine.rng)
-  restartGame(state, ME, engine.rng)
-  expect(state.mode).toBe('single')
+  startArena(state, ME, 0, engine.rng)
+  expect(state.mode).toBe('arena')
 
   // Observe mode starts its games this way.
   startOverseer(state, ME, 5, engine.rng)
   engine.reseed('next', ME)
-  expect(state.mode).toBe('single')
+  expect(state.mode).toBe('arena')
   spawnRock(state, shipOf(ME), ROCK_LARGE_SIZE, engine.rng)
   engine.tick({}, 0)
   expect(state.players.get(ME)?.alive).toBe(false)

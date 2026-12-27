@@ -76,7 +76,7 @@ const { state, rng } = createGame()
 | Player actions | `startPlayer`, `killPlayer`, `regeneratePlayer`, `scorePlayer`, `canRegenerate` |
 | Player setters | `setLives`, `setScore`, `decrementLives`, `incrementScore` |
 | Rock actions | `spawnRock`, `destroyRock`, `splitRock`, `headingTowardPoint` |
-| Rock supply | `supplyRocks`, `spawnWave`, `returnLostRocks`, `waveSize` |
+| Rock supply | `rockAmount(state)`, `fillGlobe(state, rng)` |
 | Places | `findRoom(state, rng, rules)`, `pointAround(centre, bearing, distance)` |
 | Rock setters | `setRockLocation`, `setRockSize`, `setRockAngularVelocity` |
 | Ship actions | `spawnShip`, `destroyShip`, `fireBullet` |

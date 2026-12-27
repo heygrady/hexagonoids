@@ -11,8 +11,8 @@ import { MenuScreen } from './MenuScreen'
 import { VectorText } from './VectorText'
 
 /**
- * The end of a game: its score, how it came about in the arena, and what to do next. The initials are there only for a score
- * that made the list.
+ * The end of a game: its score, the rounds that it came from, and what to do next. The initials are there only for a score that
+ * made the list.
  */
 export const GameResult: Component<InitialsRowsProps> = (props) => {
   const { state } = useEngine()

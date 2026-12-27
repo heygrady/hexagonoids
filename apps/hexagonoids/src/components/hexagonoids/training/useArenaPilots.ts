@@ -50,11 +50,13 @@ export function useArenaPilots(): (
     pilots = undefined
   }
 
-  /** The overseer always watches over the populations that go on from visit to visit. */
+  /** Nobody for a player who is alone. The overseer always watches over the populations that go on from visit to visit. */
   const population = createMemo(() => {
     const game = gameWithPilots(screen())
     if (game === null || clearing()) return undefined
-    return game === 'arena' ? settings().population : 'current'
+    if (game === 'overseer') return 'current'
+    const { opponents, population } = settings()
+    return opponents === 0 ? undefined : population
   })
   createEffect(population, (choice) => {
     if (choice === undefined) return undefined

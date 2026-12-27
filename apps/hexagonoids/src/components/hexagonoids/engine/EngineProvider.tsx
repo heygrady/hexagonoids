@@ -6,6 +6,8 @@ import {
 import type { JSX } from '@solidjs/web'
 import { createContext, onCleanup, useContext } from 'solid-js'
 
+import { showTitleWorld } from './titleWorld'
+
 interface EngineContextValue {
   engine: EngineInstance
   hooks: EngineHooks
@@ -60,7 +62,9 @@ export interface EngineProviderProps {
 
 export function EngineProvider(props: EngineProviderProps) {
   const hooks: EngineHooks = {}
-  const context = { engine: createGame({ hooks }), hooks }
+  const engine = createGame({ hooks })
+  engine.mutate((state) => showTitleWorld(state, engine.rng))
+  const context = { engine, hooks }
 
   return <EngineContext value={context}>{props.children}</EngineContext>
 }

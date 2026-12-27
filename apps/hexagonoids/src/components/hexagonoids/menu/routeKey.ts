@@ -88,7 +88,8 @@ export function routeKey(
     if (press.key.toLowerCase() === VIEW_KEY) {
       return { to: press.repeat ? 'nobody' : 'view' }
     }
-    if (press.key === 'Enter' && screen.game === 'arena') {
+    const hasBoards = screen.phase === 'playing' && screen.game === 'arena'
+    if (press.key === 'Enter' && hasBoards) {
       return { to: press.repeat ? 'nobody' : 'skip-board' }
     }
     if (flightControl(press.key) === undefined) return { to: 'page' }

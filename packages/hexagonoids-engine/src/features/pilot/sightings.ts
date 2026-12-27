@@ -3,7 +3,6 @@ import {
   RADIUS,
   ROCK_LARGE_RADIUS,
   ROCK_MEDIUM_RADIUS,
-  ROCK_RANGE,
   ROCK_SMALL_RADIUS,
   SHIP_RADIUS,
 } from '../engine/constants.js'
@@ -36,7 +35,7 @@ const ROCK_ANGLES = [
 export const SHIP_ANGLE = SHIP_RADIUS / RADIUS
 
 /** A rock further away than this is left out. It could not get here in the time that a pilot thinks ahead. */
-const ROCK_SIGHT_DOT = Math.cos(ROCK_RANGE * 2)
+const ROCK_SIGHT_DOT = Math.cos((64 / 180) * Math.PI)
 
 function look(
   ship: ShipState,

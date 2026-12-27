@@ -10,7 +10,7 @@ import { randomUnitPoint, type SpatialPoint } from '../maths/points.js'
 import { destroyShip, spawnShip } from '../ship/shipActions.js'
 import type { GameState, PlayerState } from '../types.js'
 
-import { endGame } from '../arena/rounds.js'
+import { endRound } from '../arena/rounds.js'
 import { isOpponent } from './isOpponent.js'
 import { decrementLives, incrementScore } from './playerSetters.js'
 
@@ -38,11 +38,7 @@ export function startPlayer(game: GameState, playerId: string, rng: RNG): void {
   player.shipId = ship.id
 }
 
-/**
- * Reset all game state and start a fresh game for a player.
- * Clears all entities and creates a new player.
- * Use this for game restarts so the engine owns lifecycle cleanup.
- */
+/** Take everything out of a game and start one player. `startArena` and `startOverseer` begin with this. */
 export function restartGame(game: GameState, playerId: string, rng: RNG): void {
   // Clear all entities
   game.ships.clear()
@@ -51,11 +47,11 @@ export function restartGame(game: GameState, playerId: string, rng: RNG): void {
   game.players.clear()
 
   // Reset game-level state
-  game.mode = 'single'
   game.endedAt = null
   game.rounds = []
   game.nextRoundAt = null
   game.startedAt = game.now
+  game.roundStartedAt = game.now
 
   // Start a fresh player
   startPlayer(game, playerId, rng)
@@ -71,7 +67,7 @@ function takeLife(opponent: PlayerState): void {
 /**
  * Handle player death (set alive=false, diedAt, clear shipId).
  *
- * A person pays with a life when the next ship comes, in `regeneratePlayer`. Without any left, the game is over.
+ * A person pays with a life when the next ship comes, in `regeneratePlayer`. Without any left, the round is over.
  * An opponent pays here, so that its points are gone at the moment that its last ship is.
  */
 export function killPlayer(game: GameState, playerId: string): void {
@@ -93,7 +89,7 @@ export function killPlayer(game: GameState, playerId: string): void {
   // Between two rounds, points and lives stay as they are.
   if (game.endedAt !== null) return
   if (isOpponent(player)) takeLife(player)
-  else if (player.lives <= 0) endGame(game)
+  else if (player.lives <= 0) endRound(game)
 }
 
 /**

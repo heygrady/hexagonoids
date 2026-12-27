@@ -21,8 +21,7 @@ Everything else goes through `step()`, as in any game.
 `setOpponents(state, pilots)` changes how many there are while the world goes on, and `state.globeRocks` how much rock
 there is. New ships and rocks come in, the last pilots leave, and rocks that are too many are not replaced.
 
-Everything else is as in the arena: nothing that lives is ever moved, and [the
-rocks](rocks.md#the-rocks-of-the-globe) are the same.
+Everything else is as in the arena: nothing that lives is ever moved, and [the rocks](rocks.md) are the same.
 
 ## Copies
 
