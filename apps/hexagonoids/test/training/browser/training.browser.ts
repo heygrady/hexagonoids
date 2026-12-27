@@ -226,7 +226,9 @@ describe.each([
       .poll(learning)
       .toEqual(Object.fromEntries(FIRST.map((world) => [world, 1])))
     // A champion has come back from its games. The screen waits until those of all eight worlds have, which takes a slow computer minutes.
-    await expect.poll(() => page.evaluate(() => window.tried)).toBe(true)
+    await expect
+      .poll(() => page.evaluate(() => window.tried), { timeout: 120_000 })
+      .toBe(true)
 
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'End game' }).click()
