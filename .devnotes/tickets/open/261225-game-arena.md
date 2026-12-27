@@ -11,7 +11,7 @@ with. [Pilots that learn](261225-agents-learning-pilots.md) fly them.
 
 What it does, and the numbers that tune it, are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). How the app shows it is in
-[how the game is put together](../../../apps/hexagonoids/docs/structure.md#play-and-arena).
+[how the game is put together](../../../apps/hexagonoids/docs/structure.md#arena).
 
 Choices made here, for the owner to confirm by playing:
 
@@ -20,7 +20,7 @@ Choices made here, for the owner to confirm by playing:
 - A kill is worth 1000 points.
 - After a game of three rounds its result has a row to play again, so that takes one key
   ([261226-game-arena-options](261226-game-arena-options.md)).
-- High scores shows two tables next to each other, one for each game.
+- High scores shows two tables next to each other, one for games alone and one for games with opponents.
 - Opponents fly seven kinds of ship, which the owner picked from several rounds of designs: a diamond, a fork, a
   wing, a glider, a swallow, a ray and a manta. Dropped: the saucer of 1979, a kite with a line across it, whose
   back looked like a flame, and a triangle, which was too much like the player's ship. The lights colour all ships
