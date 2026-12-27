@@ -18,7 +18,7 @@ them, from Pluto to Jupiter, are taken from the real ones.
 - [x] One can play on each of them with `?world=` in the address.
 - [x] There are pictures of all of them, and numbers for the smallest, Earth and the largest.
 - [ ] The owner has judged the colours and sizes.
-- [ ] The rings of Saturn, as thin lines in the sky, if they are cheap.
+- [ ] The rings of Saturn, as thin lines in the sky. They are on [the map](261226-game-solar-map.md) and cheap. In a game they wait until the worlds are judged.
 
 ## Log
 

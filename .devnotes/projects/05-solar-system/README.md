@@ -3,11 +3,15 @@
 The game moves into a real solar system: planets and moons of different sizes, each in its own light. Later each has its own
 pilots, and a person travels from one to the next.
 
-This is the first step: **the radius and the light belong to the world.** How it works is in [the engine's
-docs](../../../packages/hexagonoids-engine/docs/worlds.md) and in [the app's](../../../apps/hexagonoids/docs/structure.md#from-the-engine-to-the-screen).
-The work is in [the ticket](../../tickets/open/261226-game-worlds.md).
+1. **The radius and the light belong to the world.** How it works is in [the engine's
+   docs](../../../packages/hexagonoids-engine/docs/worlds.md) and in [the app's](../../../apps/hexagonoids/docs/structure.md#from-the-engine-to-the-screen).
+   The work is in [its ticket](../../tickets/open/261226-game-worlds.md).
+2. **A map of the worlds,** on which the overseer flies from one to the next. How it works is in the app's docs too, and the work is in
+   [its ticket](../../tickets/open/261226-game-solar-map.md).
 
-**To try it:** `?world=moon` in the address. The names are pluto, moon, io, mercury, titan, mars, venus, earth, neptune, saturn and
+**To try the map:** start the overseer and press V three times. Left and right go from world to world, thrust goes down, and V goes back.
+
+**To try a world in the arena:** `?world=moon` in the address. The names are pluto, moon, io, mercury, titan, mars, venus, earth, neptune, saturn and
 jupiter. No menu says so. There are no high scores away from Earth. The pilots of the arena are those that one has.
 
 ## What was measured
@@ -41,23 +45,45 @@ at 1280 by 720, and the work of the graphics card is not in it.
 On Earth nothing changed: whole games of every mode, what pilots see and one training are the same to the last bit
 ([`same.mjs`](../03-hexagonoids-training/same.mjs)).
 
+## What the map costs
+
+`fly.mjs` flies the map in Chromium, one picture after the other. At 1728 by 1080 with two pixels for each, on a busy machine:
+
+| Where                      | The page, median | 99%    | With the graphics card, median | 99%    |
+| -------------------------- | ---------------- | ------ | ------------------------------ | ------ |
+| The whole globe, 30 ships  | 0.6 ms           | 1.3 ms | 2.6 ms                         | 4.7 ms |
+| The flight to the map      | 0.7 ms           | 1.5 ms | 2.1 ms                         | 4.6 ms |
+| From world to world        | 0.5 ms           | 0.9 ms | 2.0 ms                         | 4.9 ms |
+| Down to a new world        | 0.3 ms           | 0.6 ms | 1.6 ms                         | 3.3 ms |
+
+A screen with 120 pictures a second leaves 8.3 ms for each. The longest single picture took 7.6 ms. The rings of Saturn are 5 of the 16 circles that are
+drawn in one go, so they cost nothing that one could measure.
+
 ## Choices
 
 - **Hexagons.** H3 has steps of seven in area, so 2.6 in width. Each world takes the nearest one. Seen on the screen, a hexagon is 1.16 to 1.42
   times as wide as on Earth on Pluto, the Moon and Io, 0.62 to 1.4 times from Mercury to Neptune, and 0.66 to 0.69 times on Saturn
   and Jupiter. A geodesic grid of our own could have any size. Nothing but the picture depends on it.
 - **A shot cannot come round.** It flies 74° at most, on Pluto, and never hits its own ship anyway.
+- **The map is not to scale.** The sizes of the worlds are those of the game. The sun is only a little larger than Neptune, and Pluto
+  only 9 times as far from it as Mercury. In a true picture one would see nothing but dots.
+- **The worlds hang on one side of the sun,** so that the next one to the left and to the right is always on the screen, at least a part of it.
+- **The map is lit from the side of the sun,** and 2.4 times as bright as in the game. From above the camera, as in the game, the worlds
+  look flat, and as bright as in the game they look dull next to the sun.
 - **The colours** are in `worlds/worldLights.ts`, one pair for each world and how bright it is.
 
 ## Scripts
 
 - `node shots.mjs <built site> <folder>` takes pictures of each world from the three distances and puts them on sheets. It stubs
   the web workers, so rule-based pilots fly, one core is busy and every run is the same.
+- `node fly.mjs <built site> <folder>` flies the map as the overseer and takes a picture after each key, or all the way with `--every`.
 - `node lives.mjs [networks]` is the measurement above. Its options are at the top of the file.
 
 ## Not done
 
-- The rings of Saturn. The real ones reach from 1.2 to 2.3 times its radius, so the camera would have to see further than it does.
+- The rings of Saturn in a game there. They are on the map, and cheap. The nearest one is 2.1 above the ground, and the
+  normal camera is at 2.4. So near the equator it would be a line right before one's eyes. They could show from the whole globe on, where the
+  camera is outside of all of them.
 - Play. Its rocks still come in by the angles of Earth, so on a small world they start too near: a rule-based pilot lost 29 ships in
   3 minutes on Pluto, and one on Earth. An arena without opponents is to take its place.
-- A population for each world, the map and the campaign.
+- A population for each world, and the campaign. The map has room for one line under the name of a world.

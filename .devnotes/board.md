@@ -9,7 +9,8 @@ Open work, one row for each ticket. The details are in the ticket. The tracks ar
 
 **Waiting on the owner:** play [arena mode](tickets/open/261225-game-arena.md) on [the whole globe](tickets/open/261226-game-arena-globe.md)
 and say if the numbers are right; play [the overseer](tickets/open/261226-game-overseer.md);
-look at [the eleven worlds](tickets/open/261226-game-worlds.md), of which three have to be played; who flies in
+look at [the eleven worlds](tickets/open/261226-game-worlds.md), of which three have to be played;
+fly over [the map of the worlds](tickets/open/261226-game-solar-map.md); who flies in
 the first seconds of its [training](tickets/open/261225-agents-learning-pilots.md#the-first-seconds); how many explosions are
 [too many](tickets/open/261225-agents-learning-pilots.md#open-questions); whether
 [standing still](tickets/open/261225-game-standing-still.md) should pay less; what else a complete game needs, and where the training gym fits
@@ -25,6 +26,7 @@ the first seconds of its [training](tickets/open/261225-agents-learning-pilots.m
 | [261226-game-arena-globe](tickets/open/261226-game-arena-globe.md)         | The whole globe is the arena, and nothing in it is moved  |
 | [261226-game-overseer](tickets/open/261226-game-overseer.md)               | A mode to watch over a world of pilots                    |
 | [261226-game-worlds](tickets/open/261226-game-worlds.md) | Worlds with their own size and light |
+| [261226-game-solar-map](tickets/open/261226-game-solar-map.md) | A map on which the overseer flies from world to world |
 | [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
