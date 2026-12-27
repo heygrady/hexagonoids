@@ -1229,8 +1229,8 @@ __metadata:
     "@heygrady/telemetry": "workspace:^"
     "@heygrady/tictactoe-demo": "workspace:^"
     "@heygrady/tictactoe-environment": "workspace:^"
-    "@heygrady/tone-session": "npm:^0.1.1"
-    "@heygrady/tone-song": "npm:^0.1.0"
+    "@heygrady/tone-session": "npm:^0.2.0"
+    "@heygrady/tone-song": "npm:^0.2.0"
     "@neat-evolution/core": "npm:^0.7.3"
     "@neat-evolution/evolution-session": "npm:^0.5.0"
     "@neat-evolution/executor": "npm:^0.6.0"
@@ -1461,9 +1461,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/tone-rack@npm:^0.1.0":
-  version: 0.1.0
-  resolution: "@heygrady/tone-rack@npm:0.1.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-rack%2F0.1.0%2F46a9db65f1a6ef1d73337f921874cf5d0c1c8136"
+"@heygrady/tone-rack@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "@heygrady/tone-rack@npm:0.2.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-rack%2F0.2.0%2Fadc45e762029c84ff272e6547b3e565c1ab05a20"
   dependencies:
     "@heygrady/solid-tone": "npm:^3.0.0"
     "@heygrady/tone-core": "npm:^1.1.0"
@@ -1473,7 +1473,7 @@ __metadata:
   peerDependencies:
     "@solidjs/web": ^2.0.0
     solid-js: ^2.0.0
-  checksum: 10/1b336cce4ffe9a6fa4e9bc630e0eb8f4cc50db5f6d34f4a012f6cc3fda3189fc2cab3805b0565302a70fd0f65b2761b4eaea9c6ec6323f9ff0358f991a2e8f92
+  checksum: 10/36d6a13ecf006fecfb06d73ffca85ddf22fd79faa5bc8835def2cb6993f1ad30d24101216d7e40e33cb29675385e1719f3cd04a70a0478e0fef8fb7accf1fe42
   languageName: node
   linkType: hard
 
@@ -1501,36 +1501,36 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/tone-session@npm:^0.1.1":
-  version: 0.1.1
-  resolution: "@heygrady/tone-session@npm:0.1.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-session%2F0.1.1%2F453fe8c7d6bee482bebe807252dbe114463052e3"
+"@heygrady/tone-session@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "@heygrady/tone-session@npm:0.2.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-session%2F0.2.0%2F136a4c50c215facab36b6a0957eafd4d67e337c6"
   dependencies:
     "@heygrady/solid-tone": "npm:^3.0.0"
     "@heygrady/tone-core": "npm:^1.1.0"
     "@heygrady/tone-math": "npm:^0.3.0"
     "@heygrady/tone-midi": "npm:^0.2.0"
     "@heygrady/tone-mixer": "npm:^0.1.0"
-    "@heygrady/tone-rack": "npm:^0.1.0"
+    "@heygrady/tone-rack": "npm:^0.2.0"
     "@heygrady/tone-sequencer": "npm:^0.2.0"
-    "@heygrady/tone-song": "npm:^0.1.0"
+    "@heygrady/tone-song": "npm:^0.2.0"
     tone: "npm:15.4.3"
     valibot: "npm:^1.6.0"
   peerDependencies:
     "@solidjs/web": ^2.0.0
     solid-js: ^2.0.0
-  checksum: 10/72aabf0cead27450bab61774520d1e1bec12ec3b2f7cc1ec1d2fe4fda1deab350207fbfabbffd79e7444ed13f4f841d0a540ca1191c9bd9f9ca2aea27030fe2c
+  checksum: 10/3e2847cbdccf938f825322e0d7cebcbe3626c63653764464f9e10958192742544c4d235f61f9cf04d50e3f519f4cad85fb154b381762f8b458a38444858e5563
   languageName: node
   linkType: hard
 
-"@heygrady/tone-song@npm:^0.1.0":
-  version: 0.1.0
-  resolution: "@heygrady/tone-song@npm:0.1.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-song%2F0.1.0%2F28a2e19288eb52e64888a7d5918131e2abd506e0"
+"@heygrady/tone-song@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "@heygrady/tone-song@npm:0.2.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-song%2F0.2.0%2F9ae6901deca28d572f81c6a2e5e3992ab96f6051"
   dependencies:
     "@heygrady/tone-harmony": "npm:^0.3.0"
     "@heygrady/tone-math": "npm:^0.3.0"
     "@heygrady/tone-midi": "npm:^0.2.0"
     "@heygrady/tone-rhythm": "npm:^0.2.0"
-  checksum: 10/35208fe723b0925a6da9f104d3bb5791909df444dfff48c4c04c99bbe8b596b8b49b57dda4cf9ec7be9cae0ad3c8c2e85b93e17c949d043b979fff6fe66dcba1
+  checksum: 10/58ae166b1bb6bf816b328d39727b68c1c03de2be6e34694d934e85643c077af1e29aeae27d818862b4886ea3a77cbeee44cd519f8682124ce7e0951ec22a0522
   languageName: node
   linkType: hard
 
