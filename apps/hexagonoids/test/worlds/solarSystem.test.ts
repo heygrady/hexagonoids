@@ -1,4 +1,5 @@
 import {
+  Quaternion,
   Vector3,
   WORLDS,
   type WorldId,
@@ -93,10 +94,14 @@ describe('the solar system', () => {
   )
 
   it.each(BODIES)('has %s on its orbit', (id) => {
-    const { centre, radius, angle } = orbitOf(id)
-    const { x, y, z } = placeOf(id).subtract(centre)
+    const { centre, radius, angle, turn } = orbitOf(id)
+    const { x: a, y: b, z: c, w } = turn
+    const { x, y, z } = placeOf(id)
+      .subtract(centre)
+      .applyRotationQuaternion(new Quaternion(-a, -b, -c, w))
     expect(Math.hypot(x, y, z)).toBeCloseTo(radius)
-    expect(y).toBe(0)
+    expect(y).toBeCloseTo(0)
+    expect(goesRound(id) || placeOf(id).y === 0).toBe(true)
     expect(x).toBeCloseTo(-Math.cos(angle) * radius)
     expect(z).toBeCloseTo(-Math.sin(angle) * radius)
   })
@@ -118,8 +123,8 @@ describe('the solar system', () => {
     for (const id of moved()) {
       const planet = aroundOf(id)
       if (planet === undefined) throw new Error('No planet')
-      const { x, z } = placeOf(id).subtract(placeOf(planet))
-      expect(Math.hypot(x, z)).toBeCloseTo(orbitOf(id).radius)
+      const far = placeOf(id).subtract(placeOf(planet)).length()
+      expect(far).toBeCloseTo(orbitOf(id).radius)
     }
     // Both have been round after 20 minutes, a whole number of times.
     setClock(1_200_000)

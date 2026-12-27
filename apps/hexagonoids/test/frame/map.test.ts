@@ -29,8 +29,10 @@ import {
 import {
   ALL_BODIES,
   type BodyId,
+  passTime,
   placeOf,
   radiusOf,
+  setClock,
   turnOf,
   WORLD_ORDER,
 } from '../../src/components/hexagonoids/worlds/solarSystem'
@@ -270,6 +272,37 @@ describe('the flight', () => {
     expect(Math.max(...steps)).toBeLessThan(3)
   })
 
+  it.each(['brim', 'amber'] as const)(
+    'comes down to %s without a jump, while that goes round its planet',
+    (id) => {
+      const { view, map, fly, open } = start()
+      const goOn = (milliseconds: number) => {
+        for (let time = 0; time < milliseconds; time += FRAME) {
+          passTime(FRAME)
+          fly(FRAME)
+        }
+      }
+      open()
+      fly(1300)
+      map.goTo(id)
+      fly(2200)
+      moveTo(view, worldOf(id))
+      view.zoom = 'normal'
+      goOn(1000)
+      let last = map.camera().focus ?? { x: 0, y: 0, z: 0 }
+      const steps: number[] = []
+      while (map.isShown) {
+        goOn(FRAME)
+        const { x, y, z } = map.camera().focus ?? { x: 0, y: 0, z: 0 }
+        steps.push(Math.hypot(x - last.x, y - last.y, z - last.z))
+        last = { x, y, z }
+      }
+      expect(steps.length).toBeGreaterThan(10)
+      expect(steps.at(-1)).toBeLessThan(0.01)
+      setClock(0)
+    }
+  )
+
   it('knows which side of the globe it sees', () => {
     const { map, fly, open } = start()
     open()
@@ -365,9 +398,10 @@ describe('from world to world', () => {
       const place = placeIn({ matrices: signs.matrices.subarray(i * 16) })
       const letter = onScreen(place)
       expect(Math.abs(letter.x)).toBeLessThan(0.95)
-      // Below the world, with room for one more line under it.
-      expect(letter.y).toBeLessThan(y - 0.05)
-      expect(letter.y).toBeGreaterThan(-0.8)
+      // Below the world, with room for one more line under it. Brim is behind its planet, and has it above.
+      const down = id === 'brim' ? y - letter.y : letter.y - y
+      expect(down).toBeLessThan(-0.05)
+      expect(Math.abs(letter.y)).toBeLessThan(0.8)
     }
 
     // One sees where to go next, at least a part of it.
@@ -385,6 +419,86 @@ describe('from world to world', () => {
     expect(far[id].count).toBe(0)
     const others = WORLD_ORDER.filter((other) => far[other].count === 1)
     expect(others).toHaveLength(WORLD_ORDER.length - 1)
+  })
+
+  it.each([
+    ['brim', 'magnus', 300],
+    ['amber', 'halo', 400],
+  ] as const)(
+    'shows %s and its name beside %s, wherever on its orbit it is',
+    (moon, planet, round) => {
+      for (let part = 0; part < 1; part += 1 / 24) {
+        setClock(part * round * 1000)
+        // From Home, or without motion from the moon itself.
+        const isThere = Math.round(part * 24) % 2 === 1
+        const from = worldOf(isThere ? moon : 'home')
+        const { map, fly, open, onScreen, fill } = start(from)
+        open()
+        fly(FRAME, !isThere)
+        map.goTo(moon)
+        map.note = 'World 10 of 10'
+        fly(5000)
+        const camera = map.camera()
+        const eye = new Vector3(0, camera.distance, 0)
+          .applyRotationQuaternion(camera.rotation)
+          .addInPlace(Object.assign(Vector3.Zero(), camera.focus))
+        const { far, signs } = fill()
+        /** How far a point of the screen is from the edge of a body, in halves of its height. */
+        const beside = (place: Vector3, radius: number) => {
+          const middle = onScreen(place)
+          const half = Math.tan(FIELD_OF_VIEW / 2)
+          const size = radius / half / place.subtract(eye).length()
+          return ({ x, y }: { x: number; y: number }) =>
+            Math.hypot(((x - middle.x) * WIDTH) / HEIGHT, y - middle.y) - size
+        }
+        const here = map.stand()?.place ?? Vector3.Zero()
+        const fromPlanet = beside(placeIn(far[planet]), radiusOf(planet))
+        const fromMoon = beside(here, radiusOf(moon))
+        const size = -fromMoon(onScreen(here))
+        expect(fromPlanet(onScreen(here))).toBeGreaterThan(size * 0.9)
+        expect(signs.count).toBeGreaterThan(5)
+        for (let i = 0; i < signs.count; i++) {
+          const matrices = signs.matrices.subarray(i * 16)
+          const letter = onScreen(placeIn({ matrices }))
+          expect(fromPlanet(letter)).toBeGreaterThan(0)
+          expect(fromMoon(letter)).toBeGreaterThan(0)
+        }
+      }
+      setClock(0)
+    }
+  )
+
+  it('fades the name of a moon over to the other side when that comes out from behind its planet', () => {
+    // Four seconds later it is at the left of its planet.
+    setClock(126_000)
+    const { map, fly, open, onScreen, fill } = start(worldOf('brim'))
+    open()
+    fly(5000)
+    const look = () => {
+      const { signs } = fill()
+      const middle = onScreen(map.stand()?.place ?? Vector3.Zero())
+      const letter = onScreen(placeIn(signs))
+      const strength = signs.count === 0 ? 0 : signs.colors[3]
+      return { isAbove: letter.y > middle.y, strength }
+    }
+    const first = look()
+    expect(first.strength).toBeGreaterThan(0.9)
+    const all: Array<ReturnType<typeof look>> = []
+    for (let i = 0; i < 8000 / FRAME; i++) {
+      passTime(FRAME)
+      fly(FRAME)
+      all.push(look())
+    }
+    expect(first.isAbove).toBe(true)
+    expect(all.at(-1)?.isAbove).toBe(false)
+    expect(all.at(-1)?.strength).toBeGreaterThan(0.9)
+    const sides = all.map(({ isAbove, strength }, i) => {
+      const before = all[i - 1] ?? first
+      expect(Math.abs(strength - before.strength)).toBeLessThan(0.1)
+      return strength > 0 && before.strength > 0 && isAbove !== before.isAbove
+    })
+    expect(sides).not.toContain(true)
+    setClock(0)
   })
 
   it('gives the lamps to another world when the cells of this one are dark', () => {

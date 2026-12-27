@@ -137,6 +137,8 @@ work on the machine makes more of a difference: when that was heavy, single pict
   sun is behind the planet, and not a moment longer.
 - **How dark it gets.** On Brim a sixth of the light is left, because the glow of Magnus stays. Amber has no such glow, and with a sixth it was a black
   ball. It keeps two fifths, so one still sees its two colours and where one has flown.
+- **The orbits of Brim and Amber rise behind the planet,** by 25 and 10 degrees. On the map one looks down from the front, so a flat orbit went
+  behind Magnus. The eclipses are at the sides of the planet, where the rise changes nothing.
 - **Left out:** a glow from Halo on Amber. Mint on purple is grey.
 - **Magnus hangs 7 degrees further back** on its orbit than at first. Home was before the sun as seen from Brim, just when the eclipse began.
 - **The sun has the stripes of an old sunset,** and is the only thing that shines by itself.

@@ -99,8 +99,9 @@ night, or shadows. Home and Haze have none, and the lamps of Lite light all of t
   bodies in the sky and on the map have the same. `rigOf` in `frame/bodies.ts` fills in its numbers. So a world looks the same from all sides.
 - **Ships, rocks, shots and numbers** have the lamps of Lite on every world. No shadow falls on them, so they are easy to see in the dark. Where
   the colour is dark to the eye, as crimson is, `forThings` puts some white into their light.
-- **Two moons move,** Brim and Amber, by the clock in `worlds/solarSystem.ts`. It goes on with the game, stands still in a pause and on the map,
-  and a new game does not set it back. Nothing else about the light has a time of its own, except the colours of Deep, which drift.
+- **Two moons move,** Brim and Amber, by the clock in `worlds/solarSystem.ts`. It goes on with the game, stands still in a pause and while one
+  looks at another world on the map, and a new game does not set it back. Nothing else about the light has a time of its own, except the colours
+  of Deep, which drift.
 - **Eclipses follow from that table and that clock.** When the planet is before the sun in the sky of the moon, the moon gets dark. When the moon
   is before the sun, its round shadow wanders over the ground of the planet. `eclipse` in the rig says how much light is left.
 
@@ -141,6 +142,9 @@ to the world of the game. The name of a world is all that the screen says.
   those shaders too.** That test fails otherwise.
 - **Orbits and rings** are circles in one list. A shader makes their lines equally thick on the screen, however far away they are. The
   orbit of the chosen world leaves room for its name.
+- **A moon that moves** takes the camera along, or it would always be a little ahead, and the picture would jump on arrival. Its orbit rises
+  behind the planet (`rise`), so the planet never hides it. While it is behind the planet its name is above it, and not on the planet.
+  The name fades over when the moon gets there.
 - **`mapScene.ts` makes the shapes** of the other bodies right after the first picture, which takes about 0.05 seconds once. While none of them
   is in the picture its lists are empty, and the game draws just what it drew before.
 - **Only the world on the screen goes on.** `useGameLoop` does nothing while the camera is at another one, and nothing is heard on the map.
@@ -293,7 +297,8 @@ The arena, from world to world. `campaign/campaign.ts` has the rules and what is
 - **Who wins a round** is in `campaign/roundPoints.ts`: the player, with more points than all pilots of the world together have made in this round.
   Two of three rounds open the next world. Fewer, and the next three rounds begin at once on the same one.
 - **The flight** (`campaign/crossing.ts`) goes up to the map, over to the next world and down with 3, 2, 1. It uses the overseer's map,
-  but no key does anything there. The first world begins with it as well.
+  but no key does anything there. The first world begins with it as well. The clock of the moons stands still on the way and never jumps, so
+  Brim and Amber have their eclipses here too, whichever round it is.
 - **The board** has that sum below the list, with the name of the world. The lines above it have what each pilot has made with
   its four ships, also in earlier rounds. After a round it does not open into a list of all: `frame/versus.ts` draws
   the player next to the world, one line for each round so far.

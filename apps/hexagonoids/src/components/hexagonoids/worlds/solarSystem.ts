@@ -3,8 +3,8 @@
  * distances are pressed together, much more than the sizes, so that all of it fits on a screen or two. Two moons go round their
  * planets, so slowly that one only sees it when they pass the sun. Everything else stands still.
  *
- * The orbits lie flat, around the sun in the middle. As in the camera's own space, up is y, right on the screen is -x and
- * further away is -z.
+ * The orbits lie flat, around the sun in the middle, but for those of the two moons that move. As in the camera's own space, up is y,
+ * right on the screen is -x and further away is -z.
  */
 
 import {
@@ -24,11 +24,13 @@ interface Orbit {
   lean: number
   /** It goes round once in so many seconds. Without this it stands still. */
   round?: number
+  /** Behind the planet its orbit rises, and before it goes down, by so many degrees. So on the map the planet never hides it. */
+  rise?: number
 }
 
 /**
- * The time in the solar system, in milliseconds. It goes on with the game, whichever world that is on, and stands still in a pause and
- * on the map. A new game does not set it back, so nothing in the sky ever jumps.
+ * The time in the solar system, in milliseconds. It goes on with the game, whichever world that is on. It stands still in a pause and
+ * while one looks at another world on the map. A new game does not set it back, so nothing in the sky ever jumps.
  */
 let clock = 0
 /** For tests and pictures. */
@@ -75,9 +77,23 @@ const ORBITS: Record<BodyId, Orbit> = {
   pale: { around: 'home', distance: 10, angle: 28, lean: 7 },
   rust: { distance: 66, angle: 22, lean: 25 },
   magnus: { distance: 88, angle: -8, lean: 3 },
-  brim: { around: 'magnus', distance: 15, angle: 24, lean: 0, round: 300 },
+  brim: {
+    around: 'magnus',
+    distance: 15,
+    angle: 24,
+    lean: 0,
+    round: 300,
+    rise: 25,
+  },
   halo: { distance: 118, angle: 13, lean: 27 },
-  amber: { around: 'halo', distance: 23, angle: -24, lean: 27, round: 400 },
+  amber: {
+    around: 'halo',
+    distance: 23,
+    angle: -24,
+    lean: 27,
+    round: 400,
+    rise: 10,
+  },
   deep: { distance: 146, angle: -10, lean: 28 },
   ultima: { distance: 163, angle: 5, lean: -30 },
 }
@@ -110,6 +126,9 @@ export const aroundOf = (id: BodyId): WorldId | undefined => ORBITS[id].around
 /** Whether a moon moves. Those throw a shadow on their planet. That of a moon that stands still would never go away. */
 export const goesRound = (id: BodyId): boolean => ORBITS[id].round !== undefined
 
+const slantOf = ({ rise = 0 }: Orbit): Quaternion =>
+  Quaternion.RotationAxis(new Vector3(1, 0, 0), rise * RAD)
+
 const centreOf = ({ around }: Orbit): Vector3 =>
   around === undefined ? Vector3.Zero() : placeOf(around)
 
@@ -121,7 +140,9 @@ export function placeOf(id: BodyId): Vector3 {
   const orbit = ORBITS[id]
   const angle = angleOf(orbit)
   const out = new Vector3(-Math.cos(angle), 0, -Math.sin(angle))
-  return centreOf(orbit).addInPlace(out.scale(orbit.distance))
+    .applyRotationQuaternion(slantOf(orbit))
+    .scaleInPlace(orbit.distance)
+  return centreOf(orbit).addInPlace(out)
 }
 
 /** Turns a body so that its axis leans. */
@@ -134,12 +155,15 @@ export interface Circle {
   radius: number
   /** Where on it the body is, in radians, counted like the angles above. */
   angle: number
+  /** Turns a flat circle to where this one is. */
+  turn: Quaternion
 }
 
 export const orbitOf = (id: BodyId): Circle => ({
   centre: centreOf(ORBITS[id]),
   radius: ORBITS[id].distance,
   angle: angleOf(ORBITS[id]),
+  turn: slantOf(ORBITS[id]),
 })
 
 /** The world whose light a body has: its own, or that of the one that it goes round. */
