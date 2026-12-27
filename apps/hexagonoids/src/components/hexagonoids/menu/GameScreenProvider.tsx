@@ -46,10 +46,8 @@ import { useInputs } from '../engine/InputBridgeProvider'
 import { showTitleWorld } from '../engine/titleWorld'
 import { pointUnderCamera } from '../frame/view'
 import { rowOf, sendEnvoys } from '../league/league'
-import { useAppMode } from '../modes/AppModeProvider'
 import { createLivingWorlds } from '../overseer/livingWorld'
 import { recordCampaignGame } from '../telemetry/recordCampaignGame'
-import type { AppMode } from '../types'
 import { createHighScores, type HighScores, type ScoreList } from './highScores'
 import {
   type GameType,
@@ -84,7 +82,6 @@ export interface GameScreenContextValue {
   setAway: (away: boolean) => void
   /** On the map of the overseer: fly down to the chosen world. */
   travel: () => void
-  openTool: (mode: Exclude<AppMode, 'play'>) => void
   highScores: HighScores
   /** The world of a game that is on, or that would start now. */
   worldOfGame: (game: GameType) => WorldId
@@ -116,7 +113,6 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const engine = useEngine()
   const frame = useFrame()
   const inputs = useInputs()
-  const { appMode, setAppMode, onAppModeChange } = useAppMode()
   const { settings, change } = useSettings()
   const highScores = createHighScores()
   /** Home, or the world that the address of the page asks for. */
@@ -142,10 +138,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const world = asked() ?? settings().arenaWorld
     return openWorlds().includes(world) ? world : HOME.id
   })
-  // A change of mode starts again from its first screen.
-  const [screen, setScreen] = createSignal<ScreenState>(() =>
-    screenAt(appMode() === 'play' ? 'title' : 'tool')
-  )
+  const [screen, setScreen] = createSignal<ScreenState>(screenAt('title'))
 
   const scoreList = (): ScoreList => {
     if (screen().game === 'campaign') return 'campaign'
@@ -328,22 +321,12 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const next = nextScreen(screen(), event)
     if (next === screen()) return
 
-    if (event.type === 'close-tool') {
-      setAppMode('play')
-      return
-    }
-
     inputs.reset()
     const { phase } = screen()
     if (next.phase === 'playing' && phase !== 'paused') startGame(next.game)
     if (next.phase === 'title' && phase !== 'title') clearGame()
     setScreen(next)
   }
-
-  onAppModeChange(() => {
-    inputs.reset()
-    clearGame()
-  })
 
   /** What comes after a round. */
   const leaveRound = () => {
@@ -391,7 +374,6 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       setAsked(undefined)
       change({ arenaWorld })
     },
-    openTool: setAppMode,
     highScores,
     scoreList,
     campaign,

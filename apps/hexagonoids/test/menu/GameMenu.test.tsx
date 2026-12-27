@@ -21,8 +21,6 @@ import {
 
 const mocks = vi.hoisted(() => ({
   engine: undefined as EngineInstance | undefined,
-  reportBest: (_event: unknown) => {},
-  reportStatus: (_event: unknown) => {},
   /** Stands for the workers in which the pilots of the arena learn. */
   startPopulations: vi.fn(),
   reportGeneration: (_name: string, _generation: unknown) => {},
@@ -57,27 +55,6 @@ vi.mock('@heygrady/solid-tone', async (importOriginal) => {
       mocks.mountAudio ? LazyAudio(props) : null,
   }
 })
-// Training needs web workers. The tests report its progress by hand, and the agent
-// never presses a key.
-vi.mock(
-  '../../src/components/hexagonoids/training/createObserveTrainingAdapter',
-  () => ({
-    createObserveTrainingAdapter: () => ({
-      start: async () => {},
-      stop: async () => {},
-      onStatus: (listener: () => void) => {
-        mocks.reportStatus = listener
-        return () => {}
-      },
-      onGenerationBest: (listener: () => void) => {
-        mocks.reportBest = listener
-        return () => {}
-      },
-    }),
-    organismToExecutor: () => ({ forward: () => [0, 0, 0, 0] }),
-  })
-)
-
 vi.mock('../../src/components/hexagonoids/training/startPopulations', () => ({
   startPopulations: (onGeneration: typeof mocks.reportGeneration) => {
     mocks.startPopulations()
@@ -112,7 +89,6 @@ vi.mock(
 import { LEAGUE_KEY } from '../../src/components/hexagonoids/league/league'
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
 import { SETTINGS_KEY } from '../../src/components/hexagonoids/menu/settings'
-import type { AppMode } from '../../src/components/hexagonoids/types'
 import { COLONY_IDS } from '../../src/components/hexagonoids/worlds/colonies'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 import { blockStorage, stubStorage } from '../helpers/storage'
@@ -120,7 +96,7 @@ import { blockStorage, stubStorage } from '../helpers/storage'
 // The first test loads the whole game.
 vi.setConfig({ testTimeout: 30_000 })
 
-const start = (mode?: AppMode) => renderGame(() => mocks.engine, mode)
+const start = () => renderGame(() => mocks.engine)
 type Game = Awaited<ReturnType<typeof start>>
 
 /** Lose the last ship of the last round, and wait for the result. */
@@ -411,22 +387,6 @@ describe('leaving the window', () => {
     await start()
     leaveWindow()
     expect(rows()[0]).toBe('Arena')
-  })
-
-  it('does not pause a developer tool, but lets go of the keys', async () => {
-    const { state, player, frames } = await start('spawn-debug')
-    frames()
-    down('ArrowUp')
-    frames(2)
-    expect(player().thrustPressedAt).not.toBeNull()
-
-    const { now } = state
-    leaveWindow()
-    hideTab()
-    frames(2)
-    expect(menuIsOpen()).toBe(false)
-    expect(player().thrustPressedAt).toBeNull()
-    expect(state.now).toBeGreaterThan(now)
   })
 
   it('leaves the keys to the page if the game is out of view', async () => {
@@ -1486,101 +1446,5 @@ describe('without working audio', () => {
     expect(screen.getByText('Score 4200, new best')).toBeInTheDocument()
     press(' ')
     expect(menuIsOpen()).toBe(false)
-  })
-})
-
-describe('developer tools', () => {
-  it('open directly by URL, and Escape leads back to the menu', async () => {
-    const { state } = await start('observe')
-    expect(menuIsOpen()).toBe(false)
-
-    press('Escape')
-    expect(window.location.pathname).toBe('/')
-    expect(row('Arena')).toHaveFocus()
-    expect(state.players.size).toBe(0)
-  })
-
-  it('observe: shows the training, then a game, then a summary', async () => {
-    const { state, player, frames, lastCrash } = await start('observe')
-    const words = () =>
-      screen.queryAllByRole('paragraph').map(({ textContent }) => textContent)
-    frames()
-    expect(words()).toEqual(['Training Generation 1 for 0s'])
-    expect(state.players.size).toBe(0)
-
-    act(() => mocks.reportBest({ generation: 1, fitness: 2, organism: {} }))
-    frames(10)
-    expect(words()).toEqual(['Generation 1, score 2'])
-    expect(player().alive).toBe(true)
-
-    act(() => mocks.reportStatus({ phase: 'completed', generationTarget: 1 }))
-    lastCrash(0)
-    frames(2)
-    expect(words()).toEqual([
-      expect.stringMatching(
-        /^Trained \d+ generations\. Best score: 2, in generation 1\.$/
-      ),
-      'Press Esc for the main menu',
-    ])
-    expect(menuIsOpen()).toBe(false)
-
-    press('Escape')
-    expect(words()).toEqual([])
-  })
-
-  it('spawn debug: starts a game and marks where things appear', async () => {
-    const { state, lists, frames } = await start('spawn-debug')
-    frames(2)
-    expect(state.players.size).toBe(1)
-    expect(state.rocks.size).toBeGreaterThan(0)
-    expect(lists.markers.count).toBeGreaterThan(state.rocks.size * 5)
-
-    press('Escape')
-    frames()
-    expect(lists.markers.count).toBe(0)
-  })
-
-  it("follow the browser's Back button", async () => {
-    const { state, player, frames } = await start()
-    const goTo = (path: string) => {
-      window.history.replaceState({}, '', path)
-      act(() => fireEvent.popState(window))
-    }
-    play()
-    frames(2)
-    const { shipId } = player()
-    goTo('/mode/spawn-debug')
-    expect(menuIsOpen()).toBe(false)
-    expect(player().shipId).not.toBe(shipId)
-    frames()
-    expect(state.players.size).toBe(1)
-
-    goTo('/')
-    expect(row('Arena')).toHaveFocus()
-    expect(state.players.size).toBe(0)
-  })
-
-  it('do not count towards the high scores', async () => {
-    const game = await start('spawn-debug')
-    const { state } = game
-    expect(menuIsOpen()).toBe(false)
-    game.frames()
-    endGame(game, 9000)
-    expect(state.endedAt).not.toBeNull()
-    expect(menuIsOpen()).toBe(false)
-
-    press('Escape')
-    expect(row('Arena')).toHaveFocus()
-    expect(state.players.size).toBe(0)
-    expect(localStorage.getItem(HIGH_SCORES_KEY)).toBeNull()
-  })
-
-  it('are not listed in the main menu, and have no keys', async () => {
-    await start()
-    expect(screen.queryByText('Observe')).toBeNull()
-    expect(screen.queryByText('Spawn debug')).toBeNull()
-    down('O', { shiftKey: true })
-    down('S', { shiftKey: true })
-    expect(window.location.pathname).toBe('/')
   })
 })

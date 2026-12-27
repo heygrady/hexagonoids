@@ -1,11 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    {
-      "source": "/mode/:path*",
-      "destination": "/"
-    }
-  ],
   "installCommand": "./scripts/inject-npm-auth.sh && node .yarn/releases/yarn-*.cjs install",
   "buildCommand": "node .yarn/releases/yarn-*.cjs vercel-build"
 }

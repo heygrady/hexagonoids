@@ -36,9 +36,9 @@ import {
   SHIP_SCALE,
   TAIL_BLINK_DURATION,
 } from '../../src/components/hexagonoids/constants'
+import { cellAt } from '../../src/components/hexagonoids/frame/cells'
 import { createFrame } from '../../src/components/hexagonoids/frame/frame'
 import { NO_LEAN } from '../../src/components/hexagonoids/frame/lean'
-import { spawnMarkers } from '../../src/components/hexagonoids/frame/spawnMarkers'
 import {
   lookAt,
   pointUnderCamera,
@@ -49,6 +49,7 @@ import {
   type Instances,
   type Lists,
 } from '../../src/components/hexagonoids/render/instances'
+import { cellMatrices } from '../../src/components/hexagonoids/render/shapes'
 import {
   FLAME,
   SHIP_SHAPES,
@@ -166,7 +167,7 @@ const play = (game: ReturnType<typeof start>, seconds: number) => {
 
 it('fills every list in 20 seconds of play', () => {
   const game = start()
-  game.frame.mark(spawnMarkers(game.state))
+  game.frame.mark([cellMatrices(cellAt(game.ship(), 3), RADIUS + 0.06)])
   const first = play(game, 10)
   // A rock that comes out of nowhere, so that the ship surely breaks.
   game.player().lives = 3

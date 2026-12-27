@@ -128,10 +128,10 @@ export interface GameFrame {
   readonly hooks: FrameHooks
   /**
    * Tell the frame that a new game has started, with everything from the last one gone. It puts the camera right
-   * above the player's ship, also when the game is on another world. It forgets what it knew, because observe mode uses the ids again.
+   * above the player's ship, also when the game is on another world.
    */
   startGame(): void
-  /** Mark cells in red until the next call, for spawn debug. See `spawnMarkers`. */
+  /** Mark cells in red until the next call. */
   mark(cells: Float32Array[]): void
   /** Work out the next picture. Call it once for each, after the engine's tick. */
   fill(lists: Lists): void
@@ -387,7 +387,7 @@ export function createFrame(
     fill(lists) {
       const { bullets, now, ships } = engine.state
       const before = lastNow ?? now
-      // Observe mode starts each game with a clock of its own, and the overseer's world goes on where it stood still.
+      // The overseer's world goes on where it stood still, so a clock that moves backwards resets what was seen.
       if (now < before) {
         scenery.cells.clear()
         scenery.debris.resetClock(before, now)

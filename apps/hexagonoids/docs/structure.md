@@ -12,17 +12,15 @@ engine's state, passes it the keys, and adds effects. Paths below start at
 ```text
 EngineProvider                 the game engine and its hooks
   FrameProvider                works out each picture, and calls who moves the game on
-    AppModeProvider            play, observe or spawn-debug, from the URL
-      InputBridgeProvider      which flight keys are down
-        SettingsProvider       sound and music on or off, the choices for the games, and the game played last
-          GameScreenProvider   which screen is open, and the high scores
-            GameCanvas         the canvas and the renderer; decides when a picture is drawn
-              ModeGameLoop     moves the game on, one way per mode
-              GameSound        plays sounds as things happen
-              ObserveOverlay   what observe mode is doing, in words
-              Scoreboard       the points in the arena, the result of a round, and the countdown
-              ArenaProgress    how far the pilots are by now, in the corner
-              GameMenu         every menu, and the keyboard
+    InputBridgeProvider        which flight keys are down
+      SettingsProvider         sound and music on or off, the choices for the games, and the game played last
+        GameScreenProvider     which screen is open, and the high scores
+          GameCanvas           the canvas and the renderer; decides when a picture is drawn
+            PlayModeGameLoop   moves the game on from the player's keys and pilots
+            GameSound          plays sounds as things happen
+            Scoreboard         the points in the arena, the result of a round, and the countdown
+            ArenaProgress      how far the pilots are by now, in the corner
+            GameMenu           every menu, and the keyboard
 ```
 
 What is inside `GameCanvas` is only there while the game can be drawn. There are no components for ships, rocks or
@@ -81,7 +79,6 @@ Two folders have plain functions and no Solid:
 | `hud.ts`          | where the hud hangs, right under the camera                                 |
 | `motion.ts`       | how the parts of the hud move and fade                                      |
 | `crashCheck.ts`   | whether two outlines touch                                                  |
-| `spawnMarkers.ts` | the red cells of spawn debug                                                |
 
 **Worlds.** `state.world` says how large the globe is ([worlds](../../../packages/hexagonoids-engine/docs/worlds.md)). `createFrame`
 makes everything that depends on it anew when a game starts on another world: the camera, the cells, the debris and the light. `frame.picture`
@@ -190,39 +187,6 @@ bullet. It draws both outlines on a flat sheet
 that touches the globe under the ship, and looks for an overlap there. Straight edges stay straight on
 that sheet, so the answer is right everywhere. A map of latitude and longitude is wrong near the poles
 and the 180-degree line.
-
-## Modes
-
-| Path                | Mode          | What advances the game                                                  |
-| ------------------- | ------------- | ----------------------------------------------------------------------- |
-| `/`                 | `play`        | `PlayModeGameLoop`, from the player's keys, and pilots for the others   |
-| `/mode/observe`     | `observe`     | `modes/ObserveController.tsx`, from an agent that is training right now |
-| `/mode/spawn-debug` | `spawn-debug` | `modes/SpawnDebugController.tsx`, to look at how rocks appear           |
-
-Any other `/mode/*` path plays the normal game. `ModeGameLoop` mounts one of the three at a time, so
-two loops never advance the same game.
-
-`AppModeProvider` owns the mode, and keeps the page's address in step with it. The browser's Back button
-changes the mode too. Whatever changes it, `onAppModeChange` calls its listeners in that same event. There
-`GameScreenProvider` clears the old game. An effect could not, because Solid lets only an event or a frame
-callback change the game.
-
-Observe and spawn debug are tools for developers. In development builds the main menu lists them. A
-production build opens them by their address only. Escape in either goes to the main menu.
-
-### Observe mode
-
-Training starts when the mode opens, in browser workers. No saved agent is loaded. The URL can change
-the run:
-
-| Parameter    | Values                                                             | Default |
-| ------------ | ------------------------------------------------------------------ | ------- |
-| `method`     | the algorithm, such as `HyperNEAT`                                 | `NEAT`  |
-| `agent`      | `hero`: the best of the newest generation. `best`: the best so far | `hero`  |
-| `iterations` | how many generations to train                                      | `500`   |
-
-The fixed settings are in `modes/constants.ts`. An agent plays for ten seconds, or until its game ends,
-before a newer one can take over.
 
 ## Arena
 
@@ -472,7 +436,7 @@ The score and the screens use the font
 [Asteroids Display](https://fontstruct.com/fontstructions/show/1534627/asteroids-display), converted
 to `hud/AsteroidsFont.json` with [facetype.js](http://gero3.github.io/facetype.js/).
 `frame/lines.ts` turns it into triangles for the hud.
-`hud/textPath.ts` turns it into SVG paths for the menus and for observe mode's words, which `VectorText` puts
+`hud/textPath.ts` turns it into SVG paths for the menus, which `VectorText` puts
 on the page. The font has no parentheses, slash or
 ampersand.
 
@@ -491,10 +455,10 @@ To record something new, first find the question that it answers, then add it to
 
 ## Training in the browser
 
-The arena, the overseer's world, observe mode and tic-tac-toe train in web workers. Nothing is trained before, and only tic-tac-toe saves
+The arena, the overseer's world and tic-tac-toe train in web workers. Nothing is trained before, and only tic-tac-toe saves
 anything. Each page has a file `train.worker.ts` that says which methods and which game its workers know:
 
-- `src/components/hexagonoids/training/`, for the arena, the overseer's world and observe mode
+- `src/components/hexagonoids/training/`, for the arena and the overseer's world
 - `src/components/tictactoe/`, started in `stores/game/actions/training.ts`
 
 Vite makes a bundle of its own for each worker file. It finds them by the text

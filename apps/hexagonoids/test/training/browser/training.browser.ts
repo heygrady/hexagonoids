@@ -163,18 +163,6 @@ describe.each([
     expect(problems).toEqual([])
   })
 
-  it('trains agents beside the game that they play', async () => {
-    await page.goto(`${site.url}/mode/observe/?iterations=2`)
-    await expect
-      .poll(() => log.join('\n'), { timeout: 120_000 })
-      .toContain('[OBSERVE] switch generation=')
-    await expect.poll(() => page.workers()).toEqual([])
-
-    expect(log.join('\n')).not.toContain('training error')
-    expect(loads).toBe(1)
-    expect(problems).toEqual([])
-  })
-
   /** The worlds take turns. With the 8 opponents that a player has at first, these go first. */
   const FIRST = [
     'amber',

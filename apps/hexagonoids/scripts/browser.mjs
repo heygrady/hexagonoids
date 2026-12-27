@@ -61,18 +61,16 @@ const { GAME = 'alone', MUSIC } = process.env
 const GAMES = {
   /** Without opponents. */
   alone: {
-    path: 'mode/play',
+    path: '',
     ready: '.game-menu-screen',
     settings: { sound: false, music: MUSIC === '1', opponents: 0 },
   },
   /** With 10 opponents. */
   arena: {
-    path: 'mode/play',
+    path: '',
     ready: '.game-menu-screen',
     settings: { sound: false, music: MUSIC === '1', opponents: 10 },
   },
-  /** It has to train its first agent. Until then no time passes in the game. */
-  observe: { path: 'mode/observe', ready: '.observe-running' },
 }
 
 /** The game to play, from the setting `GAME`. */

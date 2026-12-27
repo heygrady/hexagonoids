@@ -6,7 +6,6 @@ import { onPicture, onTick, useFrame } from '../engine/FrameProvider'
 import { createSeenTest } from '../frame/view'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { useSettings } from '../menu/SettingsProvider'
-import { useAppMode } from '../modes/AppModeProvider'
 import { normalDistance } from '../render/camera'
 import { populationOf } from '../training/populations'
 import { generationsByCrew } from '../training/useArenaPilots'
@@ -17,7 +16,6 @@ const Watcher: Component = () => {
   const { state } = useEngine()
   const { view } = useFrame()
   const { settings } = useSettings()
-  const { appMode } = useAppMode()
   const { screen } = useGameScreen()
 
   const { hooks: listeners, look } = watchGame({
@@ -35,9 +33,8 @@ const Watcher: Component = () => {
       }
     },
     describeGame: () => {
-      const game = appMode() === 'play' ? state.mode : appMode()
+      const game = state.mode
       const world = state.world.id
-      if (appMode() !== 'play') return { game, world }
       const { opponents, rocks, ships, overseerRocks } = settings()
       const isCampaign = screen().game === 'campaign'
       if (game === 'arena' && opponents === 0 && !isCampaign) {
