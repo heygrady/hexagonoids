@@ -1272,6 +1272,7 @@ __metadata:
     "@heygrady/hexagonoids-environment": "workspace:^"
     "@neat-evolution/core": "npm:^0.7.3"
     "@neat-evolution/evaluation-schedule": "npm:^0.2.4"
+    "@neat-evolution/evolution-optimizer": "npm:^0.2.0"
     "@neat-evolution/evolution-session": "npm:^0.5.0"
     "@neat-evolution/executor": "npm:^0.6.0"
     typescript: "npm:~7.1.2"
@@ -2042,6 +2043,13 @@ __metadata:
     "@neat-evolution/telemetry": "npm:^0.2.2"
     "@neat-evolution/utils": "npm:^0.7.2"
   checksum: 10/5e02f48db570560cc2ada7899e05c80462a7cac7f0afec46a59e0d98d206be06b3a35b286512f9f709152490389ef2901ca5a7c285ab02b9dd4e00d94bdae544
+  languageName: node
+  linkType: hard
+
+"@neat-evolution/evolution-optimizer@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "@neat-evolution/evolution-optimizer@npm:0.2.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevolution-optimizer%2F0.2.0%2Fbbfb296b6c8ca9a3091e6a168a4eac2aa6ff7355"
+  checksum: 10/512b28bc81d02ecac20207a2d5ec036335df0f315953e07c0d6d43b9457fba75f3ba5da23903c552e39ba8cd1f9f2edd82143b1e06e0b3ed236992cc6f89301d
   languageName: node
   linkType: hard
 
