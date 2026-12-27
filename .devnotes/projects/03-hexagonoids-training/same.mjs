@@ -11,8 +11,8 @@ const PERSON = 'player-1'
 /** Adds every place, speed, score and clock of a moment. */
 function note(hash, state) {
   const numbers = [state.now]
-  for (const { score, lives, wave, alive } of state.players.values()) {
-    numbers.push(score, lives, wave, Number(alive))
+  for (const { score, lives, alive } of state.players.values()) {
+    numbers.push(score, lives, Number(alive))
   }
   for (const list of [state.ships, state.rocks, state.bullets]) {
     for (const thing of list.values()) {
@@ -36,7 +36,15 @@ function randoms(seed) {
 /** A game that rule-based pilots fly. With `keys`, somebody hits random keys in the person's place. */
 function play(
   seed,
-  { others = 0, start, step = () => 33, ticks = 4000, keys, fast, eyes }
+  {
+    others = 0,
+    start = engine.startArena,
+    step = () => 33,
+    ticks = 4000,
+    keys,
+    fast,
+    eyes,
+  }
 ) {
   const game = engine.createGame({
     seed: `same-${seed}`,
@@ -45,8 +53,7 @@ function play(
   const { state, rng } = game
   const random = randoms(seed)
   const hash = createHash('md5')
-  if (start) start(state, PERSON, others, rng)
-  else engine.startPlayer(state, PERSON, rng)
+  start(state, PERSON, others, rng)
   state.players.get(PERSON).lives = 1e9
   const pilots = [...state.players.keys()].map((id) => [
     id,

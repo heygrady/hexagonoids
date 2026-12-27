@@ -14,7 +14,6 @@ import {
   resetIdCounter,
   ROCK_LARGE_SIZE,
   ROCK_SMALL_SIZE,
-  restartGame,
   spawnRock,
   spawnShip,
   type SpatialPoint,
@@ -66,10 +65,11 @@ const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
 
 /** A game with a frame round it, as the site has it. */
 const start = (opponents = 0, startWith = startArena, world = HOME) => {
+  // The ids say which shape a ship has. So a game is the same whatever ran before it.
+  resetIdCounter()
   const game = createGame({ seed: 'frame', world })
   const { state, rng, tick } = game
-  if (opponents === 0) restartGame(state, DEFAULT_PLAYER_ID, rng)
-  else startWith(state, DEFAULT_PLAYER_ID, opponents, rng)
+  startWith(state, DEFAULT_PLAYER_ID, opponents, rng)
   const pilots = createOpponentPilots(() => createRulePilot(rng))
   const frame = createFrame(game, 1280, 720, (id) => Number(id.slice(5)) % 4)
   frame.startGame()
@@ -233,7 +233,7 @@ it('goes to another world when a game starts there', () => {
   const { ground } = frame.picture
   expect(ground.radius).toBe(RADIUS)
   state.world = worldOf('pale')
-  restartGame(state, DEFAULT_PLAYER_ID, rng)
+  startArena(state, DEFAULT_PLAYER_ID, 0, rng)
   frame.startGame()
   draw()
   draw()
@@ -477,7 +477,7 @@ describe('a camera that leans', () => {
     const { frame, state, player, next } = start()
     let known = new Map<string, Vector3>()
     let [entries, unseen, leant] = [0, 0, 0]
-    for (let picture = 0; picture < 60 * 60; picture++) {
+    for (let picture = 0; picture < 90 * 60; picture++) {
       player().lives = 3
       next(keysAt(picture))
       const now = new Map(
@@ -511,7 +511,7 @@ it('goes by the picture before at the start of a game', () => {
   const lists = createLists()
   frame.fill(lists)
   const title = frame.picture.spot
-  restartGame(game.state, DEFAULT_PLAYER_ID, game.rng)
+  startArena(game.state, DEFAULT_PLAYER_ID, 0, game.rng)
   frame.startGame()
   frame.fill(lists)
   expect(frame.picture.spot).toBe(title)
@@ -615,6 +615,11 @@ it('gives the light the colour of the latitude', () => {
 
 it('lights the cells under what it draws, and no others', () => {
   const { frame, lists, state, rng, ship, draw } = start()
+  // Without the rocks, and when their cells have faded.
+  state.rocks.clear()
+  state.now += CELL_VISITED_DURATION
+  draw()
+  draw()
   expect([5, 6]).toContain(lists.cells.count)
   const { x, y, z } = ship()
   const farSide = { x: -x, y: -y, z: -z }
@@ -764,7 +769,8 @@ it('moves the moons with the time of the game, and never at a stroke', () => {
 it('forgets the last game when a new one starts', () => {
   const picks: string[] = []
   const game = createGame({ seed: 'ids' })
-  restartGame(game.state, DEFAULT_PLAYER_ID, game.rng)
+  startArena(game.state, DEFAULT_PLAYER_ID, 0, game.rng)
+  game.state.rocks.clear()
   const frame = createFrame(game, 1280, 720, (id) => picks.push(id) % 4)
   const [ship] = game.state.ships.values()
   if (ship === undefined) throw new Error('No ship')

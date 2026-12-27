@@ -19,7 +19,6 @@ import {
   MAX_SPEED,
   pointAround,
   resetIdCounter,
-  restartGame,
   ROCK_LARGE_SIZE,
   SHIP_REGENERATION_GRACE_PERIOD,
   spawnRock,
@@ -121,9 +120,8 @@ describe('startArena', () => {
   it('leaves nothing behind for a game without opponents', () => {
     startArena(state, ME, 4, engine.rng)
     play(ARENA_ENTRY_PERIOD + TICK)
-    restartGame(state, ME, engine.rng)
+    startArena(state, ME, 0, engine.rng)
 
-    expect(state.mode).toBe('single')
     expect([...state.players.keys()]).toEqual([ME])
     expect(state.ships.size).toBe(1)
   })
@@ -285,14 +283,6 @@ describe('fights', () => {
     const { me, foe } = startFight()
     moveOnto(foe, me)
     engine.tick({}, 0, { verifyCollision: () => false })
-    expect(state.ships.size).toBe(3)
-  })
-
-  it('ships pass through each other in a game without an arena', () => {
-    const { me, foe } = startFight()
-    state.mode = 'single'
-    moveOnto(foe, me)
-    engine.tick({}, 0)
     expect(state.ships.size).toBe(3)
   })
 

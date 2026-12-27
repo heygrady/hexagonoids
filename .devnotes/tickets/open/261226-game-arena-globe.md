@@ -35,7 +35,7 @@ the whole globe with the V key.
 - **8 opponents to start with:** 24% for the first person and 37% for the second, in games of an hour. The old arena had somebody
   there 62% of the time with 3 or 4, because it kept them near.
 - **The same rocks as in the overseer's world:** 20, 32, 80 and 128 for Low, Medium, High and Max. The numbers for each kind of person are in [the
-  engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md#the-rocks-of-the-globe).
+  engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md#with-opponents).
 - **Rule-based pilots leave out rocks that are more than 64° away.** With 75 rocks on the globe, they made training three times
   slower. No such rock can come near in the time that they think ahead. In Play they do the same as before.
 

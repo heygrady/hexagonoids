@@ -3,6 +3,7 @@ import './menu.css'
 import { Portal } from '@solidjs/web'
 import { type Component, createEffect, Show } from 'solid-js'
 
+import { CampaignScreen } from '../campaign/CampaignScreen'
 import { useCanvasContainer, useInView } from '../canvas/GameCanvas'
 import { ArenaScreen } from './ArenaScreen'
 import { GameResult } from './GameResult'
@@ -84,6 +85,9 @@ export const GameMenu: Component = () => {
           </Show>
           <Show when={shows('arena')}>
             <ArenaScreen />
+          </Show>
+          <Show when={shows('campaign')}>
+            <CampaignScreen />
           </Show>
           <Show when={shows('overseer')}>
             <OverseerScreen />

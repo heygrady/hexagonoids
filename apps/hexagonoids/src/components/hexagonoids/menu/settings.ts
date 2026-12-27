@@ -5,20 +5,22 @@ import type { GameType } from './screenState'
 
 export const SETTINGS_KEY = 'hexagonoids:settings'
 
-export const FEWEST_OPPONENTS = 1
+/** Without any, the player is alone with the rocks. */
+export const FEWEST_OPPONENTS = 0
 export const MOST_OPPONENTS = 10
 
 /**
  * How many opponents a world has for a number that the player chose. On Home it is that number.
  *
  * Opponents come in around the player, wherever that is. So a world with twice the radius has four times the ground, but only
- * twice as many of them are needed to meet one as often. There are never more than the board has lines.
+ * twice as many of them are needed to meet one as often. There are never more than the board has lines. Only a player who chose
+ * to be alone is alone.
  */
-export const opponentsOn = ({ radius }: World, chosen: number): number =>
-  Math.max(
-    FEWEST_OPPONENTS,
-    Math.min(MOST_OPPONENTS, Math.round((chosen * radius) / HOME.radius))
-  )
+export const opponentsOn = ({ radius }: World, chosen: number): number => {
+  if (chosen === 0) return 0
+  const wanted = Math.round((chosen * radius) / HOME.radius)
+  return Math.max(1, Math.min(MOST_OPPONENTS, wanted))
+}
 
 /** How many ships the overseer's world can have. With 30, each has about a screen of the globe for itself. */
 export const SHIP_COUNTS = ['10', '30', '60'] as const
@@ -56,7 +58,7 @@ export interface GameSettings {
   sound: boolean
   /** How many other ships there are in the arena. */
   opponents: number
-  /** How full of rocks the arena is. */
+  /** How full of rocks the arena is. A player who is alone starts with so many, and more and more come. */
   rocks: RockLevel
   population: PopulationChoice
   /** How many ships live in the overseer's world. */
@@ -74,7 +76,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   population: 'current',
   ships: '30',
   overseerRocks: 'medium',
-  lastGame: 'play',
+  lastGame: 'arena',
 }
 
 const isNumberOfOpponents = (value: unknown): value is number =>
@@ -93,7 +95,7 @@ const isShipCount = (value: unknown): value is ShipCount =>
   SHIP_COUNTS.some((count) => count === value)
 
 const isGame = (value: unknown): value is GameType =>
-  value === 'play' || value === 'arena' || value === 'overseer'
+  value === 'arena' || value === 'campaign' || value === 'overseer'
 
 /** What was saved. Anything that makes no sense is as it was at first. */
 export function loadSettings(): GameSettings {

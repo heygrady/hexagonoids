@@ -1,17 +1,45 @@
-import { type GameState, isOpponent } from '@heygrady/hexagonoids-engine'
+import {
+  type GameState,
+  isOpponent,
+  WORLDS,
+} from '@heygrady/hexagonoids-engine'
 
 import { lookOf } from '../ship/lookOf'
 import type { ShipLook } from '../ship/shipShapes'
+import { roundStage } from './roundFlow'
 
-/** One player on the scoreboard. */
+/** One line on the scoreboard: a player, or a round of a player who is alone. */
 export interface ScoreLine {
   id: string
-  look: ShipLook
+  /** What stands before the points: the ship of the player, or a few words. */
+  mark: { ship: ShipLook } | { words: string }
+  /** The world of an envoy. The others have none. */
+  from?: string
   score: number
   /** Its ship was lost, and the next one has not come in yet. */
   isAway: boolean
+  /** The player's own line in a result, or the round that has just ended. */
+  isMain: boolean
   /** How many lines are above it. */
   place: number
+}
+
+/**
+ * The rounds of a player who is alone, as far as they are over. They stand where the opponents stand in other games. While the
+ * ship breaks up nothing changes: the new round comes in with the result.
+ */
+function roundLines(state: GameState): ScoreLine[] {
+  const stage = roundStage(state)
+  const isNewKnown = stage !== 'crash' && stage !== 'globe'
+  const shown = isNewKnown ? state.rounds : state.rounds.slice(0, -1)
+  return shown.map((round, i) => ({
+    id: `round-${i + 1}`,
+    mark: { words: `Round ${i + 1}` },
+    score: round[0]?.score ?? 0,
+    isAway: false,
+    isMain: stage === 'board' && i === shown.length - 1,
+    place: i,
+  }))
 }
 
 /**
@@ -19,9 +47,12 @@ export interface ScoreLine {
  *
  * With `ranked` the player is there too, and whoever has the most points is at the top. The lines are still in the order of the
  * game, the player last. Only `place` changes, so that the page can move them.
+ *
+ * Without opponents, these are the rounds so far.
  */
 export function scoreLines(state: GameState, ranked = false): ScoreLine[] {
   const players = [...state.players.values()]
+  if (!players.some(isOpponent)) return roundLines(state)
   const shown = [
     ...players.filter(isOpponent),
     ...(ranked ? players.filter((player) => !isOpponent(player)) : []),
@@ -32,10 +63,12 @@ export function scoreLines(state: GameState, ranked = false): ScoreLine[] {
     : shown
   return shown.map((player) => ({
     id: player.id,
-    look: lookOf(player),
+    mark: { ship: lookOf(player) },
+    ...(player.from !== state.world.id && { from: WORLDS[player.from].name }),
     score: player.score,
     // The player has no ship then, and that is no news.
     isAway: isOpponent(player) && !player.alive,
+    isMain: !isOpponent(player),
     place: order.indexOf(player),
   }))
 }
@@ -50,7 +83,7 @@ export function areSameLines(
       const other = others[i]
       return (
         line.id === other?.id &&
-        line.look === other.look &&
+        line.isMain === other.isMain &&
         line.score === other.score &&
         line.isAway === other.isAway &&
         line.place === other.place

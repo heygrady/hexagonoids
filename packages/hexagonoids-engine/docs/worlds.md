@@ -30,6 +30,8 @@ On Home `stretch` and `surface` are exactly 1. So a game there is the same to th
 It is in lengths too: rule-based pilots (`src/features/pilot/sightings.ts`) and
 [networks](../../hexagonoids-environment/docs/encoding.md#on-other-worlds). A pilot of one world can fly on any other.
 
+`from` of a player can say which world a pilot is from. The engine only keeps it.
+
 ## The catalogue
 
 It is a solar system of our own, with hints of the real one. The names, ids and sizes are in one table, `WORLDS`. Which of the real

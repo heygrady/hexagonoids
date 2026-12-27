@@ -2,11 +2,13 @@ import {
   BULLET_LIFETIME,
   createGame,
   createRulePilot,
+  HOME,
   type EngineHooks,
   killPlayer,
   type Pilot,
   type PlayerInputs,
   startArena,
+  type World,
 } from '@heygrady/hexagonoids-engine'
 
 import {
@@ -14,6 +16,7 @@ import {
   type PilotGame,
 } from '../agents/createNetworkPilot.js'
 import type { StaticExecutor } from '../agents/types.js'
+import { type CloseCall, createLookBack, getsAway } from './dodging.js'
 import {
   createFlightRecorder,
   type FlightRecorder,
@@ -23,7 +26,9 @@ import { type Goal, scoreFlight } from './goals.js'
 import { LEARNING_SPEED, push } from './push.js'
 
 export interface WorldConfig {
-  /** How many of them fly at once, as opponents of each other. */
+  /** The globe that they fly on. */
+  world: World
+  /** How many of them fly at once, as opponents of each other. By default a small world has fewer, see `seatsOn`. */
   seats: number
   /** A flight ends after this many steps, if the ship still flies then. */
   maxTicks: number
@@ -31,14 +36,24 @@ export interface WorldConfig {
   dtMs: number
   /** Ships come in at a speed up to this share of the top speed, in any direction. */
   startSpeed: number
+  /** Hears of the moment two seconds before one of them hit a rock. */
+  onCloseCall?: (moment: CloseCall) => void
 }
 
 export const DEFAULT_WORLD: WorldConfig = {
+  world: HOME,
   seats: 10,
   maxTicks: 3_600,
   dtMs: 33,
   startSpeed: LEARNING_SPEED,
 }
+
+/**
+ * How many fly at once on a world. Opponents come in around the person, so a world with half the radius is as full with half
+ * as many. A larger world has no more than Home: the arena of the game has no more, either.
+ */
+const seatsOn = ({ radius }: World): number =>
+  Math.max(2, Math.min(10, Math.round((10 * radius) / HOME.radius)))
 
 const PERSON_ID = 'player-1'
 
@@ -68,8 +83,12 @@ export function flyTogether(
   seed: string,
   config: Partial<WorldConfig> = {}
 ): GameMetrics[][] {
-  const { seats, maxTicks, dtMs, startSpeed } = { ...DEFAULT_WORLD, ...config }
-  const game = createGame({ seed, useFastThrust: true })
+  const { world, seats, maxTicks, dtMs, startSpeed, onCloseCall } = {
+    ...DEFAULT_WORLD,
+    ...(config.world !== undefined && { seats: seatsOn(config.world) }),
+    ...config,
+  }
+  const game = createGame({ seed, world, useFastThrust: true })
   const { state, rng } = game
   startArena(state, PERSON_ID, seats, rng)
   const person = state.players.get(PERSON_ID)
@@ -86,6 +105,7 @@ export function flyTogether(
   /** Whose shots may still be in the air. A new ship comes in later than they last. */
   const landed = new Map<string, FlightRecorder>()
   const inputs: PlayerInputs = {}
+  const lookBack = onCloseCall && createLookBack(state)
 
   const hooks: EngineHooks = {
     onPlayerRegenerated: (id) => {
@@ -99,13 +119,20 @@ export function flyTogether(
         state.players.delete(id)
         return
       }
-      push(ship, startSpeed, rng)
+      push(ship, world, startSpeed, rng)
       const recorder = createFlightRecorder(state, player, dtMs)
       results[next.i]?.push(recorder.metrics)
       flying.set(id, {
         pilot: next.create(game),
         recorder,
       })
+    },
+    onCollision: (a, b, type) => {
+      if (type !== 'ship-rock') return
+      const { id } = a.type === 'ship' ? a : b
+      if (!flying.has(state.ships.get(id)?.playerId ?? '')) return
+      const moment = lookBack?.beforeCrash(id)
+      if (moment !== undefined) onCloseCall?.(moment)
     },
     onScoreChanged: (id, _score, points) => {
       const recorder = flying.get(id)?.recorder ?? landed.get(id)
@@ -135,6 +162,7 @@ export function flyTogether(
       recorder.beforeStep(pressed)
       inputs[id] = pressed
     }
+    lookBack?.look()
     game.tick(inputs, dtMs, hooks)
     for (const [id, flight] of inTheAir) {
       const { recorder } = flight
@@ -150,7 +178,18 @@ export function flyTogether(
   return results
 }
 
-/** What networks score for a goal when they fly together: the average of the flights of each. */
+/** How many close calls each network has in a world. */
+const CLOSE_CALLS = 4
+
+const mean = (numbers: readonly number[]) =>
+  numbers.reduce((sum, x) => sum + x, 0) / Math.max(1, numbers.length)
+
+/**
+ * What networks score for a goal when they fly together: the average of the flights of each.
+ *
+ * Then all of them get the same close calls, if the goal has them: moments from this world in which a rock was about to hit
+ * one of them. The score is multiplied by the square of the share that a network gets away from.
+ */
 export function scoreTogether(
   networks: readonly StaticExecutor[],
   goal: Goal,
@@ -163,8 +202,25 @@ export function scoreTogether(
       (game) =>
         createNetworkPilot(network, game)
   )
-  return flyTogether(pilots, flights, seed, config).map((own) => {
-    const points = own.map((flight) => scoreFlight(goal, flight))
-    return points.reduce((sum, x) => sum + x, 0) / flights
+  const moments: CloseCall[] = []
+  const flown = flyTogether(pilots, flights, seed, {
+    ...config,
+    ...(goal.closeCalls && {
+      onCloseCall: (moment: CloseCall) => moments.push(moment),
+    }),
+  })
+  const count = Math.min(CLOSE_CALLS, moments.length)
+  const calls = Array.from({ length: count }, (_, i) =>
+    moments.at(Math.floor((i * moments.length) / count))
+  ).filter((call) => call !== undefined)
+  const { dtMs } = { ...DEFAULT_WORLD, ...config }
+
+  return pilots.map((pilot, i) => {
+    const score = mean(
+      (flown[i] ?? []).map((flight) => scoreFlight(goal, flight))
+    )
+    if (calls.length === 0) return score
+    const share = mean(calls.map((call) => +getsAway(pilot, call, dtMs)))
+    return score * share ** 2
   })
 }

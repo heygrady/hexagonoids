@@ -8,7 +8,6 @@ import {
   type PlayerInputs,
   type PlayerState,
   startArena,
-  startPlayer,
 } from '@heygrady/hexagonoids-engine'
 
 import { createNeatAgent } from '../agents/neatAgent.js'
@@ -26,9 +25,9 @@ export interface SimulationConfig {
   /** How many ships follow the agent's first one. With 0 the game ends at its first crash. */
   spareShips: number
   /**
-   * How many other ships there are. With 0 it is a game of Play. With more it is the arena, and the agent comes in
-   * and comes back like any opponent there. Rule-based pilots fly the others, one of them in the place of the
-   * person.
+   * How many other ships there are in the arena. With 0 the agent is alone, in the place of the person, and there are more and
+   * more rocks. With more it comes in and comes back like any opponent. Rule-based pilots fly the others, one of them in the
+   * place of the person.
    */
   others: number
   /**
@@ -54,22 +53,13 @@ const PERSON_ID = 'player-1'
 const OPPONENT_ID = 'opponent-1'
 
 /** Starts the game, and returns the player that the agent flies for. */
-function join(
-  { state, rng }: EngineInstance,
-  others: number,
-  spareShips: number
-): PlayerState {
-  if (others === 0) {
-    startPlayer(state, PERSON_ID, rng)
-  } else {
-    startArena(state, PERSON_ID, others, rng)
-    // The arena is over when the person has no ship left. This one never runs out.
-    const person = state.players.get(PERSON_ID)
-    if (person != null) person.lives = Number.MAX_SAFE_INTEGER
-  }
+function join({ state, rng }: EngineInstance, others: number): PlayerState {
+  startArena(state, PERSON_ID, others, rng)
+  // A round is over when the person has no ship left. This one never runs out.
+  const person = state.players.get(PERSON_ID)
+  if (person != null) person.lives = Number.MAX_SAFE_INTEGER
   const player = state.players.get(others === 0 ? PERSON_ID : OPPONENT_ID)
   if (player == null) throw new Error('The player did not join')
-  if (others === 0) player.lives = spareShips
   return player
 }
 
@@ -92,7 +82,7 @@ export function simulateGame(
 
   const engine = createGame({ seed, useFastThrust })
   const { state, rng } = engine
-  const player = join(engine, others, spareShips)
+  const player = join(engine, others)
   const otherPilots = [...state.players.keys()]
     .filter((id) => id !== player.id)
     .map((id) => ({ id, pilot: createRulePilot(rng) }))
@@ -101,7 +91,7 @@ export function simulateGame(
   const { metrics } = recorder
   const begin = () => {
     const ship = state.ships.get(player.shipId ?? '')
-    if (startSpeed > 0 && ship != null) push(ship, startSpeed, rng)
+    if (startSpeed > 0 && ship != null) push(ship, state.world, startSpeed, rng)
   }
   begin()
   const hooks: EngineHooks = {
@@ -141,7 +131,7 @@ export function simulateGame(
   return metrics
 }
 
-/** What a network's flight is worth for a goal, alone in a game of Play. It ends at the first crash. */
+/** What a network's flight is worth for a goal, alone in the arena. It ends at the first crash. */
 export function flyForGoal(
   executor: StaticExecutor,
   goal: Goal,

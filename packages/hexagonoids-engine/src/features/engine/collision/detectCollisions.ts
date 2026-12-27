@@ -128,7 +128,7 @@ function isOpponentShip(state: GameState, { playerId }: ShipState): boolean {
   return player !== undefined && isOpponent(player)
 }
 
-/** Only with other ships in the game: ships that touch another ship, or a bullet that is not their own. */
+/** Ships that touch another ship, or a bullet that is not their own. */
 function checkShipCollisions(state: GameState, pairs: CollisionPair[]): void {
   const { bulletShip, shipShip } = touching(state.world)
   for (const bullet of state.bullets.values()) {
@@ -188,6 +188,6 @@ export function detectCollisions(state: GameState): CollisionPair[] {
       i = findRock(rocks, ship, shipRock, i + 1)
     }
   }
-  if (state.mode !== 'single') checkShipCollisions(state, pairs)
+  checkShipCollisions(state, pairs)
   return pairs
 }

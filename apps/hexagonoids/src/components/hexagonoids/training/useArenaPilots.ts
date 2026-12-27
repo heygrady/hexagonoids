@@ -3,28 +3,57 @@ import { createEffect, createMemo, createSignal, flush } from 'solid-js'
 
 import { useEngine } from '../engine/EngineProvider'
 import { onTick } from '../engine/FrameProvider'
+import { clearLeague } from '../league/league'
 import { useGameScreen } from '../menu/GameScreenProvider'
-import { gameWithPilots } from '../menu/screenState'
+import { gameWithPilots, isStartScreen } from '../menu/screenState'
 import type { PopulationChoice } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
-import { type ArenaPilots, createArenaPilots, goalsOf } from './arenaPilots'
+import { type ArenaPilots, createArenaPilots } from './arenaPilots'
 import { type FleetProgress, type Progress, together } from './fleet'
-import { clearPopulations } from './savedPopulations'
+import {
+  crewsIn,
+  crewsOf,
+  type GamePlan,
+  nextCrews,
+  type PopulationId,
+} from './populations'
+import { clearWorlds } from './savedPopulations'
 
 const [fleetProgress, setFleetProgress] = createSignal<FleetProgress>({})
 
-/** How many generations the pilots for each goal have had by now. */
-export const generationsByGoal = (): Record<string, number> =>
+/** How many generations the pilots of each population have had by now. */
+export const generationsByCrew = (): Record<string, number> =>
   Object.fromEntries(
-    Object.entries(fleetProgress()).map(([goal, { generations }]) => [
-      goal,
+    Object.entries(fleetProgress()).map(([id, { generations }]) => [
+      id,
       generations,
     ])
   )
 
-/** How far the pilots are, for so many opponents. Undefined without any. */
-export const arenaProgress = (opponents: number): Progress | undefined =>
-  together(fleetProgress(), goalsOf(opponents))
+/**
+ * How far the pilots are that the screen is about: those in the game that is on, or in the next one while the player sets it
+ * up. Undefined without any.
+ */
+export function useProgress(): () => Progress | undefined {
+  const { state } = useEngine()
+  const { screen, worldOfGame } = useGameScreen()
+  const { settings } = useSettings()
+
+  const crews = (): readonly PopulationId[] => {
+    const game = gameWithPilots(screen())
+    if (game === null) return []
+    const world = worldOfGame(game)
+    if (!isStartScreen(screen().sub)) return crewsIn(state)
+    // On any other world they are all from there.
+    if (game === 'campaign')
+      return crewsOf({ game: 'arena', world, population: 'current' })
+    const { opponents, population, ships } = settings()
+    return game === 'overseer'
+      ? nextCrews({ game, world, population: 'current' }, Number(ships))
+      : nextCrews({ game: 'arena', world, population }, opponents)
+  }
+  return () => together(fleetProgress(), crews())
+}
 
 const [clearing, setClearing] = createSignal(false)
 /** Resolves when the last pilots have learned and saved all they will. */
@@ -38,31 +67,50 @@ export function useArenaPilots(): (
   playerId: string
 ) => StaticExecutor | undefined {
   const engine = useEngine()
-  const { screen, paused, gameNumber } = useGameScreen()
+  const { screen, paused, gameNumber, worldOfGame } = useGameScreen()
   const { settings } = useSettings()
   let pilots: ArenaPilots | undefined
+  let crews: readonly PopulationId[] = []
 
-  const begin = (population: PopulationChoice) => {
-    pilots = createArenaPilots(population, setFleetProgress)
+  const begin = (choice: PopulationChoice) => {
+    pilots = createArenaPilots(choice, setFleetProgress)
+    return pilots
   }
   const end = () => {
     ended = pilots?.end() ?? ended
     pilots = undefined
   }
 
-  /** The overseer always watches over the populations that go on from visit to visit. */
+  const game = createMemo(() => (clearing() ? null : gameWithPilots(screen())))
+  /** Nobody for a player who is alone. The overseer and the campaign always have the populations that go on from visit to visit. */
   const population = createMemo(() => {
-    const game = gameWithPilots(screen())
-    if (game === null || clearing()) return undefined
-    return game === 'arena' ? settings().population : 'current'
+    if (game() === null) return undefined
+    if (game() !== 'arena') return 'current'
+    const { opponents, population } = settings()
+    return opponents === 0 ? undefined : population
   })
-  createEffect(population, (choice) => {
-    if (choice === undefined) return undefined
-    begin(choice)
-    return () => {
-      end()
-      setFleetProgress({})
+  createEffect(
+    () => ({ choice: population(), game: game() }),
+    ({ choice }) => {
+      if (choice === undefined) return undefined
+      begin(choice)
+      return () => {
+        end()
+        setFleetProgress({})
+      }
     }
+  )
+  /** The player can fly to another world, and the workers go along. */
+  const plan = (): GamePlan | undefined => {
+    const [now, choice] = [game(), population()]
+    if (now === null || choice === undefined) return undefined
+    const mode = now === 'overseer' ? now : 'arena'
+    return { game: mode, world: worldOfGame(now), population: choice }
+  }
+  createEffect(plan, (next) => {
+    if (next === undefined) return
+    crews = crewsOf(next)
+    pilots?.enter(crews)
   })
 
   /** The number of the game that fresh pilots are in, with all of its rounds. Each game gets its own. */
@@ -75,7 +123,7 @@ export function useArenaPilots(): (
     if (last !== undefined && pilots !== undefined) {
       // At once, so that the workers are warm for the next game. How far these came stays on the screen until then.
       end()
-      begin('fresh')
+      begin('fresh').enter(crews)
     }
     if (game !== undefined) setFleetProgress({})
   })
@@ -84,14 +132,21 @@ export function useArenaPilots(): (
   createEffect(isAlive, (isIt) => (isIt ? () => pilots?.rest() : undefined))
   onTick(() => pilots?.look(engine.state))
 
-  return (playerId) => pilots?.pick(playerId)
+  return (playerId) => {
+    const player = engine.state.players.get(playerId)
+    return player && pilots?.pick(player)
+  }
 }
 
-/** Forgets all pilots, also the saved ones and the heroes. In the arena, new ones begin at once. */
+/**
+ * Forgets the pilots of all worlds, also the saved ones and the heroes, and their places in the league. Those of Home stay, and
+ * the worlds begin again with copies of them.
+ */
 export async function clearPilots(): Promise<void> {
   setClearing(true)
   flush()
   await ended
-  await clearPopulations()
+  await clearWorlds()
+  clearLeague()
   setClearing(false)
 }

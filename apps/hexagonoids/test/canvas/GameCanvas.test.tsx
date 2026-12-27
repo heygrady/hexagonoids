@@ -23,6 +23,7 @@ vi.mock('@heygrady/solid-tone', () => ({
 }))
 
 import { CAMERA_RADIUS } from '../../src/components/hexagonoids/constants'
+import { SETTINGS_KEY } from '../../src/components/hexagonoids/menu/settings'
 import { createFakeRenderer } from '../helpers/fakeRenderer'
 import { act, cleanUpGame, mountGame, renderGame } from '../helpers/renderGame'
 import { stubStorage } from '../helpers/storage'
@@ -41,7 +42,7 @@ const menu = () => screen.queryByRole('heading', { level: 2 })
 
 let logError = vi.spyOn(console, 'error')
 beforeEach(() => {
-  stubStorage()
+  stubStorage(new Map([[SETTINGS_KEY, '{"opponents":0}']]))
   logError = vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 afterEach(() => {
@@ -78,7 +79,7 @@ it('says so and logs the error when anything else goes wrong', async () => {
 
 it('ends the game when the graphics card is gone for good', async () => {
   const { state, frames, loseGraphics } = await start()
-  press(' ')
+  press(' ', ' ')
   frames(10)
   const { now } = state
   loseGraphics()
@@ -126,7 +127,7 @@ it('waits with one picture until it is in view', async () => {
 
 it('draws one picture in the new size during a pause', async () => {
   const { state, lists, lastCommit, frames, resize } = await start()
-  press(' ')
+  press(' ', ' ')
   frames(60)
   press('Escape')
   const { now } = state
@@ -153,7 +154,7 @@ it('looks from further away with V, and from the normal place again', async () =
   frames(60)
   expect(distance()).toBe(CAMERA_RADIUS)
 
-  press(' ')
+  press(' ', ' ')
   press('v')
   frames(120)
   const further = distance()
@@ -178,7 +179,7 @@ it('looks from further away with V, and from the normal place again', async () =
 it('leans ahead of a fast ship, and looks straight down on a new one', async () => {
   const { frames, lastCommit } = await start()
   const tilt = () => Math.acos(lastCommit()?.[0].camera.tilt.w ?? Number.NaN)
-  press(' ')
+  press(' ', ' ')
   frames(5)
   expect(tilt()).toBe(0)
   act(() => fireEvent.keyDown(window, { key: 'ArrowUp' }))
@@ -193,7 +194,7 @@ it('leans ahead of a fast ship, and looks straight down on a new one', async () 
 
 it('goes on after the page has hidden the canvas', async () => {
   const { lastCommit, frames, resize } = await start()
-  press(' ')
+  press(' ', ' ')
   frames(10)
   press('Escape')
   resize(0, 0)

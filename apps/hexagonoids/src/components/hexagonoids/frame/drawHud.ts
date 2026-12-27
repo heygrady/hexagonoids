@@ -1,5 +1,5 @@
 /**
- * All of the hud, in the scene: the player's score and lives, the points of the arena, and how far the pilots are. So the
+ * All of the hud, in the scene: the player's score and lives, the board of the arena, and how far the pilots are. So the
  * lights give it their colours. While the result of a game is open, all of it is away.
  */
 
@@ -18,8 +18,10 @@ import type { View } from './view'
 
 /** What the state of the game does not say. The page writes it down here. */
 export interface HudNotes {
-  /** What the pilots have learned in the last round. */
+  /** One line below the result of a round, such as what the pilots have learned in it. */
   news: string | undefined
+  /** The player is on a campaign, against all pilots of a world together. */
+  isCampaign: boolean
   /** How far the pilots are, for the corner. */
   corner: readonly string[]
   /** Whether things glide to their places and fade. Not for people who want less motion. */
@@ -49,6 +51,7 @@ export function createHudDrawing(): HudDrawing {
   const board = createBoard()
   const notes: HudNotes = {
     news: undefined,
+    isCampaign: false,
     corner: [],
     glides: true,
     isCovered: false,

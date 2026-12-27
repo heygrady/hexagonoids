@@ -1,6 +1,7 @@
 import { type Component, Show } from 'solid-js'
 
 import { GameRounds } from '../arena/GameRounds'
+import { describeNext } from '../campaign/campaignNews'
 import { useEngine } from '../engine/EngineProvider'
 import { BackRow } from './BackRow'
 import { useGameScreen } from './GameScreenProvider'
@@ -11,12 +12,12 @@ import { MenuScreen } from './MenuScreen'
 import { VectorText } from './VectorText'
 
 /**
- * The end of a game: its score, how it came about in the arena, and what to do next. The initials are there only for a score
- * that made the list.
+ * The end of a game: its score, the rounds that it came from, and what to do next. The initials are there only for a score that
+ * made the list.
  */
 export const GameResult: Component<InitialsRowsProps> = (props) => {
   const { state } = useEngine()
-  const { screen, send } = useGameScreen()
+  const { screen, send, campaign } = useGameScreen()
   const score = () => screen().lastGame?.score ?? 0
   const row = () => screen().lastGame?.row ?? null
 
@@ -32,8 +33,17 @@ export const GameResult: Component<InitialsRowsProps> = (props) => {
           </p>
         </Show>
       </div>
-      <Show when={state.rounds.length > 0}>
-        <GameRounds />
+      <Show
+        when={screen().game === 'campaign'}
+        fallback={
+          <Show when={state.rounds.length > 0}>
+            <GameRounds />
+          </Show>
+        }
+      >
+        <p>
+          <VectorText text={describeNext(campaign())} />
+        </p>
       </Show>
       <Show
         when={screen().sub === 'initials'}

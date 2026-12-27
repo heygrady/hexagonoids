@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import {
+  ALONE_MOST_ROCKS,
+  ALONE_ROCK_GROWTH,
   ARENA_ENTRY_PERIOD,
   createGame,
   createOpponentPilots,
@@ -12,11 +14,13 @@ import {
   resetIdCounter,
   ROCK_LARGE_SIZE,
   ROCK_SMALL_SIZE,
+  ROUND_COUNTDOWN,
   type RockState,
   type ShipState,
   type SpatialPoint,
   spawnRock,
   startArena,
+  startNextRound,
   unitPointToQuaternion,
 } from '../../../src/index.js'
 
@@ -161,5 +165,68 @@ describe('the rocks of the arena', () => {
     startCalm(1)
     engine.tick({}, TICK)
     expect(state.rocks.size).toBe(0)
+  })
+})
+
+describe('for a person who is alone', () => {
+  const MINUTE = 60_000
+  /** What a minute brings with 20 at the start. */
+  const MORE = 20 * ALONE_ROCK_GROWTH
+  const amount = () => amountOf(state.rocks.values())
+  /** Let time pass while nothing touches anything. */
+  const pass = (ms: number, hooks = {}) => {
+    for (let time = 0; time < ms; time += 100) {
+      engine.tick({}, 100, { verifyCollision: () => false, ...hooks })
+    }
+  }
+  const loseRound = () => {
+    const player = state.players.get(ME)
+    if (player === undefined) throw new Error('No player')
+    player.lives = 0
+    killPlayer(state, ME)
+  }
+
+  it('there are more and more, up to a limit', () => {
+    startArena(state, ME, 0, engine.rng, 20)
+    pass(2 * MINUTE)
+    expect(amount()).toBeGreaterThan(20 + 2 * MORE - 1.1)
+    expect(amount()).toBeLessThan(20 + 2 * MORE + 0.1)
+
+    state.now += 60 * MINUTE
+    pass(100)
+    expect(amount()).toBe(ALONE_MOST_ROCKS)
+  })
+
+  it('there are as many as at the start with an opponent', () => {
+    startArena(state, ME, 1, engine.rng, 20)
+    state.now += 5 * MINUTE
+    pass(100)
+    expect(amount()).toBeLessThan(21)
+  })
+
+  it('no more come after a round, and the next one starts with as few as the first', () => {
+    startArena(state, ME, 0, engine.rng, 20)
+    const first = new Set(state.rocks.keys())
+    pass(3 * MINUTE)
+    loseRound()
+    const full = amount()
+    expect(full).toBeGreaterThan(20 + 3 * MORE - 1.1)
+    pass(MINUTE / 2)
+    expect(amount()).toBe(full)
+
+    // What somebody looks at stays.
+    const seen = [...state.rocks.values()].at(-1)
+    startNextRound(state, ME, { x: 0, y: 1, z: 0 }, engine.rng)
+    pass(100, { isRockOnScreen: (point: SpatialPoint) => point === seen })
+    expect(amount()).toBeLessThan(21)
+    expect(state.rocks.has(seen?.id ?? '')).toBe(true)
+    // The others are those that were there first.
+    const others = [...state.rocks.keys()].filter((id) => id !== seen?.id)
+    expect(others.every((id) => first.has(id))).toBe(true)
+
+    // The new round has a minute of its own before it is fuller again.
+    pass(ROUND_COUNTDOWN + MINUTE)
+    expect(amount()).toBeGreaterThan(20 + MORE - 1.1)
+    expect(amount()).toBeLessThan(20 + MORE + 0.1)
   })
 })

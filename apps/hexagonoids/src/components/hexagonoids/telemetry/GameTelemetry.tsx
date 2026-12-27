@@ -1,13 +1,16 @@
 import type { Component } from 'solid-js'
 
+import { stageOf } from '../campaign/stages'
 import { useEngine, useEngineEvent } from '../engine/EngineProvider'
 import { onPicture, onTick, useFrame } from '../engine/FrameProvider'
 import { createSeenTest } from '../frame/view'
+import { useGameScreen } from '../menu/GameScreenProvider'
 import { useSettings } from '../menu/SettingsProvider'
 import { useAppMode } from '../modes/AppModeProvider'
 import { normalDistance } from '../render/camera'
-import { goalOf } from '../training/arenaPilots'
-import { generationsByGoal } from '../training/useArenaPilots'
+import { populationOf } from '../training/populations'
+import { generationsByCrew } from '../training/useArenaPilots'
+import { describeId } from './recordLesson'
 import { watchGame } from './watchGame'
 
 const Watcher: Component = () => {
@@ -15,25 +18,39 @@ const Watcher: Component = () => {
   const { view } = useFrame()
   const { settings } = useSettings()
   const { appMode } = useAppMode()
+  const { screen, campaign } = useGameScreen()
 
   const { hooks: listeners, look } = watchGame({
     state,
     createSeenTest: () => createSeenTest(view),
     zoom: () => view.distance / normalDistance(view.world),
     pilotOf: (playerId) => {
-      const goal = goalOf(playerId)
-      if (goal === undefined) return {}
-      const generation = generationsByGoal()[goal]
-      return { goal, ...(generation !== undefined && { generation }) }
+      const player = state.players.get(playerId)
+      const id = player && populationOf(player)
+      if (id === undefined) return {}
+      const generation = generationsByCrew()[id]
+      return {
+        ...describeId(id),
+        ...(generation !== undefined && { generation }),
+      }
     },
     describeGame: () => {
-      const { mode } = state
+      const game = appMode() === 'play' ? state.mode : appMode()
       const world = state.world.id
-      const game = appMode() === 'play' ? mode : appMode()
-      if (mode === 'single') return { game, world }
+      if (appMode() !== 'play') return { game, world }
       const { opponents, rocks, population, ships, overseerRocks } = settings()
-      const generations = generationsByGoal()
-      return mode === 'arena'
+      const isCampaign = screen().game === 'campaign'
+      if (game === 'arena' && opponents === 0 && !isCampaign) {
+        return { game, world, opponents, rocks }
+      }
+      const generations = generationsByCrew()
+      if (isCampaign) {
+        const stage = stageOf(state.world, campaign().won.length)
+        const { opponents } = stage
+        const rocks = String(stage.rocks)
+        return { game: 'campaign', world, opponents, rocks, generations }
+      }
+      return game === 'arena'
         ? { game, world, opponents, rocks, population, generations }
         : {
             game,

@@ -6,7 +6,7 @@ created: 2026-12-26
 updated: 2026-12-26
 ---
 
-The fourth step to [a solar system](../../projects/05-solar-system/README.md). Home has two pole lights and a lamp over the ship. The other worlds had the
+A step to [a solar system](../../projects/05-solar-system/README.md). Home has two pole lights and a lamp over the ship. The other worlds had the
 same with other colours. Now most of them have a light of their own kind: one colour, three, bands, a night, shadows of rings and moons.
 [Which world has what](../../projects/05-solar-system/README.md#choices), and
 [how it works](../../../apps/hexagonoids/docs/structure.md#from-the-engine-to-the-screen).

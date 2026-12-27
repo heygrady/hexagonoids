@@ -66,7 +66,7 @@ Two folders have plain functions and no Solid:
 | `frame.ts`        | one picture: ships, flames, rocks and bullets, and what the parts below add |
 | `view.ts`         | where the camera is, what it sees, and how it follows the ship              |
 | `lean.ts`         | how far the camera leans, and how it gets there                             |
-| `zoom.ts`         | how far away the camera is, in the steps of the view key                    |
+| `zoom.ts`         | how far away the camera is: the steps of the view key, and the pull back    |
 | `map.ts`          | all worlds on their orbits, and the flight there and back                   |
 | `arrivals.ts`     | how large a new ship or rock is while it comes in, and a rock that goes     |
 | `cells.ts`        | which hexagons are lit, and how they fade                                   |
@@ -75,7 +75,7 @@ Two folders have plain functions and no Solid:
 | `light.ts`        | the colour of the light over the camera                                     |
 | `drawHud.ts`      | all of the hud: the three below, and how it goes away at the end of a game  |
 | `score.ts`        | the score and the lives                                                     |
-| `board.ts`        | the points of the opponents, and the result of a round                      |
+| `board.ts`        | the points of the opponents or of the rounds, and the result of a round     |
 | `corner.ts`       | how far the pilots are                                                      |
 | `lines.ts`        | words and ships in lines, for the hud                                       |
 | `hud.ts`          | where the hud hangs, right under the camera                                 |
@@ -177,8 +177,8 @@ engine:
 | `isRockOnScreen`          | says whether the camera would see a rock from its normal distance, with its lean, so that none appears in view |
 | `onCollision`             | shows sparks for a hit rock and an explosion for a lost ship; visual only    |
 
-`engine/useTitleRocks.ts` keeps rocks around the title screen while the game has no players. How rocks come
-in and come back is in [the engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md).
+`engine/titleWorld.ts` has rocks on the globe behind the title and the menus, while the game has no players. The rocks of the last
+game stay there. How rocks come in is in [the engine's docs](../../../packages/hexagonoids-engine/docs/rocks.md).
 
 The engine asks for the outline check in the middle of a tick, so the check uses the places and headings that things
 have at that moment, not those of the last picture. `frame/crashCheck.ts` is the same for a rock, another ship and a
@@ -220,13 +220,13 @@ the run:
 The fixed settings are in `modes/constants.ts`. An agent plays for ten seconds, or until its game ends,
 before a newer one can take over.
 
-## Play and Arena
+## Arena
 
-These are two of the games in the `play` mode of the page. `restartGame` starts Play, and `startArena` starts
-the arena, where other ships fly. The rules of the arena, its pilots and the numbers that tune it are in
+This is the main game: three rounds on the whole globe, against other ships or [alone](#alone-in-the-arena). `startArena` starts
+it. The rules of the arena, its pilots and the numbers that tune it are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
 
-- **Choices.** `menu/ArenaScreen.tsx` has 1 to 10 opponents, how many rocks there are, and who flies. The engine takes a number
+- **Choices.** `menu/ArenaScreen.tsx` has 0 to 10 opponents, how many rocks there are, and who flies. The engine takes a number
   of rocks for the whole globe. The three words for it are only here: `ROCKS` in `menu/settings.ts`.
 - **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. The pilots are networks that
   [learn when they lose a ship](#pilots-that-learn), and each new ship gets the newest. Until there is one, the ship
@@ -238,7 +238,7 @@ the arena, where other ships fly. The rules of the arena, its pilots and the num
   ship looks white where the spotlight is strong. The countdown and the menus stay white. No words of the game have a shadow, an edge or
   a box behind them.
 - **The board** at the top right has a line for each opponent with its points, always in the same order. It is dimmer while that ship is away. After a round it
-  opens into the result, and then it folds up again (`arena/roundFlow.ts` says when).
+  opens into the result, and then it folds up again (`arena/roundFlow.ts` says when). Only while it is open, each line says which world the ship is from.
 - **The page and the hud.** The hud is a part of the picture, so `arena/Scoreboard.tsx` and `training/ArenaProgress.tsx` have the same in
   words for screen readers. They also write into `frame.hud` what the state of the game does not say: how far the pilots are, and what
   they have learned.
@@ -265,15 +265,51 @@ plan: a plain function of the engine's state, so a pause stops it too.
 - **What the pilots learned** gets its words from `training/progressWords.ts`, like the corner, and only from there. `arena/pilotNews.ts`
   counts it for a round and for the whole game.
 
+### Alone in the arena
+
+With 0 opponents a player has the globe alone, and it [gets fuller while they
+live](../../../packages/hexagonoids-engine/docs/rocks.md#alone-with-the-rocks). It is the same game with the same three rounds. Only what
+speaks of others is different:
+
+- **The board** is empty in the first round. Then it has the earlier rounds, where the opponents stand in other games. After a round
+  it opens, and the new round comes in below them in thicker lines. The line under them has the total and the best game so far
+  (`arena/aloneNews.ts`).
+- **The camera** has nobody to glide to. After the crash it pulls back, so slowly at first that one does not see it start, until the
+  whole globe is in the picture and the rocks drift on (`pullBack` in `frame/zoom.ts`). With the countdown it comes down again to the
+  new ship. For people who want less motion it stays where it is.
+- **After the third round** a board would say the same as the result. So there is only the globe (the stage `globe`), and when the
+  keys work again after four seconds, the result opens over it.
+- **The result** has the three rounds and the best game, or what was the best before this one.
+- **No pilots.** No worker starts, the corner has no generations, and Population is grey in the menu. It stays in its place, so the
+  rows do not jump when one goes from 0 to 1 opponent. The keys go past it.
+- **High scores** are in a list of their own.
+
+## Campaign
+
+The arena, from world to world. `campaign/campaign.ts` has the rules and what is saved, without the page. `GameScreenProvider` starts the games.
+
+- **The order** comes from the league of the arena when a campaign begins, the weakest world first (`orderByLeague`).
+- **How hard it is** goes by the place in the order: `campaign/stages.ts` has the rocks and the pilots of all ten.
+- **Who wins a round** is in `campaign/roundPoints.ts`: the player, with more points than all pilots of the world together have made in this round.
+  Two of three rounds open the next world. Fewer, and the next three rounds begin at once on the same one.
+- **The flight** (`campaign/crossing.ts`) goes up to the map, over to the next world and down with 3, 2, 1. It uses the overseer's map,
+  but no key does anything there. The first world begins with it as well.
+- **The board** has that sum below the list, with the name of the world. The lines above it have what each pilot has made with
+  its four ships, also in earlier rounds. After a round it does not open into a list of all: `frame/versus.ts` draws
+  the player next to the world, one line for each round so far.
+- **It counts as soon as the third round is over,** so nobody loses a world by leaving early.
+- **The pilots** are always those of the world that the player is on, and learn there as in the arena.
+
 ## Overseer
 
-The third game: a world of pilots, and a player whom nobody sees or hits
+The second game: a world of pilots, and a player whom nobody sees or hits
 ([how it works](../../../packages/hexagonoids-engine/docs/overseer.md)). It flies with the same keys, camera and pilots as the
 arena. This is different:
 
 - **Living worlds.** `overseer/livingWorld.ts` keeps a copy of each one while the player is somewhere else, and goes on from there. They
   last until the page closes. While nobody looks, they stand still. The overseer goes from one to the next on the map, and comes back
-  to the last one from the menu. Arena and Play stay on Home. The same pilots fly on all worlds for now.
+  to the last one from the menu. The arena stays on Home. Each world has [its own pilots](#pilots-that-learn), and the workers go
+  along with the overseer.
 - **Choices** on `menu/OverseerScreen.tsx`: 10, 30 or 60 ships, and rocks from Low to Max. They change the world that is there.
   Its ships leave or come in, and rocks come in or are not replaced. With 60 ships there is more rock for Low and Medium
   (`rocksOfWorld`).
@@ -294,14 +330,14 @@ of the games. High scores, Settings, the screens of the arena and the overseer, 
 content and lead back to it. If a new screen needs a menu of its own, look for a simpler way first.
 
 **One owner.** `menu/screenState.ts` is a small state machine in plain TypeScript. It knows the phase
-(`title`, `playing`, `paused`, `over` when the last ship is lost, or `tool` for a developer tool), the game (`play`, `arena` or
+(`title`, `playing`, `paused`, `over` when the last ship is lost, or `tool` for a developer tool), the game (`arena` or
 `overseer`) and the open sub-screen (`arena`, `overseer`, `high-scores`, `settings` or `initials`). `nextScreen(state, event)` gives the next screen, or the same one if the event
 makes no sense there. `GameScreenProvider` holds the state. Its `send(event)` is the only thing that
 starts, pauses or ends a game, and it lets go of every key on the way. Another mode always starts from its
 own first screen: the title, or the tool.
 
 **Adding a game mode.** The main menu is the list in `menu/menuEntries.ts`. A new mode is one more
-entry. It starts at once, like Play, or opens a screen if there is something to choose first, like Arena.
+entry. It opens a screen of its own with what there is to choose, and Play as the first row.
 Add it to `GameType`. For high scores of its own, it also needs a list in `menu/highScores.ts`.
 The menu starts on the game that was played last.
 
@@ -314,14 +350,14 @@ The game also pauses by itself when the window loses the focus or the tab is hid
 pause.
 
 **The end of a game.** A game ends with the last crash, or with End game during a pause. After a crash the
-explosion plays out first, and in the arena the board of the last round. Then `menu/GameResult.tsx` opens, for all games with a
-score. It is one column in the middle and nothing else: the score, its place on the list, the rounds of the arena
+explosion plays out first, and then the board of the last round or the globe. Then `menu/GameResult.tsx` opens, for all games with a
+score. It is one column in the middle and nothing else: the score, its place on the list, the rounds
 (`arena/GameRounds.tsx`), the initials if the score made the list, Play again and Back. All of the hud goes away. The world goes on
 behind it, as dim as in a pause, and stops only while the player is in another window.
 
 **It takes one press to fly again.** Play again is the first row. That goes for a score that makes the list, too: both rows save it with
 the letters that are there. Back leads to the screen that started the game, with the score on a line under the title until the
-next one. After End game that screen opens at once, unless there are initials to ask for. In the arena the score is the points of all
+next one. After End game that screen opens at once, unless there are initials to ask for. The score is the points of all
 rounds together, also when the game was ended early. Developer tools never count.
 
 **After the last crash** people still press all keys. So for four seconds (`KEY_LOCK_DURATION`) no key, click or tap ends the board,
@@ -354,12 +390,17 @@ never fires a shot.
 
 ## What the browser stores
 
-Two small keys in `localStorage`. The pilots of the arena are in IndexedDB: see [Pilots that learn](#pilots-that-learn).
+Four small keys in `localStorage`. The pilots of the arena are in IndexedDB: see [Pilots that learn](#pilots-that-learn).
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
 | `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
-| `hexagonoids:high-scores` | the last initials used, and the best 10 scores of each game with their initials and date | under 2 KB    |
+| `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone and with opponents, with their initials and date | under 2 KB    |
+| `hexagonoids:campaign`   | the order of the worlds, and for each one that is won its points and how many games it took | under 1 KB |
+| `hexagonoids:league`     | the worlds in the order in which they send their next envoy, and for each the points of its last 20 turns in the arena on Home | under 2 KB |
+
+A turn is four ships. Then the points start again. The middle of the 20 turns is what counts (`rowOf` in `league/league.ts`), so that one lucky turn changes
+little. Both the league and the pilots go by the ids of the worlds and are plain data, so something else can read them one day.
 
 A list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
 as empty. When the browser blocks storage, the game keeps both in memory until the page closes.
@@ -406,7 +447,7 @@ What happens in a game is recorded in `astro dev`, and in a build that was made 
 
 - `telemetry/watchGame.ts` watches ships, rounds, the screen and the pictures. It only reads the engine's state. `GameTelemetry.tsx`
   connects it to the page.
-- `telemetry/watchPopulations.ts` runs in the population worker, and `telemetry/recordLesson.ts` on the page.
+- `telemetry/watchPopulation.ts` runs in the population worker, and `telemetry/recordLesson.ts` on the page.
 - All of them call `record`, and nothing else. Where that goes is not their business.
 
 To record something new, first find the question that it answers, then add it to
@@ -430,13 +471,21 @@ worker behind and goes on after a reload, and that no code of the page ends up i
 
 The page only plays. `startPopulations()` in `training/startPopulations.ts` starts one more worker, `population.worker.ts`.
 It holds the populations, and starts the workers that do the work for all of them: `WORKERS` in that file says how many. A
-population evolves when the page asks for it. The arena has three, a hunter, a miner and a generalist. Observe mode has one
-for each method, always a new one.
+population is loaded when it learns for the first time, and evolves when the page asks for it. Observe mode has one for each method,
+always a new one.
 
-- **How.** `METHODS` in `population.worker.ts` has a method for each population of the arena. All three use NEAT.
-- **Who flies what.** Opponents go around the goals: the first is a hunter, the second a miner, the third a generalist, the
-  fourth a hunter again (`goalOf` in `training/arenaPilots.ts`). So one opponent alone is a hunter. A ship keeps its goal
-  for the whole game, and gets the newest pilot of that population each time it comes back.
+- **A population for each world.** All worlds but Home have one. `worlds/colonies.ts` is the table: what each is good at (hunter, miner or
+  generalist) and which ship it flies. There are seven ships for ten worlds, so three are there twice.
+- **They come from Home.** Before there were worlds, a browser had three populations, one for each goal. A world without a population of its
+  own begins with a copy of the one with its goal, or from nothing if there is none. The three stay as they were, and nothing writes to them
+  except the overseer on Home, where they still live (`sourceOf` in `training/savedPopulations.ts`).
+- **On Home, each opponent is the envoy of a world.** With fewer than ten, those go that have waited longest. `sendEnvoys` in
+  `league/league.ts` keeps the line, and `from` of a player says where it is from.
+- **On another world** all pilots are of that world. Eight copies of one network would all do the same, so eight different ones
+  fly: the best of the last generation, and then the newest champions (`training/crew.ts` is the one place that chooses).
+- **They learn on their own world,** with its radius and its amount of rock, also when they lose a ship on Home.
+- **Who learns at a moment** is decided in one place, `populationOf` in `training/populations.ts`: the population of the ship that
+  was lost. A ship gets the newest pilot of its population each time it comes back.
 - **When.** A population evolves only while one of its ships is away: from a crash until the ship is due back, 4 seconds later, and
   at the start of a game until its last ship comes in. `training/learnOnDeath.ts` decides that. It knows nothing of the page,
   and any game that has pilots can use it: give it who belongs to which population, and call `look` after each step.
@@ -451,25 +500,27 @@ for each method, always a new one.
   - *Current* goes on from the last visit. Its workers start when the arena's screen opens, and end when the player leaves.
     The overseer has the same pilots.
   - *Fresh* starts from nothing in each game of three rounds, and nothing of it is saved. When the player
-    leaves its result or plays again, the workers start again at once.
-  - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A goal that has no heroes yet
+    leaves its result or plays again, the workers start again at once. On Home it has three populations, one for each goal, and no
+    envoys: ten that begin at nothing would hardly learn anything in one game.
+  - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A population that has no heroes yet
     gets the newest pilot of its population. If there is none of these either, the rule-based pilot flies.
 - **Trials and heroes.** What a champion scored in training is mostly luck, so that does not make it a hero. Each time that a
   population learns, the first champion of that time has a trial: 32 flights in four new worlds, while the workers evolve the
-  next ones (`training/heroes.ts`). It takes the population worker about 40 ms. The best three for each goal, by the points
+  next ones (`training/heroes.ts`). It takes the population worker about 40 ms. The best three of each population, by the points
   of their trials, are the heroes. The hero with the fewest flights flies along, so a lucky trial does not last.
 - **Saved.** `population.worker.ts` saves a population each time that it stops to evolve, together with its newest pilot
   and the averages of the last trials, which the page reads by themselves. `training/savedPopulations.ts` keeps all of it in IndexedDB, and
-  the heroes too. A population is 130 kB with the browser's own gzip, down from 650. A browser without storage trains all
+  the heroes too. A population is 200 to 250 kB with the browser's own gzip, and there are 13 at most. A browser without storage trains all
   the same, until the player leaves the arena. What this neat-js cannot read is ignored. **Raise `VERSION` in that file**
   when a pilot sees, presses or scores something else, so that nobody goes on with pilots that learned another game.
-- **Cleared.** "Clear population" in the settings forgets the saved populations and the heroes, on a second press.
-- **Progress.** `ArenaProgress` shows how many generations the pilots took and how good they are. It counts only the goals
-  that somebody flies for: with one opponent, only the hunters. **"AI average"** is what a pilot makes on the scoreboard in a full
+- **Cleared.** "Clear population" in the settings forgets the populations of the ten worlds, their heroes and the league, on a second
+  press. The three from Home stay, so the worlds begin again with copies of them.
+- **Progress.** `ArenaProgress` shows how many generations the pilots took and how good they are. It counts only the populations
+  that somebody flies for. Generations from before a world had its own population count once, not once for each copy. **"AI average"** is what a pilot makes on the scoreboard in a full
   turn of four ships, before its points go back to 0 (`training/fleet.ts`).
-  - It comes from the trials, in worlds that did not choose the pilot: for each goal the average of the last ten, and then the
-    average of the goals. For heroes it comes from all of their trials.
-  - **In the first minute** there are fewer than ten trials. The number appears when each goal has had its first one, a few
+  - It comes from the trials, in worlds that did not choose the pilot: for each population the average of the last ten, and then the
+    average of the populations. For heroes it comes from all of their trials.
+  - **In the first minute** there are fewer than ten trials. The number appears when each population has had its first one, a few
     seconds into a new game, and until there are ten it is the average of those that there are. So it jumps more at first, and always
     says how good the pilots were a moment ago.
   - The words are in `training/progressWords.ts`.

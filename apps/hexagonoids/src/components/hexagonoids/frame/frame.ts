@@ -24,6 +24,7 @@ import {
 
 import { easeCubicInOut } from 'd3-ease'
 
+import { roundStage } from '../arena/roundFlow'
 import { createWatch } from '../arena/watchPilots'
 import {
   BULLET_SCALE,
@@ -75,6 +76,7 @@ import {
   type View,
   wouldSeeRock,
 } from './view'
+import { comeBack, pullBack } from './zoom'
 
 /** How large a rock is drawn, and the sparks that it leaves. */
 const ROCK_LOOKS = {
@@ -229,6 +231,16 @@ export function createFrame(
   const ownShip = (): ShipState | undefined => {
     const { players, ships } = engine.state
     return ships.get(players.get(DEFAULT_PLAYER_ID)?.shipId ?? '')
+  }
+
+  /** Without anybody to watch after a round, the camera pulls back from the wreck, and the rocks drift on. */
+  const lookFromAfar = () => {
+    const { state } = engine
+    const stage = roundStage(state)
+    const isAfter = stage === 'board' || stage === 'globe'
+    const isAlone = state.players.size === 1
+    if (isAfter && isAlone && hud.notes.glides) pullBack(view)
+    else comeBack(view)
   }
 
   /** Follow the player's ship, or whom the player watches between two rounds of the arena. */
@@ -395,6 +407,7 @@ export function createFrame(
         map.isShown ? { ...view, ...map.overGlobe(), lean: NO_LEAN } : seen
       )
       followShip(seen, milliseconds)
+      lookFromAfar()
       lastRotation = view.rotation
 
       const nextShown = new Map<string, SpatialPoint>()

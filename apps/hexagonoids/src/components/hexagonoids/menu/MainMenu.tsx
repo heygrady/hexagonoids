@@ -1,7 +1,6 @@
 import { type Component, For, Show } from 'solid-js'
 
 import { useGameScreen } from './GameScreenProvider'
-import { LastScore } from './LastScore'
 import {
   DEVELOPER_TOOLS,
   type MainMenuEntry,
@@ -25,7 +24,6 @@ export const MainMenu: Component = () => {
 
   return (
     <MenuScreen title="Hexagonoids" large>
-      <LastScore game="play" />
       <div class="game-menu-rows">
         <For each={mainMenuEntries(paused() ? screen().game : undefined)}>
           {({ label, event }) => (

@@ -15,10 +15,10 @@ A 3D Asteroids clone rendered on a spherical surface using H3 hexagonal grids:
 - Keyboard controls for movement and shooting
 - Pause with Esc, or by going to another window or tab
 - One main menu, with settings
-- An arena as large as the globe, with 1 to 10 other ships that shoot back and that learn when they die,
-  in games of three rounds
+- An arena as large as the globe, in games of three rounds: against up to 10 other ships that shoot back and that learn
+  when they die, or alone with more and more rocks
 - Overseer: watch over a world of up to 30 such ships, which do not see you
-- The best 10 scores of each game, kept in your own browser
+- The best 10 scores alone and with opponents, kept in your own browser
 - Sound effects, which start with the first key press and can be turned off in the settings
 - Needs a browser with WebGPU, and says so in one that has none
 
@@ -99,7 +99,7 @@ src/
 │   │   ├── render/        # Draws, with Babylon Lite
 │   │   ├── ship/, rock/   # Outlines
 │   │   ├── menu/          # Menus, keyboard, settings and high scores
-│   │   ├── modes/         # Play, observe mode and spawn debug
+│   │   ├── modes/         # The game, observe mode and spawn debug
 │   │   ├── training/      # Pilots that learn in the background
 │   │   └── sound/         # Sound effects
 │   └── tictactoe/         # NEAT demo components

@@ -10,8 +10,8 @@ import { blockStorage, stubStorage } from '../helpers/storage'
 
 let saved = new Map<string, string>()
 const open = () => createHighScores(() => new Date(2026, 11, 5))
-const save = (scores: unknown, lastInitials: unknown = null) =>
-  saved.set(HIGH_SCORES_KEY, JSON.stringify({ scores, lastInitials }))
+const save = (alone: unknown, lastInitials: unknown = null) =>
+  saved.set(HIGH_SCORES_KEY, JSON.stringify({ alone, lastInitials }))
 const row = (initials: string, score: number): HighScore => ({
   initials,
   score,
@@ -38,24 +38,24 @@ it.each([
 describe('the list', () => {
   it('goes from the best score down, and is there next time', () => {
     const highScores = open()
-    expect(highScores.add('play', 'AAA', 500)).toBe(0)
-    expect(highScores.add('play', 'BBB', 900)).toBe(0)
-    expect(highScores.add('play', 'CCC', 700)).toBe(1)
+    expect(highScores.add('alone', 'AAA', 500)).toBe(0)
+    expect(highScores.add('alone', 'BBB', 900)).toBe(0)
+    expect(highScores.add('alone', 'CCC', 700)).toBe(1)
 
-    expect(summary(open().list('play'))).toEqual([
+    expect(summary(open().list('alone'))).toEqual([
       'BBB 900',
       'CCC 700',
       'AAA 500',
     ])
-    expect(open().list('play')[0]?.date).toBe('2026-12-05')
+    expect(open().list('alone')[0]?.date).toBe('2026-12-05')
     expect(open().lastInitials()).toBe('CCC')
   })
 
   it('puts an equal score below the older one', () => {
     const highScores = open()
-    highScores.add('play', 'OLD', 500)
-    expect(highScores.add('play', 'NEW', 500)).toBe(1)
-    expect(summary(highScores.list('play'))).toEqual(['OLD 500', 'NEW 500'])
+    highScores.add('alone', 'OLD', 500)
+    expect(highScores.add('alone', 'NEW', 500)).toBe(1)
+    expect(summary(highScores.list('alone'))).toEqual(['OLD 500', 'NEW 500'])
   })
 
   it('keeps the best ten', () => {
@@ -63,33 +63,33 @@ describe('the list', () => {
     const highScores = open()
 
     // 100 is the lowest score on the list.
-    expect(highScores.rowOf('play', 100)).toBeNull()
-    expect(highScores.add('play', 'NEW', 100)).toBeNull()
-    expect(highScores.rowOf('play', 150)).toBe(9)
-    expect(highScores.add('play', 'NEW', 150)).toBe(9)
-    expect(highScores.list('play')).toHaveLength(HIGH_SCORES_LENGTH)
-    expect(highScores.list('play').at(-1)).toMatchObject({ initials: 'NEW' })
+    expect(highScores.rowOf('alone', 100)).toBeNull()
+    expect(highScores.add('alone', 'NEW', 100)).toBeNull()
+    expect(highScores.rowOf('alone', 150)).toBe(9)
+    expect(highScores.add('alone', 'NEW', 150)).toBe(9)
+    expect(highScores.list('alone')).toHaveLength(HIGH_SCORES_LENGTH)
+    expect(highScores.list('alone').at(-1)).toMatchObject({ initials: 'NEW' })
   })
 
   it('has no place for zero', () => {
-    expect(open().rowOf('play', 0)).toBeNull()
+    expect(open().rowOf('alone', 0)).toBeNull()
   })
 
-  it('is another one for the arena', () => {
+  it('is another one for games with opponents', () => {
     save([row('OLD', 500)], 'OLD')
     const highScores = open()
     expect(highScores.list('arena')).toEqual([])
     expect(highScores.add('arena', 'NEW', 300)).toBe(0)
 
     expect(summary(open().list('arena'))).toEqual(['NEW 300'])
-    expect(summary(open().list('play'))).toEqual(['OLD 500'])
+    expect(summary(open().list('alone'))).toEqual(['OLD 500'])
     expect(open().lastInitials()).toBe('NEW')
   })
 
-  it('stays under two kilobytes in storage, with the one for the arena', () => {
+  it('stays under two kilobytes in storage, with both lists', () => {
     const highScores = open()
     for (let i = 0; i < 50; i++) {
-      highScores.add('play', 'WWW', Number.MAX_SAFE_INTEGER - i)
+      highScores.add('alone', 'WWW', Number.MAX_SAFE_INTEGER - i)
       highScores.add('arena', 'WWW', Number.MAX_SAFE_INTEGER - i)
     }
     expect([...saved.keys()]).toEqual([HIGH_SCORES_KEY])
@@ -98,10 +98,10 @@ describe('the list', () => {
 
   it('keeps a score that another tab added', () => {
     const [here, there] = [open(), open()]
-    here.add('play', 'AAA', 100)
-    there.add('play', 'BBB', 200)
-    here.add('play', 'CCC', 300)
-    expect(summary(here.list('play'))).toEqual([
+    here.add('alone', 'AAA', 100)
+    there.add('alone', 'BBB', 200)
+    here.add('alone', 'CCC', 300)
+    expect(summary(here.list('alone'))).toEqual([
       'CCC 300',
       'BBB 200',
       'AAA 100',
@@ -110,17 +110,27 @@ describe('the list', () => {
 })
 
 describe('damaged storage', () => {
-  it.each(['', '{', 'null', '7', '[]', '{"scores":"many"}'])(
+  it.each(['', '{', 'null', '7', '[]', '{"alone":"many"}'])(
     'reads %j as an empty list, and still saves',
     (text) => {
       saved.set(HIGH_SCORES_KEY, text)
       const highScores = open()
-      expect(highScores.list('play')).toEqual([])
+      expect(highScores.list('alone')).toEqual([])
       expect(highScores.lastInitials()).toBeNull()
-      expect(highScores.add('play', 'AAA', 100)).toBe(0)
-      expect(summary(open().list('play'))).toEqual(['AAA 100'])
+      expect(highScores.add('alone', 'AAA', 100)).toBe(0)
+      expect(summary(open().list('alone'))).toEqual(['AAA 100'])
     }
   )
+
+  it('knows nothing of a list with another name', () => {
+    // This was the list of a game that is gone.
+    const scores = [row('OLD', 900)]
+    const text = JSON.stringify({ scores, arena: scores, lastInitials: 'OLD' })
+    saved.set(HIGH_SCORES_KEY, text)
+    expect(open().list('alone')).toEqual([])
+    expect(summary(open().list('arena'))).toEqual(['OLD 900'])
+    expect(open().lastInitials()).toBe('OLD')
+  })
 
   it('keeps the rows that are still good, in order', () => {
     save(
@@ -135,7 +145,7 @@ describe('damaged storage', () => {
       ],
       '<b>'
     )
-    expect(summary(open().list('play'))).toEqual(['TOP 600', 'LOW 100'])
+    expect(summary(open().list('alone'))).toEqual(['TOP 600', 'LOW 100'])
     expect(open().lastInitials()).toBeNull()
   })
 })
@@ -144,10 +154,10 @@ describe('blocked storage', () => {
   it('keeps the list for this visit', () => {
     blockStorage()
     const highScores = open()
-    expect(highScores.list('play')).toEqual([])
-    expect(highScores.add('play', 'AAA', 100)).toBe(0)
-    expect(highScores.add('play', 'BBB', 200)).toBe(0)
-    expect(summary(highScores.list('play'))).toEqual(['BBB 200', 'AAA 100'])
+    expect(highScores.list('alone')).toEqual([])
+    expect(highScores.add('alone', 'AAA', 100)).toBe(0)
+    expect(highScores.add('alone', 'BBB', 200)).toBe(0)
+    expect(summary(highScores.list('alone'))).toEqual(['BBB 200', 'AAA 100'])
   })
 
   it('keeps the list for this visit when storage is full', () => {
@@ -159,7 +169,7 @@ describe('blocked storage', () => {
       },
     })
     const highScores = open()
-    highScores.add('play', 'NEW', 200)
-    expect(summary(highScores.list('play'))).toEqual(['NEW 200', 'OLD 100'])
+    highScores.add('alone', 'NEW', 200)
+    expect(summary(highScores.list('alone'))).toEqual(['NEW 200', 'OLD 100'])
   })
 })

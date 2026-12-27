@@ -1,34 +1,13 @@
 # How rocks fill the world
 
-In the arcade game of 1979, a rock that leaves the screen comes back on the other side at once, and a
-wave ends when its last piece is gone. A globe has no edges. A rock that flies off needs about a
-minute to go around, and the screen shows only 3% of it. So in Play the engine makes its own edge. The arena is
-the whole globe, and has [rules of its own](#the-rocks-of-the-globe).
+In the arcade game of 1979, a rock that leaves the screen comes back on the other side at once, and a wave ends when its last
+piece is gone. A globe has no edges. A rock that flies off needs about a minute to go around, and the screen shows only 3% of it.
+So here nothing comes in waves, and nothing is lost. Rocks drift all over the globe, and the engine keeps the amount.
 
-The code is `src/features/engine/rock/rockSupply.ts`. `step()` calls it once, at the end of a tick.
+The code is `src/features/engine/rock/globeRocks.ts`. `step()` calls `supplyGlobe` once, at the end of a tick. The rules are the
+same in the browser and in training. Only the `isRockOnScreen` hook differs, because an agent has no screen.
 
-## The rules of Play
-
-1. **Rocks live near ships.** A rock is lost when it is more than `ROCK_RANGE` from every ship, flies
-   away from the nearest one, and is off screen. A lost rock comes in again, with the same size and
-   speed, around the ship with the fewest rocks. At twice that range a rock is lost whichever way it
-   flies. That matters when a ship starts again somewhere else on the globe.
-2. **Rocks come in from outside.** They start at `ROCK_RANGE`, out of range of the other ships if there
-   is such a place, and fly at the ship, give or take `ROCK_AIM_SPREAD`. The app says through the
-   `isRockOnScreen` hook what the player can see. A rock that would be in view starts further out.
-3. **Each player has waves of their own.** The next one comes when `WAVE_LEFTOVER_ROCKS` or fewer are
-   left around the ship. The first brings `WAVE_FIRST_ROCKS` large rocks. Each one after that brings one
-   more, up to `WAVE_MOST_ROCKS`.
-4. **A crowd of ships is not a crowd of rocks.** No wave comes while the world holds more than one wave
-   for each ship. Ships that fly together share the rocks around them.
-
-The rules are the same in the browser and in training. Only the hook differs, because an agent has no
-screen.
-
-## The rocks of the globe
-
-[The arena](arena.md) and [the overseer's world](overseer.md) have no waves, and nothing is lost there. Rocks drift all
-over the globe, and the engine keeps the amount. The code is `src/features/engine/rock/globeRocks.ts`.
+## The rules
 
 - **`globeRocks` is that amount** on Home, counted in large rocks. [Another world](worlds.md) has more or less, by its surface. Two medium ones count as a large one, and four small ones
   too. When a large rock's worth is gone, a new one comes in, off screen and away from the ships. So the world is
@@ -39,7 +18,11 @@ over the globe, and the engine keeps the amount. The code is `src/features/engin
   screen are gone. Learned pilots seldom hit small pieces. Without this rule three quarters of all rocks were small
   after a few minutes, and only a few large ones were left on the whole globe.
 
+- **Without opponents the amount grows.** See [alone with the rocks](#alone-with-the-rocks).
+
 A place that somebody has cleared stays quiet until others drift in. That makes it busy in places and calm in others.
+
+## With opponents
 
 Here is what a person meets in the arena with 10 learned opponents, in three games of an hour for each line. "On screen" is
 within 16° of the ship, and a calm moment is three seconds or more with at most one rock there:
@@ -51,7 +34,10 @@ within 16° of the ship, and a calm moment is three seconds or more with at most
 |                 | stays in one place, shoots | 1.3             | 64%         | 0.1%          | 3.7                   | 5 s, 15 s                              |
 |                 | flies at top speed         | 1.5             | 57%         | 0%            | 4.5                   | 7 s, 19 s                              |
 | 48              | hunts                      | 1.8             | 49%         | 0.1%          | 3.9                   | 7 s, 23 s                              |
-| Play            | hunts                      | 1.4             | 59%         | 0%            | 4.3                   | 4 s, 17 s                              |
+| Waves           | hunts                      | 1.4             | 59%         | 0%            | 4.3                   | 4 s, 17 s                              |
+
+"Waves" was the game before this one: large rocks flew at the ship, three at first and one more in each wave, and the next wave
+came when hardly any were left. Medium was chosen to feel like that.
 
 High was 48 at first, and that was too gentle. So this is with 8 opponents, in one game of four hours for each line. A
 rule-based pilot flies the person's ship and hunts. "Lives" is how long it keeps its four ships, against pilots after 500 and after
@@ -86,28 +72,46 @@ With 10 to 30 ships it is the same, give or take a tenth of a rock. The mix of s
 after an hour. With 60 ships and 45 large rocks there are 1.7 on the screen. With 112 it is a
 swarm: 4.6 on the screen, and eight or more for a seventh of the time. Max is that full on purpose, with any number of ships.
 
+## Alone with the rocks
+
+Without opponents nobody else thins the rocks out, and nobody shoots at the person. With a steady amount a good player flies on
+for ever. So the globe gets fuller: **each minute brings as much again as there was at the start**, up to `ALONE_MOST_ROCKS`.
+`rockAmount(state)` says how much there should be. While the next round counts down it goes back to the start, and the newest rocks
+go away off screen. `startArena` sets `rockGrowth`, the large rocks a minute, when it gets no opponents, and 0 when it gets some.
+
+This is a round of the rule-based pilot with four ships, in 100 games for each line:
+
+| Rocks at first  | More a minute | A round, on average | One in ten is over by | One in ten goes on after | Points |
+| --------------- | ------------- | ------------------- | --------------------- | ------------------------ | ------ |
+| 20 (Low)        | 20            | 311 s               | 215 s                 | 428 s                    | 12,400 |
+| **32 (Medium)** | 32            | 230 s               | 140 s                 | 330 s                    | 9,800  |
+| 80 (High)       | 80            | 149 s               | 64 s                  | 236 s                    | 6,900  |
+| 128 (Max)       | 128           | 117 s               | 48 s                  | 188 s                    | 5,500  |
+
+- **A game** has three rounds, so on Medium it takes the pilot about 12 minutes. The game with waves took 8, for one round.
+- **On Medium** there is 1.1 rock on the screen in the first half minute, and 2.2 in all. The globe has 142 at the end.
+- **Why it goes with the start:** with 30 a minute for all, Low (259 s) was hardly calmer than Medium (235 s). With 10 for all a round
+  on Medium took 370 s, which is long for three of them. Without any growth the levels take 991, 794, 282 and 137 s.
+- **160 is where it stops being fair.** Beyond that a new ship is often lost before anybody can fly it. On Max that happens to 12% of
+  the ships as it is.
+- **On other worlds** all of it goes with the surface. With 30 a minute a round on Medium took 210 s on Pluto and 232 s on the Moon.
+
+`node .devnotes/projects/04-living-world/alone.mjs` measures it again.
+
 ## The numbers
 
-They are in `src/features/engine/constants.ts`. The waves are for Play, and the globe is for the arena.
+They are in `src/features/engine/constants.ts`.
 
-| Constant              | Value | A higher value means                                                    |
-| --------------------- | ----- | ----------------------------------------------------------------------- |
-| `ROCK_RANGE`          | 32°   | rocks are gone for longer, and more of them are out of view             |
-| `ROCK_AIM_SPREAD`     | 60°   | more rocks pass by, and fewer fly straight at the ship                  |
-| `WAVE_FIRST_ROCKS`    | 3     | a harder start                                                          |
-| `WAVE_MOST_ROCKS`     | 12    | a harder end: this is where the climb stops                             |
-| `WAVE_LEFTOVER_ROCKS` | 2     | the next wave comes sooner, so there is less of a breath between two    |
-| `GLOBE_ROCKS`         | 32    | more rock on the globe of the arena. The app has 20, 32, 80 and 128          |
-| `GLOBE_SMALL_SHARE`   | 1/3   | more small pieces there, and fewer large rocks                          |
-
-`ROCK_RANGE` must stay larger than the view. On a 16:9 screen the corners are about 29° from the middle,
-and the camera trails behind a fast ship. It also leans ahead then, and shows more in two of the corners. Rocks come in from
-other sides in that time. If the range is too small the game still works, but rocks start
-further out than it says.
+| Constant            | Value | A higher value means                                                |
+| ------------------- | ----- | ------------------------------------------------------------------- |
+| `GLOBE_ROCKS`       | 32    | more rock on the globe. The app has 20, 32, 80 and 128              |
+| `GLOBE_SMALL_SHARE` | 1/3   | more small pieces, and fewer large rocks                            |
+| `ALONE_ROCK_GROWTH` | 1     | without opponents a round gets hard sooner. Times the start, a minute |
+| `ALONE_MOST_ROCKS`  | 160   | without opponents it gets harder for longer, and then unfair        |
 
 ## A game without a supply
 
 Set `state.rockSupply = false` to place every rock yourself. Tests that need an empty world do.
 
-The title screen has no ship. The app calls `spawnWave` and `returnLostRocks` itself, around the place
-that the camera looks at.
+The title screen has no ship, and rocks all the same. The app sets `globeRocks` and calls `fillGlobe` once, and then every tick
+keeps the amount.

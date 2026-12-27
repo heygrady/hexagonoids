@@ -5,7 +5,7 @@ import {
   startArena,
   Vector3,
 } from '@heygrady/hexagonoids-engine'
-import { expect, it } from 'vite-plus/test'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import {
   BOARD_MS,
@@ -19,7 +19,13 @@ import {
   type LineStyle,
   type Pen,
 } from '../../src/components/hexagonoids/frame/lines'
+import {
+  clearLeague,
+  sendEnvoys,
+} from '../../src/components/hexagonoids/league/league'
 import { createLists } from '../../src/components/hexagonoids/render/instances'
+
+beforeEach(clearLeague)
 
 const FRAME = 16
 
@@ -37,6 +43,7 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
   const board = createBoard()
   const notes = {
     news: undefined as string | undefined,
+    isCampaign: false,
     glides,
     isCovered: false,
     isAway: false,
@@ -49,16 +56,18 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
     state.now += milliseconds
     const words: Drawn[] = []
     const ships: Drawn[] = []
+    const labels: Drawn[] = []
     const pen: Pen = {
       words: (what, x, bottom, style) =>
         words.push({ what, x, bottom, ...style }),
-      wordsFrom: () => {},
+      wordsFrom: (what, x, bottom, style) =>
+        labels.push({ what, x, bottom, ...style }),
       wordsAround: () => {},
       ship: (what, x, y, style) =>
         ships.push({ what, x, bottom: y - style.size / 2, ...style }),
     }
     board.fill(pen, state, { ...notes, height, milliseconds })
-    return { words, ships }
+    return { words, ships, labels }
   }
   /** Go on in pictures, and give the last one. */
   const wait = (milliseconds: number) => {
@@ -73,7 +82,10 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
     wait,
     /** Give points to the player and then to the opponents. */
     score: (...points: number[]) => {
-      for (const [i, player] of players.entries()) player.score = points[i] ?? 0
+      for (const [i, player] of players.entries()) {
+        player.score = points[i] ?? 0
+        player.roundPoints = player.score
+      }
     },
     away: (index: number) => {
       const player = players[index]
@@ -211,10 +223,41 @@ it('opens after the crash into the result of all, without a jump, and folds up a
   expect(furthest).toBeLessThan(HALF_SCREEN * 0.06)
 })
 
+it('says where the envoys are from while it is open, and only then', () => {
+  const { score, draw, endRound, state, wait } = start()
+  sendEnvoys(state)
+  score(2000, 300, 100, 300, 0)
+  const before = draw()
+  expect(before.labels).toEqual([])
+  endRound()
+  wait(CRASH_MS)
+  const [opening] = wait(3 * FRAME).labels
+  expect(opening?.opacity).toBeLessThan(0.3)
+
+  const { labels, ships, words } = wait(1000)
+  expect(whats(labels)).toEqual(['Pale', 'Rust', 'Haze', 'Cinder', 'You'])
+  // Each stands on the line of its ship, between that and the points.
+  for (const [i, { bottom, opacity, size, x }] of labels.entries()) {
+    const ship = ships[i]
+    expect(bottom + size / 2).toBeCloseTo(
+      (ship?.bottom ?? 0) + (ship?.size ?? 0) / 2
+    )
+    expect(x).toBeGreaterThan(ship?.x ?? 0)
+    expect(x).toBeLessThan(words[0]?.x ?? 0)
+    expect(opacity).toBe(1)
+  }
+  wait(BOARD_MS)
+  state.nextRoundAt = state.now + 3000
+  const after = wait(1000)
+  expect(after.labels).toEqual([])
+  expect(after.ships.map(({ x }) => x)).toEqual(before.ships.map(({ x }) => x))
+})
+
 it('has room for the largest board that there can be', () => {
   const { board, notes, draw, endRound, score, state, wait } = start({
     opponents: 10,
   })
+  sendEnvoys(state)
   score(...Array.from({ length: 11 }, () => 888_888))
   endRound()
   wait(CRASH_MS + 1000)
@@ -270,6 +313,65 @@ it('folds up in front of the result of the game as in front of the next round', 
   expect(new Set(heights).size).toBeGreaterThan(20)
 })
 
+describe('for a player who is alone', () => {
+  /** A game without opponents, and rounds of it that are over. */
+  const startAlone = (...rounds: number[]) => {
+    const game = start({ opponents: 0 })
+    game.state.rounds = rounds.map((score) => [
+      { playerId: DEFAULT_PLAYER_ID, score, made: score },
+    ])
+    return game
+  }
+
+  it('is empty in the first round, and has the earlier rounds after that', () => {
+    const { words, ships, labels } = startAlone().draw()
+    expect([...words, ...ships, ...labels]).toEqual([])
+
+    const second = startAlone(9350, 700).draw()
+    expect(whats(second.labels)).toEqual(['Round 1', 'Round 2'])
+    expect(whats(second.words)).toEqual(['9350', '700'])
+    expect(second.ships).toEqual([])
+    // A line has both, and the words begin below each other.
+    const heights = (drawn: Drawn[]) => drawn.map(({ bottom }) => bottom)
+    expect(heights(second.labels)).toEqual(heights(second.words))
+    expect(new Set(second.labels.map(({ x }) => x)).size).toBe(1)
+    expect(second.words.every(({ bold }) => bold === 1)).toBe(true)
+  })
+
+  it('opens with the new round at the end, in thicker lines', () => {
+    const { notes, score, endRound, draw, wait } = startAlone(9350)
+    const before = draw()
+    notes.news = 'Total 10050, best 45200'
+    score(700)
+    endRound()
+    expect(wait(CRASH_MS - FRAME)).toEqual(before)
+    const opening = draw()
+    expect(opening.labels.map(({ opacity }) => opacity < 0.2)).toEqual([
+      false,
+      true,
+    ])
+    const { labels, words } = wait(1000)
+    expect(whats(labels)).toEqual(['Round 1', 'Round 2'])
+    const byPlace = words.toSorted((a, b) => b.bottom - a.bottom)
+    expect(whats(byPlace)).toEqual([
+      'Round 2 of 3',
+      '9350',
+      '700',
+      'Total 10050, best 45200',
+    ])
+    const [first, second] = labels
+    expect(second?.bold).toBeGreaterThan(first?.bold ?? 1)
+  })
+
+  it('stays as it is after the last round, because the result comes', () => {
+    const { score, endRound, draw, wait } = startAlone(9350, 700)
+    const before = draw()
+    score(50)
+    endRound()
+    expect(wait(CRASH_MS + 2000)).toEqual(before)
+  })
+})
+
 it('is folded up at the start of the next game', () => {
   const { board, draw, endRound, state, wait } = start()
   const before = draw()
@@ -280,4 +382,67 @@ it('is folded up at the start of the next game', () => {
   expect(draw().words.map(({ bottom }) => bottom)).toEqual(
     before.words.map(({ bottom }) => bottom)
   )
+})
+
+describe('in a campaign', () => {
+  const startCampaign = () => {
+    const game = start({ opponents: 3 })
+    game.notes.isCampaign = true
+    return game
+  }
+
+  it('has the points of all pilots together below the list, in thicker lines', () => {
+    const { score, draw } = startCampaign()
+    score(9000, 50, 1200, 3000)
+    const { words } = draw()
+    expect(whats(words)).toEqual(['50', '1200', '3000', '4250', 'Home'])
+    const [last, sum, name] = words.slice(-3)
+    expect(name?.bottom).toBe(sum?.bottom)
+    expect(sum?.x).toBe(last?.x)
+    expect(sum?.bottom).toBeLessThan(last?.bottom ?? 0)
+    expect(sum?.bold).toBeGreaterThan(1)
+  })
+
+  it('counts only this round there, while the pilots keep their points', () => {
+    const { score, state, draw } = startCampaign()
+    score(0, 50, 1200, 3000)
+    for (const player of state.players.values()) player.roundPoints = 0
+    const pilot = state.players.get('opponent-1')
+    if (pilot !== undefined) pilot.roundPoints = 20
+    expect(whats(draw().words)).toEqual(['50', '1200', '3000', '20', 'Home'])
+  })
+
+  it('then has the player next to the world, for each round, and whoever has more stands out', () => {
+    const { score, endRound, state, wait, notes } = startCampaign()
+    notes.news = 'You won 1 of 3. Again!'
+    score(9000, 50, 1200, 3000)
+    endRound()
+    // The one before it.
+    state.rounds.unshift([
+      { playerId: DEFAULT_PLAYER_ID, score: 700, made: 700 },
+      // It lost its fourth ship in this round, and with it 100 points.
+      { playerId: 'opponent-1', score: 300, made: 400 },
+      { playerId: 'opponent-2', score: 300, made: 300 },
+    ])
+    const { words, labels, ships } = wait(CRASH_MS + 2000)
+    const shown = words.filter(({ opacity }) => opacity > 0)
+    expect(whats(shown)).toEqual([
+      'Round 2 of 3',
+      ...['You', 'Home'],
+      ...['700', '700'],
+      ...['9000', '4250'],
+      'You won 1 of 3. Again!',
+    ])
+    expect(whats(labels)).toEqual(['Round 1', 'Round 2'])
+    expect(ships.filter(({ opacity }) => opacity > 0)).toEqual([])
+    // With as many points as all of them the player has not won.
+    const bold = shown.filter((each) => (each.bold ?? 1) > 1)
+    expect(bold.map(({ what, x }) => [what, x === shown[2]?.x])).toEqual([
+      ['700', true],
+      ['9000', false],
+    ])
+    // Everything has its own line, and the news is the last.
+    const bottoms = shown.map(({ bottom }) => bottom)
+    expect(bottoms.toSorted((a, b) => b - a)).toEqual(bottoms)
+  })
 })

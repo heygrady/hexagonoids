@@ -40,19 +40,19 @@ describe('createTraining', () => {
   })
 
   it('scores more in a world with others than alone', async () => {
-    // Nobody can shoot down a ship in a game of Play.
+    // Alone there is no ship to shoot down.
     const fitness = async (alone: boolean) => {
       const training = createTraining({
         populationSize: 20,
         goal: 'hunter',
         seed: 'company',
+        maxTicks: 1800,
         alone,
       })
       await training.evolve({ generations: 1 })
       return training.checkpoint?.champion.fitness ?? 0
     }
-    expect(await fitness(true)).toBeLessThan(50)
-    expect(await fitness(false)).toBeGreaterThan(50)
+    expect(await fitness(false)).toBeGreaterThan(2 * (await fitness(true)))
   })
 
   it('goes on from a saved run as if it had never stopped', async () => {

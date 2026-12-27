@@ -24,7 +24,7 @@ options and the same `--seed` give the same networks again.
 
 `--goal` says what the agents are trained for: `miner` (the default) shoots rocks, `hunter` shoots down ships, and
 `generalist` plays for the scoreboard of the arena. A generation flies together in the arena, as opponents of each other. With `--alone`,
-each network flies alone in games of Play, as in observe mode. The score of a network is what a flight is worth for its
+each network flies alone with the rocks, as in observe mode. The score of a network is what a flight is worth for its
 goal until the first crash, on average over `--games` flights. The next generation gets other games. One flight is mostly luck,
 so the best score of a generation is too high. Use the exam to say how good a network is.
 
@@ -34,13 +34,13 @@ so the best score of a generation is too high. Use the exam to say how good a ne
 yarn workspace @heygrady/hexagonoids-demo demo exam .artifacts/manual/best-NEAT.json
 ```
 
-Plays whole games, with all ships, that no training run has seen. Three pilots play the same games, to compare
+Plays rounds of the arena without opponents, with all ships, that no training run has seen. Three pilots play the same games, to compare
 with: one does nothing, one presses random buttons, and one is the rule-based pilot of the arena. The number
 after ± is the margin of error: with 100 games it is 4 to 10% of the points. A game stops after ten minutes, because
 a good pilot can fly for longer.
 
 `--games <int>` sets the number of games (default 100, a few seconds for each network), and `--seed <name>` gives
-other games. With `--others 4` the games are in the arena, against four rule-based pilots.
+other games. With `--others 4` they are against four rule-based pilots.
 
 ## Replay
 

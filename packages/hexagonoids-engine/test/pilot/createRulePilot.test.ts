@@ -145,7 +145,7 @@ describe('createRulePilot', () => {
     // One game says little: in 1 of 20 the pilot has not hit anything after half a minute.
     const scores = Array.from({ length: 10 }, (_, i) => {
       const game = createGame({ seed: `rocks-${i}` })
-      startPlayer(game.state, 'p', game.rng)
+      startArena(game.state, 'p', 0, game.rng, 80)
       const pilot = createRulePilot(game.rng, STEADY)
       for (let ms = 0; ms < 30_000; ms += TICK) {
         game.tick({ p: pilot.fly(game.state, 'p') }, TICK)

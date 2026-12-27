@@ -3,10 +3,10 @@ import {
   type EngineInstance,
   fireBullet,
   pointAround,
-  restartGame,
   type ShipState,
   spawnRock,
   startArena,
+  startOverseer,
 } from '@heygrady/hexagonoids-engine'
 import {
   type FieldsOf,
@@ -91,17 +91,20 @@ it('records nothing before a game', () => {
 
 it('records each game once', () => {
   const { state, rng } = engine
-  restartGame(state, DEFAULT_PLAYER_ID, rng)
+  startArena(state, DEFAULT_PLAYER_ID, 0, rng)
   play(200)
-  startArena(state, DEFAULT_PLAYER_ID, 1, rng)
+  startOverseer(state, DEFAULT_PLAYER_ID, 1, rng)
   play(200)
-  expect(recorded(gameStarted)).toEqual([{ game: 'single' }, { game: 'arena' }])
+  expect(recorded(gameStarted)).toEqual([
+    { game: 'arena' },
+    { game: 'overseer' },
+  ])
 })
 
 describe('a lost ship', () => {
   it('says which rock it was, and how the ship flew', () => {
     const { state, rng } = engine
-    restartGame(state, DEFAULT_PLAYER_ID, rng)
+    startArena(state, DEFAULT_PLAYER_ID, 0, rng)
     // A new ship is safe for a while.
     play(6000)
     spawnRock(state, shipOf(DEFAULT_PLAYER_ID), 1, rng)
@@ -125,7 +128,7 @@ describe('a lost ship', () => {
 
   it('counts what that ship did, and not the one before', () => {
     const { state, rng } = engine
-    restartGame(state, DEFAULT_PLAYER_ID, rng)
+    startArena(state, DEFAULT_PLAYER_ID, 0, rng)
     play(6000)
     fireBullet(state, shipOf(DEFAULT_PLAYER_ID), rng)
     play(100)
@@ -237,7 +240,7 @@ it('sums up what was around the player every ten seconds', () => {
 
 it('counts what is within 16 degrees of the ship besides what is seen', () => {
   const { state, rng } = engine
-  restartGame(state, DEFAULT_PLAYER_ID, rng)
+  startArena(state, DEFAULT_PLAYER_ID, 0, rng)
   play(100)
   isOnScreen = false
   const ship = shipOf(DEFAULT_PLAYER_ID)
@@ -258,7 +261,7 @@ it('counts what is within 16 degrees of the ship besides what is seen', () => {
 
 it('sums up the pictures, and not the pause before one', () => {
   const { state, rng } = engine
-  restartGame(state, DEFAULT_PLAYER_ID, rng)
+  startArena(state, DEFAULT_PLAYER_ID, 0, rng)
   watcher.look(0)
   for (let i = 0; i < 590; i++) watcher.look(16)
   for (let i = 0; i < 12; i++) watcher.look(48)

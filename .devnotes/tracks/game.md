@@ -23,20 +23,24 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261226-game-arena-options](../tickets/open/261226-game-arena-options.md)).
 - The whole globe is the arena, and nothing in it is moved
   ([261226-game-arena-globe](../tickets/open/261226-game-arena-globe.md)).
+- Opponents starts at 0 now, and that takes the place of Play: three rounds alone, on a globe that gets fuller. It waits for the
+  owner to play it ([261226-game-arena-alone](../tickets/open/261226-game-arena-alone.md)).
 - The overseer, a mode to watch over a world of pilots, is built, and waits for the owner to play it
   ([261226-game-overseer](../tickets/open/261226-game-overseer.md)).
 - Worlds have their own size and light, the first step to [a solar system](../projects/05-solar-system/README.md). It waits for the owner
   to judge it ([261226-game-worlds](../tickets/open/261226-game-worlds.md)).
 - The overseer has a map of the worlds, and flies from one to the next. It waits for the owner to fly it
   ([261226-game-solar-map](../tickets/open/261226-game-solar-map.md)).
+- Each world has pilots of its own, and sends them to the arena. It waits for the owner to play it
+  ([261226-game-world-populations](../tickets/open/261226-game-world-populations.md)).
 - The other worlds hang in the sky of each one ([261226-game-sky](../tickets/open/261226-game-sky.md)).
 - Most worlds have more than two lights, and two moons have eclipses ([261226-game-world-lights](../tickets/open/261226-game-world-lights.md)).
+- The campaign goes from world to world. A first version of it waits for the owner to play it
+  ([261226-game-campaign](../tickets/open/261226-game-campaign.md)).
 - The sound effects are done
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done
   ([261225-game-menus](../tickets/closed/261225-game-menus.md)).
-- Rocks stay near the ship now, and waves grow by one
-  ([261225-game-rock-population](../tickets/closed/261225-game-rock-population.md)).
 - Standing still pays better than flying. The owner decides if that should change
   ([261225-game-standing-still](../tickets/open/261225-game-standing-still.md)).
 - The owner decides what else a complete game needs

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import { lookAround } from '../../src/features/pilot/sightings.js'
 import {
+  ALONE_MOST_ROCKS,
+  ALONE_ROCK_GROWTH,
   BULLET_TRAVEL_DISTANCE,
   copyGame,
   createGame,
@@ -15,7 +17,7 @@ import {
   type PlayerInputState,
   RADIUS,
   resetIdCounter,
-  restartGame,
+  rockAmount,
   ROCK_LARGE_SIZE,
   type SpatialPoint,
   spawnRock,
@@ -79,7 +81,7 @@ describe('a world', () => {
   it('stays the same in a new game and in a copy', () => {
     const { state, rng } = createGame({ seed: 'copies', world: SMALLEST })
     startPlayer(state, ME, rng)
-    restartGame(state, ME, rng)
+    startArena(state, ME, 0, rng)
     expect(state.world).toEqual(SMALLEST)
 
     const other = createGame({ seed: 'other' })
@@ -163,6 +165,20 @@ describe.each(PLACES)('on $name', ({ world }) => {
     ).toBeCloseTo(MAX_SPEED * Math.cos(1 / world.radius), 6)
   })
 
+  it('everybody comes from there, until somebody says otherwise', () => {
+    const { state, rng } = createGame({ seed: 'home', world })
+    startArena(state, ME, 2, rng)
+    const worlds = () => [...state.players.values()].map(({ from }) => from)
+    expect(worlds()).toEqual([world.id, world.id, world.id])
+
+    const envoy = state.players.get('opponent-1')
+    if (envoy === undefined) throw new Error('No opponent')
+    envoy.from = 'brim'
+    const other = createGame({ seed: 'other' })
+    startFromCopy(other.state, copyGame(state))
+    expect(other.state.players.get('opponent-1')?.from).toBe('brim')
+  })
+
   it('is as full of rock for its size', () => {
     const { state, rng } = createGame({ seed: 'full', world })
     startArena(state, ME, 1, rng, GLOBE_ROCKS)
@@ -173,18 +189,33 @@ describe.each(PLACES)('on $name', ({ world }) => {
     expect(amount).toBeLessThan(wanted + 1)
   })
 
-  it('a pilot can play a whole minute', () => {
-    const { state, rng, tick } = createGame({ seed: 'minute', world })
-    startArena(state, ME, 3, rng)
-    const pilot = createRulePilot(rng)
-    for (let i = 0; i < 60 * 60; i++) {
-      tick({ [ME]: pilot.fly(state, ME) }, TICK)
+  it('gets fuller as fast for a player who is alone', () => {
+    const { state, rng } = createGame({ seed: 'fuller', world })
+    startArena(state, ME, 0, rng, GLOBE_ROCKS)
+    const atMinute = (minute: number) => {
+      state.now = minute * 60_000
+      return rockAmount(state) / world.surface
     }
-    expect(state.rocks.size).toBeGreaterThan(0)
-    for (const { x, y, z } of state.rocks.values()) {
-      expect(Math.hypot(x, y, z)).toBeCloseTo(1, 4)
-    }
+    expect(atMinute(0)).toBeCloseTo(GLOBE_ROCKS)
+    expect(atMinute(2)).toBeCloseTo(GLOBE_ROCKS * (1 + 2 * ALONE_ROCK_GROWTH))
+    expect(atMinute(1000)).toBeCloseTo(ALONE_MOST_ROCKS)
   })
+
+  it.each([0, 3])(
+    'a pilot can play a whole minute with %i others',
+    (others) => {
+      const { state, rng, tick } = createGame({ seed: 'minute', world })
+      startArena(state, ME, others, rng)
+      const pilot = createRulePilot(rng)
+      for (let i = 0; i < 60 * 60; i++) {
+        tick({ [ME]: pilot.fly(state, ME) }, TICK)
+      }
+      expect(state.rocks.size).toBeGreaterThan(0)
+      for (const { x, y, z } of state.rocks.values()) {
+        expect(Math.hypot(x, y, z)).toBeCloseTo(1, 4)
+      }
+    }
+  )
 })
 
 describe('the catalogue', () => {

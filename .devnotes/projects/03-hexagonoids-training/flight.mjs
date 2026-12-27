@@ -1,4 +1,4 @@
-// One flight of one pilot, in Play or in the arena, and what a person would notice about it.
+// One flight of one pilot, alone or with others, and what a person would notice about it.
 import { engine, rule } from './pilots.mjs'
 /** Milliseconds of a step. */
 export const STEP = 33
@@ -7,7 +7,7 @@ const { MAX_SPEED } = engine
 export const MOVING = 0.2
 const PERSON = 'player-1'
 /**
- * `create(game)` makes the pilot. `others` is the number of other ships: 0 is a game of Play. With others the pilot
+ * `create(game)` makes the pilot. `others` is the number of other ships: 0 is alone with the rocks. With others the pilot
  * comes in as an opponent does. The first of the others takes the place of the person, and is a rule-based
  * pilot unless `person(game)` makes another one. The flight ends with the pilot's first crash, or after `seconds`.
  * With `lives: true` it goes on after a crash until the time is up. `worth(delta, speed)` weighs points, and the speed
@@ -30,14 +30,14 @@ export const fly = (
     { state, rng } = game,
     me = others > 0 ? 'opponent-1' : PERSON,
     pilots = new Map([[me, create(game)]])
+  engine.startArena(state, PERSON, others, rng)
   if (others > 0) {
-    engine.startArena(state, PERSON, others, rng)
     // The person never runs out of ships, so the game goes on.
     state.players.get(PERSON).lives = 1e9
     pilots.set(PERSON, (person ?? rule)(game))
     for (let i = 2; i <= others; i++)
       pilots.set(`opponent-${i}`, (rival ?? rule)(game))
-  } else engine.startPlayer(state, PERSON, rng)
+  }
   const player = state.players.get(me)
   if (others === 0) player.lives = lives ? 1e9 : 0
   const r = {

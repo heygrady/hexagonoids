@@ -2,7 +2,7 @@
 //
 //   node compare.mjs <old build> <new build> <where to put pictures> <frames...>
 //
-// GAME says what to play: `play`, `arena` or `observe`.
+// GAME says what to play: `alone`, `arena` or `observe`.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

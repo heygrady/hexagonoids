@@ -58,16 +58,16 @@ const ScoreTable: Component<ScoreTableProps> = (props) => (
   </section>
 )
 
-/** The best scores of both games, next to each other. */
+/** The best scores alone and with opponents, next to each other. */
 export const HighScoresScreen: Component = () => {
   const { highScores } = useGameScreen()
-  const [play, arena] = [highScores.list('play'), highScores.list('arena')]
+  const [alone, arena] = [highScores.list('alone'), highScores.list('arena')]
 
   return (
     <MenuScreen title="High scores">
       <div class="game-menu-tables">
-        <ScoreTable title="Play" scores={play} />
-        <ScoreTable title="Arena" scores={arena} />
+        <ScoreTable title="Alone" scores={alone} />
+        <ScoreTable title="With opponents" scores={arena} />
       </div>
       <div class="game-menu-rows">
         <BackRow />

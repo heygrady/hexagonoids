@@ -33,7 +33,7 @@ const usage = () =>
     '  --populationSize <int>  Networks in a generation (default: 100)',
     '  --games <int>           Flights for each network (default: 8)',
     '  --maxTicks <int>        Longest flight, in steps of 33 ms (default: 3600, alone 18000)',
-    '  --alone                 Each network flies alone in Play, and not with the others in the arena',
+    '  --alone                 Each network flies alone, and not with the others of its generation',
     '  --seed <seed>           The same seed gives the same networks again',
     '  --threads <int>         Workers (default: one less than the cores)',
     '  --outputDir <path>      Where the files go (default: this package)',

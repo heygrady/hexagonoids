@@ -8,13 +8,16 @@ pilots, and a person travels from one to the next.
    The work is in [its ticket](../../tickets/open/261226-game-worlds.md).
 2. **A map of the worlds,** on which the overseer flies from one to the next. How it works is in the app's docs too, and the work is in
    [its ticket](../../tickets/open/261226-game-solar-map.md).
-3. **The other worlds in the sky** of each one. The work is in [its ticket](../../tickets/open/261226-game-sky.md).
-4. **More lights than two** on most worlds, with shadows and eclipses. The work is in [its ticket](../../tickets/open/261226-game-world-lights.md).
+3. **A population for each world.** How it works is in [the app's docs](../../../apps/hexagonoids/docs/structure.md#pilots-that-learn),
+   and the work is in [its ticket](../../tickets/open/261226-game-world-populations.md).
+4. **The other worlds in the sky** of each one. The work is in [its ticket](../../tickets/open/261226-game-sky.md).
+5. **The campaign,** from world to world. The work is in [its ticket](../../tickets/open/261226-game-campaign.md).
+6. **More lights than two** on most worlds, with shadows and eclipses. The work is in [its ticket](../../tickets/open/261226-game-world-lights.md).
 
 **To try the map:** start the overseer and press V three times. Left and right go from world to world, thrust goes down, and V goes back.
 
 **To try a world in the arena:** `?world=pale` in the address. The names are ultima, pale, brim, cinder, amber, rust, haze, home, deep, halo and
-magnus. No menu says so. There are no high scores away from Home. The pilots of the arena are those that one has.
+magnus. No menu says so. There are no high scores away from Home. All opponents are pilots of that world.
 
 ## What was measured
 
@@ -40,6 +43,8 @@ others are rule-based too, or six networks that had learned on Home in the arena
   the time, and with 26 it is 58%. On Pale 3 give 46% and 8 give 68%. Home has 49% with 8. So the number goes with the radius:
   4 on Pale and 10 on Magnus, where Home has 8. The board has no more than 10 lines.
 
+**Alone,** without opponents, every world gets fuller as fast for its size ([the numbers](../../../packages/hexagonoids-engine/docs/rocks.md#alone-with-the-rocks)).
+
 **The computer.** A step of the engine with its pilots takes 0.003 ms on Pale with 2 ships, 0.009 ms on Home with 8 and 0.02 ms on Magnus
 with 10. A whole picture in the page takes 0.3 to 0.8 ms of the processor, and 99% take less than 3.1 ms. That is with rule-based pilots
 at 1280 by 720, and the work of the graphics card is not in it.
@@ -62,6 +67,27 @@ that the game draws at most:
 A screen with 120 pictures a second leaves 8.3 ms for each. The longest single picture took 7.6 ms. The rings of Halo are 5 of the 16 circles that are
 drawn in one go, so they cost nothing that one could measure.
 
+## What the populations showed
+
+Points in a turn of four ships, for two populations of about 310 generations that had learned on Home.
+
+| Question                                          | Hunters              | Generalists          |
+| ------------------------------------------------- | -------------------- | -------------------- |
+| On Home                                           | 3,020 ± 115          | 3,059                |
+| A copy on Ultima, at once                         | 3,247                | 2,615                |
+| A copy on Magnus, at once                         | 3,154                | 2,949                |
+| After 120 generations on Ultima (generalists 80)  | 2,872, on Home 2,678 | 2,799, on Home 2,738 |
+| After 120 generations on Magnus (generalists 80)  | 2,695, on Home 2,797 | 3,030, on Home 3,124 |
+| Eight pilots: the best of the last generation     | 2,892 ± 147          | 2,636 ± 134          |
+| Eight pilots: the last eight champions            | 2,951 ± 161          | 2,666 ± 141          |
+
+- **A copy flies well on any world at once,** and those from a small world can fly on Home. 120 generations on another world changed less
+  than two trainings of the same length differ.
+- **Which eight pilots fly makes no difference.** Any two of them press other keys in at least 17 to 24% of all moments.
+- **The computer.** One world of training takes 95 ms on Home, 43 on Ultima, 52 on Pale and 206 on Magnus.
+- **Each population learns about 2.7 times slower than before,** with 8 opponents: they share the lost ships that three had before.
+- **A browser** with eight new populations held 54 MB on the page, and saved 220 to 250 kB for each.
+
 ## What the sky costs
 
 The same way, on Halo and Magnus with the whole globe in view and as many rocks as the overseer has there. Three runs each, without the sky
@@ -75,7 +101,7 @@ and with it:
 So the sky takes up to about half a millisecond of the 8.3 that a screen with 120 pictures a second leaves, and the slowest picture took 6.4 ms. Other
 work on the machine makes more of a difference: when that was heavy, single pictures took up to 26 ms with the sky and 80 ms without it.
 
-**The lights** of step 4 made no difference that one could measure: Magnus and Halo took 2.1 to 2.6 ms with them, and the same without.
+**The lights** of step 6 made no difference that one could measure: Magnus and Halo took 2.1 to 2.6 ms with them, and the same without.
 
 ## Choices
 
@@ -130,6 +156,4 @@ work on the machine makes more of a difference: when that was heavy, single pict
 
 ## Not done
 
-- Play. Its rocks still come in by the angles of Home, so on a small world they start too near: a rule-based pilot lost 29 ships in
-  3 minutes on Ultima, and one on Home. An arena without opponents is to take its place.
-- A population for each world, and the campaign. The map has room for one line under the name of a world.
+- The end of the campaign is plain: it has the points and no more, and no list of high scores.

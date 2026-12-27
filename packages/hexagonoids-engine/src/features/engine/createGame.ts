@@ -15,7 +15,7 @@ export interface EngineInstance {
   /** After a crash that ends the game, let the shots still in the air land and score. For training. */
   landShots: (dtMs: number, hooks?: EngineHooks) => void
   mutate: (fn: (state: GameState) => void) => void
-  /** Clear everything and start a player, with other random numbers. The clock and the ids start at zero. */
+  /** Start again with other random numbers, and a player alone in the arena. The clock and the ids start at zero. */
   reseed: (seed: string, playerId: string) => void
 }
 
@@ -28,7 +28,7 @@ export function createGame(options?: EngineOptions): EngineInstance {
     bullets: new Map(),
     players: new Map(),
     rounds: [],
-    mode: options?.mode ?? 'single',
+    mode: options?.mode ?? 'arena',
     world: options?.world ?? HOME,
     useFastThrust: options?.useFastThrust ?? true,
   }

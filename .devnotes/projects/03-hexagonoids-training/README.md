@@ -13,6 +13,10 @@ rock. With a score in points and 30 numbers that say what is dangerous and where
 - They fly in a way that looks natural, so that they can take its place in the arena. **They do.**
 - The opponents in the arena learn while a person plays. Next.
 
+"Play" is the game that came before [the arena without
+opponents](../../tickets/open/261226-game-arena-alone.md): rocks in waves around the ship, and one round. The scripts fly alone in
+the arena now, so they give other numbers.
+
 The sections up to "A list of heroes" were measured with the 90 numbers that agents saw then, and with quick hands. Their
 scripts and settings are in the git history, in commit `254fbb26`. What holds today is in
 [Pilots for the arena](#pilots-for-the-arena).

@@ -18,7 +18,7 @@ import { easeQuadIn } from 'd3-ease'
 import { CAMERA_RADIUS, MAX_SPEED, SCREEN_EDGE_BUFFER } from '../constants'
 import { FIELD_OF_VIEW, NUDGE, normalDistance, nudgeAt } from '../render/camera'
 import { type Lean, moveLean, NO_LEAN, tiltOf } from './lean'
-import type { Zoom } from './zoom'
+import type { Flight, Zoom } from './zoom'
 
 export interface View {
   /** The globe that it looks at. Change it with `moveTo`. */
@@ -29,6 +29,8 @@ export interface View {
   distance: number
   /** Where that distance goes to. */
   zoom: Zoom
+  /** The camera is on its way out to the whole globe, or back from there: see `pullBack`. */
+  flight: Flight | undefined
   /** How far the camera leans to look ahead of the ship. */
   lean: Lean
   /** Size of the canvas in CSS pixels. Change it with `resize`. */
@@ -47,6 +49,7 @@ export function createView(world: World, width: number, height: number): View {
     rotation: Quaternion.Identity(),
     distance: normalDistance(world),
     zoom: 'normal',
+    flight: undefined,
     lean: NO_LEAN,
     width,
     height,

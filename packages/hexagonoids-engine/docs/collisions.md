@@ -37,15 +37,14 @@ same rock together score once, and a rock that was just shot cannot crash into a
    screen, so the app uses this to compare the drawn outlines. Training draws nothing and goes by the
    circles. After a no, the next rock that touches the ship is looked at.
 2. `onCollision` is called, the ship is destroyed and `onPlayerDied` is called.
-3. With no lives left, the game ends and `onGameOver` is called. From then on nothing scores, so the number
-   on the game over screen does not change.
+3. With no lives left, the round ends and `onGameOver` is called. From then on nothing scores, so the number
+   on the scoreboard does not change.
 
-Training does count the shots that are still in the air after the last crash. The simulators call
-`landShots()`, which moves everything on until those shots have hit or are too old.
+Training does count the shots that are still in the air after the last crash. The simulators give the pilot lives without end and
+stop at the crash that counts. Then they call `landShots()`, which moves everything on until those shots have hit or are too old.
 
 A ship crashes once in a tick, however many rocks touch it. The rock is not harmed by a crash. It does
 not split, and it stays where it was.
 
-**In the arena and the overseer's world** ships also crash into each other, and can shoot each other down. Both go through
-`verifyCollision` too. A bullet never hits the ship of the player who fired it. See [the arena](arena.md) and
-[the overseer](overseer.md), whom nothing hits. In a game of Play ships pass through each other.
+**Ships also crash into each other,** and can shoot each other down. Both go through `verifyCollision` too. A bullet never hits the
+ship of the player who fired it. See [the arena](arena.md) and [the overseer](overseer.md), whom nothing hits.

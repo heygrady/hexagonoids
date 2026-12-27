@@ -10,6 +10,8 @@ import {
   roundDone,
   shipLost,
   trialDone,
+  campaignGameDone,
+  turnDone,
   worldSeen,
 } from './events.js'
 
@@ -20,6 +22,13 @@ const mean = (numbers: number[]) => sum(numbers) / numbers.length
 /** The number that this part of them does not reach. */
 const quantile = (numbers: number[], part: number) =>
   numbers.toSorted((a, b) => a - b)[Math.floor(part * numbers.length)] ?? 0
+/** The middle one, or the mean of the two in the middle. */
+const median = (numbers: number[]) => {
+  const sorted = numbers.toSorted((a, b) => a - b)
+  const half = sorted.length / 2
+  const low = sorted[Math.ceil(half) - 1] ?? 0
+  return (low + (sorted[Math.floor(half)] ?? low)) / 2
+}
 const percent = (part: number) =>
   `${(part * 100).toFixed(part > 0 && part < 0.01 ? 1 : 0)}%`
 const round = (number: number, digits = 0) =>
@@ -76,17 +85,25 @@ const nameOfGame = ({
 }: FieldsOf<typeof gameStarted>) =>
   [
     world === 'home' ? game : `${game} on ${world}`,
-    opponents === undefined ? undefined : `${opponents} opponents`,
+    opponents === 0
+      ? 'alone'
+      : opponents === undefined
+        ? undefined
+        : `${opponents} opponents`,
     rocks === undefined ? undefined : `${rocks} rocks`,
     population,
   ]
     .filter((part) => part !== undefined)
     .join(', ')
 
+/** How a population is called. */
+const nameOfPilots = ({ goal, from }: { goal: string; from?: string }) =>
+  from === undefined ? goal : `${from} (${goal})`
+
 /** Whether the pilots got better, and how fast. */
 function describeLearning(session: StoredSession): string {
-  const key = ({ goal, fresh }: { goal: string; fresh: boolean }) =>
-    fresh ? `${goal} (fresh)` : goal
+  const key = (each: { goal: string; from?: string; fresh: boolean }) =>
+    `${nameOfPilots(each)}${each.fresh ? ' (fresh)' : ''}`
   const lessons = new Map(groupBy(read(session, lessonDone), key))
   const trials = new Map(groupBy(read(session, trialDone), key))
   const rows = groupBy(read(session, generationDone), key).map(
@@ -141,8 +158,12 @@ function describeLearning(session: StoredSession): string {
 /** What everybody dies of, and what they do before that. */
 function describeLosses(losses: Loss[]): string {
   if (losses.length === 0) return '  Nobody has died.'
-  const groups = groupBy(losses, ({ who, goal }) =>
-    who === 'me' ? 'the player' : (goal ?? 'rule-based')
+  const groups = groupBy(losses, ({ who, goal, from }) =>
+    who === 'me'
+      ? 'the player'
+      : goal === undefined
+        ? 'rule-based'
+        : nameOfPilots({ goal, ...(from !== undefined && { from }) })
   )
   const rows = groups
     .toSorted(([a]) => (a === 'the player' ? -1 : 1))
@@ -261,6 +282,23 @@ function describeMeetings(losses: Loss[]): string {
   The player shot or rammed ${byPlayer.length}. Opponents shot the player ${count(byOthers.length, 'time')}.`
 }
 
+/** What the envoys of each world made with four ships, the best first. */
+function describeLeague(session: StoredSession): string {
+  const rows = groupBy(read(session, turnDone), ({ from }) => from)
+    .map(([from, turns]) => ({ from, points: turns.map((t) => t.points) }))
+    .map(({ from, points }) => ({ from, points, middle: median(points) }))
+    .toSorted((a, b) => b.middle - a.middle)
+    .map(({ from, points, middle }) => [
+      from,
+      round(points.length),
+      round(middle),
+      round(Math.min(...points)),
+      round(Math.max(...points)),
+    ])
+  if (rows.length === 0) return '  No envoy has finished a turn.'
+  return table([['world', 'turns', 'the middle one', 'least', 'most'], ...rows])
+}
+
 /** How smoothly it ran. */
 function describeFrames(session: StoredSession): string {
   const frames = read(session, framesDrawn)
@@ -299,6 +337,41 @@ function describeRounds(session: StoredSession): string {
     : rounds.join('\n')
 }
 
+/**
+ * The games of a campaign: for each round the points of the player, of all pilots together, and of the best one. A round goes to whoever
+ * has more, the player or all of them. The last line says how that would be if only the best pilot counted.
+ */
+function describeCampaign(session: StoredSession): string {
+  const games = read(session, campaignGameDone)
+  if (games.length === 0) return '  None was played.'
+  const rounds = games.flatMap((game) => game.rounds)
+  const wins = (against: 'together' | 'best') =>
+    rounds.filter((each) => each.mine > each[against]).length
+  const rows = games.map((game) => [
+    game.world,
+    `${game.place}`,
+    `${game.tries}`,
+    game.won ? 'won' : 'lost',
+    `${game.rocks}`,
+    `${game.opponents}`,
+    ...game.rounds.map(
+      ({ mine, together, best }) =>
+        `${round(mine)} : ${round(together)} (${round(best)})`
+    ),
+  ])
+  const head = [
+    'world',
+    'place',
+    'try',
+    '',
+    'rocks',
+    'pilots',
+    'you : all (best)',
+  ]
+  return `${table([head, ...rows])}
+  The player had more points than all pilots together in ${wins('together')} of ${count(rounds.length, 'round')}, and more than the best one in ${wins('best')}.`
+}
+
 /** One page about a session, which answers what one wants to know after it. */
 export function report(session: StoredSession): string {
   const { facts, events } = session
@@ -311,9 +384,11 @@ export function report(session: StoredSession): string {
 Commit ${String(facts['vcs.ref.head.revision'])} (${String(facts['deployment.environment.name'])}), ${String(facts['browser.cores'])} cores, window ${String(facts['browser.window'])}`,
     `Did the pilots get better?\n${describeLearning(session)}`,
     `What do they die of?\n${describeLosses(losses)}`,
+    `How good are the envoys of the worlds?\n${describeLeague(session)}`,
     `Did the player meet them?\n${describeMeetings(losses)}`,
     `Were there too many rocks, or too few?\n${describeWorld(session)}`,
     `Rounds\n${describeRounds(session)}`,
+    `How hard is the campaign?\n${describeCampaign(session)}`,
     `Did it run smoothly?\n${describeFrames(session)}`,
   ]
   if (errors.length > 0) parts.push(`Errors\n${errors.join('\n')}`)

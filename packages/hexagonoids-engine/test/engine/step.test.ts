@@ -6,6 +6,7 @@ import {
   BULLET_LIFETIME,
   createGame,
   fireBullet,
+  GLOBE_ROCKS,
   killPlayer,
   landShots,
   ROCK_LARGE_SIZE,
@@ -42,13 +43,19 @@ describe('step function', () => {
       expect(game.now).toBeCloseTo(16, 0)
     })
 
-    it('still advances time after game over but skips spawning', () => {
+    it('goes on after the end of a round, also with the rocks', () => {
       startPlayer(game, 'p1', rng)
       game.endedAt = game.now
       const nowBefore = game.now
       step(game, NO_INPUT, 16, rng)
-      // Time still advances (for visual drift) but no new entities spawn
       expect(game.now).toBeGreaterThan(nowBefore)
+      expect(game.rocks.size).toBe(GLOBE_ROCKS)
+    })
+
+    it('brings in no rocks when the game has no supply', () => {
+      startPlayer(game, 'p1', rng)
+      game.rockSupply = false
+      step(game, NO_INPUT, 16, rng)
       expect(game.rocks.size).toBe(0)
     })
 
@@ -242,20 +249,20 @@ describe('step function', () => {
       expect(game.endedAt).not.toBeNull()
     })
 
-    /** The last ship is gone, and its shot is about to hit a rock. */
-    const lastShot = () => {
+    /** A ship is gone, and its shot is about to hit a rock. */
+    const lastShot = (lives: number) => {
       startPlayer(game, 'p1', rng)
       const player = game.players.get('p1')!
       const bullet = fireBullet(game, game.ships.get(player.shipId!)!, rng)!
       game.rocks.clear()
       const rock = spawnRock(game, entityPoint(bullet), ROCK_LARGE_SIZE, rng)
-      player.lives = 0
+      player.lives = lives
       killPlayer(game, 'p1')
       return { player, rock }
     }
 
     it('keeps the score as it is, also when a shot is still in the air', () => {
-      const { player } = lastShot()
+      const { player } = lastShot(0)
 
       for (let ms = 0; ms <= BULLET_LIFETIME; ms += 16) {
         step(game, NO_INPUT, 16, rng)
@@ -266,7 +273,7 @@ describe('step function', () => {
     })
 
     it('landShots lets that shot hit, and stops when no shot is left', () => {
-      const { player, rock } = lastShot()
+      const { player, rock } = lastShot(1)
 
       landShots(game, 16, rng)
 

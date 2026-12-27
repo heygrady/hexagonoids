@@ -25,6 +25,7 @@ export {
 } from './encoding/layout.js'
 // Games
 export type { GameMetrics, Hit } from './evaluation/flightRecorder.js'
+export { type CloseCall, getsAway } from './evaluation/dodging.js'
 export {
   type CreatePilot,
   DEFAULT_WORLD,

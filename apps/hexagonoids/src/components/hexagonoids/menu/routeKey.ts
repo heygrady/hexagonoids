@@ -69,6 +69,12 @@ function menuKeyFor(key: string, typing: boolean): MenuKey | undefined {
 /** In many games this key changes the view. No screen speaks of it. */
 const VIEW_KEY = 'v'
 
+/** Whether a key means something in a game. */
+const isOurs = (key: string): boolean =>
+  flightControl(key) !== undefined ||
+  key === 'Enter' ||
+  key.toLowerCase() === VIEW_KEY
+
 /** Holding one of these moves on and on. Every other key counts once. */
 const REPEATING: ReadonlySet<MenuKey> = new Set(['up', 'down', 'left', 'right'])
 
@@ -89,10 +95,15 @@ export function routeKey(
   }
 
   if (isFlying(screen)) {
+    // On the way to the next world of a campaign nobody flies, and the camera knows where to go.
+    if (press.onMap && screen.game !== 'overseer') {
+      return { to: isOurs(press.key) ? 'nobody' : 'page' }
+    }
     if (press.key.toLowerCase() === VIEW_KEY) {
       return { to: press.repeat ? 'nobody' : 'view' }
     }
-    if (press.key === 'Enter' && screen.game === 'arena') {
+    const hasBoards = screen.phase === 'playing' && screen.game !== 'overseer'
+    if (press.key === 'Enter' && hasBoards) {
       return { to: press.repeat ? 'nobody' : 'skip-board' }
     }
     const control = flightControl(press.key)

@@ -53,6 +53,8 @@ If the rules change, agents learn other ways to fly, so it is worth deciding bef
 ## Log
 
 - 2026-12-25: filed.
+- 2026-12-26: Play is [the arena without opponents](261226-game-arena-alone.md) now, and there it is the same. In 60 rounds the gun
+  that aims exactly and never moves makes 40,188 ± 4,506 points, and the rule-based pilot 14,668 ± 1,512.
 - 2026-12-25: measured against the opponents that learn
   ([the project](../../projects/03-hexagonoids-training/README.md#how-they-fight)). A gun that never moves shoots down less
   than half as many of them as of the rule-based ones, because they are hard to hit. The hunter shoots it down almost
