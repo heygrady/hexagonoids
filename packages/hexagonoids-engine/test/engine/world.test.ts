@@ -66,7 +66,12 @@ beforeEach(() => {
 
 describe('a world', () => {
   it('is exactly itself on Earth', () => {
-    expect(EARTH).toEqual({ radius: RADIUS, stretch: 1, surface: 1 })
+    expect(EARTH).toEqual({
+      id: 'earth',
+      radius: RADIUS,
+      stretch: 1,
+      surface: 1,
+    })
     expect(worldOf('earth')).toEqual(EARTH)
     expect(createGame({ seed: 'earth' }).state.world).toBe(EARTH)
   })
@@ -202,7 +207,10 @@ describe('the catalogue', () => {
 })
 
 it('a very small world ends on its other side', () => {
-  const { state, rng } = createGame({ seed: 'tiny', world: createWorld(0.8) })
+  const { state, rng } = createGame({
+    seed: 'tiny',
+    world: createWorld('pluto', 0.8),
+  })
   startArena(state, ME, 3, rng)
   expect(state.players.size).toBe(4)
 })

@@ -1,3 +1,4 @@
+import type { WorldId } from '../worlds/worlds.js'
 import { RADIUS } from './constants.js'
 
 /**
@@ -8,6 +9,8 @@ import { RADIUS } from './constants.js'
  * `stretch`, and amounts for the whole globe by `surface`. On Earth both are exactly 1.
  */
 export interface World {
+  /** Which one of the catalogue it is. The engine does not care, and others can go by it. */
+  readonly id: WorldId
   /** Of the globe. Earth has `RADIUS`. */
   readonly radius: number
   /** So many radians is here what is one radian on Earth. */
@@ -16,13 +19,14 @@ export interface World {
   readonly surface: number
 }
 
-export const createWorld = (radius: number): World => ({
+export const createWorld = (id: WorldId, radius: number): World => ({
+  id,
   radius,
   stretch: RADIUS / radius,
   surface: (radius / RADIUS) ** 2,
 })
 
-export const EARTH = createWorld(RADIUS)
+export const EARTH = createWorld('earth', RADIUS)
 
 /** A distance of Earth on this world, as an angle. Nothing is further away than the other side of the globe. */
 export const angleOn = ({ stretch }: World, angle: number): number =>

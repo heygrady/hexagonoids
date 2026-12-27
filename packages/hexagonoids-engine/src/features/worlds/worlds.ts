@@ -35,4 +35,5 @@ export type WorldId = keyof typeof WORLDS
 export const isWorldId = (value: unknown): value is WorldId =>
   typeof value === 'string' && Object.hasOwn(WORLDS, value)
 
-export const worldOf = (id: WorldId): World => createWorld(WORLDS[id].radius)
+export const worldOf = (id: WorldId): World =>
+  createWorld(id, WORLDS[id].radius)
