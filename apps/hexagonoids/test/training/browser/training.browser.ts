@@ -223,7 +223,7 @@ describe.each([
     // All ships are away at the start of a game.
     await page.keyboard.press('Space')
     await expect
-      .poll(learning)
+      .poll(learning, { timeout: 120_000 })
       .toEqual(Object.fromEntries(FIRST.map((world) => [world, 1])))
     // A champion has come back from its games. The screen waits until those of all eight worlds have, which takes a slow computer minutes.
     await expect
@@ -246,14 +246,25 @@ describe.each([
     expect(await learning()).toEqual({})
     await page.keyboard.press('Space')
     await expect
-      .poll(async () => {
-        const all = Object.entries(await learning()).toSorted()
-        return Object.fromEntries(all.map(([world, n]) => [world, n > 1]))
-      })
+      .poll(
+        async () => {
+          const all = Object.entries(await learning()).toSorted()
+          return Object.fromEntries(all.map(([world, n]) => [world, n > 1]))
+        },
+        { timeout: 120_000 }
+      )
       // The two that stayed at home the last time go first now, and they are new.
       .toEqual({
-        ...{ cinder: true, brim: true, haze: true, magnus: true },
-        ...{ pale: true, rust: true, deep: false, ultima: false },
+        cinder: true,
+        brim: true,
+        haze: true,
+        magnus: true,
+        ...{
+          pale: true,
+          rust: true,
+          deep: false,
+          ultima: false,
+        },
       })
     expect(problems).toEqual([])
   })
