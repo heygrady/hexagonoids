@@ -74,3 +74,4 @@ of the pilots here, as good as they were in the recordings. Nobody knows yet how
 - 2026-12-26: the end with all worlds and the list of high scores, and the second table.
 - 2026-12-26: the table by place is in use.
 - 2026-12-26: the ramp is gone. All worlds are full from the start, and the player chooses the rocks.
+- 2026-12-26: a world that is won opens in the arena ([261226-game-arena-worlds](261226-game-arena-worlds.md)).

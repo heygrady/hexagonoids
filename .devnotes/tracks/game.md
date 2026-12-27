@@ -37,6 +37,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
 - Most worlds have more than two lights, and two moons have eclipses ([261226-game-world-lights](../tickets/open/261226-game-world-lights.md)).
 - The campaign goes from world to world. A first version of it waits for the owner to play it
   ([261226-game-campaign](../tickets/open/261226-game-campaign.md)).
+- The arena can be on every world that was won, and the choice of a population is gone
+  ([261226-game-arena-worlds](../tickets/open/261226-game-arena-worlds.md)).
 - The sound effects are done
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done

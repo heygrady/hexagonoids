@@ -88,8 +88,8 @@ makes everything that depends on it anew when a game starts on another world: th
 tells the renderer which ball to draw. The camera is as high over the ground everywhere, so a ship is as large on the screen as on Home.
 Things behind the horizon are not drawn. On a small world that is much of what is near, and the ball lets light through.
 
-The address `?world=pale` puts the page on another world, and no menu says so. The numbers of opponents and ships in the menu are those of
-Home, and `menu/settings.ts` makes them fit. Of the games on one world, only those on Home have high scores.
+The address `?world=pale` puts the page on another world, and opens that one in the arena for this visit. The numbers of opponents and ships in
+the menu are those of Home, and `menu/settings.ts` makes them fit.
 
 **The light of a world** is in `worlds/worldLights.ts`: a colour over each pole, and how bright it is. The ground is grey everywhere, ships
 and rocks are white, and nothing is painted. Most worlds have a `rig` with more: a third colour, a sharp edge, bands, a glow from the planet, a
@@ -269,6 +269,18 @@ plan: a plain function of the engine's state, so a pause stops it too.
 - **What the pilots learned** gets its words from `training/progressWords.ts`, like the corner, and only from there. `arena/pilotNews.ts`
   counts it for a round and for the whole game.
 
+### The world of the arena
+
+The row "World" goes through Home and every world that was ever won in the campaign, in the order of their orbits (`openWorlds` in
+`GameScreenProvider`). With Home alone it is grey, and the keys go past it.
+
+- **A world stays open for ever.** `campaign/wonWorlds.ts` keeps them apart from the campaign, which can start over. When a world is won for the
+  first time, the last board of that game says so.
+- **The rules are those of Home,** with envoys of all worlds, and with the opponents and the rocks scaled to the ground.
+- **The league counts on Home only** (`league/useLeague.ts`). Else the order of the campaign would depend on where the player likes to be.
+- **The globe behind the menu is that world,** with its light and its rocks. It changes in one step, without a flight.
+- **High scores** have the world of the game. The lists do not show it, and all worlds share them.
+
 ### Alone in the arena
 
 With 0 opponents a player has the globe alone, and it [gets fuller while they
@@ -284,8 +296,7 @@ speaks of others is different:
 - **After the third round** a board would say the same as the result. So there is only the globe (the stage `globe`), and when the
   keys work again after four seconds, the result opens over it.
 - **The result** has the three rounds and the best game, or what was the best before this one.
-- **No pilots.** No worker starts, the corner has no generations, and Population is grey in the menu. It stays in its place, so the
-  rows do not jump when one goes from 0 to 1 opponent. The keys go past it.
+- **No pilots.** No worker starts, and the corner has no generations.
 - **High scores** are in a list of their own.
 
 ## Campaign
@@ -399,13 +410,14 @@ never fires a shot.
 
 ## What the browser stores
 
-Four small keys in `localStorage`. The pilots of the arena are in IndexedDB: see [Pilots that learn](#pilots-that-learn).
+Five small keys in `localStorage`. The pilots of the arena are in IndexedDB: see [Pilots that learn](#pilots-that-learn).
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
 | `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
-| `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone, with opponents and of whole campaigns, with their initials and date | under 3 KB    |
+| `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone, with opponents and of whole campaigns, with their initials, date and world | under 3 KB    |
 | `hexagonoids:campaign`   | the order of the worlds, and for each one that is won its points and how many games it took | under 1 KB |
+| `hexagonoids:won-worlds` | the worlds that are open in the arena | under 100 bytes |
 | `hexagonoids:league`     | the worlds in the order in which they send their next envoy, and for each the points of its last 20 turns in the arena on Home | under 2 KB |
 
 A turn is four ships. Then the points start again. The middle of the 20 turns is what counts (`rowOf` in `league/league.ts`), so that one lucky turn changes
@@ -488,11 +500,11 @@ always a new one.
 - **They come from Home.** Before there were worlds, a browser had three populations, one for each goal. A world without a population of its
   own begins with a copy of the one with its goal, or from nothing if there is none. The three stay as they were, and nothing writes to them
   except the overseer on Home, where they still live (`sourceOf` in `training/savedPopulations.ts`).
-- **On Home, each opponent is the envoy of a world.** With fewer than ten, those go that have waited longest. `sendEnvoys` in
-  `league/league.ts` keeps the line, and `from` of a player says where it is from.
-- **On another world** all pilots are of that world. Eight copies of one network would all do the same, so eight different ones
+- **In the arena, each opponent is the envoy of a world,** whichever world the arena is on. With fewer than ten, those go that have waited
+  longest. `sendEnvoys` in `league/league.ts` keeps the line, and `from` of a player says where it is from.
+- **In the campaign, and with the overseer on another world,** all pilots are of that world. Eight copies of one network would all do the same, so eight different ones
   fly: the best of the last generation, and then the newest champions (`training/crew.ts` is the one place that chooses).
-- **They learn on their own world,** with its radius and its amount of rock, also when they lose a ship on Home.
+- **They learn on their own world,** with its radius and its amount of rock, also when they lose a ship somewhere else.
 - **Who learns at a moment** is decided in one place, `populationOf` in `training/populations.ts`: the population of the ship that
   was lost. A ship gets the newest pilot of its population each time it comes back.
 - **When.** A population evolves only while one of its ships is away: from a crash until the ship is due back, 4 seconds later, and
@@ -505,30 +517,25 @@ always a new one.
   - **In a pause nobody learns**, because the game stands still. What a population was doing is dropped, and it goes on with the
     time that was left. It owes nothing any more. In the menus nobody learns either.
   - **Between rounds they go on,** and next to the result of the game, because their world does.
-- **Which population.** The arena's menu has three choices, and `createArenaPilots` in `training/arenaPilots.ts` is where they differ:
-  - *Current* goes on from the last visit. Its workers start when the arena's screen opens, and end when the player leaves.
-    The overseer has the same pilots.
-  - *Fresh* starts from nothing in each game of three rounds, and nothing of it is saved. When the player
-    leaves its result or plays again, the workers start again at once. On Home it has three populations, one for each goal, and no
-    envoys: ten that begin at nothing would hardly learn anything in one game.
-  - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A population that has no heroes yet
-    gets the newest pilot of its population. If there is none of these either, the rule-based pilot flies.
-- **Trials and heroes.** What a champion scored in training is mostly luck, so that does not make it a hero. Each time that a
-  population learns, the first champion of that time has a trial: 32 flights in four new worlds, while the workers evolve the
-  next ones (`training/heroes.ts`). It takes the population worker about 40 ms. The best three of each population, by the points
-  of their trials, are the heroes. The hero with the fewest flights flies along, so a lucky trial does not last.
+- **They go on from the last visit.** The workers start when the screen of a game opens, and end when the player leaves
+  (`training/arenaPilots.ts`). Until a population has a pilot, the rule-based one flies for it.
+- **Trials.** What a champion scored in training is mostly luck. Each time that a population learns, the first champion of that time has a
+  trial: 32 flights in four new worlds, while the workers evolve the next ones (`training/trial.ts`). It takes the population worker about
+  40 ms.
 - **Saved.** `population.worker.ts` saves a population each time that it stops to evolve, together with its newest pilot
-  and the averages of the last trials, which the page reads by themselves. `training/savedPopulations.ts` keeps all of it in IndexedDB, and
-  the heroes too. A population is 200 to 250 kB with the browser's own gzip, and there are 13 at most. A browser without storage trains all
+  and the averages of the last trials, which the page reads by themselves. `training/savedPopulations.ts` keeps all of it in IndexedDB.
+  A population is 200 to 250 kB with the browser's own gzip, and there are 13 at most. A browser without storage trains all
   the same, until the player leaves the arena. What this neat-js cannot read is ignored. **Raise `VERSION` in that file**
   when a pilot sees, presses or scores something else, so that nobody goes on with pilots that learned another game.
-- **Cleared.** "Clear population" in the settings forgets the populations of the ten worlds, their heroes and the league, on a second
-  press. The three from Home stay, so the worlds begin again with copies of them.
+- **Nothing is ever removed.** "Reset population" in the settings lets all pilots start from nothing, of Home too, and the league as well, on a
+  second press. The old ones get other names, with the time in them: `kept-2026-12-26T09:30:00.000Z-pale-3` was `pale-3`. With the old names
+  they fly again, but no menu does that. A population that this neat-js refuses is put aside in the same way. A reset keeps about 3 MB. An
+  earlier build saved heroes too, and nothing reads those any more.
 - **Progress.** `ArenaProgress` shows how many generations the pilots took and how good they are. It counts only the populations
   that somebody flies for. Generations from before a world had its own population count once, not once for each copy. **"AI average"** is what a pilot makes on the scoreboard in a full
   turn of four ships, before its points go back to 0 (`training/fleet.ts`).
   - It comes from the trials, in worlds that did not choose the pilot: for each population the average of the last ten, and then the
-    average of the populations. For heroes it comes from all of their trials.
+    average of the populations.
   - **In the first minute** there are fewer than ten trials. The number appears when each population has had its first one, a few
     seconds into a new game, and until there are ten it is the average of those that there are. So it jumps more at first, and always
     says how good the pilots were a moment ago.

@@ -50,6 +50,8 @@ works is in [how the game is put together](../../../apps/hexagonoids/docs/struct
 ## Log
 
 - 2026-12-26: filed. The options and learning on death are built.
+- 2026-12-26: Current, Heroes and Fresh are gone again. The game always flies with the populations that go on
+  ([261226-game-arena-worlds](261226-game-arena-worlds.md)).
 - 2026-12-26: the scoreboard, lives for opponents and the three rounds are built. A first plan had a target of 10,000 points and a menu
   after each round. The owner wanted neither: it is a game of survival, and nobody should have to confirm things.
 - 2026-12-26: dropped the two measurements that were left, of how long rounds last and of whether heroes are better than the newest pilots.

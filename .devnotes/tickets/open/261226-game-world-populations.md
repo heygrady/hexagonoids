@@ -12,7 +12,7 @@ its best to the arena on Home. [How it works](../../../apps/hexagonoids/docs/str
 
 ## Decisions
 
-- **The three old populations stay.** They are where the worlds come from, and nothing deletes them. A copy flies well on every world at
+- **The three old populations stay.** They are where the worlds come from, and nothing deletes them. A reset puts them aside with all others. A copy flies well on every world at
   once, so nobody starts at nothing.
 - **An envoy learns at home,** by the rules of its own world, each time that it loses a ship in the arena.
 - **Four ships, and then the points start again.** The league keeps the last 20 turns of each world and goes by the middle one.
@@ -20,7 +20,6 @@ its best to the arena on Home. [How it works](../../../apps/hexagonoids/docs/str
 - **On its own world a population flies with eight different networks,** or all ships would do the same.
 - **The name of a world is on the board only while it is open.** During the game a line is a ship and its points, as before.
 - **Only what is on the screen runs.** A population is loaded when it learns for the first time.
-- **Fresh has no envoys.** Ten populations that begin at nothing would hardly learn anything in three rounds.
 
 ## Done when
 
@@ -34,3 +33,4 @@ its best to the arena on Home. [How it works](../../../apps/hexagonoids/docs/str
 ## Log
 
 - 2026-12-26: built.
+- 2026-12-26: the envoys fly in the arena on every world now ([261226-game-arena-worlds](261226-game-arena-worlds.md)).

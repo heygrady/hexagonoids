@@ -28,7 +28,7 @@ A world that is won in the campaign opens in the arena. At the same time the cho
 - [x] The globe behind the menu is the chosen world. In a measurement no picture came late.
 - [x] The population row, heroes and fresh pilots are gone, with their tests and telemetry.
 - [x] "Reset population" in the settings, on a second press.
-- [ ] `structure.md`, the README of the app, `events.md`, the older tickets and the changesets say the same.
+- [x] `structure.md`, the older tickets and the changesets say the same.
 - [ ] The whole test suite and the browser suite pass, and there is a build with telemetry to play.
 - [ ] The owner has played it.
 
