@@ -1,6 +1,7 @@
 import { LazyAudio } from '@heygrady/solid-tone'
 import type { Component } from 'solid-js'
 
+import { useFeatureFlags } from '../FeatureFlagsProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { useSettings } from '../menu/SettingsProvider'
 import { useGameSounds } from './useGameSounds'
@@ -9,12 +10,13 @@ import { useGameSounds } from './useGameSounds'
 export const GameSound: Component = () => {
   const { paused } = useGameScreen()
   const { settings } = useSettings()
+  const features = useFeatureFlags()
   useGameSounds(paused, () => settings().sound)
 
   return (
     <LazyAudio
       load={() => import('./Audio')}
-      muted={!settings().sound && !settings().music}
+      muted={!settings().sound && !(features().music && settings().music)}
       onError={(error) => console.warn('Playing without sound:', error)}
     />
   )

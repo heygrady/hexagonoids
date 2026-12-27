@@ -51,8 +51,70 @@ const SHIP = 2
 /** What is nearer than 24 degrees of Home is near. The screen ends between 17 and 29 degrees away. */
 const nearOn = perWorld((world) => closenessOn(world, (24 * Math.PI) / 180))
 
+/** Song sheet names in `@heygrady/tone-song/outrun`. */
+export type TrackSheetName =
+  | 'drift-1'
+  | 'orbit-1'
+  | 'mist-1'
+  | 'pulse-song-1'
+  | 'ember-1'
+  | 'forge-1'
+
+/** Style preset names in `@heygrady/tone-song`. */
+export type TrackStyleName =
+  | 'outrun'
+  | 'ambient'
+  | 'dreamwave'
+  | 'darksynth'
+  | 'starlight'
+
+/** The sheet and style to play for the current screen, world, and intensity. */
+export interface TrackChoice {
+  readonly sheet: TrackSheetName
+  readonly style: TrackStyleName
+}
+
+/** Where the player currently is, for choosing the active soundtrack sheet. */
+export type TrackContext = 'menu' | 'map' | 'playing'
+
+/** Weighted nearby objects at or above which arena combat escalates to `forge-1`. */
+export const HIGH_CROWD = 12
+
+const WORLD_TRACKS: Record<WorldId, TrackChoice> = {
+  ultima: { sheet: 'mist-1', style: 'dreamwave' },
+  pale: { sheet: 'mist-1', style: 'dreamwave' },
+  deep: { sheet: 'mist-1', style: 'dreamwave' },
+  haze: { sheet: 'mist-1', style: 'dreamwave' },
+  amber: { sheet: 'mist-1', style: 'dreamwave' },
+  home: { sheet: 'pulse-song-1', style: 'outrun' },
+  rust: { sheet: 'pulse-song-1', style: 'outrun' },
+  halo: { sheet: 'pulse-song-1', style: 'outrun' },
+  magnus: { sheet: 'pulse-song-1', style: 'outrun' },
+  cinder: { sheet: 'ember-1', style: 'starlight' },
+  brim: { sheet: 'forge-1', style: 'darksynth' },
+}
+
+const MENU_TRACK: TrackChoice = { sheet: 'drift-1', style: 'ambient' }
+const MAP_TRACK: TrackChoice = { sheet: 'orbit-1', style: 'starlight' }
+const COMBAT_TRACK: TrackChoice = { sheet: 'forge-1', style: 'darksynth' }
+
+/**
+ * Selects the soundtrack sheet and style for the active screen, world, and
+ * nearby crowd.
+ */
+export function aimTrack(
+  context: TrackContext,
+  worldId: WorldId,
+  crowd = 0
+): TrackChoice {
+  if (context === 'menu') return MENU_TRACK
+  if (context === 'map') return MAP_TRACK
+  if (crowd >= HIGH_CROWD) return COMBAT_TRACK
+  return WORLD_TRACKS[worldId]
+}
+
 /** How much is going on around a place. The ship right there is the player's, and does not count. */
-function crowdAround(state: GameState, place: SpatialPoint): number {
+export function crowdAround(state: GameState, place: SpatialPoint): number {
   const near = nearOn(state.world)
   const isNear = ({ x, y, z }: SpatialPoint) =>
     x * place.x + y * place.y + z * place.z > near

@@ -1,12 +1,14 @@
 import { FatOscillator, Filter, Gain } from '@heygrady/solid-tone/components'
 import type { Component } from 'solid-js'
 
-import type { Moods } from './moods'
+import type { Moods, TrackChoice } from './moods'
 
 export interface SongProps {
   /** Without it, the music fades out and stands still. Then it goes on where it was. */
   playing: boolean
   moods: Moods
+  /** Active sheet and style preset for transitioning `<Soundtrack>`. */
+  track?: TrackChoice
 }
 
 /** A stand-in: two soft notes that go on for ever. The real one comes from the studio. */

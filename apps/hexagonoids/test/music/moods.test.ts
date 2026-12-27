@@ -9,6 +9,8 @@ import { expect, it } from 'vite-plus/test'
 
 import {
   aimMoods,
+  aimTrack,
+  HIGH_CROWD,
   type Moods,
   moveMoods,
 } from '../../src/components/hexagonoids/music/moods'
@@ -81,4 +83,40 @@ it('never jumps, and takes longer to calm down', () => {
   expect(moveMoods(moveMoods(calm, wild, 1), wild, 1).energy).toBeCloseTo(
     moveMoods(calm, wild, 2).energy
   )
+})
+
+it('picks the right sheet and style for menus, map, worlds, and high crowd', () => {
+  expect(aimTrack('menu', 'home', 20)).toEqual({
+    sheet: 'drift-1',
+    style: 'ambient',
+  })
+  expect(aimTrack('map', 'brim', 20)).toEqual({
+    sheet: 'orbit-1',
+    style: 'starlight',
+  })
+  for (const id of ['ultima', 'pale', 'deep', 'haze', 'amber'] as const) {
+    expect(aimTrack('playing', id, 0)).toEqual({
+      sheet: 'mist-1',
+      style: 'dreamwave',
+    })
+  }
+  for (const id of ['home', 'rust', 'halo', 'magnus'] as const) {
+    expect(aimTrack('playing', id, 0)).toEqual({
+      sheet: 'pulse-song-1',
+      style: 'outrun',
+    })
+  }
+  expect(aimTrack('playing', 'cinder', 0)).toEqual({
+    sheet: 'ember-1',
+    style: 'starlight',
+  })
+  expect(aimTrack('playing', 'brim', 0)).toEqual({
+    sheet: 'forge-1',
+    style: 'darksynth',
+  })
+  // High-crowd combat escalates calm/cruise worlds to forge-1.
+  expect(aimTrack('playing', 'home', HIGH_CROWD)).toEqual({
+    sheet: 'forge-1',
+    style: 'darksynth',
+  })
 })

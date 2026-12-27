@@ -75,6 +75,7 @@ vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
 }))
 
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
+import { FeatureFlagsProvider } from '../../src/components/hexagonoids/FeatureFlagsProvider'
 import {
   createView,
   lookAt,
@@ -85,7 +86,14 @@ import { GameSound } from '../../src/components/hexagonoids/sound/GameSound'
 const { play, hold, release } = mocks
 let cleanUp = () => {}
 function renderSound() {
-  cleanUp = render(() => <GameSound />, document.body)
+  cleanUp = render(
+    () => (
+      <FeatureFlagsProvider flags={{ music: true }}>
+        <GameSound />
+      </FeatureFlagsProvider>
+    ),
+    document.body
+  )
   flush()
 }
 
