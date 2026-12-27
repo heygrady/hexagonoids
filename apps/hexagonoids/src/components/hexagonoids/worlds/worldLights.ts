@@ -1,6 +1,9 @@
 /**
- * The light of each world. The ground, the ships and the rocks are grey and white everywhere, and only the light gives them
- * a colour. It is taken from what the real body looks like.
+ * The light of each world. The lamps are the same everywhere, and hang in the same places as on Home. The ground, the ships and the
+ * rocks are grey and white everywhere, and only the light gives them a colour. So a world is nothing but two colours.
+ *
+ * What makes Home look the way it does: two strong colours, far apart but not opposite, with a clear third one where they
+ * meet. So one always sees where on the globe one is. The other worlds do the same with colours of their own.
  */
 
 import type { WorldId } from '@heygrady/hexagonoids-engine'
@@ -16,26 +19,26 @@ export interface WorldLight {
 }
 
 export const WORLD_LIGHTS: Record<WorldId, WorldLight> = {
-  /** Cream ice, and dark rust. */
-  ultima: { north: [1, 0.8, 0.55], south: [0.8, 0.25, 0.25], brightness: 0.7 },
-  /** Silver, and dusk. */
-  pale: { north: [0.8, 0.9, 1], south: [0.5, 0.55, 0.95], brightness: 0.7 },
+  /** Ice, and a rose stain. */
+  ultima: { north: [0.5, 0.85, 1], south: [1, 0.2, 0.5], brightness: 0.95 },
+  /** Silver, and dusk. It is the calmest one. */
+  pale: { north: [0.55, 0.95, 1], south: [0.6, 0.35, 1], brightness: 0.95 },
   /** Sulphur, and lava. */
-  brim: { north: [0.7, 1, 0], south: [1, 0.25, 0], brightness: 0.95 },
-  /** Bare rock in a hard light. */
-  cinder: { north: [1, 0.85, 0.6], south: [0.65, 0.45, 0.9], brightness: 0.9 },
-  /** Haze, and the orange fog below it. */
-  amber: { north: [0.2, 0.55, 1], south: [1, 0.5, 0], brightness: 0.9 },
-  /** Dust, and rust. */
-  rust: { north: [1, 0.65, 0.35], south: [1, 0.15, 0.05], brightness: 0.95 },
+  brim: { north: [0.7, 1, 0], south: [1, 0.05, 0.15], brightness: 1 },
+  /** The sun that is so near, and the shade. */
+  cinder: { north: [1, 0.74, 0.05], south: [0.5, 0, 1], brightness: 1 },
+  /** The haze far up, and the orange fog below it. */
+  amber: { north: [0.8, 0.1, 1], south: [1, 0.5, 0], brightness: 1 },
+  /** Its blue sunsets, and rust. */
+  rust: { north: [0.2, 0.35, 1], south: [1, 0.12, 0], brightness: 1.15 },
   /** The tops of its clouds, and the heat below. */
-  haze: { north: [1, 0.9, 0.3], south: [1, 0.4, 0.05], brightness: 0.95 },
+  haze: { north: [1, 0.9, 0], south: [1, 0, 0.65], brightness: 1 },
   /** Teal, and magenta. */
   home: { north: [0, 1, 1], south: [1, 0, 1], brightness: 1 },
-  /** Methane, and the deep. */
-  deep: { north: [0, 0.75, 1], south: [0.15, 0.15, 1], brightness: 1.1 },
-  /** The pale storm at its pole, and gold. */
-  halo: { north: [0.65, 0.95, 0.75], south: [1, 0.65, 0.2], brightness: 0.8 },
-  /** Its white bands, and the red spot. */
-  magnus: { north: [1, 0.8, 0.55], south: [1, 0.3, 0.15], brightness: 0.85 },
+  /** The sea, and what is under it. Indigo is dark to the eye. */
+  deep: { north: [0, 1, 0.85], south: [0.4, 0.15, 1], brightness: 1.15 },
+  /** Mint, and gold. From far away the lamp reaches less of a giant. */
+  halo: { north: [0, 1, 0.65], south: [1, 0.6, 0], brightness: 1.15 },
+  /** Amber bands, and the red spot. */
+  magnus: { north: [1, 0.65, 0.05], south: [1, 0, 0.3], brightness: 1.2 },
 }

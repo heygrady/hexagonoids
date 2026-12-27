@@ -70,12 +70,16 @@ drawn in one go, so they cost nothing that one could measure.
 - **The worlds hang on one side of the sun,** so that the next one to the left and to the right is always on the screen, at least a part of it.
 - **The map is lit from the side of the sun,** and 2.4 times as bright as in the game. From above the camera, as in the game, the worlds
   look flat, and as bright as in the game they look dull next to the sun.
-- **The colours** are in `worlds/worldLights.ts`, one pair for each world and how bright it is.
+- **A world is two lights.** The lamps are those of Home, in the same places, with the same balance between them. Ground, ships and rocks are grey
+  and white everywhere. The two colours of a world are strong, 56 to 140 degrees apart and never opposite, so that a third clear one
+  appears where they meet, as violet does on Home. They are in `worlds/worldLights.ts`. Pale and Ultima are icy, so they are paler.
+- **One tweak: how strong all lamps are.** It is 1 on most. Halo and Deep have 1.15 and Magnus 1.2, because with the whole globe in view the
+  lamp is further from the ground of a giant. Rust has 1.15, because blue and red are dark to the eye. Pale and Ultima have 0.95.
 
 ## Scripts
 
-- `node shots.mjs <built site> <folder>` takes pictures of each world from the three distances and puts them on sheets. It stubs
-  the web workers, so rule-based pilots fly, one core is busy and every run is the same.
+- `node apps/hexagonoids/scripts/looks.mjs <folder>` takes pictures of a game on each world, over the north, the middle and the south, near and
+  zoomed out, and puts them on one sheet. It needs no build, takes a minute, and can try other lights from a file.
 - `node fly.mjs <built site> <folder>` flies the map as the overseer and takes a picture after each key, or all the way with `--every`.
 - `node lives.mjs [networks]` is the measurement above. Its options are at the top of the file.
 
