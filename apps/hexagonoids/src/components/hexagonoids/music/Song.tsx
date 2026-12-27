@@ -70,6 +70,8 @@ const Song: Component<SongProps> = (props) => {
       moods={props.moods}
       effects={true}
       breathe={true}
+      interlock={true}
+      timbreDna={true}
       humanize={HUMANIZE}
       volume={props.volume ?? 0}
       onKeyChange={props.onKeyChange}
