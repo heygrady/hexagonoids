@@ -1,5 +1,8 @@
 import {
   createTraining,
+  extractLinkWeights,
+  type OptimizerState,
+  polishChampionAsync,
   SUPPORTED_ALGORITHMS,
 } from '@heygrady/hexagonoids-demo'
 import {
@@ -59,6 +62,29 @@ const METHODS: Record<GoalName, AlgorithmName> = {
   generalist: 'CPPN',
 }
 
+/** Hybrid CPPN → SNES starts once a population has matured past this generation. */
+const HYBRID_START_GENERATION = 60
+/** Run a short SNES polish burst every N generations once hybrid mode is active. */
+const SNES_CADENCE = 5
+const SNES_BURST_STEPS = 2
+const SNES_POPULATION_SIZE = 20
+const SNES_WORLD_SIZE = 20
+const SNES_GAMES = 20
+const SNES_ROUNDS = 2
+
+/** Keep existing SNES state only when it still matches the champion's link count. */
+function compatibleOptimizerState(
+  state: OptimizerState | undefined,
+  champion: Champion
+): OptimizerState | undefined {
+  if (state === undefined) return undefined
+  try {
+    return extractLinkWeights(champion).length === state.dim ? state : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * A population with pilots for a game. It goes on from the last visit, and is saved each time that it stops to evolve. Each learns on
  * its own world, with as much rock as there is.
@@ -68,11 +94,18 @@ const METHODS: Record<GoalName, AlgorithmName> = {
  */
 async function pilotTraining(id: PopulationId): Promise<EvolutionSession> {
   const goal = goalOf(id)
-  const { averages: before = [], origin } = (await loadNewest(id)) ?? {}
-  let averages = before
+  const world = isColony(id) ? id : undefined
+  const saved = await loadNewest(id)
+  let averages = saved?.averages ?? []
+  const origin = saved?.origin
+  let optimizerState = saved?.optimizerState
+  let bestPolished: Champion | undefined =
+    saved?.champion !== undefined && optimizerState !== undefined
+      ? saved.champion
+      : undefined
   const session = createTraining({
     goal,
-    world: isColony(id) ? id : undefined,
+    world,
     method: METHODS[goal],
     seed: rng.derive(id).toSeed(),
     workers,
@@ -90,9 +123,50 @@ async function pilotTraining(id: PopulationId): Promise<EvolutionSession> {
     }
   }
 
+  let polishRuns = 0
+  const polishIfReady = async (champion: Champion): Promise<Champion> => {
+    if (champion.generation < HYBRID_START_GENERATION) return champion
+    if (champion.generation % SNES_CADENCE !== 0) {
+      return bestPolished !== undefined &&
+        bestPolished.fitness >= champion.fitness
+        ? { ...bestPolished, generation: champion.generation }
+        : champion
+    }
+    const baseState = compatibleOptimizerState(optimizerState, champion)
+    try {
+      const result = await polishChampionAsync(champion, {
+        optimizer: 'SNES',
+        state: baseState,
+        goal,
+        world,
+        populationSize: SNES_POPULATION_SIZE,
+        worldSize: SNES_WORLD_SIZE,
+        games: SNES_GAMES,
+        rounds: SNES_ROUNDS,
+        steps: SNES_BURST_STEPS,
+        preserveGeneration: true,
+        seed: rng.derive(`${id}:snes:${polishRuns++}`).toSeed(),
+      })
+      optimizerState = result.state
+      if (
+        bestPolished === undefined ||
+        result.champion.fitness >= bestPolished.fitness
+      ) {
+        bestPolished = result.champion
+      }
+      return bestPolished.fitness >= champion.fitness
+        ? { ...bestPolished, generation: champion.generation }
+        : champion
+    } catch {
+      return champion
+    }
+  }
+
   let trial: Promise<void> | undefined
-  session.onGeneration = (generation: GenerationReport) => {
-    trial ??= tryChampion(generation.champion)
+  session.onGeneration = async (generation: GenerationReport) => {
+    const champion = await polishIfReady(generation.champion)
+    generation.champion = champion
+    trial ??= tryChampion(champion)
     generation.averages = averages
     if (origin !== undefined) generation.origin = origin
   }
@@ -104,9 +178,21 @@ async function pilotTraining(id: PopulationId): Promise<EvolutionSession> {
     await trial
     const { checkpoint } = session
     if (checkpoint !== undefined && checkpoint !== old) {
-      await savePopulation(id, checkpoint, {
+      const savedCheckpoint =
+        bestPolished !== undefined &&
+        bestPolished.fitness >= checkpoint.champion.fitness
+          ? {
+              ...checkpoint,
+              champion: {
+                ...bestPolished,
+                generation: checkpoint.generation,
+              },
+            }
+          : checkpoint
+      await savePopulation(id, savedCheckpoint, {
         averages,
         ...(origin !== undefined && { origin }),
+        ...(optimizerState !== undefined && { optimizerState }),
       })
     }
     return reason

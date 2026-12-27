@@ -8,9 +8,12 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { createTraining } from '../src/createTraining.js'
 import {
+  buildPolishWorlds,
   extractLinkWeights,
   type OptimizerName,
   polishChampion,
+  polishChampionAsync,
+  type WorldEvaluationTask,
 } from '../src/polish.js'
 
 describe('polishChampion', () => {
@@ -97,5 +100,78 @@ describe('polishChampion', () => {
 
     expect(result.steps).toBe(1)
     expect(result.state.type).toBe(expectedType)
+  })
+
+  it('keeps mirror pairs in the same world and matches polishChampion asynchronously', async () => {
+    const training = createTraining({
+      method: 'CPPN',
+      goal: 'hunter',
+      populationSize: 8,
+      games: 2,
+      maxTicks: 60,
+      seed: 'polish-async-base',
+    })
+    await training.evolve({ generations: 1 })
+    const base = training.checkpoint?.champion
+    if (base == null) throw new Error('Expected base champion')
+
+    const options = {
+      optimizer: 'SNES' as const,
+      goal: 'hunter' as const,
+      populationSize: 6,
+      worldSize: 4,
+      games: 2,
+      rounds: 2,
+      maxTicks: 40,
+      steps: 2,
+      seed: 'snes-async-det',
+    }
+
+    const syncResult = polishChampion(base, options)
+    const asyncResult = await polishChampionAsync(base, options)
+
+    expect(extractLinkWeights(asyncResult.champion)).toEqual(
+      extractLinkWeights(syncResult.champion)
+    )
+    expect(asyncResult.state).toEqual(syncResult.state)
+
+    // Custom evaluateWorld callback receives all worlds with mirror pairs co-located.
+    const seenTasks: WorldEvaluationTask[] = []
+    let activeCalls = 0
+    let maxConcurrency = 0
+    const custom = await polishChampionAsync(base, {
+      ...options,
+      steps: 1,
+      preserveGeneration: true,
+      evaluateWorld: async (task) => {
+        seenTasks.push(task)
+        activeCalls++
+        maxConcurrency = Math.max(maxConcurrency, activeCalls)
+        await Promise.resolve()
+        activeCalls--
+        return task.weights.map((w) => -(w[0] ?? 0))
+      },
+    })
+
+    expect(custom.champion.generation).toBe(base.generation)
+    expect(seenTasks.length).toBeGreaterThan(1)
+    expect(maxConcurrency).toBeGreaterThan(1)
+    for (const task of seenTasks) {
+      expect(task.indices.length % 2).toBe(0)
+      for (let i = 0; i < task.indices.length; i += 2) {
+        const a = task.indices[i]
+        const b = task.indices[i + 1]
+        expect(a).toBeDefined()
+        expect(b).toBe((a ?? -1) + 1)
+      }
+    }
+    expect(
+      buildPolishWorlds(
+        Array.from({ length: 6 }, () => new Float64Array([1])),
+        { derive: () => ({ gen: () => 0.5, toSeed: () => 's' }) } as never,
+        2,
+        4
+      )
+    ).toHaveLength(4)
   })
 })
