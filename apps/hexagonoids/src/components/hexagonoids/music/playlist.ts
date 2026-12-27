@@ -32,7 +32,6 @@ export function buildPlacePlaylist(
       },
       `${visitSeed}-${track.sheet}-${track.style}-${i}`
     )
-    // Lock tempo to `baseTempo` verbatim (style presets may apply a tempo scale inside assembleSong).
-    return sheet.tempo === baseTempo ? sheet : { ...sheet, tempo: baseTempo }
+    return sheet
   })
 }

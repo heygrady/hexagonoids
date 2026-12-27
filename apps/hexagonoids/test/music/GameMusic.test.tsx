@@ -18,8 +18,16 @@ vi.mock('@heygrady/solid-tone/primitives', () => ({ useUpstream: () => null }))
 vi.mock('../../src/components/hexagonoids/menu/GameScreenProvider', () => {
   const [paused, setPaused] = createSignal(false)
   mocks.setPaused = setPaused
-  return { useGameScreen: () => ({ paused }) }
+  return {
+    useGameScreen: () => ({
+      paused,
+      screen: () => ({ phase: 'title', sub: null }),
+    }),
+  }
 })
+vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
+  useEngine: () => ({ state: { world: { id: 'home' } } }),
+}))
 vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
   const [music, setMusicOn] = createSignal(true)
   mocks.setMusicOn = setMusicOn
@@ -30,13 +38,16 @@ vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
   }
 })
 vi.mock('../../src/components/hexagonoids/music/useMoods', () => ({
-  useMoods: () => () => ({ energy: 0.5, brightness: 0.5, space: 0.5 }),
-  useCue: () => () => 'cruise',
-  useTrack: () => () => ({
-    sheet: 'nightdrive-1',
-    style: 'nightdrive',
-    rig: 'nightdrive',
-    tempoBars: 8,
+  useMusicDirector: () => ({
+    moods: () => ({ energy: 0.5, brightness: 0.5, space: 0.5 }),
+    cue: () => 'cruise',
+    track: () => ({
+      sheet: 'nightdrive-1',
+      style: 'nightdrive',
+      rig: 'nightdrive',
+      tempoBars: 8,
+    }),
+    seed: 42,
   }),
 }))
 vi.mock('../../src/components/hexagonoids/music/MusicRoom', () => ({
@@ -54,8 +65,8 @@ vi.mock('../../src/components/hexagonoids/music/Song', () => ({
     return null
   },
 }))
-vi.mock('../../src/components/hexagonoids/music/StingerPlayer', () => ({
-  default: () => null,
+vi.mock('@heygrady/tone-session/stingers', () => ({
+  StingerPlayer: () => null,
 }))
 
 import { GameMusic } from '../../src/components/hexagonoids/music/GameMusic'
