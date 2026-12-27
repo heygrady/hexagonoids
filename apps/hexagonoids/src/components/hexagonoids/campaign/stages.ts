@@ -24,7 +24,7 @@ export const pilotsByPlace: PilotsOn = (_, place) => ON_ANY_WORLD[place] ?? 8
  * What makes a campaign harder from world to world. Pilots count much more than rocks, because they make points together. This line
  * chooses their table, and nothing else knows about it.
  */
-const pilotsOn = pilotsBySize
+const pilotsOn = pilotsByPlace
 
 /** What a game is like on this world, when so many worlds are won already. */
 export function stageOf(world: World, won: number) {

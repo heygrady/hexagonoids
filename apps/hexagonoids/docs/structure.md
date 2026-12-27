@@ -277,7 +277,7 @@ The arena, from world to world. `campaign/campaign.ts` has the rules and what is
 
 - **The order** comes from the league of the arena when a campaign begins, the weakest world first (`orderByLeague`).
 - **How hard it is** goes by the place in the order: `campaign/stages.ts` has the rocks and the pilots of all ten. There are two tables for the
-  pilots, and one line chooses. `pilotsBySize`, which is in use, gives a giant more pilots than a small world. `pilotsByPlace` goes by the place alone.
+  pilots, and one line chooses. `pilotsByPlace`, which is in use, goes by the place alone. `pilotsBySize` gives a giant more pilots than a small world.
 - **Who wins a round** is in `campaign/roundPoints.ts`: the player, with more points than all pilots of the world together have made in this round.
   Two of three rounds open the next world. Fewer, and the next three rounds begin at once on the same one.
 - **The flight** (`campaign/crossing.ts`) goes up to the map, over to the next world and down with 3, 2, 1. It uses the overseer's map,

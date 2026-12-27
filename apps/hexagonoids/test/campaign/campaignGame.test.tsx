@@ -131,18 +131,18 @@ it('goes from world to world, each with more rocks and more pilots', async () =>
   seen.push([state.world.id, state.players.size - 1, state.globeRocks])
   expect(seen).toEqual([
     ['pale', 3, STAGE_ROCKS[0]],
-    ['rust', 5, STAGE_ROCKS[1]],
-    ['haze', 8, STAGE_ROCKS[2]],
+    ['rust', 4, STAGE_ROCKS[1]],
+    ['haze', 5, STAGE_ROCKS[2]],
   ])
   expect(texts[0]).toContain('You won 3 of 3. Next: Rust')
   expect(texts[1]).toContain('You won 2 of 3. Next: Haze')
-  // There are five pilots on Rust.
-  expect(texts[1]).toContain('Round 1 lost: you 2000, Rust 5000')
-  expect(texts[1]).toContain('Round 3 won: you 9000, Rust 5000')
+  // There are four pilots on Rust.
+  expect(texts[1]).toContain('Round 1 lost: you 2000, Rust 4000')
+  expect(texts[1]).toContain('Round 3 won: you 9000, Rust 4000')
   expect(saved()).toMatchObject({
     won: [
       { points: 27_000, theirs: 9000, tries: 1 },
-      { points: 20_000, theirs: 15_000, tries: 1 },
+      { points: 20_000, theirs: 12_000, tries: 1 },
     ],
     lost: 0,
   })
