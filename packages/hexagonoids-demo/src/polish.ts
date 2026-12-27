@@ -6,11 +6,7 @@ import {
   GOALS,
   scoreTogetherBatch,
 } from '@heygrady/hexagonoids-environment'
-import {
-  nodeKeyToType,
-  NodeType,
-  toNodeKey,
-} from '@neat-evolution/core'
+import { nodeKeyToType, NodeType, toNodeKey } from '@neat-evolution/core'
 import {
   AntitheticES,
   CMAES,
@@ -148,7 +144,8 @@ export function pruneChampionLinks(
   const factoryOptions = cloned.genome.factoryOptions as
     | LinkFactoryShape
     | undefined
-  const links = factoryOptions?.links
+  if (factoryOptions === undefined) return cloned
+  const links = factoryOptions.links
   if (!Array.isArray(links) || links.length <= minLinks) {
     return cloned
   }

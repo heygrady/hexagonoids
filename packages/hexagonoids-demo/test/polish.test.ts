@@ -4,7 +4,7 @@ import {
   setAcceleratedRunner,
   tryAutoLoadNodeRunner,
 } from '@heygrady/hexagonoids-environment'
-import { NodeType, toNodeKey } from '@neat-evolution/core'
+import { Activation, NodeType, toNodeKey } from '@neat-evolution/core'
 import { championExecutor } from '@neat-evolution/evolution-session'
 import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -200,7 +200,7 @@ describe('pruneChampionLinks', () => {
 
     const synthetic = structuredClone(base)
     const factory = synthetic.genome.factoryOptions as {
-      hiddenNodes: Array<[number, number, number]>
+      hiddenNodes: Array<[number, number, Activation]>
       links: Array<[number, number, number, number]>
     }
     const in0 = toNodeKey(NodeType.Input, 0)
@@ -210,8 +210,8 @@ describe('pruneChampionLinks', () => {
     const hidOrphan = toNodeKey(NodeType.Hidden, 901)
 
     factory.hiddenNodes = [
-      [900, 0, 0],
-      [901, 0, 0],
+      [900, 0, Activation.Sigmoid],
+      [901, 0, Activation.Sigmoid],
     ]
     factory.links = [
       [in0, hidUsed, 0.8, 1],
@@ -282,9 +282,13 @@ describe('pruneChampionLinks', () => {
               aliveFrames: 10,
               elapsedTicks: 10,
               timeAlive: 330,
+              timeMoving: 330,
               deaths: 1,
               shotsFired: 1,
+              thrustFrames: 10,
               fireFrames: 1,
+              leftFrames: 0,
+              rightFrames: 0,
               distanceTraveled: 1,
               hits: [],
             },

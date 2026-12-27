@@ -101,9 +101,7 @@ interface SavedWorldScheduleState {
   hallOfFame?: unknown[]
 }
 
-function resolveHallOfFame(
-  option: WorldScheduleOptions['hallOfFame']
-): {
+function resolveHallOfFame(option: WorldScheduleOptions['hallOfFame']): {
   snapshotGenerations: Set<number>
   maxOpponents: number
   opponents: AnyGenome[]
@@ -202,9 +200,7 @@ export function createWorldSchedule({
           .map(({ entry }) => entry)
         for (let i = 0; i < line.length; i += networks) {
           const world = line.slice(i, i + networks)
-          worlds.push(
-            hofEntries.length > 0 ? [...world, ...hofEntries] : world
-          )
+          worlds.push(hofEntries.length > 0 ? [...world, ...hofEntries] : world)
         }
       }
 

@@ -152,14 +152,18 @@ describe('scoreTogetherBatch', () => {
           metrics: group.map((_, i) => [
             {
               score: (i + 1) * 10,
-              aliveFrames: 1,
-              elapsedTicks: 1,
-              timeAlive: 33,
+              aliveFrames: 1000,
+              elapsedTicks: 1000,
+              timeAlive: 30_000,
+              timeMoving: 30_000,
               deaths: 1,
-              shotsFired: 0,
-              fireFrames: 0,
-              distanceTraveled: 0,
-              hits: [],
+              shotsFired: 1,
+              thrustFrames: 1000,
+              fireFrames: 1,
+              leftFrames: 0,
+              rightFrames: 0,
+              distanceTraveled: 1,
+              hits: [{ what: 'rock', points: (i + 1) * 10, speed: 1 }],
             },
           ]),
           closeCallShares: group.map(() => null),
@@ -174,7 +178,7 @@ describe('scoreTogetherBatch', () => {
     const opponents = [mockPacked(90), mockPacked(91)]
     const results = scoreTogetherBatch(
       groups,
-      { ...GOALS.miner, survival: 0, closeCalls: false },
+      { ...GOALS.miner, closeCalls: false },
       2,
       ['batch-0', 'batch-1'],
       { opponents }

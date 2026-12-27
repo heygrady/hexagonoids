@@ -147,10 +147,11 @@ describe('createWorldSchedule', () => {
   })
 
   it('snapshots Hall-of-Fame opponents deterministically, filters their scores, and persists across save/restore', async () => {
-    const genomes = Array.from(
-      { length: 4 },
-      (_, i): GenomeEntry => [0, i, { id: `g-${i}` } as unknown as AnyGenome]
-    )
+    const genomes = Array.from({ length: 4 }, (_, i): GenomeEntry => [
+      0,
+      i,
+      { id: `g-${i}` } as unknown as AnyGenome,
+    ])
     const seenWorlds: number[][] = []
     const makeContext = (): Partial<EvaluationSchedulerContext> => ({
       rng: createRNG('hof'),
