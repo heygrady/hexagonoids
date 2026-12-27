@@ -1,6 +1,5 @@
 import {
   GLOBE_ROCKS,
-  HOME,
   isWorldId,
   type World,
   type WorldId,
@@ -14,19 +13,6 @@ export const SETTINGS_KEY = 'hexagonoids:settings'
 /** Without any, the player is alone with the rocks. */
 export const FEWEST_OPPONENTS = 0
 export const MOST_OPPONENTS = 10
-
-/**
- * How many opponents a world has for a number that the player chose. On Home it is that number.
- *
- * Opponents come in around the player, wherever that is. So a world with twice the radius has four times the ground, but only
- * twice as many of them are needed to meet one as often. There are never more than the board has lines. Only a player who chose
- * to be alone is alone.
- */
-export const opponentsOn = ({ radius }: World, chosen: number): number => {
-  if (chosen === 0) return 0
-  const wanted = Math.round((chosen * radius) / HOME.radius)
-  return Math.max(1, Math.min(MOST_OPPONENTS, wanted))
-}
 
 /** How many ships the overseer's world can have. With 30, each has about a screen of the globe for itself. */
 export const SHIP_COUNTS = ['10', '30', '60'] as const
@@ -57,7 +43,7 @@ export interface GameSettings {
   sound: boolean
   /** The world that the arena is on. If it is not open any more, that is Home. */
   arenaWorld: WorldId
-  /** How many other ships there are in the arena. */
+  /** How many other ships there are in the arena, on every world. The board has a line for each of ten. */
   opponents: number
   /** How full of rocks the arena is. A player who is alone starts with so many, and more and more come. */
   rocks: RockLevel

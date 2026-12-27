@@ -144,9 +144,9 @@ it('has the rules of Home on every world, and envoys from all of them', async ()
   frames()
   expect(state.world.id).toBe('pale')
   expect(state.mode).toBe('arena')
-  // Eight opponents on Home are four here. One of them lives here.
+  // As many opponents as on Home. One of them lives here.
   const pilots = [...state.players.values()].filter(isPilot)
-  expect(pilots.map(({ from }) => from)).toEqual(COLONY_IDS.slice(0, 4))
+  expect(pilots.map(({ from }) => from)).toEqual(COLONY_IDS.slice(0, 8))
   safeFrames(10)
   const opponents = screen.getByRole('list', { name: 'Opponents' })
   expect(opponents).toHaveTextContent(/Pale.*Rust.*Haze.*Cinder/)

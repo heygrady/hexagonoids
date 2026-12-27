@@ -22,7 +22,6 @@ import {
   nextZoom,
   type Zoom,
 } from '../src/components/hexagonoids/frame/zoom'
-import { opponentsOn } from '../src/components/hexagonoids/menu/settings'
 import { FIELD_OF_VIEW } from '../src/components/hexagonoids/render/camera'
 import { createRenderer } from '../src/components/hexagonoids/render/renderer'
 import {
@@ -119,7 +118,7 @@ async function look({ sees, over = false, ...what }: Look) {
   const world = worldOf(id)
   const game = createGame({ seed: `look-${id}`, world })
   const { state, rng, tick } = game
-  startArena(state, DEFAULT_PLAYER_ID, opponentsOn(world, 8), rng)
+  startArena(state, DEFAULT_PLAYER_ID, 8, rng)
   const place = {
     x: Math.cos(lat * RAD) * Math.cos(lng * RAD),
     y: Math.sin(lat * RAD),

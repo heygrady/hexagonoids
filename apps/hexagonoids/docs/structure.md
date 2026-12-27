@@ -88,8 +88,8 @@ makes everything that depends on it anew when a game starts on another world: th
 tells the renderer which ball to draw. The camera is as high over the ground everywhere, so a ship is as large on the screen as on Home.
 Things behind the horizon are not drawn. On a small world that is much of what is near, and the ball lets light through.
 
-The address `?world=pale` puts the page on another world, and opens that one in the arena for this visit. The numbers of opponents and ships in
-the menu are those of Home, and `menu/settings.ts` makes them fit.
+The address `?world=pale` puts the page on another world, and opens that one in the arena for this visit. The number of the overseer's ships in
+the menu is that of Home, and `menu/settings.ts` makes it fit. The number of opponents is the same on every world.
 
 **The light of a world** is in `worlds/worldLights.ts`: a colour over each pole, and how bright it is. The ground is grey everywhere, ships
 and rocks are white, and nothing is painted. Most worlds have a `rig` with more: a third colour, a sharp edge, bands, a glow from the planet, a
@@ -230,7 +230,7 @@ This is the main game: three rounds on the whole globe, against other ships or [
 it. The rules of the arena, its pilots and the numbers that tune it are in
 [the engine's docs](../../../packages/hexagonoids-engine/docs/arena.md). The app adds this:
 
-- **Choices.** `menu/ArenaScreen.tsx` has 0 to 10 opponents, how many rocks there are, and who flies. The engine takes a number
+- **Choices.** `menu/ArenaScreen.tsx` has 0 to 10 opponents, and how many rocks there are. The engine takes a number
   of rocks for the whole globe. The three words for it are only here: `ROCKS` in `menu/settings.ts`.
 - **Pilots.** `engine/useGameLoop.ts` asks a pilot for the keys of each opponent. The pilots are networks that
   [learn when they lose a ship](#pilots-that-learn), and each new ship gets the newest. Until there is one, the ship
@@ -276,7 +276,7 @@ The row "World" goes through Home and every world that was ever won in the campa
 
 - **A world stays open for ever.** `campaign/wonWorlds.ts` keeps them apart from the campaign, which can start over. When a world is won for the
   first time, the last board of that game says so.
-- **The rules are those of Home,** with envoys of all worlds, and with the opponents and the rocks scaled to the ground.
+- **The rules are those of Home,** with envoys of all worlds. The rocks are scaled to the ground. The opponents are not: as many come as the row says, or small worlds would be too easy.
 - **The league counts on Home only** (`league/useLeague.ts`). Else the order of the campaign would depend on where the player likes to be.
 - **The globe behind the menu is that world,** with its light and its rocks. It changes in one step, without a flight.
 - **High scores** have the world of the game. The lists do not show it, and all worlds share them.

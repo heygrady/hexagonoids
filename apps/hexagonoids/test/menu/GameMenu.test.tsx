@@ -111,10 +111,7 @@ vi.mock(
 
 import { LEAGUE_KEY } from '../../src/components/hexagonoids/league/league'
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
-import {
-  opponentsOn,
-  SETTINGS_KEY,
-} from '../../src/components/hexagonoids/menu/settings'
+import { SETTINGS_KEY } from '../../src/components/hexagonoids/menu/settings'
 import type { AppMode } from '../../src/components/hexagonoids/types'
 import { COLONY_IDS } from '../../src/components/hexagonoids/worlds/colonies'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
@@ -1132,9 +1129,8 @@ describe('arena', () => {
     expect(world).toHaveAttribute('aria-valuetext', 'Pale')
     press(' ')
     expect(state.world).toEqual(worldOf('pale'))
-    // With the player, and half as many opponents as on Home.
-    expect(opponentsOn(state.world, 8)).toBe(4)
-    expect(state.players.size).toBe(5)
+    // The player and the eight that the row says, also on a small world.
+    expect(state.players.size).toBe(9)
   })
 
   it('does not leave its crowd of rocks behind the title', async () => {

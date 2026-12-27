@@ -59,7 +59,7 @@ import {
   type ScreenState,
   screenAt,
 } from './screenState'
-import { opponentsOn, ROCKS, rocksOfWorld, shipsOn } from './settings'
+import { ROCKS, rocksOfWorld, shipsOn } from './settings'
 import { useSettings } from './SettingsProvider'
 
 /** Put the game on a world, if it is not there already. */
@@ -155,9 +155,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const [away, setAway] = createSignal(false)
 
   const enterArena = (state: GameState, world: WorldId) => {
-    const { opponents: chosen, rocks } = settings()
+    const { opponents, rocks } = settings()
     goTo(state, world)
-    const opponents = opponentsOn(state.world, chosen)
     const amount = ROCKS[rocks]
     startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
     sendEnvoys(state)

@@ -13,7 +13,7 @@ A world that is won in the campaign opens in the arena. At the same time the cho
 
 - **A world stays open for ever,** also when the campaign starts over. So the won worlds have a place of their own in storage
   (`campaign/wonWorlds.ts`). The worlds of the campaign that is saved count too, because the first campaigns did not write it down.
-- **The rules are those of Home:** three rounds, envoys of all worlds, and the opponents and rocks that the player chose, scaled to the ground.
+- **The rules are those of Home:** three rounds, envoys of all worlds, and the opponents and rocks that the player chose. The rocks are scaled to the ground, the opponents are not.
 - **The league counts on Home only.** Else the order of the campaign would depend on where the player likes to be.
 - **All scores go on the same two lists for now,** with the world of each one.
 - **The game always flies with the current populations.** Heroes and fresh populations are gone. Heroes that a browser has saved stay there, and
@@ -42,10 +42,10 @@ A world that is won in the campaign opens in the arena. At the same time the cho
 
 ## Open questions
 
-- **How many opponents small worlds have.** The number is for Home, so 8 are 4 on Pale and 5 on Rust. In the campaign there are 8 and 9, so the
-  arena is much easier there.
+- None.
 
 ## Log
 
 - 2026-12-26: built, and the tests of the changed parts pass.
 - 2026-12-26: finished. It waits for the owner to play it.
+- 2026-12-26: the number of opponents is no longer scaled. Eight are eight on Pale, too, as in the campaign. Four were far too easy there.
