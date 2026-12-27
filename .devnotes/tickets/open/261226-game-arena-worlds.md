@@ -29,7 +29,7 @@ A world that is won in the campaign opens in the arena. At the same time the cho
 - [x] The population row, heroes and fresh pilots are gone, with their tests and telemetry.
 - [x] "Reset population" in the settings, on a second press.
 - [x] `structure.md`, the older tickets and the changesets say the same.
-- [ ] The whole test suite and the browser suite pass, and there is a build with telemetry to play.
+- [x] The whole test suite and the browser suite pass, and there is a build with telemetry to play.
 - [ ] The owner has played it.
 
 ## How to check
@@ -48,3 +48,4 @@ A world that is won in the campaign opens in the arena. At the same time the cho
 ## Log
 
 - 2026-12-26: built, and the tests of the changed parts pass.
+- 2026-12-26: finished. It waits for the owner to play it.

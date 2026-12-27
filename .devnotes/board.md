@@ -12,7 +12,8 @@ and [alone](tickets/open/261226-game-arena-alone.md), and say if the numbers are
 look at [the eleven worlds](tickets/open/261226-game-worlds.md), of which three have to be played;
 fly over [the map of the worlds](tickets/open/261226-game-solar-map.md) and play below [its sky](tickets/open/261226-game-sky.md);
 say if [the eclipses](tickets/open/261226-game-world-lights.md) are too dark or too often; meet
-[the envoys of the worlds](tickets/open/261226-game-world-populations.md); go on [the campaign](tickets/open/261226-game-campaign.md); who flies in
+[the envoys of the worlds](tickets/open/261226-game-world-populations.md); go on [the campaign](tickets/open/261226-game-campaign.md),
+and play the arena on [a world that was won](tickets/open/261226-game-arena-worlds.md); who flies in
 the first seconds of its [training](tickets/open/261225-agents-learning-pilots.md#the-first-seconds); how many explosions are
 [too many](tickets/open/261225-agents-learning-pilots.md#open-questions); whether
 [standing still](tickets/open/261225-game-standing-still.md) should pay less; what else a complete game needs, and where the training gym fits
