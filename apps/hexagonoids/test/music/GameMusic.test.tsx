@@ -53,6 +53,9 @@ vi.mock('../../src/components/hexagonoids/music/Song', () => ({
     return null
   },
 }))
+vi.mock('../../src/components/hexagonoids/music/StingerPlayer', () => ({
+  default: () => null,
+}))
 
 import { GameMusic } from '../../src/components/hexagonoids/music/GameMusic'
 

@@ -2,7 +2,7 @@ import { nightdrive as nightdriveRig } from '@heygrady/tone-session/rigs'
 import { Soundtrack } from '@heygrady/tone-session/soundtrack'
 import type { SongSheet } from '@heygrady/tone-song'
 import { library, sheets } from '@heygrady/tone-song/outrun'
-import { type Component, createMemo } from 'solid-js'
+import { type Component, createEffect, createMemo } from 'solid-js'
 
 import { GLIDE_TEMPO_BARS, type Moods, type TrackChoice } from './moods'
 import { buildPlacePlaylist } from './playlist'
@@ -15,6 +15,8 @@ export interface SongProps {
   track?: TrackChoice
   /** Volume in dB (0 dB default; -Infinity mutes). */
   volume?: number
+  /** Notifies the host whenever the active generative song's key changes. */
+  onKeyChange?: (key: string) => void
 }
 
 const DEFAULT_TRACK: TrackChoice = {
@@ -47,6 +49,11 @@ const Song: Component<SongProps> = (props) => {
     cache.set(key, generated)
     return generated
   })
+
+  createEffect(
+    () => playlist()[0]?.key ?? sheets[0]?.key ?? 'A minor',
+    (key) => props.onKeyChange?.(key)
+  )
 
   return (
     <Soundtrack

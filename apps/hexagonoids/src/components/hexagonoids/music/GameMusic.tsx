@@ -19,6 +19,7 @@ import { MusicRoom } from './MusicRoom'
 import { useMoods, useTrack } from './useMoods'
 
 const Song = lazy(() => import('./Song'))
+const Stingers = lazy(() => import('./StingerPlayer'))
 
 /** Whether the tab is in front. */
 function createTabInFront() {
@@ -46,6 +47,7 @@ export const GameMusic: Component = () => {
     settings().music && settings().musicVolume > 0 && isInFront()
   const isLoaded = createMemo((before?: boolean) => before || isPlaying())
   const sounds = useUpstream()
+  const [activeKey, setActiveKey] = createSignal('A minor')
 
   return (
     <Errored fallback={(error) => <Failed error={error()} />}>
@@ -57,6 +59,12 @@ export const GameMusic: Component = () => {
                 playing={isPlaying()}
                 moods={moods()}
                 track={track()}
+                volume={musicVolumeDb(settings().musicVolume)}
+                onKeyChange={setActiveKey}
+              />
+              <Stingers
+                playing={isPlaying()}
+                activeKey={activeKey()}
                 volume={musicVolumeDb(settings().musicVolume)}
               />
             </Loading>
