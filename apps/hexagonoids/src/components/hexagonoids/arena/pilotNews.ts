@@ -15,26 +15,26 @@ let atStart: Progress | undefined
 export const gameNews = (progress: Progress | undefined): string | undefined =>
   describeGrowth(atStart, progress)
 
-/** Follows the rounds of a game. Call it for each picture, with how far the pilots are by then. */
-export function watchNews(): (
-  state: Pick<GameState, 'startedAt' | 'endedAt'>,
-  progress: Progress | undefined
-) => void {
+/** Follows the rounds of a game. `progress` tells how far the pilots are by then. Call what this returns for each picture. */
+export function watchNews(
+  progress: () => Progress | undefined
+): (state: Pick<GameState, 'startedAt' | 'endedAt'>) => void {
   let startedAt: number | null = null
   let endedAt: number | null = null
   /** How far they were at the end of the last round, or at the start of the game. */
   let before: Progress | undefined
 
-  return (state, progress) => {
+  return (state) => {
     if (state.startedAt !== startedAt) {
       startedAt = state.startedAt
-      atStart = progress
-      before = progress
+      atStart = progress()
+      before = atStart
     }
     if (state.endedAt === endedAt) return
     endedAt = state.endedAt
     if (endedAt === null) return
-    setRoundNews(describeGrowth(before, progress))
-    before = progress
+    const now = progress()
+    setRoundNews(describeGrowth(before, now))
+    before = now
   }
 }

@@ -5,7 +5,7 @@ import {
   startArena,
   Vector3,
 } from '@heygrady/hexagonoids-engine'
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import {
   BOARD_MS,
@@ -19,7 +19,13 @@ import {
   type LineStyle,
   type Pen,
 } from '../../src/components/hexagonoids/frame/lines'
+import {
+  clearLeague,
+  sendEnvoys,
+} from '../../src/components/hexagonoids/league/league'
 import { createLists } from '../../src/components/hexagonoids/render/instances'
+
+beforeEach(clearLeague)
 
 const FRAME = 16
 
@@ -212,10 +218,42 @@ it('opens after the crash into the result of all, without a jump, and folds up a
   expect(furthest).toBeLessThan(HALF_SCREEN * 0.06)
 })
 
+it('says where the envoys are from while it is open, and only then', () => {
+  const { score, draw, endRound, state, wait } = start()
+  sendEnvoys(state)
+  score(2000, 300, 100, 300, 0)
+  const before = draw()
+  expect(before.labels).toEqual([])
+  endRound()
+  wait(CRASH_MS)
+  const [opening] = wait(3 * FRAME).labels
+  expect(opening?.opacity).toBeLessThan(0.3)
+
+  const { labels, ships, words } = wait(1000)
+  expect(whats(labels)).toEqual(['Moon', 'Mars', 'Venus', 'Mercury'])
+  // Each stands on the line of its ship, between that and the points.
+  const opponents = ships.filter(({ what }) => what !== 'player')
+  for (const [i, { bottom, opacity, size, x }] of labels.entries()) {
+    const ship = opponents[i]
+    expect(bottom + size / 2).toBeCloseTo(
+      (ship?.bottom ?? 0) + (ship?.size ?? 0) / 2
+    )
+    expect(x).toBeGreaterThan(ship?.x ?? 0)
+    expect(x).toBeLessThan(words[0]?.x ?? 0)
+    expect(opacity).toBe(1)
+  }
+  wait(BOARD_MS)
+  state.nextRoundAt = state.now + 3000
+  const after = wait(1000)
+  expect(after.labels).toEqual([])
+  expect(after.ships.map(({ x }) => x)).toEqual(before.ships.map(({ x }) => x))
+})
+
 it('has room for the largest board that there can be', () => {
   const { board, notes, draw, endRound, score, state, wait } = start({
     opponents: 10,
   })
+  sendEnvoys(state)
   score(...Array.from({ length: 11 }, () => 888_888))
   endRound()
   wait(CRASH_MS + 1000)

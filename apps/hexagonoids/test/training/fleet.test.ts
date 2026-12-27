@@ -27,11 +27,11 @@ const hero = (generation: number, average: number) => ({
   flights: 40,
 })
 
-function start() {
+function start(size?: number) {
   let progress: FleetProgress = {}
   const fleet = createFleet((next) => {
     progress = next
-  })
+  }, size)
   return {
     ...fleet,
     progress: () => progress,
@@ -63,19 +63,40 @@ it('lets heroes take turns', () => {
   expect(picks('miner', 4)).toEqual([9, 4, 7, 9])
 })
 
+it('gives the ships of a population that is alone several networks', () => {
+  const { setNewest, picks } = start(3)
+  const others = [4, 3, 2, 1].map(champion)
+  setNewest('miner', newest(5), others)
+  expect(picks('miner', 4)).toEqual([5, 4, 3, 5])
+  // The next ship gets the new champion, and the one who has been there longest leaves.
+  setNewest('miner', newest(6))
+  expect(picks('miner', 4)).toEqual([6, 5, 4, 6])
+  // One that starts from nothing has them one after another.
+  setNewest('hunter', newest(1))
+  expect(picks('hunter', 2)).toEqual([1, 1])
+  setNewest('hunter', newest(2))
+  expect(picks('hunter', 3)).toEqual([2, 1, 2])
+})
+
 describe('the average of pilots', () => {
   it('is that of the last trials, and unknown before the first one', () => {
     const { setNewest, progress } = start()
     setNewest('miner', newest(1))
-    expect(progress().miner).toEqual({ generations: 1, average: undefined })
+    expect(progress().miner).toMatchObject({
+      generations: 1,
+      average: undefined,
+    })
     setNewest('miner', newest(9, 3000, 2000))
-    expect(progress().miner).toEqual({ generations: 9, average: 2500 })
+    expect(progress().miner).toMatchObject({ generations: 9, average: 2500 })
   })
 
   it('is that of all heroes', () => {
     const { setHeroes, progress } = start()
     setHeroes('miner', [hero(9, 3000), hero(12, 1000)])
-    expect(progress().miner).toEqual({ generations: 12, average: 2000 })
+    expect(progress().miner).toMatchObject({
+      generations: 12,
+      average: 2000,
+    })
   })
 })
 
@@ -91,6 +112,26 @@ describe('how far several goals are', () => {
       average: 2500,
     })
     expect(together(fleet, ['hunter'])).toEqual(fleet.hunter)
+  })
+
+  it('counts once what several colonies brought from Earth', () => {
+    const colony = (generations: number, before: number) => ({
+      generations,
+      average: 1000,
+      origin: { goal: 'hunter' as const, generations: before },
+    })
+    const colonies: FleetProgress = {
+      mars: colony(2005, 2000),
+      pluto: colony(2012, 2010),
+      titan: colony(2000, 2000),
+      moon: { generations: 7, average: 1000 },
+    }
+    expect(together(colonies, ['titan'])?.generations).toBe(2000)
+    const all = together(colonies, ['mars', 'pluto', 'titan', 'moon'])
+    expect(all?.generations).toBe(2010 + 5 + 2 + 7)
+    // The best heroes can be older than the colony.
+    const heroes = { ...colonies, mars: colony(1500, 2000) }
+    expect(together(heroes, ['mars'])?.generations).toBe(1500)
   })
 
   it('has no average until each of them has one', () => {

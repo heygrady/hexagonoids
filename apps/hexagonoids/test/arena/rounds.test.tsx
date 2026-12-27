@@ -200,7 +200,13 @@ it('opens the scoreboard into the result, the best first, and folds it up again'
   const points = () =>
     listed('Points of round 1').map((line) => line.textContent)
   const result = points()
-  expect(result).toEqual(['2000', '300', '300', '100', '0'])
+  expect(result).toEqual([
+    'Mars 2000',
+    'You 300',
+    'Venus 300',
+    'Moon 100',
+    'Mercury 0',
+  ])
 
   // Whatever happens in the world, these points stay.
   for (const { id } of state.players.values()) {
@@ -212,10 +218,10 @@ it('opens the scoreboard into the result, the best first, and folds it up again'
   framesFor(BOARD_MS)
   expect(boardTitle()).toBeNull()
   expect(listed('Opponents').map((line) => line.textContent)).toEqual([
-    '0',
-    '0',
-    '0',
-    '0',
+    'Moon 0',
+    'Mars 0',
+    'Venus 0',
+    'Mercury 0',
   ])
 })
 

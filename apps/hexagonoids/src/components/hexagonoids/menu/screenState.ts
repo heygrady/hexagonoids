@@ -67,7 +67,7 @@ export function screenAt(phase: Phase, game: GameType = 'arena'): ScreenState {
   }
 }
 
-const isStartScreen = (sub: SubScreen | null): sub is GameType =>
+export const isStartScreen = (sub: SubScreen | null): sub is GameType =>
   sub === 'arena' || sub === 'overseer'
 
 /** Whether a game can start from here: from its own screen, or from its result. */

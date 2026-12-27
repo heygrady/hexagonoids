@@ -1,4 +1,8 @@
-import { type GameState, isOpponent } from '@heygrady/hexagonoids-engine'
+import {
+  type GameState,
+  isOpponent,
+  WORLDS,
+} from '@heygrady/hexagonoids-engine'
 
 import { lookOf } from '../ship/lookOf'
 import type { ShipLook } from '../ship/shipShapes'
@@ -9,6 +13,8 @@ export interface ScoreLine {
   id: string
   /** What stands before the points: the ship of the player, or a few words. */
   mark: { ship: ShipLook } | { words: string }
+  /** The world of an envoy. The others have none. */
+  from?: string
   score: number
   /** Its ship was lost, and the next one has not come in yet. */
   isAway: boolean
@@ -58,6 +64,7 @@ export function scoreLines(state: GameState, ranked = false): ScoreLine[] {
   return shown.map((player) => ({
     id: player.id,
     mark: { ship: lookOf(player) },
+    ...(player.from !== state.world.id && { from: WORLDS[player.from].name }),
     score: player.score,
     // The player has no ship then, and that is no news.
     isAway: isOpponent(player) && !player.alive,

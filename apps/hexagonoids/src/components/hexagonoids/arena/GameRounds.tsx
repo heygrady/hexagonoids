@@ -6,9 +6,8 @@ import { type Component, For, Show, untrack } from 'solid-js'
 import { DEFAULT_PLAYER_ID } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
-import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
-import { arenaProgress } from '../training/useArenaPilots'
+import { useProgress } from '../training/useArenaPilots'
 import { describeBest } from './aloneNews'
 import { gameNews } from './pilotNews'
 
@@ -32,7 +31,7 @@ const BEST_OPPONENT = {
  */
 export const GameRounds: Component = () => {
   const { rounds } = useEngine().state
-  const { settings } = useSettings()
+  const progress = useProgress()
   const { screen, highScores } = useGameScreen()
   const isAlone = rounds[0]?.length === 1
   const lines = isAlone ? [YOU] : [YOU, BEST_OPPONENT]
@@ -43,7 +42,7 @@ export const GameRounds: Component = () => {
           highScores.list('alone')[0]?.score,
           screen().lastGame?.row === 0
         )
-      : gameNews(arenaProgress(settings().opponents))
+      : gameNews(progress())
   )
 
   return (

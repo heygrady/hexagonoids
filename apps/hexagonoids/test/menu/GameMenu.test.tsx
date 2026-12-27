@@ -111,12 +111,14 @@ vi.mock(
   })
 )
 
+import { LEAGUE_KEY } from '../../src/components/hexagonoids/league/league'
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
 import {
   opponentsOn,
   SETTINGS_KEY,
 } from '../../src/components/hexagonoids/menu/settings'
 import type { AppMode } from '../../src/components/hexagonoids/types'
+import { COLONY_IDS } from '../../src/components/hexagonoids/worlds/colonies'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 import { blockStorage, stubStorage } from '../helpers/storage'
 
@@ -868,7 +870,9 @@ describe('arena', () => {
 
   /** The populations that learn now. */
   const learners = () => [...mocks.evolving.keys()].sort()
-  const ALL = ['generalist', 'hunter', 'miner']
+  const GOALS = ['generalist', 'hunter', 'miner']
+  /** The colonies whose envoys fly in the first game with eight opponents. */
+  const ENVOYS = COLONY_IDS.slice(0, 8)
   /** Picks a word for the population, and goes back to the first row. */
   const choosePopulation = (steps: number) => {
     for (let i = 0; i < steps; i++) click('Next Population')
@@ -880,10 +884,10 @@ describe('arena', () => {
     act(() => {})
   }
   /** Each population that learns has done a generation. */
-  const learn = (generation: number, prefix = '') =>
+  const learn = (generation: number, names: readonly string[] = ENVOYS) =>
     act(() => {
-      for (const goal of ALL) {
-        mocks.reportGeneration(`${prefix}${goal}`, {
+      for (const name of names) {
+        mocks.reportGeneration(name, {
           champion: { generation, fitness: 0 },
           averages: [1000 * generation],
           elapsedMs: 100,
@@ -906,7 +910,7 @@ describe('arena', () => {
     // At the start of a game, all are on their way.
     press(' ')
     frames()
-    expect(learners()).toEqual(ALL)
+    expect(learners()).toEqual(ENVOYS.toSorted())
     // The time is over when they are back. The workers know that by themselves.
     safeFrames(330)
     for (const finish of mocks.evolving.values()) finish()
@@ -926,7 +930,8 @@ describe('arena', () => {
     })
     await load()
     safeFrames(1)
-    expect(learners()).toEqual(['miner'])
+    // Only the world whose ship it was.
+    expect(learners()).toEqual(['mars'])
 
     // Nobody learns while the game stands still.
     press('Escape')
@@ -934,7 +939,8 @@ describe('arena', () => {
     await load()
     press('Escape')
     safeFrames(1)
-    expect(learners()).toEqual(['miner'])
+    // Only the world whose ship it was.
+    expect(learners()).toEqual(['mars'])
     press('Escape')
     click('End game')
     frames(5)
@@ -968,18 +974,18 @@ describe('arena', () => {
     openArena()
     expect(progress()).toEqual([undefined, undefined])
     act(() =>
-      mocks.reportGeneration('miner', {
+      mocks.reportGeneration('moon', {
         champion: { generation: 7, fitness: 0 },
         elapsedMs: 100,
       })
     )
-    // Both numbers would jump when the other two come in.
+    // Both numbers would jump when the others come in.
     expect(progress()).toEqual([undefined, undefined])
     learn(7)
-    expect(progress()).toEqual(['21 generations', 'AI average 7,000'])
+    expect(progress()).toEqual(['56 generations', 'AI average 7,000'])
     press(' ')
     learn(8)
-    expect(progress()).toEqual(['24 generations', 'AI average 8,000'])
+    expect(progress()).toEqual(['64 generations', 'AI average 8,000'])
 
     press('Escape')
     click('End game')
@@ -1035,7 +1041,8 @@ describe('arena', () => {
     await start()
     openArena()
     await load()
-    expect(progress()).toEqual(['150 generations', 'AI average 1,250'])
+    expect(progress()).toEqual(['400 generations', 'AI average 1,250'])
+    expect(mocks.newest.mock.calls.flat()).toEqual(COLONY_IDS)
   })
 
   it('starts with new pilots in each game of Fresh', async () => {
@@ -1050,9 +1057,10 @@ describe('arena', () => {
 
     press(' ')
     frames()
-    expect(learners()).toEqual(ALL.map((goal) => `fresh:${goal}`))
+    const fresh = GOALS.map((goal) => `fresh:${goal}`)
+    expect(learners()).toEqual(fresh)
     expect(progress()).toEqual([undefined, undefined])
-    learn(9, 'fresh:')
+    learn(9, fresh)
     expect(progress()).toEqual(['27 generations', 'AI average 9,000'])
     // A pause is not a new game, and the next round is not either.
     press('Escape', 'Escape')
@@ -1072,7 +1080,7 @@ describe('arena', () => {
     press(' ')
     expect(progress()).toEqual([undefined, undefined])
     frames()
-    learn(1, 'fresh:')
+    learn(1, fresh)
     expect(progress()[0]).toBe('3 generations')
     expect(newest).not.toHaveBeenCalled()
 
@@ -1085,7 +1093,7 @@ describe('arena', () => {
     // The result says what they have learned in the game, and nothing in the corner does. It does not change any more.
     const news = () => screen.queryByText(/new generations/)?.textContent
     expect(news()).toBe('3 new generations, AI average 1,000')
-    learn(2, 'fresh:')
+    learn(2, fresh)
     expect(news()).toBe('3 new generations, AI average 1,000')
     expect(progress()).toEqual([undefined, undefined])
     waitAMoment()
@@ -1108,7 +1116,7 @@ describe('arena', () => {
 
     startPopulations.mockClear()
     heroes.mockImplementation(async (goal) =>
-      goal === 'hunter'
+      goal === 'mars'
         ? []
         : [30, 40].map((generation) => ({
             champion: { generation },
@@ -1122,8 +1130,8 @@ describe('arena', () => {
     }))
     press('Enter')
     await load()
-    // Two goals have heroes that make 1000, and the pilot of the third one makes 1250.
-    expect(progress()).toEqual(['130 generations', 'AI average 1,100'])
+    // Seven worlds have heroes that make 1000, and the pilot of Mars makes 1250.
+    expect(progress()).toEqual(['330 generations', 'AI average 1,050'])
     press(' ')
     frames(5)
     expect(startPopulations).not.toHaveBeenCalled()
@@ -1151,7 +1159,7 @@ describe('arena', () => {
     act(() => {})
     expect(progress()).toEqual([undefined, undefined])
     learn(1)
-    expect(progress()[0]).toBe('3 generations')
+    expect(progress()[0]).toBe('8 generations')
   })
 
   it('trains no more when the game goes', async () => {
@@ -1193,6 +1201,62 @@ describe('arena', () => {
     expect(table('With opponents')[1]).toHaveTextContent('ACE')
     expect(table('Alone')).toEqual([])
     expect(screen.getByText('No scores yet')).toBeInTheDocument()
+  })
+
+  it('sends other envoys to the next game, and counts their turns', async () => {
+    const { engine, state, frames, safeFrames } = await start()
+    openArena()
+    const from = () =>
+      [...state.players.values()].slice(1).map((player) => player.from)
+    press(' ')
+    expect(from()).toEqual(ENVOYS)
+    safeFrames(330)
+
+    /** A rock hits the ship of the opponent from this world, as soon as it has one. */
+    const crash = (world: string) => {
+      const pilot = [...state.players.values()].find((p) => p.from === world)
+      for (let i = 0; i < 600 && !pilot?.alive; i++) safeFrames(1)
+      expect(pilot?.alive).toBe(true)
+      for (let i = 0; i < 200 && pilot?.alive; i++) {
+        const ship = state.ships.get(pilot.shipId ?? '')
+        engine.mutate((draft) => {
+          draft.rocks.clear()
+          if (ship !== undefined) spawnRock(draft, ship, 2, engine.rng)
+        })
+        frames()
+      }
+      expect(pilot?.alive).toBe(false)
+    }
+    for (let ships = 0; ships < 4; ships++) crash('mars')
+    const { standings } = JSON.parse(localStorage.getItem(LEAGUE_KEY) ?? '')
+    expect(standings.mars).toEqual({
+      turns: [expect.any(Number)],
+      points: 0,
+      lost: 0,
+    })
+
+    press('Escape')
+    click('End game')
+    press(' ')
+    expect(from().slice(0, 2)).toEqual(COLONY_IDS.slice(8))
+  })
+
+  it('has one population on another world, and nothing counts for the league', async () => {
+    window.history.replaceState({}, '', '/?world=mars')
+    onTestFinished(() => window.history.replaceState({}, '', '/'))
+    const { state, frames } = await start()
+    openArena()
+    await load()
+    expect(mocks.newest.mock.calls).toEqual([['mars']])
+    learn(7, ['mars'])
+    expect(progress()).toEqual(['7 generations', 'AI average 7,000'])
+    press(' ')
+    frames()
+    expect(learners()).toEqual(['mars'])
+    expect(
+      new Set([...state.players.values()].map(({ from }) => from))
+    ).toEqual(new Set(['mars']))
+    expect(localStorage.getItem(LEAGUE_KEY)).toBeNull()
   })
 
   it('is on the world that the address asks for, and has no list of scores there', async () => {

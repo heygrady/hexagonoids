@@ -7,6 +7,7 @@ import { EngineProvider } from './engine/EngineProvider'
 import { FrameProvider } from './engine/FrameProvider'
 import { InputBridgeProvider, useInputs } from './engine/InputBridgeProvider'
 import { useGameLoop } from './engine/useGameLoop'
+import { useLeague } from './league/useLeague'
 import { GameMenu } from './menu/GameMenu'
 import { GameScreenProvider } from './menu/GameScreenProvider'
 import { SettingsProvider } from './menu/SettingsProvider'
@@ -30,6 +31,7 @@ export interface HexagonoidsCanvasProps extends Omit<
 /** The arena and the overseer's world, from the player's keys. */
 function PlayModeGameLoop() {
   useGameLoop(useInputs(), DEFAULT_PLAYER_ID, useArenaPilots())
+  useLeague()
   return null
 }
 

@@ -1,6 +1,7 @@
 import {
   ARENA_RETURN_PERIOD,
   type GameState,
+  type PlayerState,
 } from '@heygrady/hexagonoids-engine'
 import type {
   EvolveLimits,
@@ -11,7 +12,7 @@ import type { GenerationReport } from './startPopulations'
 
 /** Which population flies a player's ship. Undefined for a person. */
 export type PopulationOf<Name extends string> = (
-  playerId: string
+  player: PlayerState
 ) => Name | undefined
 
 /**
@@ -24,9 +25,10 @@ export function learningUntil<Name extends string>(
   populationOf: PopulationOf<Name>
 ): Map<Name, number> {
   const until = new Map<Name, number>()
-  for (const { id, alive, diedAt } of players.values()) {
+  for (const player of players.values()) {
+    const { alive, diedAt } = player
     if (alive || diedAt === null) continue
-    const name = populationOf(id)
+    const name = populationOf(player)
     const back = diedAt + ARENA_RETURN_PERIOD
     if (name === undefined || back <= now) continue
     until.set(name, Math.max(back, until.get(name) ?? back))
@@ -158,10 +160,10 @@ export function learnOnDeath<Name extends string>({
     // Only a new game sets the clock back. Its ships are new, too.
     if (now < last) flying.clear()
     last = now
-    for (const { id, alive } of players.values()) {
-      if (alive) flying.add(id)
-      else if (flying.delete(id)) {
-        const name = populationOf(id)
+    for (const player of players.values()) {
+      if (player.alive) flying.add(player.id)
+      else if (flying.delete(player.id)) {
+        const name = populationOf(player)
         if (name === undefined) continue
         const lesson = lessonOf(name)
         lesson.owed = Math.min(MOST_OWED, lesson.owed + 1)

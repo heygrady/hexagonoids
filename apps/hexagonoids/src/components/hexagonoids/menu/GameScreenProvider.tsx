@@ -21,8 +21,10 @@ import { onTick, useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
 import { showTitleWorld } from '../engine/titleWorld'
 import { pointUnderCamera } from '../frame/view'
+import { sendEnvoys } from '../league/league'
 import { useAppMode } from '../modes/AppModeProvider'
 import { createLivingWorld } from '../overseer/livingWorld'
+import { hasEnvoys } from '../training/populations'
 import type { AppMode } from '../types'
 import { createHighScores, type HighScores, type ScoreList } from './highScores'
 import {
@@ -92,10 +94,12 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     if (settings().lastGame !== game) change({ lastGame: game })
     engine.mutate((state) => {
       if (game === 'arena') {
-        const { opponents: chosen, rocks } = settings()
+        const { opponents: chosen, rocks, population } = settings()
         const opponents = opponentsOn(state.world, chosen)
         const amount = ROCKS[rocks]
         startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
+        const world = state.world.id
+        if (hasEnvoys({ game, world, population })) sendEnvoys(state)
       } else {
         const { ships: chosen, overseerRocks } = settings()
         const ships = shipsOn(state.world, chosen)

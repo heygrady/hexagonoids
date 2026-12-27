@@ -140,12 +140,12 @@ const OPPONENT_SHAPES = {
   ),
 }
 
-/** What a ship looks like. */
-export type ShipLook = 'player' | keyof typeof OPPONENT_SHAPES
+export type OpponentLook = keyof typeof OPPONENT_SHAPES
 
-export const OPPONENT_LOOKS = Object.keys(OPPONENT_SHAPES) as Array<
-  keyof typeof OPPONENT_SHAPES
->
+/** What a ship looks like. */
+export type ShipLook = 'player' | OpponentLook
+
+export const OPPONENT_LOOKS = Object.keys(OPPONENT_SHAPES) as OpponentLook[]
 
 export const SHIP_SHAPES: Record<ShipLook, ShipShape> = {
   /** An arrowhead with a notch in the stern. */

@@ -18,15 +18,17 @@ import { onPicture, useFrame } from '../engine/FrameProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
-import { arenaProgress } from '../training/useArenaPilots'
+import { useProgress } from '../training/useArenaPilots'
 import { describeTotal } from './aloneNews'
 import { roundNews, watchNews } from './pilotNews'
 import { countdownOf, roundStage } from './roundFlow'
 import { areSameLines, type ScoreLine, scoreLines } from './scoreLines'
 
-/** A round has a name. An opponent is only one line in a list of them. */
-const wordsOf = ({ mark, score }: ScoreLine) =>
-  'words' in mark ? `${mark.words} ${score}` : String(score)
+/** A round has a name, and so has the world of an envoy. Another opponent is only one line in a list of them. */
+const wordsOf = ({ from, isMain, mark, score }: ScoreLine) =>
+  ['words' in mark ? mark.words : isMain ? 'You' : from, score]
+    .filter((part) => part !== undefined)
+    .join(' ')
 
 /**
  * What the page adds to the board of the arena, which `frame/board.ts` draws: one line of news about the round, the countdown to
@@ -58,7 +60,7 @@ export const Scoreboard: Component = () => {
   createEffect(news, (text) => {
     frame.hud.news = text
   })
-  const lookForNews = watchNews()
+  const lookForNews = watchNews(useProgress())
 
   onPicture(() => {
     const { state } = engine
@@ -73,7 +75,7 @@ export const Scoreboard: Component = () => {
     setRound(state.rounds.length)
     setCount(countdownOf(state))
 
-    lookForNews(state, arenaProgress(settings().opponents))
+    lookForNews(state)
   })
 
   // The board folds up in a pause, and all of it is gone behind the result of the game.

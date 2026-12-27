@@ -1,9 +1,9 @@
-import type { GoalName } from '@heygrady/hexagonoids-environment'
 import type { Champion } from '@neat-evolution/evolution-session'
 import type { StaticExecutor } from '@neat-evolution/executor'
 
 import { averageOf, type Hero, networkOf } from './heroes'
-import type { Newest } from './savedPopulations'
+import type { PopulationId } from './populations'
+import type { Newest, Origin } from './savedPopulations'
 
 const mean = (numbers: number[]) =>
   numbers.reduce((sum, number) => sum + number, 0) / numbers.length
@@ -19,20 +19,36 @@ export interface Progress {
   average: number | undefined
 }
 
-/** How far the pilots for each goal are, as far as there are any. */
-export type FleetProgress = Partial<Record<GoalName, Progress>>
+/** How far each population is, as far as there are pilots of it. */
+export type FleetProgress = Partial<
+  Record<PopulationId, Progress & { origin?: Origin | undefined }>
+>
 
-/** How far the pilots for some of the goals are, all together. Undefined until there are pilots for each of them. */
+/**
+ * How far some of the populations are, all together. Undefined until there are pilots of each of them.
+ *
+ * Several worlds can have begun as copies of one population on Earth. Its generations count once.
+ */
 export function together(
   fleet: FleetProgress,
-  goals: readonly GoalName[]
+  populations: readonly PopulationId[]
 ): Progress | undefined {
-  const all = goals.map((goal) => fleet[goal]).filter((p) => p !== undefined)
+  const all = populations.map((id) => fleet[id]).filter((p) => p !== undefined)
   // With only some of them, both numbers would jump when the others come in.
-  if (all.length === 0 || all.length < goals.length) return undefined
+  if (all.length === 0 || all.length < populations.length) return undefined
+  const inherited = new Map<string, number>()
+  let generations = 0
+  for (const { generations: number, origin } of all) {
+    const before = Math.min(number, origin?.generations ?? 0)
+    generations += number - before
+    if (origin === undefined) continue
+    const others = inherited.get(origin.goal) ?? 0
+    inherited.set(origin.goal, Math.max(before, others))
+  }
+  for (const number of inherited.values()) generations += number
   const averages = all.flatMap(({ average }) => average ?? [])
   return {
-    generations: all.reduce((sum, { generations }) => sum + generations, 0),
+    generations,
     average: averages.length < all.length ? undefined : mean(averages),
   }
 }
@@ -43,39 +59,56 @@ interface Squad {
   turn: number
 }
 
-/** The pilots of an arena: a squad for each goal. `onProgress` hears of each change. */
-export function createFleet(onProgress: (progress: FleetProgress) => void) {
-  const squads = new Map<GoalName, Squad>()
+/**
+ * The pilots of a game: a squad of each population. `onProgress` hears of each change. A squad has `size` different networks,
+ * or fewer until there are so many.
+ */
+export function createFleet(
+  onProgress: (progress: FleetProgress) => void,
+  size = 1
+) {
+  const squads = new Map<PopulationId, Squad>()
   let progress: FleetProgress = {}
 
-  const setSquad = (goal: GoalName, pilots: Champion[], averages: number[]) => {
-    squads.set(goal, { pilots, turn: 0 })
+  const setSquad = (
+    id: PopulationId,
+    pilots: Champion[],
+    averages: number[],
+    origin: Origin | undefined
+  ) => {
+    squads.set(id, { pilots, turn: 0 })
     progress = {
       ...progress,
-      [goal]: {
+      [id]: {
         generations: Math.max(...pilots.map(({ generation }) => generation)),
         average: averages.length > 0 ? mean(averages) : undefined,
+        origin,
       },
     }
     onProgress(progress)
   }
 
   return {
-    /** The newest champion of a population flies all of its ships from now on. */
-    setNewest: (goal: GoalName, { champion, averages }: Newest): void =>
-      setSquad(goal, [champion], averages),
+    /** A population has a new champion, who flies its next ship. Without `others`, those who flew before it stay in the squad. */
+    setNewest: (
+      id: PopulationId,
+      { champion, averages, origin }: Newest,
+      others = squads.get(id)?.pilots ?? []
+    ): void =>
+      setSquad(id, [champion, ...others].slice(0, size), averages, origin),
 
     /** Heroes take turns. Their average is a little too high, because the trials also choose who is a hero. */
-    setHeroes: (goal: GoalName, heroes: Hero[]): void =>
+    setHeroes: (id: PopulationId, heroes: Hero[], origin?: Origin): void =>
       setSquad(
-        goal,
+        id,
         heroes.map(({ champion }) => champion),
-        heroes.map(averageOf)
+        heroes.map(averageOf),
+        origin
       ),
 
-    /** A network for the next ship that flies for this goal. */
-    pick: (goal: GoalName): StaticExecutor | undefined => {
-      const squad = squads.get(goal)
+    /** A network for the next ship of this population. */
+    pick: (id: PopulationId): StaticExecutor | undefined => {
+      const squad = squads.get(id)
       const next = squad?.pilots[squad.turn++ % squad.pilots.length]
       return next && networkOf(next)
     },

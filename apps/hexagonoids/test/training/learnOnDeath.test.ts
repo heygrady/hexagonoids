@@ -3,6 +3,7 @@ import {
   ARENA_RETURN_PERIOD,
   createGame,
   type GameState,
+  type PlayerState,
   startArena,
 } from '@heygrady/hexagonoids-engine'
 import type {
@@ -19,8 +20,8 @@ import {
 
 /** Two populations: the first one has the first two ships. */
 type Name = 'red' | 'blue'
-const populationOf = (id: string): Name | undefined => {
-  if (!id.startsWith('opponent-')) return undefined
+const populationOf = ({ id, opponent }: PlayerState): Name | undefined => {
+  if (!opponent) return undefined
   return id === 'opponent-3' ? 'blue' : 'red'
 }
 

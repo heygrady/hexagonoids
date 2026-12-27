@@ -6,8 +6,9 @@ import { createSeenTest } from '../frame/view'
 import { useSettings } from '../menu/SettingsProvider'
 import { useAppMode } from '../modes/AppModeProvider'
 import { normalDistance } from '../render/camera'
-import { goalOf } from '../training/arenaPilots'
-import { generationsByGoal } from '../training/useArenaPilots'
+import { populationOf } from '../training/populations'
+import { generationsByCrew } from '../training/useArenaPilots'
+import { describeId } from './recordLesson'
 import { watchGame } from './watchGame'
 
 const Watcher: Component = () => {
@@ -21,10 +22,14 @@ const Watcher: Component = () => {
     createSeenTest: () => createSeenTest(view),
     zoom: () => view.distance / normalDistance(view.world),
     pilotOf: (playerId) => {
-      const goal = goalOf(playerId)
-      if (goal === undefined) return {}
-      const generation = generationsByGoal()[goal]
-      return { goal, ...(generation !== undefined && { generation }) }
+      const player = state.players.get(playerId)
+      const id = player && populationOf(player)
+      if (id === undefined) return {}
+      const generation = generationsByCrew()[id]
+      return {
+        ...describeId(id),
+        ...(generation !== undefined && { generation }),
+      }
     },
     describeGame: () => {
       const game = appMode() === 'play' ? state.mode : appMode()
@@ -34,7 +39,7 @@ const Watcher: Component = () => {
       if (game === 'arena' && opponents === 0) {
         return { game, world, opponents, rocks }
       }
-      const generations = generationsByGoal()
+      const generations = generationsByCrew()
       return game === 'arena'
         ? { game, world, opponents, rocks, population, generations }
         : {

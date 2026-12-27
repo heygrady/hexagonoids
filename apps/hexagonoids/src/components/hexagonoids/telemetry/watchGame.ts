@@ -32,7 +32,7 @@ interface Life {
   shipId: string
   since: number
   /** What the network was that flies it. */
-  pilot: Partial<Pick<Death, 'goal' | 'generation'>>
+  pilot: Partial<Pick<Death, 'goal' | 'from' | 'generation'>>
   firedAt: number | null
   points: number
   shots: number

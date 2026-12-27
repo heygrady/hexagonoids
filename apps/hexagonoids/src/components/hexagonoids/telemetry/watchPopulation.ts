@@ -2,7 +2,7 @@ import { championKept, generationDone } from '@heygrady/hexagonoids-telemetry'
 import { record } from '@heygrady/telemetry'
 import type { EvolutionSession } from '@neat-evolution/evolution-session'
 
-import type { GenerationReport } from '../training/startPopulations'
+import type { GenerationReport, PilotsName } from '../training/startPopulations'
 import { describePopulation } from './recordLesson'
 
 /** Each of the first generations is written down, and later every tenth. */
@@ -24,44 +24,43 @@ function averageOf({ population }: Watched): number | undefined {
   return count === 0 ? undefined : Math.round(sum / count)
 }
 
-/** Records what the populations of the arena learn. Call this when nothing else will change them any more. */
-export function watchPopulations(
-  sessions: ReadonlyArray<readonly [name: string, session: Watched]>,
+/** Records what a population learns. Call this when nothing else will change it any more. */
+export function watchPopulation(
+  name: PilotsName,
+  session: Watched,
   workers: number
 ): void {
-  for (const [name, session] of sessions) {
-    let elapsed = 0
+  let elapsed = 0
 
-    const evolve = session.evolve.bind(session)
-    session.evolve = (limits) => {
-      elapsed = 0
-      return evolve(limits)
-    }
+  const evolve = session.evolve.bind(session)
+  session.evolve = (limits) => {
+    elapsed = 0
+    return evolve(limits)
+  }
 
-    const { onGeneration } = session
-    session.onGeneration = async (report: GenerationReport) => {
-      await onGeneration?.(report)
-      const { number, champion, species, elapsedMs } = report
-      const ms = Math.round(elapsedMs - elapsed)
-      elapsed = elapsedMs
+  const { onGeneration } = session
+  session.onGeneration = async (report: GenerationReport) => {
+    await onGeneration?.(report)
+    const { number, champion, species, elapsedMs } = report
+    const ms = Math.round(elapsedMs - elapsed)
+    elapsed = elapsedMs
 
-      const best = Math.round(champion.fitness)
-      const pilot = { ...describePopulation(name), generation: number, best }
-      if (number <= ALL_UNTIL || number % EVERY === 0) {
-        const { links } = champion.genome.factoryOptions as {
-          links?: unknown[]
-        }
-        const average = averageOf(session)
-        record(generationDone, {
-          ...pilot,
-          ...(average !== undefined && { average }),
-          species,
-          links: links?.length ?? 0,
-          ms,
-          workers,
-        })
+    const best = Math.round(champion.fitness)
+    const pilot = { ...describePopulation(name), generation: number, best }
+    if (number <= ALL_UNTIL || number % EVERY === 0) {
+      const { links } = champion.genome.factoryOptions as {
+        links?: unknown[]
       }
-      if (number % CHAMPION_EVERY === 0) record(championKept, pilot, champion)
+      const average = averageOf(session)
+      record(generationDone, {
+        ...pilot,
+        ...(average !== undefined && { average }),
+        species,
+        links: links?.length ?? 0,
+        ms,
+        workers,
+      })
     }
+    if (number % CHAMPION_EVERY === 0) record(championKept, pilot, champion)
   }
 }
