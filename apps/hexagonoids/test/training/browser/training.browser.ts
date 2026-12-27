@@ -255,16 +255,16 @@ describe.each([
         { timeout: 120_000 }
       )
       // The two that stayed at home the last time go first now, and they are new.
-      .toEqual(({
-	cinder: true,
-	brim: true,
-	haze: true,
-	magnus: true,
-	pale: true,
-	rust: true,
-	deep: false,
-	ultima: false
-}))
+      .toEqual({
+        cinder: true,
+        brim: true,
+        haze: true,
+        magnus: true,
+        pale: true,
+        rust: true,
+        deep: false,
+        ultima: false,
+      })
     expect(problems).toEqual([])
   })
 })
