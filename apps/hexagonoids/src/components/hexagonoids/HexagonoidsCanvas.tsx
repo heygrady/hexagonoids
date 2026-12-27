@@ -27,6 +27,8 @@ export interface HexagonoidsCanvasProps extends Omit<
   'children'
 > {
   initialAppMode?: AppMode
+  /** Optional preview feature name from `src/features.ts` (used by `/feature/<name>/`). */
+  feature?: string
 }
 
 /** The arena and the overseer's world, from the player's keys. */
@@ -56,7 +58,7 @@ function ModeGameLoop() {
 }
 
 export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
-  const attributes = omit(props, 'initialAppMode')
+  const attributes = omit(props, 'initialAppMode', 'feature')
   return (
     <EngineProvider>
       <FrameProvider>

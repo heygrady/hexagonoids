@@ -1,9 +1,10 @@
 ---
 export interface Props {
   initialAppMode?: 'play' | 'observe' | 'spawn-debug'
+  feature?: string
 }
 
-const { initialAppMode } = Astro.props
+const { initialAppMode, feature } = Astro.props
 
 import { HexagonoidsCanvas } from './hexagonoids/HexagonoidsCanvas'
 ---
@@ -14,6 +15,7 @@ import { HexagonoidsCanvas } from './hexagonoids/HexagonoidsCanvas'
     aria-live="polite"
     class="hexagonoids-canvas"
     client:only="solid-js"
+    feature={feature}
     initialAppMode={initialAppMode}
     role="application"
     tabindex="0"

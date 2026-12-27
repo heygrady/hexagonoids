@@ -1,0 +1,25 @@
+---
+import { FEATURES } from '../../features'
+import Layout from '../../layouts/Layout.astro'
+---
+
+<Layout title="Hexagonoids - Features">
+  <main class="container m-auto max-w-screen-md px-4 py-12 prose">
+    <h1>Features in preview</h1>
+    <p>
+      In-progress features run here alongside the main game so <code>/</code>{' '}
+      stays untouched until approved.
+    </p>
+    <ul>
+      {FEATURES.map(({ name, title, state }) => (
+        <li>
+          <a href={`/feature/${name}/`}>{title}</a>{' '}
+          <span>({state === 'ready' ? 'ready to review' : 'in progress'})</span>
+        </li>
+      ))}
+    </ul>
+    <p>
+      <a href="/">Back to the main game</a>
+    </p>
+  </main>
+</Layout>

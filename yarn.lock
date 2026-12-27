@@ -1225,7 +1225,7 @@ __metadata:
     "@heygrady/hexagonoids-engine": "workspace:^"
     "@heygrady/hexagonoids-environment": "workspace:^"
     "@heygrady/hexagonoids-telemetry": "workspace:^"
-    "@heygrady/solid-tone": "npm:^2.0.0"
+    "@heygrady/solid-tone": "npm:2.0.1"
     "@heygrady/telemetry": "workspace:^"
     "@heygrady/tictactoe-demo": "workspace:^"
     "@heygrady/tictactoe-environment": "workspace:^"
@@ -1330,16 +1330,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@heygrady/solid-tone@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@heygrady/solid-tone@npm:2.0.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fsolid-tone%2F2.0.0%2F08c70e6a74b884c48e459bf598edb0172db5236d"
+"@heygrady/solid-tone@npm:2.0.1":
+  version: 2.0.1
+  resolution: "@heygrady/solid-tone@npm:2.0.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fsolid-tone%2F2.0.1%2Fa617cf02389c150dcdcacc35f958ae82008e3246"
   dependencies:
-    "@heygrady/tone-core": "npm:^1.0.0"
+    "@heygrady/tone-core": "npm:^1.0.1"
     tone: "npm:15.4.3"
   peerDependencies:
     "@solidjs/web": ^2.0.0
     solid-js: ^2.0.0
-  checksum: 10/d8da41e8526eafaa529e4809489e61b2b895b90579c80dd10e6a4a4db83c91972bf2ad784492d0c19a79896bac11d21b196eac7eb1cf7ad5b57e12b177868668
+  checksum: 10/a054a59aa27b3cb16a0ddd6e22961893d1afa4bba5a2b77a2e4ff40fe520b41840befbfd971900fa2a61bb7da6abf2d7f612f0c606239a45e42cd6478da38994
   languageName: node
   linkType: hard
 
@@ -1409,12 +1409,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@heygrady/tone-core@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "@heygrady/tone-core@npm:1.0.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-core%2F1.0.0%2F7769e6865f4303e1754d0c7123be1c063666228b"
+"@heygrady/tone-core@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "@heygrady/tone-core@npm:1.0.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-core%2F1.0.1%2F9507ecc77096f81dd3a1c78cae09ef1690951cf1"
   dependencies:
     tone: "npm:15.4.3"
-  checksum: 10/5019e719029a74264e70878a4361a3fd859a170c2def14146b2dc8f13adf0c79c5015939ba491e86e604eda5e80e688028d1cc4d52bdb722825e4cd9b389761e
+  checksum: 10/b6f6f42f2e7708584615f495f2646d8ed812dc8380e54174b4afd91466d6aee9a61566271de2899687bc28da0773f8b8df8a6917334a7e83964b39d052d622e0
   languageName: node
   linkType: hard
 

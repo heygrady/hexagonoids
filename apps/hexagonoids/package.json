@@ -26,7 +26,7 @@
     "@heygrady/hexagonoids-engine": "workspace:^",
     "@heygrady/hexagonoids-environment": "workspace:^",
     "@heygrady/hexagonoids-telemetry": "workspace:^",
-    "@heygrady/solid-tone": "^2.0.0",
+    "@heygrady/solid-tone": "2.0.1",
     "@heygrady/telemetry": "workspace:^",
     "@heygrady/tictactoe-demo": "workspace:^",
     "@heygrady/tictactoe-environment": "workspace:^",
