@@ -76,6 +76,9 @@ seconds. Its points are multiplied by the square of the share that it survives: 
   score is mostly luck. A close call is the same for all, so it shows who is better.
 - **How a pilot could cheat:** it cannot live on it, because without points there is nothing to keep. It could stay away from
   everything. **The miner did**: it lived three times as long, and broke 7 rocks a minute in place of 16. So it has no close calls.
+  Instead, the miner gets up to eight **aiming moments** per world (snapshots two seconds before a rock was shot down; a pilot passes
+  when it lands a rock hit within two shots while staying alive, keeping `min(1, 0.35 + share)` of its points), and its training flights
+  cap at 40 seconds (`maxTicks = 1200`) because survival already counts in full from 30 seconds.
   For the others, look at the ships and rocks a minute.
 - **What it costs:** about half more computing for a generation. A part of that is that pilots live longer.
 - Starting a flight in such a moment, without a score for it, taught nothing.

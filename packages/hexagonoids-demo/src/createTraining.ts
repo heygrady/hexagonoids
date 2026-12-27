@@ -42,13 +42,16 @@ export interface TrainingOptions extends Pick<
 /** How a generation shares the arena: 4 independent worlds cut luck and opponent-pairing noise. */
 const WORLDS = { rounds: 4, networks: 20 }
 
+/** Miners live ~50 s on average even though survival counts in full from 30 s; capping at 40 s speeds them up ~25–40%. */
+const MINER_MAX_TICKS = 1_200
+
 /** Creates a session that evolves agents for the asteroid game. */
 export function createTraining({
   method = DEFAULT_TRAINING_METHOD,
   populationSize = 100,
   goal,
   games = 40,
-  maxTicks,
+  maxTicks = goal === 'miner' ? MINER_MAX_TICKS : undefined,
   world,
   alone = false,
   ...sessionOptions
