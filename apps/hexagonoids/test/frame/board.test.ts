@@ -391,25 +391,11 @@ describe('in a campaign', () => {
     return game
   }
 
-  it('has the best pilot score below the list, in thicker lines', () => {
+  it('shows only the individual pilot scores while playing, matching the arena', () => {
     const { score, draw } = startCampaign()
     score(9000, 50, 1200, 3000)
     const { words } = draw()
-    expect(whats(words)).toEqual(['50', '1200', '3000', '3000', 'Home'])
-    const [last, best, name] = words.slice(-3)
-    expect(name?.bottom).toBe(best?.bottom)
-    expect(best?.x).toBe(last?.x)
-    expect(best?.bottom).toBeLessThan(last?.bottom ?? 0)
-    expect(best?.bold).toBeGreaterThan(1)
-  })
-
-  it('tracks the best pilot score on the board regardless of roundPoints', () => {
-    const { score, state, draw } = startCampaign()
-    score(0, 50, 1200, 3000)
-    for (const player of state.players.values()) player.roundPoints = 0
-    const pilot = state.players.get('opponent-1')
-    if (pilot !== undefined) pilot.roundPoints = 20
-    expect(whats(draw().words)).toEqual(['50', '1200', '3000', '3000', 'Home'])
+    expect(whats(words)).toEqual(['50', '1200', '3000'])
   })
 
   it('then has the player next to the world, for each round, and whoever has more stands out', () => {

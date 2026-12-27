@@ -11,7 +11,6 @@ import {
 
 import { roundStage } from '../arena/roundFlow'
 import { scoreLines } from '../arena/scoreLines'
-import { pointsNow } from '../campaign/roundPoints'
 import type { HudNotes } from './drawHud'
 import { HALF_SCREEN } from './hud'
 import type { Pen } from './lines'
@@ -54,8 +53,6 @@ const OPACITY = 1
 const AWAY = 0.75
 /** The player's line in a result has thicker lines than the others. */
 const BOLD = 1.6
-/** What all pilots together have made in this round has so much room above it, in the height of the digits. */
-const SUM_GAP = 0.4
 
 const mix = (from: number, to: number, share: number) =>
   from + (to - from) * share
@@ -153,16 +150,6 @@ export function createBoard() {
         pen.wordsFrom(label, start, middle, name)
       }
       const listed = lines.length * size * PITCH
-      if (isCampaign && left > 0 && lines.length > 0) {
-        const sum = { size, opacity: left, bold: BOLD, tabular: true }
-        const below = top - listed - size * (1 + SUM_GAP)
-        const { theirs } = pointsNow(state)
-        pen.words(String(theirs), RIGHT, below, sum)
-        // The world's best individual pilot score to beat in this round.
-        const { name } = WORLDS[state.world.id]
-        const nameAt = RIGHT - (WIDTH - SHIP.size) * size
-        pen.words(name, nameAt, below, { size, opacity: left })
-      }
       if (!isOpen) return
 
       const title = `Round ${state.rounds.length} of ${ARENA_ROUNDS}`

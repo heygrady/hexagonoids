@@ -1,6 +1,6 @@
 /**
- * What the board shows in a campaign: the player against the best pilot of a world. While they play, the world's best pilot
- * score is below the list. After a round there is a line for each round so far, with both numbers, and who has more stands out.
+ * What the board shows after a round in a campaign: a line for each round so far with the player's score
+ * next to the world's best pilot, and whoever has more stands out.
  */
 
 import type { Round } from '@heygrady/hexagonoids-engine'
