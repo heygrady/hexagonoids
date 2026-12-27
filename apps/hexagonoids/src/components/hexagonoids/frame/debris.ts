@@ -29,7 +29,7 @@ interface Flight {
   start: Quaternion
   /** What it turns about on its way round the globe. */
   axis: Vector3
-  /** Radians of Earth a second. */
+  /** Radians of Home a second. */
   speed: number
   bornAt: number
   /** Milliseconds. */
@@ -46,7 +46,7 @@ interface Piece extends Flight {
 }
 
 export interface Debris {
-  /** Sparks. The slowest is `speed` radians of Earth a second, and the first is gone after `lifetime` milliseconds. */
+  /** Sparks. The slowest is `speed` radians of Home a second, and the first is gone after `lifetime` milliseconds. */
   addSparks(at: Rotation, speed: number, lifetime: number, now: number): void
   /** The pieces of a ship, with sparks. */
   addWreck(at: Rotation, yaw: number, look: ShipLook, now: number): void

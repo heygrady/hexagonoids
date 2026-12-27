@@ -83,7 +83,7 @@ interface Records {
 
 /**
  * A population with pilots for a game. Each time that it evolves, the champion of its first generation has a trial in the
- * meantime. All trials are on Earth, so that their points mean the same for each of them.
+ * meantime. All trials are on Home, so that their points mean the same for each of them.
  */
 function pilotTraining(
   id: PopulationId,

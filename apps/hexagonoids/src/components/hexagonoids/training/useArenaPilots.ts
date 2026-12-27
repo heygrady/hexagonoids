@@ -122,7 +122,7 @@ export function useArenaPilots(): (
 }
 
 /**
- * Forgets the pilots of all worlds, also the saved ones and the heroes, and their places in the league. Those of Earth stay, and
+ * Forgets the pilots of all worlds, also the saved ones and the heroes, and their places in the league. Those of Home stay, and
  * the worlds begin again with copies of them.
  */
 export async function clearPilots(): Promise<void> {

@@ -44,7 +44,7 @@ function play(opponents: number): string[] {
   startArena(state, 'player-1', opponents, rng)
   sendEnvoys(state)
   const [person, ...others] = [...state.players.values()]
-  expect(person?.from).toBe('earth')
+  expect(person?.from).toBe('home')
   return others.map(({ from }) => from)
 }
 
@@ -65,30 +65,30 @@ it('sends the colonies that have waited longest', () => {
 })
 
 it('counts the points of four ships as a turn, also in more than one visit', () => {
-  addPoints('mars', 100)
-  expect(loseShip('mars')).toBeUndefined()
-  addPoints('mars', 250)
-  expect(loseShip('mars')).toBeUndefined()
-  addPoints('pluto', 5000)
-  expect(rowOf('mars')).toEqual({ turns: 0, middle: undefined })
+  addPoints('rust', 100)
+  expect(loseShip('rust')).toBeUndefined()
+  addPoints('rust', 250)
+  expect(loseShip('rust')).toBeUndefined()
+  addPoints('ultima', 5000)
+  expect(rowOf('rust')).toEqual({ turns: 0, middle: undefined })
 
   reopen()
-  expect(loseShip('mars')).toBeUndefined()
-  addPoints('mars', 50)
-  expect(loseShip('mars')).toBe(400)
-  expect(rowOf('mars')).toEqual({ turns: 1, middle: 400 })
-  expect(rowOf('pluto')).toEqual({ turns: 0, middle: undefined })
+  expect(loseShip('rust')).toBeUndefined()
+  addPoints('rust', 50)
+  expect(loseShip('rust')).toBe(400)
+  expect(rowOf('rust')).toEqual({ turns: 1, middle: 400 })
+  expect(rowOf('ultima')).toEqual({ turns: 0, middle: undefined })
   // The next turn starts from nothing.
-  expect(turn('mars', 0).at(-1)).toBe(0)
+  expect(turn('rust', 0).at(-1)).toBe(0)
 })
 
 it('goes by the middle one of the last turns', () => {
-  for (const points of [100, 9000, 300]) turn('io', points)
-  expect(rowOf('io')).toEqual({ turns: 3, middle: 300 })
-  turn('io', 500)
-  expect(rowOf('io')).toEqual({ turns: 4, middle: 400 })
-  for (let i = 0; i < TURNS; i++) turn('io', 1000)
-  expect(rowOf('io')).toEqual({ turns: TURNS, middle: 1000 })
+  for (const points of [100, 9000, 300]) turn('brim', points)
+  expect(rowOf('brim')).toEqual({ turns: 3, middle: 300 })
+  turn('brim', 500)
+  expect(rowOf('brim')).toEqual({ turns: 4, middle: 400 })
+  for (let i = 0; i < TURNS; i++) turn('brim', 1000)
+  expect(rowOf('brim')).toEqual({ turns: TURNS, middle: 1000 })
 })
 
 it.each([
@@ -96,28 +96,28 @@ it.each([
   ['no JSON', '{'],
   [
     'odd worlds and points',
-    '{"line":["earth","pluto","pluto"],"standings":{"mars":{"turns":[1,"2",-3,null],"lost":-1},"earth":{}}}',
+    '{"line":["home","ultima","ultima"],"standings":{"rust":{"turns":[1,"2",-3,null],"lost":-1},"home":{}}}',
   ],
 ])('starts again with %s', (_what, text) => {
   stored.set(LEAGUE_KEY, text)
   reopen()
   expect(new Set(nextEnvoys(20))).toEqual(new Set(COLONY_IDS))
   expect(nextEnvoys(20)).toHaveLength(COLONY_IDS.length)
-  expect(turn('mars', 10).at(-1)).toBe(10)
+  expect(turn('rust', 10).at(-1)).toBe(10)
 })
 
 it('keeps readable data, without what is not needed', () => {
   play(2)
-  turn('moon', 700)
+  turn('pale', 700)
   const saved = JSON.parse(stored.get(LEAGUE_KEY) ?? '')
   expect(saved.line.slice(-2)).toEqual(COLONY_IDS.slice(0, 2))
-  expect(saved.standings.moon).toEqual({ turns: [700], points: 0, lost: 0 })
+  expect(saved.standings.pale).toEqual({ turns: [700], points: 0, lost: 0 })
 })
 
 it('also works while the browser blocks storage', () => {
   vi.stubGlobal('localStorage', undefined)
   clearLeague()
   expect(play(8)).not.toEqual(play(8))
-  expect(turn('mars', 10).at(-1)).toBe(10)
-  expect(rowOf('mars').middle).toBe(10)
+  expect(turn('rust', 10).at(-1)).toBe(10)
+  expect(rowOf('rust').middle).toBe(10)
 })

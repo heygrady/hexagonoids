@@ -48,7 +48,8 @@ import {
   emptyLists,
   type Lists,
 } from '../render/instances'
-import type { Ground, SpotColor } from '../render/renderer'
+import { colorOfLatitude } from '../render/lamps'
+import type { Picture } from '../render/renderer'
 import { ROCK_SHAPES } from '../rock/rockShapes'
 import { lookOf } from '../ship/lookOf'
 import { SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
@@ -58,7 +59,9 @@ import { createCells } from './cells'
 import { isHit, isTouching, type Placed, placeShip } from './crashCheck'
 import { createDebris } from './debris'
 import { createHudDrawing, type HudNotes } from './drawHud'
-import { colorOfLatitude, createLight } from './light'
+import { NO_LEAN } from './lean'
+import { createLight, lampOver } from './light'
+import { createMap, type WorldMap } from './map'
 import {
   createDrawnTest,
   createHorizonFade,
@@ -113,10 +116,10 @@ type FrameHooks = Required<
 
 export interface GameFrame {
   readonly view: View
-  /** The globe under the game. Another object only when it changes. */
-  readonly ground: Ground
-  /** The colour of the light over the camera. Another object only when it changes. */
-  readonly spot: SpotColor
+  /** All worlds on their orbits, one step further away than the whole globe. */
+  readonly map: WorldMap
+  /** Where the camera, the light and the ground are, as of the last `fill`. The parts are other objects only when they change. */
+  readonly picture: Picture
   /** What the page knows about the hud. Change it here. */
   readonly hud: HudNotes
   /** What the engine asks and says in the middle of a tick. Give them to it. */
@@ -143,14 +146,26 @@ function forgetLost(known: Map<string, unknown>, all: Map<string, unknown>) {
   }
 }
 
-/** What is made for one world, and made again for another. */
-function createScenery(world: World) {
-  const light = WORLD_LIGHTS[world.id]
-  return {
-    ground: { radius: world.radius, light },
-    cells: createCells(world),
-    debris: createDebris(world),
-    lightOver: createLight(light),
+/** What is made for the world of the game, and made again for another. */
+const createScenery = (world: World) => ({
+  cells: createCells(world),
+  debris: createDebris(world),
+})
+
+/** The globe of a world and its light, made once for each. */
+function createGrounds(): (world: World) => {
+  ground: Picture['ground']
+  lightOver: ReturnType<typeof createLight>
+} {
+  const known = new Map<string, ReturnType<ReturnType<typeof createGrounds>>>()
+  return ({ id, radius }) => {
+    const light = WORLD_LIGHTS[id]
+    const made = known.get(id) ?? {
+      ground: { radius, light },
+      lightOver: createLight(light),
+    }
+    known.set(id, made)
+    return made
   }
 }
 
@@ -164,8 +179,14 @@ export function createFrame(
 ): GameFrame {
   const { world } = engine.state
   const view = createView(world, width, height)
+  const map = createMap(view)
+  const groundOf = createGrounds()
   let scenery = createScenery(world)
-  let spot = colorOfLatitude(scenery.ground.light, 0)
+  let picture: Picture = {
+    camera: map.camera(),
+    spot: colorOfLatitude(WORLD_LIGHTS[world.id], 0),
+    ground: groundOf(world).ground,
+  }
   let marked: Float32Array[] = []
   let lastNow: number | undefined
 
@@ -300,7 +321,12 @@ export function createFrame(
     }
   }
 
-  const addShips = ({ ships: lists, flames }: Lists, drawn: ShipState[]) => {
+  /** `share` of their real size. */
+  const addShips = (
+    { ships: lists, flames }: Lists,
+    drawn: ShipState[],
+    share: number
+  ) => {
     const { now, players } = engine.state
     const { radius } = view.world
     for (const ship of drawn) {
@@ -313,7 +339,7 @@ export function createFrame(
       if (isBlinking && !isLit(sinceNew, SHIP_REGENERATION_GRACE_PERIOD / 5)) {
         continue
       }
-      const scale = SHIP_SCALE * size
+      const scale = SHIP_SCALE * size * share
       const look = lookOfShip(ship)
       const q = ship.orientation
       // Shapes point along x, and a ship with yaw 0 points along z.
@@ -334,11 +360,9 @@ export function createFrame(
 
   return {
     view,
-    get ground() {
-      return scenery.ground
-    },
-    get spot() {
-      return spot
+    map,
+    get picture() {
+      return picture
     },
     hud: hud.notes,
     hooks,
@@ -375,8 +399,9 @@ export function createFrame(
 
       const seen = { ...view, rotation: lastRotation }
       lightCells()
-      spot = scenery.lightOver(seen)
-      const isDrawn = createDrawnTest(seen)
+      const isDrawn = createDrawnTest(
+        map.isShown ? { ...view, ...map.overGlobe(), lean: NO_LEAN } : seen
+      )
       followShip(seen, milliseconds)
       lookFromAfar()
       lastRotation = view.rotation
@@ -406,20 +431,43 @@ export function createFrame(
 
       const { radius } = view.world
       emptyLists(lists)
-      addShips(lists, drawnShips)
-      for (const { id, orientation, size } of drawnRocks) {
-        const list = lists.rocks[rockShape(id)]
-        if (list === undefined) continue
-        const scale = ROCK_LOOKS[size].scale * arrivals.sizeOf(id, now)
-        addInstance(list, orientation, 0, radius, 0, ROCK_YAW, scale)
+      const { things } = map
+      if (things > 0) {
+        addShips(lists, drawnShips, things)
+        for (const { id, orientation, size } of drawnRocks) {
+          const list = lists.rocks[rockShape(id)]
+          if (list === undefined) continue
+          const grown = arrivals.sizeOf(id, now)
+          const scale = ROCK_LOOKS[size].scale * grown * things
+          addInstance(list, orientation, 0, radius, 0, ROCK_YAW, scale)
+        }
+        for (const { orientation } of drawnBullets) {
+          const scale = BULLET_SCALE * things
+          addInstance(lists.bullets, orientation, 0, radius, 0, 0, scale)
+        }
+        scenery.debris.fill(lists, now)
       }
-      for (const { orientation } of drawnBullets) {
-        addInstance(lists.bullets, orientation, 0, radius, 0, 0, BULLET_SCALE)
-      }
-      scenery.debris.fill(lists, now)
 
-      hud.fill(lists.words, engine.state, view, milliseconds)
-      scenery.cells.fill(lists.cells, now, isDrawn, createHorizonFade(view))
+      const { ground, lightOver } = groundOf(map.lit)
+      const stand = map.stand()
+      picture = {
+        camera: map.camera(),
+        spot: lightOver(stand === undefined ? lampOver(seen) : map.lampOver()),
+        ground,
+        stand,
+      }
+      hud.fill(lists.words, engine.state, view, milliseconds, map)
+      const fade = createHorizonFade({ ...view, ...map.overGlobe() })
+      const { glow } = map
+      if (glow > 0) {
+        scenery.cells.fill(
+          lists.cells,
+          now,
+          isDrawn,
+          (point) => glow * fade(point)
+        )
+      }
+      map.fill(lists)
       for (const triangles of marked) addTriangles(lists.markers, triangles)
     },
   }

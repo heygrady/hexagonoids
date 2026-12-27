@@ -5,7 +5,7 @@
  */
 import {
   createGame,
-  EARTH,
+  HOME,
   type EngineInstance,
   type PlayerInputState,
   ROCK_LARGE_SIZE,
@@ -53,7 +53,7 @@ export function getShip(engine: EngineInstance): ShipState {
 }
 
 /** A game with one ship, and no rocks unless a test adds them. */
-export function startFlight(seed: string, world = EARTH): EngineInstance {
+export function startFlight(seed: string, world = HOME): EngineInstance {
   const engine = createGame({ seed, world })
   startPlayer(engine.state, PLAYER_ID, engine.rng)
   engine.state.rockSupply = false

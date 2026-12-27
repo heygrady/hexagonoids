@@ -9,14 +9,14 @@ import { addCell, type ColoredInstances } from '../render/instances'
 import { cellMatrices } from '../render/shapes'
 import type { DrawnTest } from './view'
 
-/** 842 cells cover Earth. */
+/** 842 cells cover Home. */
 const RESOLUTION = 1
 
 /** Seven cells of one resolution are about as large as one cell of the resolution before. This is so for their area. */
 const FINER = Math.sqrt(7)
 
 /**
- * The resolution at which the cells of a world are most like those of Earth. There is nothing in between, so on the ground they are
+ * The resolution at which the cells of a world are most like those of Home. There is nothing in between, so on the ground they are
  * from 0.6 to 1.4 times as wide.
  */
 export const resolutionOf = ({ radius }: World): number =>

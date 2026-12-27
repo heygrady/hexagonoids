@@ -27,7 +27,7 @@ const NOSE = 56 * SHIP_SCALE
 const TAIL = 40 * SHIP_SCALE
 const WING = 32 * SHIP_SCALE
 
-const EARTH = 5
+const HOME = 5
 const places: Array<
   [name: string, x: number, y: number, z: number, radius?: number]
 > = [
@@ -71,7 +71,7 @@ const rockAt = (orientation: Quaternion): Placed => ({
 const NOTCH_DEPTH = 2 * ROCK_LARGE_SCALE
 
 describe.each(places)('a ship %s', (_name, ...where) => {
-  const [x, y, z, radius = EARTH] = where
+  const [x, y, z, radius = HOME] = where
   const move = moveOn(radius)
   const facings = facingsAt([x, y, z])
   const answers = (check: (facing: Quaternion) => boolean) =>

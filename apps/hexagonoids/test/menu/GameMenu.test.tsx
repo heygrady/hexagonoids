@@ -220,7 +220,7 @@ describe('main menu', () => {
     play()
     frames()
     const ship = state.ships.get(player().shipId ?? '')
-    const rotation = lastCommit()?.[0].rotation
+    const rotation = lastCommit()?.[0].camera.rotation
     if (ship === undefined || rotation === undefined) throw new Error('No ship')
     const { x, y, z, w } = rotation
     // The first picture still goes by the camera of the title, which moves it by one step.
@@ -931,7 +931,7 @@ describe('arena', () => {
     await load()
     safeFrames(1)
     // Only the world whose ship it was.
-    expect(learners()).toEqual(['mars'])
+    expect(learners()).toEqual(['rust'])
 
     // Nobody learns while the game stands still.
     press('Escape')
@@ -940,7 +940,7 @@ describe('arena', () => {
     press('Escape')
     safeFrames(1)
     // Only the world whose ship it was.
-    expect(learners()).toEqual(['mars'])
+    expect(learners()).toEqual(['rust'])
     press('Escape')
     click('End game')
     frames(5)
@@ -974,7 +974,7 @@ describe('arena', () => {
     openArena()
     expect(progress()).toEqual([undefined, undefined])
     act(() =>
-      mocks.reportGeneration('moon', {
+      mocks.reportGeneration('pale', {
         champion: { generation: 7, fitness: 0 },
         elapsedMs: 100,
       })
@@ -1116,7 +1116,7 @@ describe('arena', () => {
 
     startPopulations.mockClear()
     heroes.mockImplementation(async (goal) =>
-      goal === 'mars'
+      goal === 'rust'
         ? []
         : [30, 40].map((generation) => ({
             champion: { generation },
@@ -1130,7 +1130,7 @@ describe('arena', () => {
     }))
     press('Enter')
     await load()
-    // Seven worlds have heroes that make 1000, and the pilot of Mars makes 1250.
+    // Seven worlds have heroes that make 1000, and the pilot of Rust makes 1250.
     expect(progress()).toEqual(['330 generations', 'AI average 1,050'])
     press(' ')
     frames(5)
@@ -1227,9 +1227,9 @@ describe('arena', () => {
       }
       expect(pilot?.alive).toBe(false)
     }
-    for (let ships = 0; ships < 4; ships++) crash('mars')
+    for (let ships = 0; ships < 4; ships++) crash('rust')
     const { standings } = JSON.parse(localStorage.getItem(LEAGUE_KEY) ?? '')
-    expect(standings.mars).toEqual({
+    expect(standings.rust).toEqual({
       turns: [expect.any(Number)],
       points: 0,
       lost: 0,
@@ -1242,31 +1242,31 @@ describe('arena', () => {
   })
 
   it('has one population on another world, and nothing counts for the league', async () => {
-    window.history.replaceState({}, '', '/?world=mars')
+    window.history.replaceState({}, '', '/?world=rust')
     onTestFinished(() => window.history.replaceState({}, '', '/'))
     const { state, frames } = await start()
     openArena()
     await load()
-    expect(mocks.newest.mock.calls).toEqual([['mars']])
-    learn(7, ['mars'])
+    expect(mocks.newest.mock.calls).toEqual([['rust']])
+    learn(7, ['rust'])
     expect(progress()).toEqual(['7 generations', 'AI average 7,000'])
     press(' ')
     frames()
-    expect(learners()).toEqual(['mars'])
+    expect(learners()).toEqual(['rust'])
     expect(
       new Set([...state.players.values()].map(({ from }) => from))
-    ).toEqual(new Set(['mars']))
+    ).toEqual(new Set(['rust']))
     expect(localStorage.getItem(LEAGUE_KEY)).toBeNull()
   })
 
   it('is on the world that the address asks for, and has no list of scores there', async () => {
-    window.history.replaceState({}, '', '/?world=moon')
+    window.history.replaceState({}, '', '/?world=pale')
     onTestFinished(() => window.history.replaceState({}, '', '/'))
     const { state, player } = await start()
     openArena()
     press(' ')
-    expect(state.world).toEqual(worldOf('moon'))
-    // With the player, and half as many opponents as on Earth.
+    expect(state.world).toEqual(worldOf('pale'))
+    // With the player, and half as many opponents as on Home.
     expect(opponentsOn(state.world, 8)).toBe(4)
     expect(state.players.size).toBe(5)
 
@@ -1424,6 +1424,108 @@ describe('overseer', () => {
     const rocks = game.state.rocks.size
     game.frames(2)
     expect(game.state.rocks.size).toBeGreaterThan(rocks)
+  })
+
+  describe('the map of the worlds', () => {
+    const openMap = async () => {
+      const game = await start()
+      openOverseer()
+      press('Enter')
+      game.frames(60)
+      press('v', 'v', 'v')
+      game.frames(150)
+      return game
+    }
+    const chosen = () => screen.queryByRole('status')?.textContent
+
+    it('stops this world while one looks at another, and flies down there', async () => {
+      const game = await openMap()
+      const { state } = game
+      expect(chosen()).toBe('Home')
+      const { now } = state
+      game.frames(5)
+      // The world on the screen goes on.
+      expect(state.now).toBe(now + 80)
+
+      const places = placesIn(game)
+      press('ArrowRight', 'ArrowRight')
+      game.frames(100)
+      expect(chosen()).toBe('Rust')
+      expect(state.now).toBe(now + 80)
+      expect(placesIn(game)).toEqual(places)
+      expect(state.world.id).toBe('home')
+
+      press('ArrowUp')
+      expect(state.world.id).toBe('rust')
+      expect(state.mode).toBe('overseer')
+      expect(game.player().alive).toBe(true)
+      game.frames(150)
+      expect(chosen()).toBe('')
+      const camera = game.lastCommit()?.[0].camera
+      expect(camera?.focus).toBeUndefined()
+      expect(camera?.distance).toBeLessThan(state.world.radius + 5)
+      // The key that brought the player here does not start the engine.
+      expect(game.player().thrustPressedAt).toBeNull()
+
+      // The other world is still there, just as it was.
+      press('v', 'v', 'v', 'ArrowLeft', 'ArrowLeft')
+      game.frames(100)
+      press('ArrowUp')
+      expect(state.world.id).toBe('home')
+      expect(state.now).toBe(now + 80)
+      expect(placesIn(game)).toEqual(places)
+    })
+
+    it('goes back to the same world with V', async () => {
+      const game = await openMap()
+      const places = placesIn(game)
+      press('ArrowLeft')
+      game.frames(50)
+      press('v')
+      game.frames()
+      expect(game.state.world.id).toBe('home')
+      expect(placesIn(game).map(({ id }) => id)).toEqual(
+        places.map(({ id }) => id)
+      )
+      game.frames(200)
+      expect(game.lastCommit()?.[0].stand).toBeUndefined()
+    })
+
+    it('leaves the other games on Home, and brings the overseer back to the last world', async () => {
+      const game = await openMap()
+      press('ArrowRight', 'ArrowUp')
+      expect(game.state.world.id).toBe('pale')
+      game.frames(100)
+      const { now } = game.state
+      press('Escape')
+      click('Leave')
+      click('Arena')
+      click('Play')
+      expect(game.state.world.id).toBe('home')
+      // Only the overseer can go to other worlds.
+      press('v', 'v', 'v')
+      game.frames(5)
+      expect(chosen()).toBe('')
+      press('Escape')
+      click('End game')
+      press('Escape')
+      click('Overseer')
+      press('Enter')
+      expect(game.state.world.id).toBe('pale')
+      expect(game.state.now).toBe(now)
+    })
+
+    it('closes when one leaves from there', async () => {
+      const game = await openMap()
+      press('ArrowRight')
+      game.frames(20)
+      press('Escape')
+      click('Leave')
+      game.frames(200)
+      expect(chosen()).toBe('')
+      expect(game.lastCommit()?.[0].stand).toBeUndefined()
+      expect(game.state.world.id).toBe('home')
+    })
   })
 
   it('has the pilots that go on from visit to visit, and they learn', async () => {

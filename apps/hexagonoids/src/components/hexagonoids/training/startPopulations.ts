@@ -21,7 +21,7 @@ export interface GenerationReport extends Generation {
    * The newest comes first.
    */
   averages?: number[]
-  /** The population on Earth that it began as a copy of. */
+  /** The population on Home that it began as a copy of. */
   origin?: Origin
 }
 

@@ -1,4 +1,4 @@
-// node shots.mjs <build of the site> <where to put the pictures> [--worlds moon,earth] [--seconds 6] [--rocks medium] [--size 1280x720]
+// node shots.mjs <build of the site> <where to put the pictures> [--worlds pale,home] [--seconds 6] [--rocks medium] [--size 1280x720]
 // The arena on each world, from the three distances of the view key. The game plays by itself with the clock of the scripts of the
 // app, so it starts at the same place of each globe. Makes a sheet for every six worlds, and says how long
 // the page works on a picture.

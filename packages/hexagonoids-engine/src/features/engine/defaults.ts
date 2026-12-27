@@ -11,7 +11,7 @@ import type {
   RockState,
   ShipState,
 } from './types.js'
-import { EARTH } from './world.js'
+import { HOME } from './world.js'
 
 /**
  * Default ship state. `orientation` and `angularVelocity` are omitted — callers
@@ -61,7 +61,7 @@ export const defaultBulletState: Omit<
 
 export const defaultPlayerState: Omit<PlayerState, 'id'> = {
   opponent: false,
-  from: EARTH.id,
+  from: HOME.id,
   alive: true,
   score: 0,
   lives: PLAYER_STARTING_LIVES,
@@ -81,7 +81,7 @@ export const defaultGameState: GameState = {
   players: new Map(),
   now: 0,
   mode: 'arena',
-  world: EARTH,
+  world: HOME,
   useFastThrust: true,
   rockSupply: true,
   globeRocks: GLOBE_ROCKS,

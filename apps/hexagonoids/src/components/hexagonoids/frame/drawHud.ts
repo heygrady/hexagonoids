@@ -11,9 +11,10 @@ import { createBoard } from './board'
 import { drawCorner } from './corner'
 import { hudAt } from './hud'
 import { createPen } from './lines'
+import type { WorldMap } from './map'
 import { after, GLIDE_MS } from './motion'
 import { drawScore } from './score'
-import { tiltAt, type View } from './view'
+import type { View } from './view'
 
 /** What the state of the game does not say. The page writes it down here. */
 export interface HudNotes {
@@ -38,7 +39,9 @@ export interface HudDrawing {
     list: ColoredInstances,
     state: GameState,
     view: View,
-    milliseconds: number
+    milliseconds: number,
+    /** The hud goes away on the way to the map. */
+    map: Pick<WorldMap, 'camera' | 'things'>
   ): void
 }
 
@@ -60,14 +63,14 @@ export function createHudDrawing(): HudDrawing {
       board.clear()
       awayFor = 0
     },
-    fill(list, state, view, milliseconds) {
+    fill(list, state, view, milliseconds, map) {
       const { corner, glides, isAway } = notes
       awayFor = isAway ? awayFor + milliseconds : 0
       const gone = glides ? after(awayFor, GLIDE_MS) : 1
-      const strength = isAway ? 1 - gone : 1
+      const strength = (isAway ? 1 - gone : 1) * map.things
       if (strength === 0) return
       const { height } = view
-      const hud = hudAt({ ...view, tilt: tiltAt(view) })
+      const hud = hudAt(map.camera())
       const pen = createPen(list, hud, height, strength)
 
       const { mode, players } = state

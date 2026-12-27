@@ -1,5 +1,6 @@
 import {
   findFreePlace,
+  type GameState,
   hasNextRound,
   pointsOf,
   ROUND_COUNTDOWN,
@@ -23,7 +24,7 @@ import { showTitleWorld } from '../engine/titleWorld'
 import { pointUnderCamera } from '../frame/view'
 import { sendEnvoys } from '../league/league'
 import { useAppMode } from '../modes/AppModeProvider'
-import { createLivingWorld } from '../overseer/livingWorld'
+import { createLivingWorlds } from '../overseer/livingWorld'
 import { hasEnvoys } from '../training/populations'
 import type { AppMode } from '../types'
 import { createHighScores, type HighScores, type ScoreList } from './highScores'
@@ -55,6 +56,8 @@ export interface GameScreenContextValue {
   skipBoard: () => void
   /** The player looks at another window, or is back. */
   setAway: (away: boolean) => void
+  /** On the map of the overseer: fly down to the chosen world. */
+  travel: () => void
   openTool: (mode: Exclude<AppMode, 'play'>) => void
   highScores: HighScores
   /** The list that games in the arena count for, as it is set up now. */
@@ -79,7 +82,9 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const { appMode, setAppMode, onAppModeChange } = useAppMode()
   const { settings, change } = useSettings()
   const highScores = createHighScores()
-  const world = createLivingWorld()
+  /** Where the arena is. */
+  const home = engine.state.world
+  const worlds = createLivingWorlds(home)
   const scoreList = () => (settings().opponents === 0 ? 'alone' : 'arena')
   // A change of mode starts again from its first screen.
   const [screen, setScreen] = createSignal<ScreenState>(() =>
@@ -89,10 +94,18 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const [gameNumber, setGameNumber] = createSignal(0)
   const [away, setAway] = createSignal(false)
 
+  const enterWorld = (state: GameState) => {
+    const { ships: chosen, overseerRocks } = settings()
+    const ships = shipsOn(state.world, chosen)
+    const rocks = rocksOfWorld(chosen, overseerRocks)
+    worlds.enter(state, { ships, rocks }, engine.rng)
+  }
+
   const startGame = (game: GameType) => {
     setGameNumber((number) => number + 1)
     if (settings().lastGame !== game) change({ lastGame: game })
     engine.mutate((state) => {
+      state.world = game === 'overseer' ? worlds.last : home
       if (game === 'arena') {
         const { opponents: chosen, rocks, population } = settings()
         const opponents = opponentsOn(state.world, chosen)
@@ -100,21 +113,34 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
         startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
         const world = state.world.id
         if (hasEnvoys({ game, world, population })) sendEnvoys(state)
-      } else {
-        const { ships: chosen, overseerRocks } = settings()
-        const ships = shipsOn(state.world, chosen)
-        const rocks = rocksOfWorld(chosen, overseerRocks)
-        world.enter(state, { ships, rocks }, engine.rng)
-      }
+      } else enterWorld(state)
     })
     frame.startGame()
   }
 
   const clearGame = () => {
     engine.mutate((state) => {
-      world.leave(state)
+      worlds.leave(state)
       showTitleWorld(state, engine.rng)
     })
+    // Behind the menus is always a globe.
+    if (frame.map.isOpen) frame.view.zoom = 'normal'
+  }
+
+  /** From the map down to the world that the camera is at. */
+  const travel = () => {
+    const { chosen } = frame.map
+    inputs.reset()
+    if (chosen.id === engine.state.world.id) {
+      frame.view.zoom = 'normal'
+      return
+    }
+    engine.mutate((state) => {
+      worlds.leave(state)
+      state.world = chosen
+      enterWorld(state)
+    })
+    frame.startGame()
   }
 
   const beginNextRound = () => {
@@ -128,8 +154,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const result = (): ScreenEvent => {
     const score = pointsOf(engine.state, DEFAULT_PLAYER_ID)
     const { endedAt, now, world } = engine.state
-    // The lists are of Earth.
-    const isScored = screen().game === 'arena' && world.id === 'earth'
+    // The lists are of Home.
+    const isScored = screen().game === 'arena' && world.id === 'home'
     const row = isScored ? highScores.rowOf(scoreList(), score) : null
     const at = performance.now()
     const locked = endedAt === null ? 0 : endedAt + KEY_LOCK_DURATION - now
@@ -184,6 +210,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       if (isPlaying && canSkipBoard(engine.state)) leaveRound()
     },
     setAway,
+    travel,
     openTool: setAppMode,
     highScores,
     scoreList,

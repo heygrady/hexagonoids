@@ -1,5 +1,5 @@
 /**
- * How good the envoys of each colony are in the arena on Earth, and whose turn it is to go there.
+ * How good the envoys of each colony are in the arena on Home, and whose turn it is to go there.
  *
  * A turn is four ships, as on the scoreboard. But that starts again with each round, and then a turn is cut off. A long turn is a
  * good one, so mostly the best would be missing. So the ships are counted here, from one round and one game to the next.
@@ -30,7 +30,7 @@ interface Standing {
 }
 
 interface League {
-  /** Who has waited longest for a flight to Earth comes first. */
+  /** Who has waited longest for a flight to Home comes first. */
   line: ColonyId[]
   standings: Record<ColonyId, Standing>
 }
@@ -103,7 +103,7 @@ export function loseShip(world: ColonyId): number | undefined {
   return done
 }
 
-/** What a world has done on Earth lately. */
+/** What a world has done on Home lately. */
 export interface LeagueRow {
   /** How many turns that is from, at most `TURNS`. */
   turns: number

@@ -114,24 +114,24 @@ describe('how far several goals are', () => {
     expect(together(fleet, ['hunter'])).toEqual(fleet.hunter)
   })
 
-  it('counts once what several colonies brought from Earth', () => {
+  it('counts once what several colonies brought from Home', () => {
     const colony = (generations: number, before: number) => ({
       generations,
       average: 1000,
       origin: { goal: 'hunter' as const, generations: before },
     })
     const colonies: FleetProgress = {
-      mars: colony(2005, 2000),
-      pluto: colony(2012, 2010),
-      titan: colony(2000, 2000),
-      moon: { generations: 7, average: 1000 },
+      rust: colony(2005, 2000),
+      ultima: colony(2012, 2010),
+      amber: colony(2000, 2000),
+      pale: { generations: 7, average: 1000 },
     }
-    expect(together(colonies, ['titan'])?.generations).toBe(2000)
-    const all = together(colonies, ['mars', 'pluto', 'titan', 'moon'])
+    expect(together(colonies, ['amber'])?.generations).toBe(2000)
+    const all = together(colonies, ['rust', 'ultima', 'amber', 'pale'])
     expect(all?.generations).toBe(2010 + 5 + 2 + 7)
     // The best heroes can be older than the colony.
-    const heroes = { ...colonies, mars: colony(1500, 2000) }
-    expect(together(heroes, ['mars'])?.generations).toBe(1500)
+    const heroes = { ...colonies, rust: colony(1500, 2000) }
+    expect(together(heroes, ['rust'])?.generations).toBe(1500)
   })
 
   it('has no average until each of them has one', () => {

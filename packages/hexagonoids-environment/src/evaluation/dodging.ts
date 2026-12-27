@@ -25,7 +25,7 @@ const BEFORE_CRASH = 2000
 const COPY_PERIOD = 500
 /** Who still flies after so many milliseconds got away. */
 const LASTS = 3000
-/** Rocks this near to the ship belong to it: 30 degrees on Earth, as far as an agent sees them. */
+/** Rocks this near to the ship belong to it: 30 degrees on Home, as far as an agent sees them. */
 const SURROUNDINGS = Math.PI / 6
 
 /** Remembers the last two seconds of a world, to go back to the moment before a crash. */

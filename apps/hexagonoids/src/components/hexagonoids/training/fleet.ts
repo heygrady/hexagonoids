@@ -27,7 +27,7 @@ export type FleetProgress = Partial<
 /**
  * How far some of the populations are, all together. Undefined until there are pilots of each of them.
  *
- * Several worlds can have begun as copies of one population on Earth. Its generations count once.
+ * Several worlds can have begun as copies of one population on Home. Its generations count once.
  */
 export function together(
   fleet: FleetProgress,

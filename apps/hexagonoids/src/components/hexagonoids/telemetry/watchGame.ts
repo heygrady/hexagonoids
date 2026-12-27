@@ -22,7 +22,7 @@ import { DEFAULT_PLAYER_ID } from '../constants'
 const SUM_UP_EVERY = 10_000
 /** How often to look at what is on the screen, in milliseconds. */
 const LOOK_EVERY = 250
-/** What is nearer to a ship than 16 degrees of Earth is on its screen for the simulations, which have no camera. */
+/** What is nearer to a ship than 16 degrees of Home is on its screen for the simulations, which have no camera. */
 const NEAR = (16 * Math.PI) / 180
 
 type Death = FieldsOf<typeof shipLost>

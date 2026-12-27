@@ -27,7 +27,7 @@ import { headingToAngularVelocity } from '../physics/quaternionPhysics.js'
 import type { GameState, RockState } from '../types.js'
 import { rockValueForSize } from './rockHelpers.js'
 
-/** On Earth, in radians per second. */
+/** On Home, in radians per second. */
 function rockSpeedForSize(size: 0 | 1 | 2): number {
   switch (size) {
     case ROCK_LARGE_SIZE:

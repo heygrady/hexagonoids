@@ -206,13 +206,13 @@ it('says what everybody dies of', () => {
 })
 
 it('keeps the populations of the worlds apart', () => {
-  const mars = { goal: 'hunter', from: 'mars', fresh: false, generation: 7 }
+  const rust = { goal: 'hunter', from: 'rust', fresh: false, generation: 7 }
   const worlds = report(
     session(
       generation(1),
-      event(trialDone, { ...mars, points: 900 }),
+      event(trialDone, { ...rust, points: 900 }),
       event(generationDone, {
-        ...mars,
+        ...rust,
         best: 1,
         species: 1,
         links: 500,
@@ -220,7 +220,7 @@ it('keeps the populations of the worlds apart', () => {
         workers: 6,
       }),
       lost({}),
-      lost({ from: 'mars' })
+      lost({ from: 'rust' })
     )
   )
   expect(cells(worlds, 'hunter')?.slice(0, 3)).toEqual([
@@ -228,26 +228,26 @@ it('keeps the populations of the worlds apart', () => {
     '1 to 1',
     '0',
   ])
-  expect(cells(worlds, 'mars')?.slice(0, 3)).toEqual([
-    'mars (hunter)',
+  expect(cells(worlds, 'rust')?.slice(0, 3)).toEqual([
+    'rust (hunter)',
     '7 to 7',
     '1',
   ])
   const [, losses = ''] = worlds.split('What do they die of?')
-  expect(cells(losses, 'mars')?.slice(0, 2)).toEqual(['mars (hunter)', '1'])
+  expect(cells(losses, 'rust')?.slice(0, 2)).toEqual(['rust (hunter)', '1'])
 })
 
 it('says how good the envoys are, the best world first', () => {
   expect(page).toContain('No envoy has finished a turn.')
   const turn = (from: string, points: number) =>
     event(turnDone, { from, points })
-  const turns = [turn('pluto', 100), turn('mars', 900), turn('mars', 300)]
+  const turns = [turn('ultima', 100), turn('rust', 900), turn('rust', 300)]
   const [, league = ''] = report(
-    session(...turns, turn('mars', 5000), turn('pluto', 200))
+    session(...turns, turn('rust', 5000), turn('ultima', 200))
   ).split('How good are the envoys of the worlds?')
-  expect(cells(league, 'mars')).toEqual(['mars', '3', '900', '300', '5,000'])
-  expect(cells(league, 'pluto')).toEqual(['pluto', '2', '150', '100', '200'])
-  expect(league.indexOf('mars')).toBeLessThan(league.indexOf('pluto'))
+  expect(cells(league, 'rust')).toEqual(['rust', '3', '900', '300', '5,000'])
+  expect(cells(league, 'ultima')).toEqual(['ultima', '2', '150', '100', '200'])
+  expect(league.indexOf('rust')).toBeLessThan(league.indexOf('ultima'))
 })
 
 it('says whether the player met them', () => {
@@ -311,18 +311,18 @@ it('lists the sessions, the newest first', () => {
     session(
       event(gameStarted, {
         game: 'arena',
-        world: 'earth',
+        world: 'home',
         opponents: 0,
         rocks: 'low',
       })
     ),
     session(
-      event(gameStarted, { game: 'arena', world: 'moon', opponents: 3 }),
+      event(gameStarted, { game: 'arena', world: 'pale', opponents: 3 }),
       lost({})
     ),
   ]).split('\n')
   expect(head).toContain('deaths')
   expect(rows).toHaveLength(2)
-  expect(rows[0]).toMatch(/^ {2}1 .* 1 .* 12 +arena on moon, 3 opponents$/)
+  expect(rows[0]).toMatch(/^ {2}1 .* 1 .* 12 +arena on pale, 3 opponents$/)
   expect(rows[1]).toMatch(/^ {2}2 .* 0 .* 12 +arena, alone, low rocks$/)
 })

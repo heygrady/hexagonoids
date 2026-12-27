@@ -3,7 +3,7 @@ import { defineEvent } from '@heygrady/telemetry'
 /** A population: hunters, miners or generalists, and which world they are from. */
 type Population = {
   goal: string
-  /** Missing for the populations of Earth, and for all in builds where the worlds had none. */
+  /** Missing for the populations of Home, and for all in builds where the worlds had none. */
   from?: string
 }
 
@@ -14,13 +14,13 @@ type Pilot = Population & { generation: number }
 export const gameStarted = defineEvent<{
   /** `arena` or `overseer`, or the name of a developer tool. */
   game: string
-  /** Which world of the catalogue it is on. The first builds do not say, and they had only Earth. */
+  /** Which world of the catalogue it is on. The first builds do not say, and they had only Home. */
   world?: string
   /** What the player chose. A small world has fewer, and a giant has more. */
   opponents?: number
   rocks?: string
   population?: string
-  /** The generations that each population has had by then, by the name of its world. Those of Earth have the name of a goal. */
+  /** The generations that each population has had by then, by the name of its world. Those of Home have the name of a goal. */
   generations?: Record<string, number>
 }>('hexagonoids.game')
 
@@ -109,7 +109,7 @@ export const roundDone = defineEvent<{
   points: Record<string, number>
 }>('hexagonoids.round')
 
-/** The envoy of a world has lost its last ship in the arena on Earth. These points decide its place in the league. */
+/** The envoy of a world has lost its last ship in the arena on Home. These points decide its place in the league. */
 export const turnDone = defineEvent<{
   from: string
   /** What it made with all of its ships. They can be from more than one round, and from more than one game. */

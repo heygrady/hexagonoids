@@ -12,7 +12,7 @@ here. All names begin with `hexagonoids.`.
 | `champion`   | every 50 generations; the network is the attachment           | what does such a pilot do in a test?                            |
 | `death`      | a ship is lost                                                | what do they die of, what did they do before, and did the player see it? |
 | `round`      | a round of the arena is over                                  | how long does it last, and who has the most points?             |
-| `turn`       | the envoy of a world has lost its last ship in the arena on Earth | are the worlds balanced?                                    |
+| `turn`       | the envoy of a world has lost its last ship in the arena on Home | are the worlds balanced?                                    |
 | `world`      | every ten seconds of play                                     | too many rocks or too few, and is anybody there?                |
 | `frames`     | every ten seconds of play                                     | does it run smoothly?                                           |
 
@@ -29,7 +29,7 @@ here. All names begin with `hexagonoids.`.
 - **A life** goes from when a ship comes in until it is lost. `points`, `shots` and the hits are of that life only.
 - **A turn** is four ships of an envoy, also from several rounds or games. The league of the game counts the same: it orders the worlds by the
   middle one of the last 20.
-- **`from`** is the world of a population. The three of Earth have none, and go by their goal.
+- **`from`** is the world of a population. The three of Home have none, and go by their goal.
 - **Seen** means that the middle of it is in the picture, with the camera as it is at that moment. Rocks and ships of `world` are counted four
   times a second.
 - **Near** means within 16 degrees of the player's ship. The simulations of the study count like that, so compare only `near` with them.

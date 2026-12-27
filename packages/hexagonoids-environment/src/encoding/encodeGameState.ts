@@ -32,7 +32,7 @@ const SIGHT_ANGLE = BULLET_TRAVEL_DISTANCE * (16 / 9)
 
 /** At this distance the closeness of a rock is 0: as far as a bullet flies, seen on the sheet. */
 const ROCK_RANGE = Math.sin(BULLET_TRAVEL_DISTANCE)
-/** Ships are few, and a hunter has to know which way to go. So it is a quarter of the way round Earth for them. */
+/** Ships are few, and a hunter has to know which way to go. So it is a quarter of the way round Home for them. */
 const SHIP_RANGE = 1
 
 /** What is further away than this is not seen: the cosines. The sheet shows only this side of a globe. */
@@ -41,7 +41,7 @@ const sightOn = perWorld((world) => ({
   ships: world.stretch < 1 ? closenessOn(world, Math.PI / 2) : 0,
 }))
 
-/** Small, medium and large, in radians of Earth. */
+/** Small, medium and large, in radians of Home. */
 const ROCK_ANGLES = [
   ROCK_SMALL_RADIUS / RADIUS,
   ROCK_MEDIUM_RADIUS / RADIUS,

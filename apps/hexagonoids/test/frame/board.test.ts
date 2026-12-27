@@ -61,6 +61,7 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
         words.push({ what, x, bottom, ...style }),
       wordsFrom: (what, x, bottom, style) =>
         labels.push({ what, x, bottom, ...style }),
+      wordsAround: () => {},
       ship: (what, x, y, style) =>
         ships.push({ what, x, bottom: y - style.size / 2, ...style }),
     }
@@ -230,7 +231,7 @@ it('says where the envoys are from while it is open, and only then', () => {
   expect(opening?.opacity).toBeLessThan(0.3)
 
   const { labels, ships, words } = wait(1000)
-  expect(whats(labels)).toEqual(['Moon', 'Mars', 'Venus', 'Mercury'])
+  expect(whats(labels)).toEqual(['Pale', 'Rust', 'Haze', 'Cinder'])
   // Each stands on the line of its ship, between that and the points.
   const opponents = ships.filter(({ what }) => what !== 'player')
   for (const [i, { bottom, opacity, size, x }] of labels.entries()) {

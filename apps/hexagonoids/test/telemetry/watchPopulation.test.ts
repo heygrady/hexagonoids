@@ -108,10 +108,10 @@ it('records a lesson', () => {
 it('records a trial', () => {
   const { fieldsOf } = watch('miner')
   recordTrial('miner', 12, 1234.5)
-  recordTrial('mars', 3, 800)
+  recordTrial('rust', 3, 800)
   expect(fieldsOf(trialDone)).toEqual([
     { goal: 'miner', fresh: false, generation: 12, points: 1235 },
-    { goal: 'hunter', from: 'mars', fresh: false, generation: 3, points: 800 },
+    { goal: 'hunter', from: 'rust', fresh: false, generation: 3, points: 800 },
   ])
 })
 

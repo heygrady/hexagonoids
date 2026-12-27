@@ -19,7 +19,7 @@ export interface HexagonoidsEnvironmentConfig {
   games: number
   /** A flight stops after this many steps, if the ship still flies then. Without it, there is a limit for each kind of game. */
   maxTicks?: number | undefined
-  /** The world on which networks fly together, with as much rock as there is in its arena. Earth by default. */
+  /** The world on which networks fly together, with as much rock as there is in its arena. Home by default. */
   world?: WorldId | undefined
 }
 

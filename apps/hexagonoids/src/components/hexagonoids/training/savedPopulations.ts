@@ -32,7 +32,7 @@ const pilots = () =>
 const keyOf = (what: 'population' | 'newest' | 'heroes', id: PopulationId) =>
   what === 'population' ? `${id}-${VERSION}` : `${what}-${id}-${VERSION}`
 
-/** The population on Earth that another one began as a copy of, and how many generations that had then. */
+/** The population on Home that another one began as a copy of, and how many generations that had then. */
 export interface Origin {
   goal: GoalName
   generations: number
@@ -52,8 +52,8 @@ export interface Newest {
  */
 export const RECENT_AVERAGES = 10
 
-/** The populations of Earth, of any version. The others come from them, so nothing here ever removes them. */
-const isOfEarth = (key: string) => {
+/** The populations of Home, of any version. The others come from them, so nothing here ever removes them. */
+const isOfHome = (key: string) => {
   const [, id] = /([a-z]+)-\d+$/.exec(key) ?? []
   return GOAL_NAMES.some((goal) => goal === id)
 }
@@ -61,7 +61,7 @@ const isOfEarth = (key: string) => {
 /** Remove what is saved of some of the worlds. */
 async function removeWorlds(isDue: (key: string) => boolean): Promise<void> {
   const all = await keys<string>(pilots())
-  const due = all.filter((key) => !isOfEarth(key) && isDue(key))
+  const due = all.filter((key) => !isOfHome(key) && isDue(key))
   if (due.length > 0) await delMany(due, pilots())
 }
 
@@ -100,7 +100,7 @@ async function save(write: () => Promise<void>): Promise<void> {
 
 /**
  * Which saved population the pilots of this one come from. A world gets its own when it has learned for the first time. Until
- * then it is the one of Earth with the same goal.
+ * then it is the one of Home with the same goal.
  */
 async function sourceOf(id: PopulationId): Promise<PopulationId> {
   const isThere =
@@ -153,7 +153,7 @@ export async function loadCrew(id: PopulationId): Promise<Champion[]> {
 }
 
 /**
- * A new neat-js can refuse an old population, and then a new one begins in its place. On Earth the old one is put aside before
+ * A new neat-js can refuse an old population, and then a new one begins in its place. On Home the old one is put aside before
  * that, under the number of its generation.
  */
 async function putAside(id: PopulationId, generation: number): Promise<void> {
@@ -199,7 +199,7 @@ export const loadHeroes = async (id: PopulationId): Promise<Hero[]> => {
 export const saveHeroes = (id: PopulationId, heroes: Hero[]): Promise<void> =>
   save(() => set(keyOf('heroes', id), heroes, pilots()))
 
-/** Forgets the pilots of all worlds, but for those of Earth. The worlds begin again with copies of these. */
+/** Forgets the pilots of all worlds, but for those of Home. The worlds begin again with copies of these. */
 export async function clearWorlds(): Promise<void> {
   try {
     await removeWorlds(() => true)

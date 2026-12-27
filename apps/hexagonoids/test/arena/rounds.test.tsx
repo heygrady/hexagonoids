@@ -110,7 +110,7 @@ async function startArena() {
   }
   /** The point of the globe under the camera, in the last picture. */
   const camera = () => {
-    const rotation = lastCommit()?.[0].rotation
+    const rotation = lastCommit()?.[0].camera.rotation
     if (rotation === undefined) throw new Error('No picture')
     return new Vector3(0, 1, 0).applyRotationQuaternion(rotation)
   }
@@ -201,11 +201,11 @@ it('opens the scoreboard into the result, the best first, and folds it up again'
     listed('Points of round 1').map((line) => line.textContent)
   const result = points()
   expect(result).toEqual([
-    'Mars 2000',
+    'Rust 2000',
     'You 300',
-    'Venus 300',
-    'Moon 100',
-    'Mercury 0',
+    'Haze 300',
+    'Pale 100',
+    'Cinder 0',
   ])
 
   // Whatever happens in the world, these points stay.
@@ -218,10 +218,10 @@ it('opens the scoreboard into the result, the best first, and folds it up again'
   framesFor(BOARD_MS)
   expect(boardTitle()).toBeNull()
   expect(listed('Opponents').map((line) => line.textContent)).toEqual([
-    'Moon 0',
-    'Mars 0',
-    'Venus 0',
-    'Mercury 0',
+    'Pale 0',
+    'Rust 0',
+    'Haze 0',
+    'Cinder 0',
   ])
 })
 
@@ -244,7 +244,7 @@ describe('a player who is alone', () => {
   it('plays three rounds, and never reads a word about others', async () => {
     useStorage(5000)
     const { state, framesFor, loseRound, lastCommit } = await startArena()
-    const distance = () => lastCommit()?.[0].distance ?? Number.NaN
+    const distance = () => lastCommit()?.[0].camera.distance ?? Number.NaN
     const near = distance()
     expect(texts()).toBe('')
 

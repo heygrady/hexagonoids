@@ -6,7 +6,7 @@ import { OPPONENT_LOOKS, type ShipLook } from './shipShapes'
 /**
  * What a player's ship looks like. Each world has its own ship.
  *
- * Opponents who are from Earth fly all kinds, and keep theirs for the whole game. The moment at which the game started decides
+ * Opponents who are from Home fly all kinds, and keep theirs for the whole game. The moment at which the game started decides
  * who flies what, so each game has another mix.
  */
 export const lookOf = (player: PlayerState | undefined): ShipLook => {

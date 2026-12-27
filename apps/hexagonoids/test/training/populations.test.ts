@@ -51,34 +51,34 @@ it('has a colony for each opponent that there can be, and each goal several time
 })
 
 describe('who can fly', () => {
-  it('is an envoy of each colony in the arena on Earth', () => {
-    expect(crewsOf(arena('earth'))).toEqual(COLONY_IDS)
-    expect(crewsOf(arena('earth', 'heroes'))).toEqual(COLONY_IDS)
-    expect(nextCrews(arena('earth'), 3)).toEqual(COLONY_IDS.slice(0, 3))
+  it('is an envoy of each colony in the arena on Home', () => {
+    expect(crewsOf(arena('home'))).toEqual(COLONY_IDS)
+    expect(crewsOf(arena('home', 'heroes'))).toEqual(COLONY_IDS)
+    expect(nextCrews(arena('home'), 3)).toEqual(COLONY_IDS.slice(0, 3))
   })
 
   it('is somebody new for each goal in a fresh one', () => {
-    expect(hasEnvoys(arena('earth', 'fresh'))).toBe(false)
-    expect(crewsOf(arena('earth', 'fresh'))).toEqual(GOALS)
-    expect(nextCrews(arena('earth', 'fresh'), 2)).toEqual(GOALS.slice(0, 2))
+    expect(hasEnvoys(arena('home', 'fresh'))).toBe(false)
+    expect(crewsOf(arena('home', 'fresh'))).toEqual(GOALS)
+    expect(nextCrews(arena('home', 'fresh'), 2)).toEqual(GOALS.slice(0, 2))
   })
 
-  it('is the population of Earth for its overseer', () => {
-    expect(crewsOf(overseer('earth'))).toEqual(GOALS)
+  it('is the population of Home for its overseer', () => {
+    expect(crewsOf(overseer('home'))).toEqual(GOALS)
   })
 
   it('is the population of the world everywhere else', () => {
-    for (const plan of [arena('moon'), arena('moon', 'fresh')]) {
-      expect(crewsOf(plan)).toEqual(['moon'])
-      expect(nextCrews(plan, 5)).toEqual(['moon'])
+    for (const plan of [arena('pale'), arena('pale', 'fresh')]) {
+      expect(crewsOf(plan)).toEqual(['pale'])
+      expect(nextCrews(plan, 5)).toEqual(['pale'])
       expect(nextCrews(plan, 0)).toEqual([])
     }
-    expect(crewsOf(overseer('jupiter'))).toEqual(['jupiter'])
+    expect(crewsOf(overseer('magnus'))).toEqual(['magnus'])
   })
 })
 
 describe('who flies', () => {
-  it('is known from the players, on Earth and elsewhere', () => {
+  it('is known from the players, on Home and elsewhere', () => {
     const { state, rng } = createGame({ seed: 'crews' })
     expect(crewsIn(state)).toEqual([])
     startArena(state, 'player-1', 4, rng)
@@ -86,8 +86,8 @@ describe('who flies', () => {
     sendEnvoys(state)
     expect(crewsIn(state)).toEqual(COLONY_IDS.slice(0, 4))
 
-    const moon = createGame({ seed: 'crews', world: worldOf('moon') })
-    startOverseer(moon.state, 'player-1', 5, moon.rng)
-    expect(crewsIn(moon.state)).toEqual(['moon'])
+    const pale = createGame({ seed: 'crews', world: worldOf('pale') })
+    startOverseer(pale.state, 'player-1', 5, pale.rng)
+    expect(crewsIn(pale.state)).toEqual(['pale'])
   })
 })

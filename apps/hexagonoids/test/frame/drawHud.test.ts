@@ -1,6 +1,6 @@
 import {
   createGame,
-  EARTH,
+  HOME,
   killPlayer,
   Quaternion,
   startArena,
@@ -14,6 +14,7 @@ import {
 } from '../../src/components/hexagonoids/constants'
 import { createHudDrawing } from '../../src/components/hexagonoids/frame/drawHud'
 import { HALF_SCREEN, hudAt } from '../../src/components/hexagonoids/frame/hud'
+import { createMap } from '../../src/components/hexagonoids/frame/map'
 import { createView, tiltAt } from '../../src/components/hexagonoids/frame/view'
 import { createLists } from '../../src/components/hexagonoids/render/instances'
 
@@ -24,14 +25,14 @@ function start({ opponents = 10, glides = true, height = 720 } = {}) {
   startArena(state, DEFAULT_PLAYER_ID, opponents, rng)
   const hud = createHudDrawing()
   hud.notes.glides = glides
-  const view = createView(EARTH, (height * 16) / 9, height)
+  const view = createView(HOME, (height * 16) / 9, height)
 
   /** The next picture: where its triangles are on the screen, and how strong they are. */
   const draw = (milliseconds = FRAME) => {
     state.now += milliseconds
     const { words } = createLists()
-    hud.fill(words, state, view, milliseconds)
     const place = hudAt({ ...view, tilt: tiltAt(view) })
+    hud.fill(words, state, view, milliseconds, createMap(view))
     const { x, y, z, w } = place.turned
     const back = new Quaternion(-x, -y, -z, w)
     return Array.from({ length: words.count }, (_, i) => {

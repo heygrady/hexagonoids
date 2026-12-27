@@ -27,7 +27,7 @@ const {
 } = await import(`${folder}view.mjs`)
 
 /** The screen of a person. Call `move` after each step of the game. */
-export const createScreen = (world = engine.EARTH) => {
+export const createScreen = (world = engine.HOME) => {
   const view = createView(world, 1600, 900)
   let isSeen = createSeenTest(view)
   return {

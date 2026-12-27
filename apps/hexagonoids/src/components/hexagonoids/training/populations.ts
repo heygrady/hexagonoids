@@ -1,5 +1,5 @@
 import {
-  EARTH,
+  HOME,
   type GameState,
   type PlayerState,
   type WorldId,
@@ -16,7 +16,7 @@ import {
 } from '../worlds/colonies'
 
 /**
- * The populations that go on from visit to visit. Each colony has one, with the name of its world. The three of Earth have the
+ * The populations that go on from visit to visit. Each colony has one, with the name of its world. The three of Home have the
  * names of their goals. They were there first, and the first pilots of the colonies are copies of them.
  */
 export type PopulationId = GoalName | ColonyId
@@ -25,7 +25,7 @@ export type PopulationId = GoalName | ColonyId
 export const goalOf = (id: PopulationId): GoalName =>
   isColony(id) ? COLONIES[id].goal : id
 
-/** Whose pilots fly for a player. Opponents who are from Earth go around the goals. Undefined for a person. */
+/** Whose pilots fly for a player. Opponents who are from Home go around the goals. Undefined for a person. */
 export function populationOf({
   from,
   id,
@@ -45,9 +45,9 @@ export interface GamePlan {
   population: PopulationChoice
 }
 
-/** Whether the opponents come to Earth from the colonies. Pilots who start from nothing are from nowhere. */
+/** Whether the opponents come to Home from the colonies. Pilots who start from nothing are from nowhere. */
 export const hasEnvoys = ({ game, world, population }: GamePlan): boolean =>
-  game === 'arena' && world === EARTH.id && population !== 'fresh'
+  game === 'arena' && world === HOME.id && population !== 'fresh'
 
 /** All populations that can have ships in a game like this. */
 export function crewsOf(plan: GamePlan): readonly PopulationId[] {

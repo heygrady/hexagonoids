@@ -6,6 +6,8 @@ import {
   setOpponents,
   startFromCopy,
   startOverseer,
+  type World,
+  type WorldId,
 } from '@heygrady/hexagonoids-engine'
 
 import { DEFAULT_PLAYER_ID } from '../constants'
@@ -18,19 +20,26 @@ export interface WorldChoices {
 }
 
 /**
- * The world that the overseer flies through. There is one, from the first visit until the page closes. It stands still while
- * the player is somewhere else, and then goes on from the same moment.
+ * The worlds that the overseer flies through. Each is there from the first visit until the page closes. It stands still while the
+ * player is somewhere else, and then goes on from the same moment.
  */
-export function createLivingWorld() {
-  let copy: GameCopy | undefined
+export function createLivingWorlds(first: World) {
+  const copies = new Map<WorldId, GameCopy>()
+  let last = first
 
   return {
-    /** Go on in the world, or start it. More ships and rocks come in while it goes on. */
+    /** The world where the overseer was last. */
+    get last() {
+      return last
+    },
+    /** Go on in the world of the state, or start it. More ships and rocks come in while it goes on. */
     enter: (
       state: GameState,
       { ships, rocks }: WorldChoices,
       rng: EngineInstance['rng']
     ): void => {
+      last = state.world
+      const copy = copies.get(last.id)
       if (copy === undefined) {
         startOverseer(state, DEFAULT_PLAYER_ID, ships, rng, rocks)
         return
@@ -39,9 +48,11 @@ export function createLivingWorld() {
       setOpponents(state, ships)
       state.globeRocks = rocks
     },
-    /** Remember the world as it is now, if this is it. Call it before another game takes its place. */
+    /** Remember the world as it is now, if this is one. Call it before another game takes its place. */
     leave: (state: GameState): void => {
-      if (state.mode === 'overseer') copy = copyGame(state)
+      if (state.mode === 'overseer') {
+        copies.set(state.world.id, copyGame(state))
+      }
     },
   }
 }

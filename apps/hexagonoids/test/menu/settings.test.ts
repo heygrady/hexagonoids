@@ -1,4 +1,4 @@
-import { EARTH, worldOf } from '@heygrady/hexagonoids-engine'
+import { HOME, worldOf } from '@heygrady/hexagonoids-engine'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import {
@@ -91,24 +91,24 @@ it('works when storage is blocked', () => {
   expect(loadSettings()).toEqual(FIRST)
 })
 
-it('takes the numbers of ships as they are on Earth, and fewer on a small world', () => {
-  const [moon, jupiter] = [worldOf('moon'), worldOf('jupiter')]
+it('takes the numbers of ships as they are on Home, and fewer on a small world', () => {
+  const [pale, magnus] = [worldOf('pale'), worldOf('magnus')]
   for (const chosen of [1, 2, 8, 10]) {
-    expect(opponentsOn(EARTH, chosen)).toBe(chosen)
+    expect(opponentsOn(HOME, chosen)).toBe(chosen)
   }
-  expect([1, 4, 8, 10].map((n) => opponentsOn(moon, n))).toEqual([1, 2, 4, 5])
-  expect([1, 4, 8, 10].map((n) => opponentsOn(jupiter, n))).toEqual([
+  expect([1, 4, 8, 10].map((n) => opponentsOn(pale, n))).toEqual([1, 2, 4, 5])
+  expect([1, 4, 8, 10].map((n) => opponentsOn(magnus, n))).toEqual([
     2, 7, 10, 10,
   ])
 
   // Only who chose to be alone is alone, also on the smallest world.
-  for (const world of [EARTH, worldOf('pluto'), jupiter]) {
+  for (const world of [HOME, worldOf('ultima'), magnus]) {
     expect(opponentsOn(world, 0)).toBe(0)
     expect(opponentsOn(world, 1)).toBeGreaterThan(0)
   }
 
   const ships = (['10', '30', '60'] as const).map((chosen) =>
-    [EARTH, moon, jupiter].map((world) => shipsOn(world, chosen))
+    [HOME, pale, magnus].map((world) => shipsOn(world, chosen))
   )
   expect(ships).toEqual([
     [10, 3, 33],

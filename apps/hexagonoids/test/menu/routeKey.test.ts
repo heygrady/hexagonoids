@@ -22,6 +22,7 @@ const route = (
       since: now,
       shortcut: false,
       elsewhere: false,
+      onMap: false,
       ...press,
     },
     now
@@ -65,6 +66,25 @@ describe('during a game', () => {
     expect(route(playing, key, { shortcut: true })).toEqual({ to: 'page' })
     expect(route(title, key)).toEqual({ to: 'page' })
     expect(route(screenAt('paused'), key)).toEqual({ to: 'page' })
+  })
+
+  it('flies from world to world on the map', () => {
+    const go = (key: string, press: Partial<KeyPress> = {}) =>
+      route(screenAt('playing', 'overseer'), key, { onMap: true, ...press })
+    for (const key of ['ArrowLeft', 'a']) {
+      expect(go(key)).toEqual({ to: 'map', go: 'left' })
+    }
+    for (const key of ['ArrowRight', 'd']) {
+      expect(go(key)).toEqual({ to: 'map', go: 'right' })
+    }
+    for (const key of ['ArrowUp', 'w']) {
+      expect(go(key)).toEqual({ to: 'map', go: 'down' })
+    }
+    expect(go('ArrowRight', { repeat: true })).toEqual({ to: 'nobody' })
+    expect(go(' ')).toEqual({ to: 'nobody' })
+    expect(go('v')).toEqual({ to: 'view' })
+    expect(go('Escape')).toEqual({ to: 'back' })
+    expect(go('Tab')).toEqual({ to: 'page' })
   })
 
   it('leaves browser shortcuts alone', () => {

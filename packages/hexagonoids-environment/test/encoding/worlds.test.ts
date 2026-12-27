@@ -1,5 +1,5 @@
 import {
-  EARTH,
+  HOME,
   MAX_SPEED,
   pointAround,
   RADIUS,
@@ -22,9 +22,9 @@ import {
 } from '../helpers/flight.js'
 
 const WORLDS = [
-  { name: 'Pluto', world: worldOf('pluto') },
-  { name: 'the Moon', world: worldOf('moon') },
-  { name: 'Jupiter', world: worldOf('jupiter') },
+  { name: 'Ultima', world: worldOf('ultima') },
+  { name: 'Pale', world: worldOf('pale') },
+  { name: 'Magnus', world: worldOf('magnus') },
 ]
 
 /**
@@ -46,10 +46,10 @@ function scene(seed: string, world: World, bearing: number) {
   return look(engine)
 }
 
-it.each(WORLDS)('looks on $name as on Earth', ({ world }) => {
+it.each(WORLDS)('looks on $name as on Home', ({ world }) => {
   for (const [i, seed] of SEEDS.entries()) {
     const here = scene(seed, world, i)
-    const there = scene(seed, EARTH, i)
+    const there = scene(seed, HOME, i)
     expect(here.rockSight.turn).toBeCloseTo(there.rockSight.turn, 1)
     expect(here.shipSight.turn).toBeCloseTo(there.shipSight.turn, 1)
     for (const kind of ['rocks', 'ships', 'danger'] as const) {
@@ -77,8 +77,8 @@ it.each(WORLDS)('gives the same speeds on $name', ({ world }) => {
 it.each(WORLDS)('shows no ship on $name that is too far', ({ world }) => {
   const engine = startFlight('far', world)
   const ship = getShip(engine)
-  const quarterOfEarth = (Math.PI / 2) * RADIUS
-  for (const length of [quarterOfEarth * 1.05, Math.PI * world.radius]) {
+  const quarterOfHome = (Math.PI / 2) * RADIUS
+  for (const length of [quarterOfHome * 1.05, Math.PI * world.radius]) {
     const point = pointAround(ship, 1, Math.min(3, length / world.radius))
     const other = spawnShip(engine.state, 'opponent-1', point, engine.rng)
     expect(entriesOf(look(engine).ships)).toEqual([])

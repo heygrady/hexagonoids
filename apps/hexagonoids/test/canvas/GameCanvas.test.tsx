@@ -148,7 +148,7 @@ it('draws one picture in the new size during a pause', async () => {
 
 it('looks from further away with V, and from the normal place again', async () => {
   const { state, frames, lastCommit } = await start()
-  const distance = () => lastCommit()?.[0].distance ?? Number.NaN
+  const distance = () => lastCommit()?.[0].camera.distance ?? Number.NaN
   // Nobody can press it in a menu.
   press('v')
   frames(60)
@@ -178,7 +178,7 @@ it('looks from further away with V, and from the normal place again', async () =
 
 it('leans ahead of a fast ship, and looks straight down on a new one', async () => {
   const { frames, lastCommit } = await start()
-  const tilt = () => Math.acos(lastCommit()?.[0].tilt.w ?? Number.NaN)
+  const tilt = () => Math.acos(lastCommit()?.[0].camera.tilt.w ?? Number.NaN)
   press(' ', ' ')
   frames(5)
   expect(tilt()).toBe(0)
@@ -201,6 +201,6 @@ it('goes on after the page has hidden the canvas', async () => {
   resize(1280, 720)
   press('Escape')
   frames(10)
-  const { x, y, z, w } = lastCommit()?.[0].rotation ?? {}
+  const { x, y, z, w } = lastCommit()?.[0].camera.rotation ?? {}
   expect(Math.hypot(x ?? NaN, y ?? NaN, z ?? NaN, w ?? NaN)).toBeCloseTo(1)
 })

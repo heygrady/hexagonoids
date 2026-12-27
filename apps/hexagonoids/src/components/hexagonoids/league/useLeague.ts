@@ -1,4 +1,4 @@
-import { EARTH } from '@heygrady/hexagonoids-engine'
+import { HOME } from '@heygrady/hexagonoids-engine'
 import { turnDone } from '@heygrady/hexagonoids-telemetry'
 import { record } from '@heygrady/telemetry'
 
@@ -8,7 +8,7 @@ import { type ColonyId, isColony } from '../worlds/colonies'
 import { addPoints, loseShip } from './league'
 
 /**
- * Counts what the envoys do in the arena on Earth. Only the populations that go on from visit to visit count. Between two rounds
+ * Counts what the envoys do in the arena on Home. Only the populations that go on from visit to visit count. Between two rounds
  * nobody gets points, so a ship that is lost then is no loss either.
  */
 export function useLeague(): void {
@@ -16,7 +16,7 @@ export function useLeague(): void {
   const { settings } = useSettings()
 
   const envoyOf = (playerId: string): ColonyId | undefined => {
-    if (state.world.id !== EARTH.id || state.endedAt !== null) return undefined
+    if (state.world.id !== HOME.id || state.endedAt !== null) return undefined
     if (settings().population !== 'current') return undefined
     const { from } = state.players.get(playerId) ?? {}
     return isColony(from) ? from : undefined

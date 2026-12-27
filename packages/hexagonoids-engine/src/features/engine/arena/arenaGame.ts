@@ -86,7 +86,7 @@ function startWorld(
 
 /**
  * Start a game on the whole globe. The opponents come in one after another, soon after the start, and they always come back.
- * Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there would be on Earth, counted in
+ * Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there would be on Home, counted in
  * large ones.
  *
  * Without opponents a person is alone with the rocks. Nobody else thins them out, so there are more and more of them.

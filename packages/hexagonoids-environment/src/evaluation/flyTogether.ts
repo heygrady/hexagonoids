@@ -2,7 +2,7 @@ import {
   BULLET_LIFETIME,
   createGame,
   createRulePilot,
-  EARTH,
+  HOME,
   type EngineHooks,
   killPlayer,
   type Pilot,
@@ -41,7 +41,7 @@ export interface WorldConfig {
 }
 
 export const DEFAULT_WORLD: WorldConfig = {
-  world: EARTH,
+  world: HOME,
   seats: 10,
   maxTicks: 3_600,
   dtMs: 33,
@@ -50,10 +50,10 @@ export const DEFAULT_WORLD: WorldConfig = {
 
 /**
  * How many fly at once on a world. Opponents come in around the person, so a world with half the radius is as full with half
- * as many. A larger world has no more than Earth: the arena of the game has no more, either.
+ * as many. A larger world has no more than Home: the arena of the game has no more, either.
  */
 const seatsOn = ({ radius }: World): number =>
-  Math.max(2, Math.min(10, Math.round((10 * radius) / EARTH.radius)))
+  Math.max(2, Math.min(10, Math.round((10 * radius) / HOME.radius)))
 
 const PERSON_ID = 'player-1'
 

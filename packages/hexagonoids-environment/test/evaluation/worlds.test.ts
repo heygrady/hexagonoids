@@ -1,7 +1,7 @@
 import {
   createGame,
   createRulePilot,
-  EARTH,
+  HOME,
   MAX_SPEED,
   RADIUS,
   startArena,
@@ -26,9 +26,9 @@ const nothing: CreatePilot = () => ({ fly: () => keys })
 const ruleBased: CreatePilot = ({ rng }) => createRulePilot(rng)
 
 const WORLDS = [
-  { name: 'Pluto', world: worldOf('pluto') },
-  { name: 'Earth', world: EARTH },
-  { name: 'Jupiter', world: worldOf('jupiter') },
+  { name: 'Ultima', world: worldOf('ultima') },
+  { name: 'Home', world: HOME },
+  { name: 'Magnus', world: worldOf('magnus') },
 ]
 
 describe.each(WORLDS)('a flight on $name', ({ world }) => {
@@ -48,7 +48,7 @@ describe.each(WORLDS)('a flight on $name', ({ world }) => {
 
   it('starts with the same speed over the ground', () => {
     const speed = start().ship.angularVelocity.length() * world.radius
-    const onEarth = start(EARTH).ship.angularVelocity.length() * RADIUS
+    const onEarth = start(HOME).ship.angularVelocity.length() * RADIUS
     expect(onEarth).toBeGreaterThan(0)
     expect(speed).toBeCloseTo(onEarth, 9)
   })
@@ -66,7 +66,7 @@ describe.each(WORLDS)('a flight on $name', ({ world }) => {
     expect(recorder.metrics.distanceTraveled).toBeCloseTo(way, 9)
   })
 
-  it('has close calls with the rocks that are as near as on Earth', () => {
+  it('has close calls with the rocks that are as near as on Home', () => {
     const calls: CloseCall[] = []
     flyTogether(Array(6).fill(nothing), 4, 'calls', {
       world,
@@ -114,12 +114,12 @@ it('an environment has its world, also in a worker', () => {
     forward: () => outputs,
     forwardBatch: (batch: unknown[]) => batch.map(() => outputs),
   }
-  const score = (world?: 'pluto' | 'earth') => {
+  const score = (world?: 'ultima' | 'home') => {
     const environment = new HexagonoidsEnvironment({ games: 2, world })
     const again = new HexagonoidsEnvironment(environment.toFactoryOptions())
     const context = { rng: createRNG('world') }
     return again.evaluateGroup([network, network], context)
   }
-  expect(score('earth')).toEqual(score())
-  expect(score('pluto')).not.toEqual(score())
+  expect(score('home')).toEqual(score())
+  expect(score('ultima')).not.toEqual(score())
 })

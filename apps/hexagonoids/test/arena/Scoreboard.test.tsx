@@ -58,7 +58,7 @@ const lines = () => within(board() ?? document.body).getAllByRole('listitem')
 /** Each line in words: where the envoy is from, and its points. */
 const points = () => lines().map(({ textContent }) => textContent)
 const pointsOf = (...points: number[]) =>
-  ['Moon', 'Mars', 'Venus', 'Mercury'].map((from, i) => `${from} ${points[i]}`)
+  ['Pale', 'Rust', 'Haze', 'Cinder'].map((from, i) => `${from} ${points[i]}`)
 
 it('shows the points of all opponents, in the same order for the whole game', async () => {
   const { engine, state, lists, safeFrames, frames } = await renderGame(

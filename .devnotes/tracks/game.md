@@ -29,6 +29,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261226-game-overseer](../tickets/open/261226-game-overseer.md)).
 - Worlds have their own size and light, the first step to [a solar system](../projects/05-solar-system/README.md). It waits for the owner
   to judge it ([261226-game-worlds](../tickets/open/261226-game-worlds.md)).
+- The overseer has a map of the worlds, and flies from one to the next. It waits for the owner to fly it
+  ([261226-game-solar-map](../tickets/open/261226-game-solar-map.md)).
 - The sound effects are done
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done

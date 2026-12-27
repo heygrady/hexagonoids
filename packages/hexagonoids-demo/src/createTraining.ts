@@ -33,7 +33,7 @@ export interface TrainingOptions extends Pick<
   games?: number | undefined
   /** A flight stops after this many steps, if the ship still flies then. */
   maxTicks?: number | undefined
-  /** They learn on this world. Earth by default. */
+  /** They learn on this world. Home by default. */
   world?: WorldId | undefined
   /** Each network flies alone in an arena of its own, and not with the others of its generation. */
   alone?: boolean | undefined

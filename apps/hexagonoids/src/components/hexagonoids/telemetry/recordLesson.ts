@@ -6,7 +6,7 @@ import { goalOf, type PopulationId } from '../training/populations'
 import type { PilotsName } from '../training/startPopulations'
 import { isColony } from '../worlds/colonies'
 
-/** What a population learns, and which world it is from. Those of Earth have only their goal. */
+/** What a population learns, and which world it is from. Those of Home have only their goal. */
 export const describeId = (id: PopulationId) => ({
   goal: goalOf(id),
   ...(isColony(id) && { from: id }),

@@ -119,44 +119,44 @@ const makeOld = () => {
 }
 
 describe('a colony', () => {
-  it('has the pilots of Earth with its goal, until it has learned something', async () => {
+  it('has the pilots of Home with its goal, until it has learned something', async () => {
     const heroes: Hero[] = [{ champion, points: 1, flights: 1 }]
     await savePopulation('hunter', population, { averages: [5] })
     await saveHeroes('hunter', heroes)
     const saved = keys()
 
-    expect(await loadPopulation('mars')).toEqual(population)
-    expect(await loadHeroes('mars')).toEqual(heroes)
-    expect(await loadNewest('mars')).toEqual({
+    expect(await loadPopulation('rust')).toEqual(population)
+    expect(await loadHeroes('rust')).toEqual(heroes)
+    expect(await loadNewest('rust')).toEqual({
       champion,
       averages: [5],
       origin: { goal: 'hunter', generations: 12 },
     })
-    // The Moon mines, and there are no miners on Earth.
-    expect(await loadPopulation('moon')).toBeUndefined()
-    expect(await loadNewest('moon')).toBeUndefined()
+    // Pale mines, and there are no miners on Home.
+    expect(await loadPopulation('pale')).toBeUndefined()
+    expect(await loadNewest('pale')).toBeUndefined()
     // Looking at them saves nothing.
     expect(keys()).toEqual(saved)
   })
 
-  it('goes on alone from there, and leaves the pilots of Earth as they were', async () => {
+  it('goes on alone from there, and leaves the pilots of Home as they were', async () => {
     await savePopulation('hunter', population, { averages: [5] })
     const origin = { goal: 'hunter', generations: 12 } as const
     const newer = { ...champion, generation: 13 }
     await savePopulation(
-      'mars',
+      'rust',
       { ...population, generation: 13, champion: newer },
       { averages: [6], origin }
     )
-    expect(await loadNewest('mars')).toEqual({
+    expect(await loadNewest('rust')).toEqual({
       champion: newer,
       averages: [6],
       origin,
     })
-    expect(await loadPopulation('mars')).toMatchObject({ generation: 13 })
+    expect(await loadPopulation('rust')).toMatchObject({ generation: 13 })
     expect(await loadPopulation('hunter')).toEqual(population)
-    // Another colony with that goal still begins with those of Earth.
-    expect(await loadPopulation('pluto')).toEqual(population)
+    // Another colony with that goal still begins with those of Home.
+    expect(await loadPopulation('ultima')).toEqual(population)
   })
 })
 
@@ -171,31 +171,31 @@ it('reads several networks of a population, the best first', async () => {
     population: { factoryOptions: { species: [[0, { organisms }]] } },
   } as unknown as EvolutionCheckpoint
   await savePopulation('hunter', crewed, { averages: [] })
-  const crew = await loadCrew('mars')
+  const crew = await loadCrew('rust')
   expect(crew.map(({ fitness }) => fitness)).toEqual([9, 8, 7, 6, 5, 4, 3, 2])
   expect(crew[0]?.genome.factoryOptions).toEqual({ fitness: 9 })
   expect(crew[0]?.generation).toBe(12)
 
-  expect(await loadCrew('moon')).toEqual([])
+  expect(await loadCrew('pale')).toEqual([])
   await savePopulation('miner', population, { averages: [] })
-  expect(await loadCrew('moon')).toEqual([])
+  expect(await loadCrew('pale')).toEqual([])
 })
 
-it('drops the colonies that an older version saved, and never the pilots of Earth', async () => {
+it('drops the colonies that an older version saved, and never the pilots of Home', async () => {
   await savePopulation('miner', population, { averages: [] })
   await saveHeroes('miner', [{ champion, points: 1, flights: 1 }])
-  await savePopulation('moon', population, { averages: [] })
-  await saveHeroes('moon', [{ champion, points: 1, flights: 1 }])
+  await savePopulation('pale', population, { averages: [] })
+  await saveHeroes('pale', [{ champion, points: 1, flights: 1 }])
   expect(keys()).toHaveLength(6)
   makeOld()
 
   // They could press other keys now, so they do not fly.
-  expect(await loadPopulation('moon')).toBeUndefined()
+  expect(await loadPopulation('pale')).toBeUndefined()
   expect(await loadPopulation('miner')).toBeUndefined()
   expect(keys()).toEqual(['heroes-miner-1', 'miner-1', 'newest-miner-1'])
 })
 
-it('puts a population of Earth aside before a younger one takes its place', async () => {
+it('puts a population of Home aside before a younger one takes its place', async () => {
   await savePopulation('miner', population, { averages: [7] })
   await saveHeroes('miner', [{ champion, points: 1, flights: 1 }])
   const [first] = keys().map((key) => storage.saved.get(key))
@@ -216,12 +216,12 @@ it('puts a population of Earth aside before a younger one takes its place', asyn
   expect(keys()).toHaveLength(6)
 })
 
-it('clears the colonies, and not the pilots of Earth', async () => {
+it('clears the colonies, and not the pilots of Home', async () => {
   await savePopulation('miner', population, { averages: [] })
   const saved = keys()
-  await savePopulation('moon', population, { averages: [] })
-  await savePopulation('mars', population, { averages: [] })
-  await saveHeroes('mars', [{ champion, points: 1, flights: 1 }])
+  await savePopulation('pale', population, { averages: [] })
+  await savePopulation('rust', population, { averages: [] })
+  await saveHeroes('rust', [{ champion, points: 1, flights: 1 }])
   await clearWorlds()
   expect(keys()).toEqual(saved)
   // Without storage there is nothing to clear.

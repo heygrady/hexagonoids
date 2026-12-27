@@ -27,7 +27,7 @@ const MIX: ReadonlyArray<RockState['size']> = [2, 1, 1, 0, 0, 0, 0]
 /** A world starts with no rock this near to a ship, in radians. So hardly any is on the screen, and nobody crashes at once. */
 const START_ROOM = (20 / 180) * Math.PI
 
-/** `rockAmount` for a world as large as Earth. */
+/** `rockAmount` for a world as large as Home. */
 function amountOnEarth(game: GameState): number {
   const { endedAt, globeRocks, now, rockGrowth, roundStartedAt } = game
   if (rockGrowth === 0 || roundStartedAt === null) return globeRocks

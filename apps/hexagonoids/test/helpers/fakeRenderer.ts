@@ -17,6 +17,7 @@ export function createFakeRenderer() {
   const draw = vi.fn<Renderer['draw']>((each) => {
     if (frame === undefined) each(0)
   })
+  const prepareMap = vi.fn()
   const dispose = vi.fn(() => {
     frame = undefined
   })
@@ -30,12 +31,14 @@ export function createFakeRenderer() {
       frame = undefined
     },
     draw,
+    prepareMap,
     dispose,
   }
   return {
     lists,
     commit,
     draw,
+    prepareMap,
     dispose,
     createRenderer: vi.fn(
       async (_canvas: HTMLCanvasElement, report: typeof onLost) => {

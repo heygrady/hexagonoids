@@ -3,7 +3,10 @@
  * them straight from the state of the game, and gives them to the renderer. The arrays are made once.
  */
 
+import type { SpatialPoint, WorldId } from '@heygrady/hexagonoids-engine'
+
 import type { ShipLook } from '../ship/shipShapes'
+import { WORLD_ORDER } from '../worlds/solarSystem'
 import {
   BULLET,
   FLAME_SHAPE,
@@ -57,19 +60,34 @@ export interface Lists {
   readonly words: ColoredInstances
   /** The triangles of the cells that spawn debug marks in red. Empty in play. */
   readonly markers: Instances
+  /** What there is on the map of the worlds. All of it is empty in play. */
+  readonly map: MapLists
+}
+
+/** These have their colours from here, and not from the lamps, which all shine on one world. */
+export interface MapLists {
+  /** The other worlds, each in one place. The opacity counts, and the colours are in the shapes. */
+  readonly far: Record<WorldId, ColoredInstances>
+  readonly sun: ColoredInstances
+  /** Circles in thin lines, flat on the ground. See `addCircle`. */
+  readonly circles: ColoredInstances
+  /** The triangles of words. */
+  readonly signs: ColoredInstances
 }
 
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
- * - all rocks of a game, should they have the same shape: on Jupiter with the most rocks about 1000, and 1130 if half of them
+ * - all rocks of a game, should they have the same shape: on Magnus with the most rocks about 1000, and 1130 if half of them
  *   are medium and the other half small;
  * - the bullets of the overseer's world, where 60 pilots shoot at most 7 each, and the 6 sparks of each thing that they
  *   hit;
  * - a flame for each of 61 ships;
  * - a few: the player's ship, 12 other ships that look the same and their wreckage;
- * - 2048 cells: more than the 842 of Earth, and on Saturn and Jupiter, which have 5882, more than are lit at a time;
+ * - 2048 cells: more than the 842 of Home, and on Halo and Magnus, which have 5882, more than are lit at a time;
  * - the triangles of the board of the arena, when it is open and has 10 opponents with many points: 1600;
- * - markers for 50 rocks, the ship and 64 places on the border.
+ * - markers for 50 rocks, the ship and 64 places on the border;
+ * - circles: 11 orbits, those round the sun and the rings of Halo;
+ * - a name on the map, and a line below it.
  */
 const ROOM = {
   rocks: 1152,
@@ -79,6 +97,8 @@ const ROOM = {
   cells: 12_288,
   words: 3072,
   markers: 1024,
+  circles: 32,
+  signs: 1024,
 }
 
 export function createInstances(room: number): Instances {
@@ -113,11 +133,20 @@ export function createLists(): Lists {
     cells: createColoredInstances(ROOM.cells),
     words: createColoredInstances(ROOM.words),
     markers: createInstances(ROOM.markers),
+    map: {
+      far: Object.fromEntries(
+        WORLD_ORDER.map((id) => [id, createColoredInstances(1)])
+      ) as MapLists['far'],
+      sun: createColoredInstances(1),
+      circles: createColoredInstances(ROOM.circles),
+      signs: createColoredInstances(ROOM.signs),
+    },
   }
 }
 
-export function emptyLists({ white, cells, words, markers }: Lists): void {
-  for (const list of white) list.count = 0
+export function emptyLists({ white, cells, words, markers, map }: Lists): void {
+  for (const list of [...white, ...Object.values(map.far)]) list.count = 0
+  for (const list of [map.sun, map.circles, map.signs]) list.count = 0
   cells.count = 0
   words.count = 0
   markers.count = 0
@@ -140,6 +169,34 @@ export function addCell(
   const first = list.count
   addTriangles(list, triangles)
   for (let i = first; i < list.count; i++) list.colors[i * 4 + 3] = opacity
+}
+
+/**
+ * Add a circle around a point: `q` turns it, and `yaw` says where it starts. `line` is how thick it is, as a share of half of the
+ * screen's height. Of the circle, the angles `before` and `after` the start are left out. `fade` is the share of the light that is
+ * lost on the other side.
+ */
+export function addCircle(
+  list: ColoredInstances,
+  q: Rotation,
+  { x, y, z }: SpatialPoint,
+  yaw: number,
+  radius: number,
+  {
+    line,
+    fade = 0,
+    before = 0,
+    after = 0,
+  }: { line: number; fade?: number; before?: number; after?: number },
+  [red, green, blue, opacity]: readonly [number, number, number, number]
+): void {
+  const i = list.count
+  addInstance(list, q, 0, 0, 0, yaw, radius)
+  if (list.count === i) return
+  // The second column is free, because the circle is flat.
+  list.matrices.set([after, before, line, fade], i * 16 + 4)
+  list.matrices.set([x, y, z], i * 16 + 12)
+  list.colors.set([red, green, blue, opacity], i * 4)
 }
 
 /**

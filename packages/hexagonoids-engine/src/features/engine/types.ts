@@ -196,12 +196,12 @@ export interface GameState {
   rockSupply: boolean
 
   /**
-   * How full of rock the globe is when a round begins: so much would be on Earth, counted in large ones. A smaller world has
+   * How full of rock the globe is when a round begins: so much would be on Home, counted in large ones. A smaller world has
    * less, and a larger one more. See `rockAmount`.
    */
   globeRocks: number
 
-  /** How much rock comes on top in each minute of a round. So much would be on Earth, too. */
+  /** How much rock comes on top in each minute of a round. So much would be on Home, too. */
   rockGrowth: number
 
   /** Timestamp (game time ms) when the game started */
@@ -224,7 +224,7 @@ export interface GameState {
 
 export interface EngineOptions {
   mode?: GameMode
-  /** Earth, if nobody says otherwise. */
+  /** Home, if nobody says otherwise. */
   world?: World
   seed?: string
   useFastThrust?: boolean

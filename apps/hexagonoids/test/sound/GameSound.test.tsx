@@ -1,7 +1,7 @@
 import {
   copyGame,
   createGame,
-  EARTH,
+  HOME,
   defaultPlayerState,
   type EngineHooks,
   type EngineInstance,
@@ -13,6 +13,7 @@ import {
   spawnShip,
   startFromCopy,
   startArena,
+  worldOf,
 } from '@heygrady/hexagonoids-engine'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { render } from '@solidjs/web'
@@ -29,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   audio: undefined as LazyAudioProps | undefined,
   /** The camera. It changes only when a test moves it. */
   view: {} as View,
+  map: { isOpen: false },
   play: vi.fn(),
   hold: vi.fn(),
   release: vi.fn(),
@@ -60,7 +62,7 @@ vi.mock('../../src/components/hexagonoids/canvas/GameCanvas', () => {
 })
 vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
   onPicture: (look: () => void) => mocks.frames.add(look),
-  useFrame: () => ({ view: mocks.view }),
+  useFrame: () => ({ map: mocks.map, view: mocks.view }),
 }))
 vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
   useEngine: () => mocks.engine,
@@ -127,7 +129,8 @@ beforeEach(() => {
   flush()
   mocks.hooks = {}
   mocks.frames.clear()
-  Object.assign(mocks.view, createView(EARTH, 1280, 720))
+  mocks.map.isOpen = false
+  Object.assign(mocks.view, createView(HOME, 1280, 720))
   mocks.engine = createGame({ seed: 'sound' })
   engine().mutate((state) => {
     startArena(state, DEFAULT_PLAYER_ID, 0, engine().rng)
@@ -158,6 +161,27 @@ describe('events', () => {
     tick({}, 200)
     tick({ fire: true })
     expect(play).toHaveBeenCalledExactlyOnceWith('shot')
+  })
+
+  it('is silent about old shots in another world', () => {
+    renderSound()
+    tick({ fire: true })
+    play.mockClear()
+    const { state } = engine()
+    for (const ship of state.ships.values()) ship.firedAt = state.now + 1
+    state.world = worldOf('rust')
+    tick()
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('is silent on the map of the worlds', () => {
+    startThrusting()
+    mocks.map.isOpen = true
+    tick()
+    expect(release).toHaveBeenCalledWith('thruster')
+    play.mockClear()
+    crash()
+    expect(play).not.toHaveBeenCalled()
   })
 
   it('plays each shot once', () => {

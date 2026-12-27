@@ -1,6 +1,6 @@
 /**
- * The numbers of the game. Everything on the ground is on a globe as large as Earth here, so **angles and turns are those of
- * Earth**. On another world the same length is another angle: see `world.ts`.
+ * The numbers of the game. Everything on the ground is on a globe as large as Home here, so **angles and turns are those of
+ * Home**. On another world the same length is another angle: see `world.ts`.
  */
 
 // ── Frame / timing ───────────────────────────────────────────────────────────
@@ -13,7 +13,7 @@ export const MAX_DURATION = 1000
 
 // ── Sphere ───────────────────────────────────────────────────────────────────
 
-/** Radius of Earth's globe. Other worlds have their own. */
+/** Radius of Home's globe. Other worlds have their own. */
 export const RADIUS = 5
 
 // ── Ship movement ────────────────────────────────────────────────────────────

@@ -16,7 +16,7 @@ import {
 } from 'solid-js'
 
 import { useFrame, useTick } from '../engine/FrameProvider'
-import { resize, tiltAt } from '../frame/view'
+import { resize } from '../frame/view'
 import { easeZoom } from '../frame/zoom'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import {
@@ -77,16 +77,14 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
     if (canvas === undefined || renderer === undefined) return
     resize(frame.view, canvas.clientWidth, canvas.clientHeight)
     frame.fill(renderer.lists)
-    const { rotation, distance } = frame.view
-    const tilt = tiltAt(frame.view)
-    const { ground, spot } = frame
-    renderer.commit({ rotation, distance, tilt }, spot, ground)
+    renderer.commit(frame.picture)
   }
   const play = (milliseconds: number) => {
     if (canvas === undefined) return
     // The engine asks what is on screen, so the size comes first.
     resize(frame.view, canvas.clientWidth, canvas.clientHeight)
     easeZoom(frame.view, milliseconds)
+    frame.map.move(milliseconds, frame.hud.glides)
     tick(milliseconds)
     draw()
   }
@@ -148,6 +146,14 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
       renderer?.stop()
       // One more picture, with room for the menu.
       if (makesRoom) renderer?.draw(draw)
+    }
+  )
+
+  // The first world that one enters as the overseer. From there one can fly to the others.
+  createEffect(
+    () => status() === 'running' && screen().game === 'overseer',
+    (isNeeded) => {
+      if (isNeeded) renderer?.prepareMap()
     }
   )
 
