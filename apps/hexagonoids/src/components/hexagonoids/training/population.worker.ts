@@ -16,22 +16,15 @@ import { createRNG } from '@neat-evolution/utils'
 import { recordTrial } from '../telemetry/recordLesson'
 import { watchPopulation } from '../telemetry/watchPopulation'
 import { COLONY_IDS, isColony } from '../worlds/colonies'
-import { type Hero, tryOut } from './heroes'
 import { goalOf, type PopulationId } from './populations'
 import {
-  loadHeroes,
   loadNewest,
   loadPopulation,
-  type Origin,
   RECENT_AVERAGES,
-  saveHeroes,
   savePopulation,
 } from './savedPopulations'
-import type {
-  GenerationReport,
-  PilotsName,
-  PopulationName,
-} from './startPopulations'
+import type { GenerationReport, PopulationName } from './startPopulations'
+import { tryOut } from './trial'
 
 /**
  * Half of the cores, and at most six. The pilots of more workers are no harder to beat, and every worker takes about
@@ -61,93 +54,60 @@ const METHODS: Record<GoalName, AlgorithmName> = {
   generalist: 'NEAT',
 }
 
-/** Each population learns on its own world, with as much rock as there is. */
-const newPopulation = (id: PopulationId, checkpoint?: unknown) => {
+/**
+ * A population with pilots for a game. It goes on from the last visit, and is saved each time that it stops to evolve. Each learns on
+ * its own world, with as much rock as there is.
+ *
+ * Each time that it evolves, the champion of its first generation has a trial in the meantime. All trials are on Home, so that their
+ * points mean the same for each population.
+ */
+async function pilotTraining(id: PopulationId): Promise<EvolutionSession> {
   const goal = goalOf(id)
-  return createTraining({
+  const { averages: before = [], origin } = (await loadNewest(id)) ?? {}
+  let averages = before
+  const session = createTraining({
     goal,
     world: isColony(id) ? id : undefined,
     method: METHODS[goal],
     seed: rng.derive(id).toSeed(),
     workers,
-    checkpoint,
+    checkpoint: await loadPopulation(id),
   })
-}
 
-/** What is known of the pilots of a population. */
-interface Records {
-  averages: number[]
-  heroes: Hero[]
-  origin?: Origin | undefined
-}
-
-/**
- * A population with pilots for a game. Each time that it evolves, the champion of its first generation has a trial in the
- * meantime. All trials are on Home, so that their points mean the same for each of them.
- */
-function pilotTraining(
-  id: PopulationId,
-  records: Records,
-  { checkpoint, name = id }: { checkpoint?: unknown; name?: PilotsName } = {}
-): EvolutionSession {
-  const session = newPopulation(id, checkpoint)
   let trials = 0
   const tryChampion = async (champion: Champion) => {
-    const { average, heroes } = await tryOut(champion, records.heroes, () =>
+    const average = await tryOut(champion, () =>
       rng.derive(`${id}:trial:${trials++}`).toSeed()
     )
-    records.heroes = heroes
-    records.averages = [average, ...records.averages].slice(0, RECENT_AVERAGES)
+    averages = [average, ...averages].slice(0, RECENT_AVERAGES)
     if (import.meta.env.TELEMETRY) {
-      recordTrial(name, champion.generation, average)
+      recordTrial(id, champion.generation, average)
     }
   }
 
   let trial: Promise<void> | undefined
   session.onGeneration = (generation: GenerationReport) => {
     trial ??= tryChampion(generation.champion)
-    generation.averages = records.averages
-    if (records.origin !== undefined) generation.origin = records.origin
+    generation.averages = averages
+    if (origin !== undefined) generation.origin = origin
   }
   const evolve = session.evolve.bind(session)
   session.evolve = async (limits) => {
     trial = undefined
+    const { checkpoint: old } = session
     const reason = await evolve(limits)
     await trial
-    return reason
-  }
-  return session
-}
-
-/** A population that goes on from the last visit. It is saved each time that it stops to evolve. */
-async function savedTraining(id: PopulationId): Promise<EvolutionSession> {
-  const newest = await loadNewest(id)
-  const { origin } = newest ?? {}
-  const heroes = await loadHeroes(id)
-  const records: Records = { averages: newest?.averages ?? [], heroes, origin }
-  const checkpoint = await loadPopulation(id)
-  const session = pilotTraining(id, records, { checkpoint })
-  const evolve = session.evolve.bind(session)
-  session.evolve = async (limits) => {
-    const before = session.checkpoint
-    const reason = await evolve(limits)
     const { checkpoint } = session
-    if (checkpoint !== undefined && checkpoint !== before) {
-      const { averages, heroes } = records
+    if (checkpoint !== undefined && checkpoint !== old) {
       await savePopulation(id, checkpoint, {
         averages,
         ...(origin !== undefined && { origin }),
       })
-      await saveHeroes(id, heroes)
     }
     return reason
   }
   return session
 }
-
-/** A population for one game. It starts from nothing, and nothing of it is saved. */
-const freshTraining = (id: PopulationId) =>
-  pilotTraining(id, { averages: [], heroes: [] }, { name: `fresh:${id}` })
 
 /** A population for observe mode. It always starts from nothing. */
 const observedTraining = (method: AlgorithmName) => {
@@ -192,19 +152,12 @@ function whenNeeded(
 
 const sessions = new Map<PopulationName, Served>()
 for (const id of [...GOAL_NAMES, ...COLONY_IDS]) {
-  const add = (
-    name: PilotsName,
-    create: () => EvolutionSession | Promise<EvolutionSession>
-  ) => {
-    const watched = async () => {
-      const session = await create()
-      if (import.meta.env.TELEMETRY) watchPopulation(name, session, WORKERS)
-      return session
-    }
-    sessions.set(name, whenNeeded(watched))
+  const create = async () => {
+    const session = await pilotTraining(id)
+    if (import.meta.env.TELEMETRY) watchPopulation(id, session, WORKERS)
+    return session
   }
-  add(id, () => savedTraining(id))
-  add(`fresh:${id}`, () => freshTraining(id))
+  sessions.set(id, whenNeeded(create))
 }
 for (const method of SUPPORTED_ALGORITHMS) {
   const create = () => observedTraining(method)

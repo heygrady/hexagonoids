@@ -34,7 +34,7 @@ it.each([
   [undefined, progress(9, 400), '9 new generations, AI average 400'],
   [progress(3), progress(9, 400), '6 new generations, AI average 400'],
   [undefined, progress(9), '9 new generations'],
-  // Heroes learn nothing.
+  // They had no time to learn.
   [progress(10, 700), progress(10, 700), undefined],
   [progress(10, 700), undefined, undefined],
 ])('says what they learned in a round: %o to %o', (before, after, words) => {

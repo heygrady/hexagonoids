@@ -1,9 +1,9 @@
 import type { Champion } from '@neat-evolution/evolution-session'
 import type { StaticExecutor } from '@neat-evolution/executor'
 
-import { averageOf, type Hero, networkOf } from './heroes'
 import type { PopulationId } from './populations'
 import type { Newest, Origin } from './savedPopulations'
+import { networkOf } from './trial'
 
 const mean = (numbers: number[]) =>
   numbers.reduce((sum, number) => sum + number, 0) / numbers.length
@@ -65,24 +65,6 @@ export function createFleet(onProgress: (progress: FleetProgress) => void) {
   const squads = new Map<PopulationId, Squad>()
   let progress: FleetProgress = {}
 
-  const setSquad = (
-    id: PopulationId,
-    pilots: Champion[],
-    averages: number[],
-    origin: Origin | undefined
-  ) => {
-    squads.set(id, { pilots, turn: 0 })
-    progress = {
-      ...progress,
-      [id]: {
-        generations: Math.max(...pilots.map(({ generation }) => generation)),
-        average: averages.length > 0 ? mean(averages) : undefined,
-        origin,
-      },
-    }
-    onProgress(progress)
-  }
-
   return {
     /**
      * A population has a new champion, who flies its next ship. The squad has `size` different networks, or fewer until there are
@@ -93,17 +75,14 @@ export function createFleet(onProgress: (progress: FleetProgress) => void) {
       { champion, averages, origin }: Newest,
       size = 1,
       others = squads.get(id)?.pilots ?? []
-    ): void =>
-      setSquad(id, [champion, ...others].slice(0, size), averages, origin),
-
-    /** Heroes take turns. Their average is a little too high, because the trials also choose who is a hero. */
-    setHeroes: (id: PopulationId, heroes: Hero[], origin?: Origin): void =>
-      setSquad(
-        id,
-        heroes.map(({ champion }) => champion),
-        heroes.map(averageOf),
-        origin
-      ),
+    ): void => {
+      const pilots = [champion, ...others].slice(0, size)
+      squads.set(id, { pilots, turn: 0 })
+      const average = averages.length > 0 ? mean(averages) : undefined
+      const { generation: generations } = champion
+      progress = { ...progress, [id]: { generations, average, origin } }
+      onProgress(progress)
+    },
 
     /** A network for the next ship of this population. */
     pick: (id: PopulationId): StaticExecutor | undefined => {

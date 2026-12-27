@@ -1,3 +1,5 @@
+import { isWorldId, type WorldId } from '@heygrady/hexagonoids-engine'
+
 import { isRecord, readStored, writeStored } from '../utils/storage'
 import { isInitials } from './initials'
 import type { LastGame } from './screenState'
@@ -10,6 +12,8 @@ export interface HighScore {
   score: number
   /** The player's own day, as `YYYY-MM-DD`. */
   date: string
+  /** Where the arena was. A campaign goes over all worlds. The first scores do not say, and they were made on Home. */
+  world?: WorldId
 }
 
 /**
@@ -50,10 +54,14 @@ function isHighScore(value: unknown): value is HighScore {
 /** Keeps the good rows of a damaged list. */
 function toList(value: unknown): HighScore[] {
   if (!Array.isArray(value)) return []
-  return value
-    .filter(isHighScore)
-    .toSorted((a, b) => b.score - a.score)
-    .slice(0, HIGH_SCORES_LENGTH)
+  return (
+    value
+      .filter(isHighScore)
+      // A world that makes no sense is no reason to lose the score.
+      .map(({ world, ...row }) => (isWorldId(world) ? { ...row, world } : row))
+      .toSorted((a, b) => b.score - a.score)
+      .slice(0, HIGH_SCORES_LENGTH)
+  )
 }
 
 export function formatDay(date: Date): string {
@@ -71,7 +79,10 @@ export interface HighScores {
   /** The row that a score would get, or null when it is not good enough. */
   rowOf: (name: ScoreList, score: number) => number | null
   /** Returns the row of the new score, or null when it is not on the list. */
-  add: (name: ScoreList, initials: string, score: number) => number | null
+  add: (
+    name: ScoreList,
+    row: Pick<HighScore, 'initials' | 'score' | 'world'>
+  ) => number | null
 }
 
 /** The best scores, kept in the browser. When storage is blocked, the lists last for this visit. */
@@ -110,14 +121,14 @@ export function createHighScores(today = () => new Date()): HighScores {
       load()
       return rowFor(lists[name], score)
     },
-    add: (name, initials, score) => {
+    add: (name, made) => {
       load()
-      const row = rowFor(lists[name], score)
+      const row = rowFor(lists[name], made.score)
       if (row === null) return null
       lists[name] = lists[name]
-        .toSpliced(row, 0, { initials, score, date: formatDay(today()) })
+        .toSpliced(row, 0, { ...made, date: formatDay(today()) })
         .slice(0, HIGH_SCORES_LENGTH)
-      lastInitials = initials
+      lastInitials = made.initials
       canSave = writeStored(HIGH_SCORES_KEY, { lastInitials, ...lists })
       return row
     },

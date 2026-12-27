@@ -2,6 +2,7 @@ import {
   findFreePlace,
   type GameState,
   hasNextRound,
+  HOME,
   pointsOf,
   ROUND_COUNTDOWN,
   startArena,
@@ -10,11 +11,14 @@ import {
   startWithCountdown,
   type World,
   type WorldId,
+  worldOf,
 } from '@heygrady/hexagonoids-engine'
 import type { JSX } from '@solidjs/web'
 import {
   type Accessor,
   createContext,
+  createEffect,
+  createMemo,
   createSignal,
   useContext,
 } from 'solid-js'
@@ -34,6 +38,7 @@ import {
 } from '../campaign/campaign'
 import { describeOutcome, describePlace } from '../campaign/campaignNews'
 import { createCrossing } from '../campaign/crossing'
+import { byOrbit, keepWonWorlds, loadWonWorlds } from '../campaign/wonWorlds'
 import { DEFAULT_PLAYER_ID, KEY_LOCK_DURATION } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
@@ -44,7 +49,6 @@ import { rowOf, sendEnvoys } from '../league/league'
 import { useAppMode } from '../modes/AppModeProvider'
 import { createLivingWorlds } from '../overseer/livingWorld'
 import { recordCampaignGame } from '../telemetry/recordCampaignGame'
-import { hasEnvoys } from '../training/populations'
 import type { AppMode } from '../types'
 import { createHighScores, type HighScores, type ScoreList } from './highScores'
 import {
@@ -58,6 +62,11 @@ import {
 import { opponentsOn, ROCKS, rocksOfWorld, shipsOn } from './settings'
 import { useSettings } from './SettingsProvider'
 
+/** Put the game on a world, if it is not there already. */
+const goTo = (state: GameState, id: WorldId) => {
+  if (state.world.id !== id) state.world = worldOf(id)
+}
+
 /** The player's ship in a new round has room around it until this long after the countdown. */
 const ROOM_MS = 1000
 
@@ -65,8 +74,6 @@ export interface GameScreenContextValue {
   screen: Accessor<ScreenState>
   /** Whether the game stands still. */
   paused: Accessor<boolean>
-  /** Counts the games that were started. */
-  gameNumber: Accessor<number>
   /** Move to another screen, and start or clear the game to match. */
   send: (event: ScreenEvent) => void
   /** End a paused game. Its score counts. */
@@ -81,6 +88,10 @@ export interface GameScreenContextValue {
   highScores: HighScores
   /** The world of a game that is on, or that would start now. */
   worldOfGame: (game: GameType) => WorldId
+  /** The worlds that the arena can be on, in the order of their orbits: Home, and each one that was ever won in a campaign. */
+  openWorlds: () => readonly WorldId[]
+  /** Hold the arena on this world from now on. */
+  chooseWorld: (world: WorldId) => void
   /** The list that the game counts for: a campaign, or the arena as it is set up now. */
   scoreList: () => ScoreList
   campaign: Accessor<Campaign>
@@ -108,18 +119,29 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const { appMode, setAppMode, onAppModeChange } = useAppMode()
   const { settings, change } = useSettings()
   const highScores = createHighScores()
-  /** Where the arena is. */
-  const home = engine.state.world
-  const worlds = createLivingWorlds(home)
+  /** Home, or the world that the address of the page asks for. */
+  const first = engine.state.world
+  const worlds = createLivingWorlds(first)
   /** Where the overseer is, or was last. */
-  const [overseen, setOverseen] = createSignal<WorldId>(home.id)
-  const [campaign, setCampaign] = createSignal<Campaign>(
-    loadCampaign() ?? newCampaign(rowOf)
-  )
+  const [overseen, setOverseen] = createSignal<WorldId>(first.id)
+  const saved = loadCampaign() ?? newCampaign(rowOf)
+  const [campaign, setCampaign] = createSignal<Campaign>(saved)
   const [outcome, setOutcome] = createSignal<string>()
   const crossing = createCrossing(frame)
   /** The world of the campaign where the player is, or flies to. */
-  const [visited, setVisited] = createSignal<WorldId>(home.id)
+  const [visited, setVisited] = createSignal<WorldId>(first.id)
+  const [wonWorlds, setWonWorlds] = createSignal(loadWonWorlds(saved))
+  const openWorlds = createMemo(() =>
+    byOrbit([HOME.id, first.id, ...wonWorlds()])
+  )
+  /** The arena is on this world until the player chooses another one. */
+  const [asked, setAsked] = createSignal(
+    first.id === HOME.id ? undefined : first.id
+  )
+  const arenaWorld = createMemo((): WorldId => {
+    const world = asked() ?? settings().arenaWorld
+    return openWorlds().includes(world) ? world : HOME.id
+  })
   // A change of mode starts again from its first screen.
   const [screen, setScreen] = createSignal<ScreenState>(() =>
     screenAt(appMode() === 'play' ? 'title' : 'tool')
@@ -130,9 +152,18 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     return settings().opponents === 0 ? 'alone' : 'arena'
   }
 
-  const [gameNumber, setGameNumber] = createSignal(0)
   const [away, setAway] = createSignal(false)
 
+  const enterArena = (state: GameState, world: WorldId) => {
+    const { opponents: chosen, rocks } = settings()
+    goTo(state, world)
+    const opponents = opponentsOn(state.world, chosen)
+    const amount = ROCKS[rocks]
+    startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
+    sendEnvoys(state)
+  }
+
+  /** The overseer's world. */
   const enterWorld = (state: GameState) => {
     const { ships: chosen, overseerRocks } = settings()
     const ships = shipsOn(state.world, chosen)
@@ -151,6 +182,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const keep = (next: Campaign) => {
     setCampaign(next)
     saveCampaign(next)
+    setWonWorlds(keepWonWorlds(wonWorlds(), next))
   }
 
   /** Fly to the world that is next in the campaign, from wherever the camera is. */
@@ -181,8 +213,9 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const before = campaign()
     const after = afterGame(before, rounds)
     const won = roundsWon(rounds)
+    const opened = openWorlds().includes(world.id) ? undefined : world.id
     keep(after)
-    setOutcome(describeOutcome(won, won >= ROUNDS_TO_WIN, after))
+    setOutcome(describeOutcome(won, won >= ROUNDS_TO_WIN, after, opened))
     const { campaignRocks } = settings()
     recordCampaignGame(world, before, rounds, campaignRocks)
   }
@@ -203,7 +236,6 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   }
 
   const startGame = (game: GameType) => {
-    setGameNumber((number) => number + 1)
     if (settings().lastGame !== game) change({ lastGame: game })
     if (game === 'campaign') {
       const last = campaign()
@@ -213,16 +245,13 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       crossOver(now)
       return
     }
+    const world = arenaWorld()
     engine.mutate((state) => {
-      state.world = game === 'overseer' ? worlds.last : home
-      if (game === 'arena') {
-        const { opponents: chosen, rocks, population } = settings()
-        const opponents = opponentsOn(state.world, chosen)
-        const amount = ROCKS[rocks]
-        startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
-        const world = state.world.id
-        if (hasEnvoys({ game, world, population })) sendEnvoys(state)
-      } else enterWorld(state)
+      if (game === 'arena') enterArena(state, world)
+      else {
+        state.world = worlds.last
+        enterWorld(state)
+      }
     })
     frame.startGame()
   }
@@ -237,6 +266,21 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     // Behind the menus is always a globe.
     if (frame.map.isOpen) frame.view.zoom = 'normal'
   }
+
+  /** While the player sets up the arena, the globe behind the menu is its world. */
+  const worldBehind = createMemo(() => {
+    const { phase, sub } = screen()
+    return phase === 'title' && sub === 'arena' ? arenaWorld() : undefined
+  })
+  createEffect(worldBehind, (id) => {
+    if (id === undefined || id === engine.state.world.id) return
+    engine.mutate((state) => {
+      goTo(state, id)
+      state.rocks.clear()
+      showTitleWorld(state, engine.rng)
+    })
+    frame.startGame()
+  })
 
   /** From the map down to the world that the camera is at. */
   const travel = () => {
@@ -267,7 +311,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const score = isCampaign
       ? campaignPoints(campaign())
       : pointsOf(engine.state, DEFAULT_PLAYER_ID)
-    const { endedAt, now, world } = engine.state
+    const { endedAt, now } = engine.state
     const at = performance.now()
     const locked = endedAt === null ? 0 : endedAt + KEY_LOCK_DURATION - now
     // The press that ends the board must not choose a row of the result as well.
@@ -275,10 +319,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const isOver = isCampaign
       ? nextWorld(campaign()) === undefined
       : isGameOver(engine.state)
-    // The lists of the arena are of Home. A campaign counts when all of its worlds are won.
-    const isScored = isCampaign
-      ? isOver
-      : screen().game === 'arena' && world.id === 'home'
+    // A campaign counts when all of its worlds are won.
+    const isScored = isCampaign ? isOver : screen().game === 'arena'
     const row = isScored ? highScores.rowOf(scoreList(), score) : null
     return { type: 'end', isOver, score, row, at, unlockAt }
   }
@@ -331,7 +373,6 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       const { phase } = screen()
       return phase === 'paused' || (phase === 'over' && away())
     },
-    gameNumber,
     send,
     endGame: () => send(result()),
     skipBoard: () => {
@@ -342,9 +383,14 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     travel,
     worldOfGame: (game) => {
       if (game === 'overseer') return overseen()
-      if (game === 'arena') return home.id
+      if (game === 'arena') return arenaWorld()
       const isThere = screen().phase !== 'title'
-      return isThere ? visited() : (nextWorld(campaign()) ?? home.id)
+      return isThere ? visited() : (nextWorld(campaign()) ?? HOME.id)
+    },
+    openWorlds,
+    chooseWorld: (arenaWorld) => {
+      setAsked(undefined)
+      change({ arenaWorld })
     },
     openTool: setAppMode,
     highScores,

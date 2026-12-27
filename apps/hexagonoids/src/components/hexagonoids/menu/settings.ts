@@ -1,4 +1,10 @@
-import { HOME, GLOBE_ROCKS, type World } from '@heygrady/hexagonoids-engine'
+import {
+  GLOBE_ROCKS,
+  HOME,
+  isWorldId,
+  type World,
+  type WorldId,
+} from '@heygrady/hexagonoids-engine'
 
 import { isRecord, readStored, writeStored } from '../utils/storage'
 import type { GameType } from './screenState'
@@ -45,22 +51,16 @@ export const rocksOfWorld = (ships: ShipCount, level: RockLevel): number =>
     ? Math.round(ROCKS[level] * 1.4)
     : ROCKS[level]
 
-export const POPULATIONS = ['current', 'heroes', 'fresh'] as const
-/**
- * Who flies the ships of the arena: the populations that go on from game to game, the best pilots so far, or new
- * populations for each game.
- */
-export type PopulationChoice = (typeof POPULATIONS)[number]
-
 /** What the player can change. The game remembers it. */
 export interface GameSettings {
   /** In every mode of the game. */
   sound: boolean
+  /** The world that the arena is on. If it is not open any more, that is Home. */
+  arenaWorld: WorldId
   /** How many other ships there are in the arena. */
   opponents: number
   /** How full of rocks the arena is. A player who is alone starts with so many, and more and more come. */
   rocks: RockLevel
-  population: PopulationChoice
   /** How many ships live in the overseer's world. */
   ships: ShipCount
   /** How full of rocks that world is. */
@@ -73,9 +73,9 @@ export interface GameSettings {
 
 const DEFAULT_SETTINGS: GameSettings = {
   sound: true,
+  arenaWorld: 'home',
   opponents: 8,
   rocks: 'medium',
-  population: 'current',
   ships: '30',
   overseerRocks: 'medium',
   campaignRocks: 'high',
@@ -91,9 +91,6 @@ const isNumberOfOpponents = (value: unknown): value is number =>
 const isRockLevel = (value: unknown): value is RockLevel =>
   typeof value === 'string' && Object.hasOwn(ROCKS, value)
 
-const isPopulation = (value: unknown): value is PopulationChoice =>
-  POPULATIONS.some((choice) => choice === value)
-
 const isShipCount = (value: unknown): value is ShipCount =>
   SHIP_COUNTS.some((count) => count === value)
 
@@ -104,14 +101,14 @@ const isGame = (value: unknown): value is GameType =>
 export function loadSettings(): GameSettings {
   const stored = readStored(SETTINGS_KEY)
   const saved = isRecord(stored) ? stored : {}
-  const { sound, opponents, rocks, population } = saved
+  const { sound, arenaWorld, opponents, rocks } = saved
   const { ships, overseerRocks, campaignRocks, lastGame } = saved
   const other = DEFAULT_SETTINGS
   return {
     sound: typeof sound === 'boolean' ? sound : other.sound,
+    arenaWorld: isWorldId(arenaWorld) ? arenaWorld : other.arenaWorld,
     opponents: isNumberOfOpponents(opponents) ? opponents : other.opponents,
     rocks: isRockLevel(rocks) ? rocks : other.rocks,
-    population: isPopulation(population) ? population : other.population,
     ships: isShipCount(ships) ? ships : other.ships,
     overseerRocks: isRockLevel(overseerRocks)
       ? overseerRocks

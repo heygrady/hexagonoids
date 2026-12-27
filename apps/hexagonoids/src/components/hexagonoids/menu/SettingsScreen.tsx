@@ -1,6 +1,6 @@
 import { type Component, createSignal } from 'solid-js'
 
-import { clearPilots } from '../training/useArenaPilots'
+import { resetPilots } from '../training/useArenaPilots'
 import { BackRow } from './BackRow'
 import { MenuRow, MenuSwitch } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
@@ -17,30 +17,30 @@ export const SettingsScreen: Component = () => {
           on={settings().sound}
           onChange={(sound) => change({ sound })}
         />
-        <ClearRow />
+        <ResetRow />
         <BackRow />
       </div>
     </MenuScreen>
   )
 }
 
-const CLEAR_LABELS = {
-  ready: 'Clear population',
-  sure: 'Press again to clear',
-  done: 'Population cleared',
+const RESET_LABELS = {
+  ready: 'Reset population',
+  sure: 'Press again to reset',
+  done: 'Population reset',
 }
 
-/** Forgets the pilots of the arena. They may have evolved for hours, so one key alone does not. */
-const ClearRow: Component = () => {
-  const [step, setStep] = createSignal<keyof typeof CLEAR_LABELS>('ready')
+/** All pilots start from nothing. They may have evolved for hours, so one key alone does not do that. */
+const ResetRow: Component = () => {
+  const [step, setStep] = createSignal<keyof typeof RESET_LABELS>('ready')
   const choose = () => {
-    if (step() === 'sure') void clearPilots()
+    if (step() === 'sure') void resetPilots()
     setStep(step() === 'ready' ? 'sure' : 'done')
   }
 
   return (
     <MenuRow
-      label={CLEAR_LABELS[step()]}
+      label={RESET_LABELS[step()]}
       onChoose={choose}
       // Somewhere else and back again, it asks again.
       onFocus={() => setStep('ready')}

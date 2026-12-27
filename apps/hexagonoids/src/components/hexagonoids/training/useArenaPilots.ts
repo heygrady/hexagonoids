@@ -1,3 +1,4 @@
+import { worldOf } from '@heygrady/hexagonoids-engine'
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { createEffect, createMemo, createSignal, flush } from 'solid-js'
 
@@ -6,18 +7,12 @@ import { onTick } from '../engine/FrameProvider'
 import { clearLeague } from '../league/league'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { gameWithPilots, isStartScreen } from '../menu/screenState'
-import type { PopulationChoice } from '../menu/settings'
+import { opponentsOn } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { type ArenaPilots, createArenaPilots } from './arenaPilots'
 import { type FleetProgress, type Progress, together } from './fleet'
-import {
-  crewsIn,
-  crewsOf,
-  type GamePlan,
-  nextCrews,
-  type PopulationId,
-} from './populations'
-import { clearWorlds } from './savedPopulations'
+import { crewsIn, crewsOf, nextCrews, type PopulationId } from './populations'
+import { resetPopulations } from './savedPopulations'
 
 const [fleetProgress, setFleetProgress] = createSignal<FleetProgress>({})
 
@@ -42,20 +37,18 @@ export function useProgress(): () => Progress | undefined {
   const crews = (): readonly PopulationId[] => {
     const game = gameWithPilots(screen())
     if (game === null) return []
-    const world = worldOfGame(game)
     if (!isStartScreen(screen().sub)) return crewsIn(state)
-    // On any other world they are all from there.
-    if (game === 'campaign')
-      return crewsOf({ game: 'arena', world, population: 'current' })
-    const { opponents, population, ships } = settings()
-    return game === 'overseer'
-      ? nextCrews({ game, world, population: 'current' }, Number(ships))
-      : nextCrews({ game: 'arena', world, population }, opponents)
+    const world = worldOfGame(game)
+    if (game === 'campaign') return crewsOf(game, world)
+    const { opponents, ships } = settings()
+    const others =
+      game === 'arena' ? opponentsOn(worldOf(world), opponents) : Number(ships)
+    return nextCrews(game, world, others)
   }
   return () => together(fleetProgress(), crews())
 }
 
-const [clearing, setClearing] = createSignal(false)
+const [resetting, setResetting] = createSignal(false)
 /** Resolves when the last pilots have learned and saved all they will. */
 let ended = Promise.resolve()
 
@@ -67,66 +60,31 @@ export function useArenaPilots(): (
   playerId: string
 ) => StaticExecutor | undefined {
   const engine = useEngine()
-  const { screen, paused, gameNumber, worldOfGame } = useGameScreen()
+  const { screen, paused, worldOfGame } = useGameScreen()
   const { settings } = useSettings()
   let pilots: ArenaPilots | undefined
-  let crews: readonly PopulationId[] = []
 
-  const begin = (choice: PopulationChoice) => {
-    pilots = createArenaPilots(choice, setFleetProgress)
-    return pilots
-  }
-  const end = () => {
-    ended = pilots?.end() ?? ended
-    pilots = undefined
-  }
-
-  const game = createMemo(() => (clearing() ? null : gameWithPilots(screen())))
-  /** Nobody for a player who is alone. The overseer and the campaign always have the populations that go on from visit to visit. */
-  const population = createMemo(() => {
-    if (game() === null) return undefined
-    if (game() !== 'arena') return 'current'
-    const { opponents, population } = settings()
-    return opponents === 0 ? undefined : population
+  /** The game that has pilots. A player who is alone in the arena has none. */
+  const game = createMemo(() => {
+    const now = resetting() ? null : gameWithPilots(screen())
+    return now === 'arena' && settings().opponents === 0 ? null : now
   })
-  createEffect(
-    () => ({ choice: population(), game: game() }),
-    ({ choice }) => {
-      if (choice === undefined) return undefined
-      begin(choice)
-      return () => {
-        end()
-        setFleetProgress({})
-      }
+  createEffect(game, (now) => {
+    if (now === null) return undefined
+    const own = createArenaPilots(setFleetProgress)
+    pilots = own
+    return () => {
+      ended = own.end()
+      pilots = undefined
+      setFleetProgress({})
     }
-  )
+  })
   /** The player can fly to another world, and the workers go along. */
-  const plan = (): GamePlan | undefined => {
-    const [now, choice] = [game(), population()]
-    if (now === null || choice === undefined) return undefined
-    const mode = now === 'overseer' ? now : 'arena'
-    return { game: mode, world: worldOfGame(now), population: choice }
-  }
-  createEffect(plan, (next) => {
-    if (next === undefined) return
-    crews = crewsOf(next)
-    pilots?.enter(crews)
+  const crews = createMemo(() => {
+    const now = game()
+    return now === null ? [] : crewsOf(now, worldOfGame(now))
   })
-
-  /** The number of the game that fresh pilots are in, with all of its rounds. Each game gets its own. */
-  const freshGame = createMemo(() =>
-    population() === 'fresh' && screen().phase !== 'title'
-      ? gameNumber()
-      : undefined
-  )
-  createEffect(freshGame, (game, last) => {
-    if (last !== undefined && pilots !== undefined) {
-      // At once, so that the workers are warm for the next game. How far these came stays on the screen until then.
-      end()
-      begin('fresh').enter(crews)
-    }
-    if (game !== undefined) setFleetProgress({})
-  })
+  createEffect(crews, (all) => pilots?.enter(all))
 
   const isAlive = createMemo(() => screen().phase !== 'title' && !paused())
   createEffect(isAlive, (isIt) => (isIt ? () => pilots?.rest() : undefined))
@@ -139,14 +97,14 @@ export function useArenaPilots(): (
 }
 
 /**
- * Forgets the pilots of all worlds, also the saved ones and the heroes, and their places in the league. Those of Home stay, and
- * the worlds begin again with copies of them.
+ * The pilots of Home and of all worlds start from nothing, and so does the league. The old ones are put aside. If the player is in a
+ * game, it goes on with new pilots.
  */
-export async function clearPilots(): Promise<void> {
-  setClearing(true)
+export async function resetPilots(): Promise<void> {
+  setResetting(true)
   flush()
   await ended
-  await clearWorlds()
+  await resetPopulations()
   clearLeague()
-  setClearing(false)
+  setResetting(false)
 }

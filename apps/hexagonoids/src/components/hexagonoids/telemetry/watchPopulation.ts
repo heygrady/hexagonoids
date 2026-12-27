@@ -2,8 +2,9 @@ import { championKept, generationDone } from '@heygrady/hexagonoids-telemetry'
 import { record } from '@heygrady/telemetry'
 import type { EvolutionSession } from '@neat-evolution/evolution-session'
 
-import type { GenerationReport, PilotsName } from '../training/startPopulations'
-import { describePopulation } from './recordLesson'
+import type { PopulationId } from '../training/populations'
+import type { GenerationReport } from '../training/startPopulations'
+import { describeId } from './recordLesson'
 
 /** Each of the first generations is written down, and later every tenth. */
 const ALL_UNTIL = 50
@@ -26,7 +27,7 @@ function averageOf({ population }: Watched): number | undefined {
 
 /** Records what a population learns. Call this when nothing else will change it any more. */
 export function watchPopulation(
-  name: PilotsName,
+  id: PopulationId,
   session: Watched,
   workers: number
 ): void {
@@ -46,7 +47,7 @@ export function watchPopulation(
     elapsed = elapsedMs
 
     const best = Math.round(champion.fitness)
-    const pilot = { ...describePopulation(name), generation: number, best }
+    const pilot = { ...describeId(id), generation: number, best }
     if (number <= ALL_UNTIL || number % EVERY === 0) {
       const { links } = champion.genome.factoryOptions as {
         links?: unknown[]

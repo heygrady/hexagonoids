@@ -13,7 +13,7 @@ export interface ScoreLine {
   id: string
   /** What stands before the points: the ship of the player, or a few words. */
   mark: { ship: ShipLook } | { words: string }
-  /** The world of an envoy. The others have none. */
+  /** The world of an envoy. Pilots who are at home have none. */
   from?: string
   score: number
   /** Its ship was lost, and the next one has not come in yet. */
@@ -61,10 +61,12 @@ export function scoreLines(state: GameState, ranked = false): ScoreLine[] {
   const order = ranked
     ? shown.toReversed().toSorted((a, b) => b.score - a.score)
     : shown
+  // An envoy of the world that the arena is on is still one of them.
+  const haveEnvoys = players.some(({ from }) => from !== state.world.id)
   return shown.map((player) => ({
     id: player.id,
     mark: { ship: lookOf(player) },
-    ...(player.from !== state.world.id && { from: WORLDS[player.from].name }),
+    ...(haveEnvoys && isOpponent(player) && { from: WORLDS[player.from].name }),
     score: player.score,
     // The player has no ship then, and that is no news.
     isAway: isOpponent(player) && !player.alive,

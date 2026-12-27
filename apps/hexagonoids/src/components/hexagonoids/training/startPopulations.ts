@@ -8,11 +8,8 @@ import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms
 import type { PopulationId } from './populations'
 import type { Origin } from './savedPopulations'
 
-/** Each population goes on from the last visit, and has a fresh one next to it that starts from nothing. */
-export type PilotsName = PopulationId | `fresh:${PopulationId}`
-
-/** The populations of observe mode also start from nothing. They have no pilots for a game. */
-export type PopulationName = PilotsName | `observe:${AlgorithmName}`
+/** The populations of observe mode start from nothing on each visit. They have no pilots for a game. */
+export type PopulationName = PopulationId | `observe:${AlgorithmName}`
 
 /** What the page hears of a new generation. */
 export interface GenerationReport extends Generation {

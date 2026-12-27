@@ -5,20 +5,15 @@ import { useGameScreen } from './GameScreenProvider'
 import { LastScore } from './LastScore'
 import { MenuNumber, MenuRow, MenuWord } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
-import {
-  FEWEST_OPPONENTS,
-  MOST_OPPONENTS,
-  POPULATIONS,
-  ROCK_LEVELS,
-} from './settings'
+import { FEWEST_OPPONENTS, MOST_OPPONENTS, ROCK_LEVELS } from './settings'
 import { useSettings } from './SettingsProvider'
 
 /**
- * Before a game in the arena, and after it: Play is the first row, so one key starts the next game. Without opponents there are no
- * pilots to choose.
+ * Before a game in the arena, and after it: Play is the first row, so one key starts the next game. The world is only a choice when
+ * the player has won one in the campaign.
  */
 export const ArenaScreen: Component = () => {
-  const { send } = useGameScreen()
+  const { send, openWorlds, worldOfGame, chooseWorld } = useGameScreen()
   const { settings, change } = useSettings()
 
   return (
@@ -28,6 +23,13 @@ export const ArenaScreen: Component = () => {
         <MenuRow
           label="Play"
           onChoose={() => send({ type: 'start', game: 'arena' })}
+        />
+        <MenuWord
+          label="World"
+          words={openWorlds()}
+          value={worldOfGame('arena')}
+          isOff={openWorlds().length === 1}
+          onChange={chooseWorld}
         />
         <MenuNumber
           label="Opponents"
@@ -41,13 +43,6 @@ export const ArenaScreen: Component = () => {
           words={ROCK_LEVELS}
           value={settings().rocks}
           onChange={(rocks) => change({ rocks })}
-        />
-        <MenuWord
-          label="Population"
-          words={POPULATIONS}
-          value={settings().population}
-          isOff={settings().opponents === 0}
-          onChange={(population) => change({ population })}
         />
         <BackRow />
       </div>

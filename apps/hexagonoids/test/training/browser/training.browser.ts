@@ -251,17 +251,6 @@ describe.each([
       })
     expect(problems).toEqual([])
   })
-
-  it('needs no training for heroes', async () => {
-    await page.goto(site.url)
-    await page.getByRole('button', { name: 'Arena' }).click()
-    await page.getByRole('button', { name: 'Next Population' }).click()
-    await page.getByRole('button', { name: 'Play' }).click()
-    const training = () =>
-      page.workers().filter((worker) => /worker/.test(worker.url()))
-    await expect.poll(training).toEqual([])
-    expect(problems).toEqual([])
-  })
 })
 
 describe('the files of the production build', () => {
@@ -282,7 +271,7 @@ describe('the files of the production build', () => {
       expect(page.length).toBeGreaterThan(0)
       for (const source of page) {
         expect(source).toMatch(
-          /\/((train|population)\.worker|savedPopulations|heroes|colonies|populations)\.ts$/
+          /\/((train|population)\.worker|savedPopulations|trial|colonies|populations)\.ts$/
         )
       }
     }

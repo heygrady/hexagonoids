@@ -2,7 +2,6 @@ import {
   createGame,
   startArena,
   startOverseer,
-  type WorldId,
   worldOf,
 } from '@heygrady/hexagonoids-engine'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -15,7 +14,6 @@ import {
   crewsIn,
   crewsOf,
   goalOf,
-  hasEnvoys,
   nextCrews,
 } from '../../src/components/hexagonoids/training/populations'
 import {
@@ -25,13 +23,6 @@ import {
 import { stubStorage } from '../helpers/storage'
 
 const GOALS = ['hunter', 'miner', 'generalist']
-const arena = (
-  world: WorldId,
-  population: 'current' | 'heroes' | 'fresh' = 'current'
-) => ({ game: 'arena', world, population }) as const
-const overseer = (world: WorldId) =>
-  ({ game: 'overseer', world, population: 'current' }) as const
-
 beforeEach(() => {
   stubStorage(new Map())
   clearLeague()
@@ -51,29 +42,20 @@ it('has a colony for each opponent that there can be, and each goal several time
 })
 
 describe('who can fly', () => {
-  it('is an envoy of each colony in the arena on Home', () => {
-    expect(crewsOf(arena('home'))).toEqual(COLONY_IDS)
-    expect(crewsOf(arena('home', 'heroes'))).toEqual(COLONY_IDS)
-    expect(nextCrews(arena('home'), 3)).toEqual(COLONY_IDS.slice(0, 3))
-  })
-
-  it('is somebody new for each goal in a fresh one', () => {
-    expect(hasEnvoys(arena('home', 'fresh'))).toBe(false)
-    expect(crewsOf(arena('home', 'fresh'))).toEqual(GOALS)
-    expect(nextCrews(arena('home', 'fresh'), 2)).toEqual(GOALS.slice(0, 2))
-  })
-
-  it('is the population of Home for its overseer', () => {
-    expect(crewsOf(overseer('home'))).toEqual(GOALS)
-  })
-
-  it('is the population of the world everywhere else', () => {
-    for (const plan of [arena('pale'), arena('pale', 'fresh')]) {
-      expect(crewsOf(plan)).toEqual(['pale'])
-      expect(nextCrews(plan, 5)).toEqual(['pale'])
-      expect(nextCrews(plan, 0)).toEqual([])
+  it('is an envoy of each colony in the arena, on every world', () => {
+    for (const world of ['home', 'pale'] as const) {
+      expect(crewsOf('arena', world)).toEqual(COLONY_IDS)
+      expect(nextCrews('arena', world, 3)).toEqual(COLONY_IDS.slice(0, 3))
+      expect(nextCrews('arena', world, 0)).toEqual([])
     }
-    expect(crewsOf(overseer('magnus'))).toEqual(['magnus'])
+  })
+
+  it('is the population of the world for its overseer, and in a campaign', () => {
+    expect(crewsOf('overseer', 'home')).toEqual(GOALS)
+    expect(nextCrews('overseer', 'home', 30)).toEqual(GOALS)
+    expect(crewsOf('overseer', 'magnus')).toEqual(['magnus'])
+    expect(nextCrews('overseer', 'magnus', 30)).toEqual(['magnus'])
+    expect(crewsOf('campaign', 'pale')).toEqual(['pale'])
   })
 })
 

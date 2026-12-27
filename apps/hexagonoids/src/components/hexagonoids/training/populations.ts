@@ -1,13 +1,12 @@
-import {
-  HOME,
-  type GameState,
-  type PlayerState,
-  type WorldId,
+import type {
+  GameState,
+  PlayerState,
+  WorldId,
 } from '@heygrady/hexagonoids-engine'
 import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
 
 import { nextEnvoys } from '../league/league'
-import type { PopulationChoice } from '../menu/settings'
+import type { GameType } from '../menu/screenState'
 import {
   COLONY_IDS,
   type ColonyId,
@@ -38,26 +37,27 @@ export function populationOf({
   return GOAL_NAMES[(number - 1) % GOAL_NAMES.length]
 }
 
-/** What decides whose pilots fly in a game. */
-export interface GamePlan {
-  game: GameState['mode']
+/**
+ * All populations that can have ships in a game. Envoys of all colonies meet in the arena, on whichever world it is. In every other game
+ * the pilots are at home.
+ */
+export function crewsOf(
+  game: GameType,
   world: WorldId
-  population: PopulationChoice
-}
-
-/** Whether the opponents come to Home from the colonies. Pilots who start from nothing are from nowhere. */
-export const hasEnvoys = ({ game, world, population }: GamePlan): boolean =>
-  game === 'arena' && world === HOME.id && population !== 'fresh'
-
-/** All populations that can have ships in a game like this. */
-export function crewsOf(plan: GamePlan): readonly PopulationId[] {
-  if (isColony(plan.world)) return [plan.world]
-  return hasEnvoys(plan) ? COLONY_IDS : GOAL_NAMES
+): readonly PopulationId[] {
+  if (game === 'arena') return COLONY_IDS
+  return isColony(world) ? [world] : GOAL_NAMES
 }
 
 /** The populations that would have ships in the next game with so many opponents. */
-export const nextCrews = (plan: GamePlan, opponents: number) =>
-  hasEnvoys(plan) ? nextEnvoys(opponents) : crewsOf(plan).slice(0, opponents)
+export const nextCrews = (
+  game: GameType,
+  world: WorldId,
+  opponents: number
+): readonly PopulationId[] =>
+  game === 'arena'
+    ? nextEnvoys(opponents)
+    : crewsOf(game, world).slice(0, opponents)
 
 /** The populations that have ships in the game that is on. Empty without opponents. */
 export function crewsIn({

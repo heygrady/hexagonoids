@@ -38,9 +38,9 @@ it.each([
 describe('the list', () => {
   it('goes from the best score down, and is there next time', () => {
     const highScores = open()
-    expect(highScores.add('alone', 'AAA', 500)).toBe(0)
-    expect(highScores.add('alone', 'BBB', 900)).toBe(0)
-    expect(highScores.add('alone', 'CCC', 700)).toBe(1)
+    expect(highScores.add('alone', { initials: 'AAA', score: 500 })).toBe(0)
+    expect(highScores.add('alone', { initials: 'BBB', score: 900 })).toBe(0)
+    expect(highScores.add('alone', { initials: 'CCC', score: 700 })).toBe(1)
 
     expect(summary(open().list('alone'))).toEqual([
       'BBB 900',
@@ -53,8 +53,8 @@ describe('the list', () => {
 
   it('puts an equal score below the older one', () => {
     const highScores = open()
-    highScores.add('alone', 'OLD', 500)
-    expect(highScores.add('alone', 'NEW', 500)).toBe(1)
+    highScores.add('alone', { initials: 'OLD', score: 500 })
+    expect(highScores.add('alone', { initials: 'NEW', score: 500 })).toBe(1)
     expect(summary(highScores.list('alone'))).toEqual(['OLD 500', 'NEW 500'])
   })
 
@@ -64,11 +64,22 @@ describe('the list', () => {
 
     // 100 is the lowest score on the list.
     expect(highScores.rowOf('alone', 100)).toBeNull()
-    expect(highScores.add('alone', 'NEW', 100)).toBeNull()
+    expect(highScores.add('alone', { initials: 'NEW', score: 100 })).toBeNull()
     expect(highScores.rowOf('alone', 150)).toBe(9)
-    expect(highScores.add('alone', 'NEW', 150)).toBe(9)
+    expect(highScores.add('alone', { initials: 'NEW', score: 150 })).toBe(9)
     expect(highScores.list('alone')).toHaveLength(HIGH_SCORES_LENGTH)
     expect(highScores.list('alone').at(-1)).toMatchObject({ initials: 'NEW' })
+  })
+
+  it('knows the world of a score, if it has one', () => {
+    const highScores = open()
+    highScores.add('arena', { initials: 'ONE', score: 1, world: 'pale' })
+    highScores.add('campaign', { initials: 'ALL', score: 2 })
+    expect(open().list('arena')[0]?.world).toBe('pale')
+    expect(open().list('campaign')[0]).not.toHaveProperty('world')
+    // Nobody loses a score because of a world that is not there any more.
+    save([{ ...row('OLD', 500), world: 'earth' }, row('OLD', 400)])
+    expect(open().list('alone')).toEqual([row('OLD', 500), row('OLD', 400)])
   })
 
   it('has no place for zero', () => {
@@ -79,7 +90,7 @@ describe('the list', () => {
     save([row('OLD', 500)], 'OLD')
     const highScores = open()
     expect(highScores.list('arena')).toEqual([])
-    expect(highScores.add('arena', 'NEW', 300)).toBe(0)
+    expect(highScores.add('arena', { initials: 'NEW', score: 300 })).toBe(0)
 
     expect(summary(open().list('arena'))).toEqual(['NEW 300'])
     expect(summary(open().list('alone'))).toEqual(['OLD 500'])
@@ -89,8 +100,14 @@ describe('the list', () => {
   it('stays under two kilobytes in storage, with both lists', () => {
     const highScores = open()
     for (let i = 0; i < 50; i++) {
-      highScores.add('alone', 'WWW', Number.MAX_SAFE_INTEGER - i)
-      highScores.add('arena', 'WWW', Number.MAX_SAFE_INTEGER - i)
+      highScores.add('alone', {
+        initials: 'WWW',
+        score: Number.MAX_SAFE_INTEGER - i,
+      })
+      highScores.add('arena', {
+        initials: 'WWW',
+        score: Number.MAX_SAFE_INTEGER - i,
+      })
     }
     expect([...saved.keys()]).toEqual([HIGH_SCORES_KEY])
     expect(saved.get(HIGH_SCORES_KEY)?.length).toBeLessThan(2000)
@@ -98,9 +115,9 @@ describe('the list', () => {
 
   it('keeps a score that another tab added', () => {
     const [here, there] = [open(), open()]
-    here.add('alone', 'AAA', 100)
-    there.add('alone', 'BBB', 200)
-    here.add('alone', 'CCC', 300)
+    here.add('alone', { initials: 'AAA', score: 100 })
+    there.add('alone', { initials: 'BBB', score: 200 })
+    here.add('alone', { initials: 'CCC', score: 300 })
     expect(summary(here.list('alone'))).toEqual([
       'CCC 300',
       'BBB 200',
@@ -117,7 +134,7 @@ describe('damaged storage', () => {
       const highScores = open()
       expect(highScores.list('alone')).toEqual([])
       expect(highScores.lastInitials()).toBeNull()
-      expect(highScores.add('alone', 'AAA', 100)).toBe(0)
+      expect(highScores.add('alone', { initials: 'AAA', score: 100 })).toBe(0)
       expect(summary(open().list('alone'))).toEqual(['AAA 100'])
     }
   )
@@ -155,8 +172,8 @@ describe('blocked storage', () => {
     blockStorage()
     const highScores = open()
     expect(highScores.list('alone')).toEqual([])
-    expect(highScores.add('alone', 'AAA', 100)).toBe(0)
-    expect(highScores.add('alone', 'BBB', 200)).toBe(0)
+    expect(highScores.add('alone', { initials: 'AAA', score: 100 })).toBe(0)
+    expect(highScores.add('alone', { initials: 'BBB', score: 200 })).toBe(0)
     expect(summary(highScores.list('alone'))).toEqual(['BBB 200', 'AAA 100'])
   })
 
@@ -169,7 +186,7 @@ describe('blocked storage', () => {
       },
     })
     const highScores = open()
-    highScores.add('alone', 'NEW', 200)
+    highScores.add('alone', { initials: 'NEW', score: 200 })
     expect(summary(highScores.list('alone'))).toEqual(['NEW 200', 'OLD 100'])
   })
 })

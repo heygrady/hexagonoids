@@ -1,6 +1,10 @@
 /** How the screen speaks of a campaign. */
 
-import { ARENA_ROUNDS, WORLDS } from '@heygrady/hexagonoids-engine'
+import {
+  ARENA_ROUNDS,
+  type WorldId,
+  WORLDS,
+} from '@heygrady/hexagonoids-engine'
 
 import { type Campaign, nextWorld } from './campaign'
 
@@ -22,14 +26,21 @@ export function describeEnd(campaign: Campaign): string {
   return `${describeNext(campaign)} in ${games} games`
 }
 
-/** The line below the last board of a game: how it ended, and where the player goes now. `after` is the campaign by then. */
+/**
+ * The line below the last board of a game: how it ended, and where the player goes now. `after` is the campaign by then. `opened` is
+ * the world if this was the first time that it was won.
+ */
 export function describeOutcome(
   rounds: number,
   isWon: boolean,
-  after: Campaign
+  after: Campaign,
+  opened?: WorldId
 ): string {
   const result = `You won ${rounds} of ${ARENA_ROUNDS}`
   if (!isWon) return `${result}. Again!`
+  if (opened !== undefined) {
+    return `${result}. ${WORLDS[opened].name} is open in the Arena`
+  }
   const next = nextWorld(after)
   if (next === undefined) return `${result}. That was the last world!`
   return `${result}. Next: ${WORLDS[next].name}`

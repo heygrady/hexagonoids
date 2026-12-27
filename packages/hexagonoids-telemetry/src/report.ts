@@ -81,7 +81,6 @@ const nameOfGame = ({
   world = 'home',
   opponents,
   rocks,
-  population,
 }: FieldsOf<typeof gameStarted>) =>
   [
     world === 'home' ? game : `${game} on ${world}`,
@@ -91,7 +90,6 @@ const nameOfGame = ({
         ? undefined
         : `${opponents} opponents`,
     rocks === undefined ? undefined : `${rocks} rocks`,
-    population,
   ]
     .filter((part) => part !== undefined)
     .join(', ')
@@ -102,11 +100,9 @@ const nameOfPilots = ({ goal, from }: { goal: string; from?: string }) =>
 
 /** Whether the pilots got better, and how fast. */
 function describeLearning(session: StoredSession): string {
-  const key = (each: { goal: string; from?: string; fresh: boolean }) =>
-    `${nameOfPilots(each)}${each.fresh ? ' (fresh)' : ''}`
-  const lessons = new Map(groupBy(read(session, lessonDone), key))
-  const trials = new Map(groupBy(read(session, trialDone), key))
-  const rows = groupBy(read(session, generationDone), key).map(
+  const lessons = new Map(groupBy(read(session, lessonDone), nameOfPilots))
+  const trials = new Map(groupBy(read(session, trialDone), nameOfPilots))
+  const rows = groupBy(read(session, generationDone), nameOfPilots).map(
     ([goal, generations]) => {
       const points = (trials.get(goal) ?? []).map((trial) => trial.points)
       // The first ones and the last ones never share a trial.

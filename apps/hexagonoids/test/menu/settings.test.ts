@@ -15,9 +15,9 @@ import { blockStorage, stubStorage } from '../helpers/storage'
 /** As the game is before the player changes anything. */
 const FIRST: GameSettings = {
   sound: true,
+  arenaWorld: 'home',
   opponents: 8,
   rocks: 'medium',
-  population: 'current',
   ships: '30',
   overseerRocks: 'medium',
   campaignRocks: 'high',
@@ -31,9 +31,9 @@ it('remembers what the player changes', () => {
   expect(loadSettings()).toEqual(FIRST)
   const changed: GameSettings = {
     sound: false,
+    arenaWorld: 'rust',
     opponents: 0,
     rocks: 'high',
-    population: 'fresh',
     ships: '10',
     overseerRocks: 'low',
     campaignRocks: 'max',
@@ -53,7 +53,9 @@ it.each([
   '{"opponents":"3"}',
   '{"rocks":12}',
   '{"rocks":"toString"}',
-  '{"population":"old"}',
+  '{"arenaWorld":"earth"}',
+  // A choice that there was once.
+  '{"population":"heroes"}',
   '{"ships":30}',
   '{"ships":"20"}',
   '{"overseerRocks":"none"}',
@@ -67,13 +69,9 @@ it.each([
 })
 
 it('keeps what is good', () => {
-  const text = '{"sound":false,"rocks":12,"population":"heroes"}'
+  const text = '{"sound":false,"rocks":12,"ships":"10"}'
   stubStorage(new Map([[SETTINGS_KEY, text]]))
-  expect(loadSettings()).toEqual({
-    ...FIRST,
-    sound: false,
-    population: 'heroes',
-  })
+  expect(loadSettings()).toEqual({ ...FIRST, sound: false, ships: '10' })
 })
 
 it('has more rock for a crowd of ships, but no swarm', () => {

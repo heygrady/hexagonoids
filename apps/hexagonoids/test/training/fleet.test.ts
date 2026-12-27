@@ -20,13 +20,6 @@ const newest = (generation: number, ...averages: number[]) => ({
   champion: champion(generation),
   averages,
 })
-/** A hero that makes so many points with its four ships. */
-const hero = (generation: number, average: number) => ({
-  champion: champion(generation),
-  points: 10 * average,
-  flights: 40,
-})
-
 function start() {
   let progress: FleetProgress = {}
   const fleet = createFleet((next) => {
@@ -57,12 +50,6 @@ it('gives every ship the newest champion for its goal', () => {
   expect(picks('generalist', 1)).toEqual([undefined])
 })
 
-it('lets heroes take turns', () => {
-  const { setHeroes, picks } = start()
-  setHeroes('miner', [hero(9, 3000), hero(4, 2000), hero(7, 1000)])
-  expect(picks('miner', 4)).toEqual([9, 4, 7, 9])
-})
-
 it('gives the ships of a population that is alone several networks', () => {
   const { setNewest, picks } = start()
   const others = [4, 3, 2, 1].map(champion)
@@ -88,15 +75,6 @@ describe('the average of pilots', () => {
     })
     setNewest('miner', newest(9, 3000, 2000))
     expect(progress().miner).toMatchObject({ generations: 9, average: 2500 })
-  })
-
-  it('is that of all heroes', () => {
-    const { setHeroes, progress } = start()
-    setHeroes('miner', [hero(9, 3000), hero(12, 1000)])
-    expect(progress().miner).toMatchObject({
-      generations: 12,
-      average: 2000,
-    })
   })
 })
 
@@ -129,9 +107,6 @@ describe('how far several goals are', () => {
     expect(together(colonies, ['amber'])?.generations).toBe(2000)
     const all = together(colonies, ['rust', 'ultima', 'amber', 'pale'])
     expect(all?.generations).toBe(2010 + 5 + 2 + 7)
-    // The best heroes can be older than the colony.
-    const heroes = { ...colonies, rust: colony(1500, 2000) }
-    expect(together(heroes, ['rust'])?.generations).toBe(1500)
   })
 
   it('has no average until each of them has one', () => {

@@ -3,20 +3,12 @@ import type {
   Champion,
   EvolutionCheckpoint,
 } from '@neat-evolution/evolution-session'
-import {
-  createStore,
-  delMany,
-  get,
-  getMany,
-  keys,
-  set,
-  setMany,
-} from 'idb-keyval'
+import { createStore, delMany, get, keys, setMany } from 'idb-keyval'
 
-import { isColony } from '../worlds/colonies'
+import { COLONY_IDS, isColony } from '../worlds/colonies'
 import { pickCrew } from './crew'
-import { type Hero, networkOf } from './heroes'
 import { goalOf, type PopulationId } from './populations'
+import { networkOf } from './trial'
 
 /**
  * Raise this when a saved population should not go on, because the pilots now see, press or score something else.
@@ -29,8 +21,8 @@ let store: ReturnType<typeof createStore> | undefined
 const pilots = () =>
   (store ??= createStore('hexagonoids-pilots', 'populations'))
 
-const keyOf = (what: 'population' | 'newest' | 'heroes', id: PopulationId) =>
-  what === 'population' ? `${id}-${VERSION}` : `${what}-${id}-${VERSION}`
+const keyOf = (what: 'population' | 'newest', id: PopulationId) =>
+  what === 'population' ? `${id}-${VERSION}` : `newest-${id}-${VERSION}`
 
 /** The population on Home that another one began as a copy of, and how many generations that had then. */
 export interface Origin {
@@ -52,22 +44,6 @@ export interface Newest {
  */
 export const RECENT_AVERAGES = 10
 
-/** The populations of Home, of any version. The others come from them, so nothing here ever removes them. */
-const isOfHome = (key: string) => {
-  const [, id] = /([a-z]+)-\d+$/.exec(key) ?? []
-  return GOAL_NAMES.some((goal) => goal === id)
-}
-
-/** Remove what is saved of some of the worlds. */
-async function removeWorlds(isDue: (key: string) => boolean): Promise<void> {
-  const all = await keys<string>(pilots())
-  const due = all.filter((key) => !isOfHome(key) && isDue(key))
-  if (due.length > 0) await delMany(due, pilots())
-}
-
-/** Forget the worlds of other versions, which nothing reads any more. */
-const dropOldOnes = () => removeWorlds((key) => !key.endsWith(`-${VERSION}`))
-
 /** A population is 650 kB of text, and 130 kB like this. */
 const pack = (text: string): Promise<ArrayBuffer> =>
   new Response(
@@ -82,7 +58,6 @@ const unpack = (bytes: ArrayBuffer): Promise<string> =>
 /** Undefined when there is nothing, or nothing that can be read. */
 async function load<Value>(key: string): Promise<Value | undefined> {
   try {
-    await dropOldOnes()
     return await get<Value>(key, pilots())
   } catch {
     return undefined
@@ -153,23 +128,35 @@ export async function loadCrew(id: PopulationId): Promise<Champion[]> {
 }
 
 /**
- * A new neat-js can refuse an old population, and then a new one begins in its place. On Home the old one is put aside before
- * that, under the number of its generation.
+ * Gives populations other names, with the time in them, so that nothing takes their places. Pilots can have evolved for days, so nothing
+ * here ever removes any. With their old names they would fly again: `kept-2026-12-26T09:30:00.000Z-pale-3` was `pale-3`.
  */
-async function putAside(id: PopulationId, generation: number): Promise<void> {
-  const old = await get<Newest>(keyOf('newest', id), pilots())
-  const reached = old?.champion.generation ?? 0
-  if (isColony(id) || reached <= generation) return
-  const all = [
+async function putAside(ids: readonly PopulationId[]): Promise<void> {
+  const names = ids.flatMap((id) => [
     keyOf('population', id),
     keyOf('newest', id),
-    keyOf('heroes', id),
-  ]
-  const values = await getMany(all, pilots())
-  await setMany(
-    all.map((key, i) => [`kept-${reached}-${key}`, values[i]]),
-    pilots()
+  ])
+  const saved = new Set(await keys<string>(pilots()))
+  const old = names.filter((name) => saved.has(name))
+  const now = new Date().toISOString()
+  const kept = await Promise.all(
+    old.map(async (name): Promise<[string, unknown]> => [
+      `kept-${now}-${name}`,
+      await get(name, pilots()),
+    ])
   )
+  // If there is no room for the copies, this throws, and everything stays where it was.
+  await setMany(kept, pilots())
+  await delMany(old, pilots())
+}
+
+/** A new neat-js can refuse an old population, and then a new one begins in its place. */
+async function isRefused(
+  id: PopulationId,
+  { generation }: EvolutionCheckpoint
+): Promise<boolean> {
+  const old = await get<Newest>(keyOf('newest', id), pilots())
+  return old !== undefined && old.champion.generation > generation
 }
 
 export const savePopulation = (
@@ -178,7 +165,7 @@ export const savePopulation = (
   about: Omit<Newest, 'champion'>
 ): Promise<void> =>
   save(async () => {
-    await putAside(id, population.generation)
+    if (await isRefused(id, population)) await putAside([id])
     const newest: Newest = { ...about, champion: population.champion }
     const bytes = await pack(JSON.stringify(population))
     await setMany(
@@ -190,20 +177,7 @@ export const savePopulation = (
     )
   })
 
-/** The best pilots of all generations so far, the best first. */
-export const loadHeroes = async (id: PopulationId): Promise<Hero[]> => {
-  const source = await sourceOf(id)
-  return ((await load<Hero[]>(keyOf('heroes', source))) ?? []).filter(canFly)
-}
-
-export const saveHeroes = (id: PopulationId, heroes: Hero[]): Promise<void> =>
-  save(() => set(keyOf('heroes', id), heroes, pilots()))
-
-/** Forgets the pilots of all worlds, but for those of Home. The worlds begin again with copies of these. */
-export async function clearWorlds(): Promise<void> {
-  try {
-    await removeWorlds(() => true)
-  } catch {
-    // Without storage there is nothing to clear.
-  }
+/** Puts the populations of Home and of all worlds aside. The next ones start from nothing. */
+export async function resetPopulations(): Promise<void> {
+  await save(() => putAside([...GOAL_NAMES, ...COLONY_IDS]))
 }

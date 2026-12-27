@@ -38,7 +38,7 @@ const Watcher: Component = () => {
       const game = appMode() === 'play' ? state.mode : appMode()
       const world = state.world.id
       if (appMode() !== 'play') return { game, world }
-      const { opponents, rocks, population, ships, overseerRocks } = settings()
+      const { opponents, rocks, ships, overseerRocks } = settings()
       const isCampaign = screen().game === 'campaign'
       if (game === 'arena' && opponents === 0 && !isCampaign) {
         return { game, world, opponents, rocks }
@@ -54,7 +54,7 @@ const Watcher: Component = () => {
         }
       }
       return game === 'arena'
-        ? { game, world, opponents, rocks, population, generations }
+        ? { game, world, opponents, rocks, generations }
         : {
             game,
             world,

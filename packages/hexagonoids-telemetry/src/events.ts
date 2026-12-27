@@ -20,7 +20,6 @@ export const gameStarted = defineEvent<{
   opponents?: number
   /** A word such as `medium`. */
   rocks?: string
-  population?: string
   /** The generations that each population has had by then, by the name of its world. Those of Home have the name of a goal. */
   generations?: Record<string, number>
 }>('hexagonoids.game')
@@ -28,8 +27,6 @@ export const gameStarted = defineEvent<{
 /** A population of pilots has a new generation. */
 export const generationDone = defineEvent<
   Population & {
-    /** It lives for one game only, and nothing of it is saved. */
-    fresh: boolean
     generation: number
     /** What the best network got in training, and what all of them got on average. */
     best: number
@@ -46,7 +43,6 @@ export const generationDone = defineEvent<
 /** A champion has flown in games that had no part in its training. See `tryOut` in the app. */
 export const trialDone = defineEvent<
   Population & {
-    fresh: boolean
     /** The one that it is the champion of. */
     generation: number
     /** What a pilot made there, on average. */
@@ -57,7 +53,6 @@ export const trialDone = defineEvent<
 /** A population has learned while one of its ships was away. */
 export const lessonDone = defineEvent<
   Population & {
-    fresh: boolean
     /** How many generations its lost ships were still worth at the start. More than it finished means that it is behind. */
     owed: number
     /** How many it finished. */
@@ -69,7 +64,6 @@ export const lessonDone = defineEvent<
 /** The best network of a generation. The network itself is the attachment, so that it can fly in the engine without a page. */
 export const championKept = defineEvent<
   Population & {
-    fresh: boolean
     generation: number
     best: number
   }

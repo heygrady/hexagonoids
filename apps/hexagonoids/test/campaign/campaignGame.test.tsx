@@ -134,8 +134,8 @@ it('goes from world to world, each full of rocks and pilots from the first one o
     ['rust', 9, ROCKS.high],
     ['haze', 10, ROCKS.high],
   ])
-  expect(texts[0]).toContain('You won 3 of 3. Next: Rust')
-  expect(texts[1]).toContain('You won 2 of 3. Next: Haze')
+  expect(texts[0]).toContain('You won 3 of 3. Pale is open in the Arena')
+  expect(texts[1]).toContain('You won 2 of 3. Rust is open in the Arena')
   // There are nine pilots on Rust.
   expect(texts[1]).toContain('Round 1 lost: you 2000, Rust 4500')
   expect(texts[1]).toContain('Round 3 won: you 9000, Rust 4500')
@@ -230,6 +230,46 @@ it('starts over only on a second press', async () => {
   expect(document.activeElement?.textContent).toMatch(/Play|Rocks|Back/)
 })
 
+it('opens each world in the arena once, for ever', async () => {
+  // Pale was won before the game wrote down which worlds are open.
+  const won = [{ points: 50, tries: 2 }]
+  const before = JSON.stringify({ ...(await orderOf()), won })
+  localStorage.setItem(CAMPAIGN_KEY, before)
+  const worlds = () => {
+    const row = screen.getByRole('spinbutton', { name: 'World' })
+    return Array.from({ length: Number(row.ariaValueMax) }, () => {
+      click('Next World')
+      return row.getAttribute('aria-valuetext')
+    })
+  }
+  await openCampaign()
+  click('Start over')
+  click('Press again to start over')
+  click('Back')
+  click('Arena')
+  expect(worlds()).toEqual(['Pale', 'Home'])
+  cleanUpGame()
+
+  // It is no news when it is won again, but Rust is.
+  const { arrive, playWorld, framesFor } = await openCampaign()
+  click('Play')
+  arrive()
+  playWorld(WON, WON, WON)
+  expect(document.body).toHaveTextContent('You won 3 of 3. Next: Rust')
+  framesFor(BOARD_MS)
+  arrive()
+  playWorld(WON, LOST, LOST)
+  expect(document.body).toHaveTextContent('You won 1 of 3. Again!')
+  framesFor(BOARD_MS + 100)
+  arrive()
+  playWorld(WON, WON, LOST)
+  expect(document.body).toHaveTextContent('Rust is open in the Arena')
+  press('Escape')
+  click('Leave')
+  click('Arena')
+  expect(worlds()).toEqual(['Pale', 'Rust', 'Home'])
+})
+
 it('takes no keys on the way, and can be left there', async () => {
   const { state, frames, framesFor } = await openCampaign()
   click('Play')
@@ -266,7 +306,7 @@ describe('the end', () => {
     expect(game.state.world.id).toBe('ultima')
     expect(game.state.globeRocks).toBe(ROCKS.high)
     game.playWorld(WON, WON, WON)
-    expect(document.body).toHaveTextContent('That was the last world!')
+    expect(document.body).toHaveTextContent('Ultima is open in the Arena')
     game.framesFor(BOARD_MS + KEY_LOCK_DURATION)
     // Now it takes keys that were not meant for the ship.
     const later = performance.now() + KEY_LOCK_DURATION

@@ -57,7 +57,6 @@ const lost = (fields: Partial<FieldsOf<typeof shipLost>>) =>
 const generation = (number: number) =>
   event(generationDone, {
     goal: 'hunter',
-    fresh: false,
     generation: number,
     best: 1,
     species: 5,
@@ -66,7 +65,7 @@ const generation = (number: number) =>
     workers: 6,
   })
 const trial = (points: number) =>
-  event(trialDone, { goal: 'hunter', fresh: false, generation: 1, points })
+  event(trialDone, { goal: 'hunter', generation: 1, points })
 const world = { version: 2 as const, seconds: 10, zoom: 1 }
 const frames = { pictures: 600, median: 16.7, slowest: 20, dropped: 0 }
 
@@ -85,14 +84,12 @@ const page = report(
     ),
     event(lessonDone, {
       goal: 'hunter',
-      fresh: false,
       owed: 1,
       generations: 9,
       ms: 3600,
     }),
     event(lessonDone, {
       goal: 'hunter',
-      fresh: false,
       owed: 3,
       generations: 1,
       ms: 400,
@@ -207,7 +204,7 @@ it('says what everybody dies of', () => {
 })
 
 it('keeps the populations of the worlds apart', () => {
-  const rust = { goal: 'hunter', from: 'rust', fresh: false, generation: 7 }
+  const rust = { goal: 'hunter', from: 'rust', generation: 7 }
   const worlds = report(
     session(
       generation(1),
