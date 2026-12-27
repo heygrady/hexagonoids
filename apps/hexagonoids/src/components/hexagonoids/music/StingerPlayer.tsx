@@ -24,16 +24,23 @@ export interface StingersProps {
 
 const DEFAULT_FILTER_HZ = 2200
 const STINGER_TRIM_DB = -4
+const COOLDOWNS = {
+  victory: 2500,
+  levelUp: 2500,
+  pickup: 2500,
+  danger: 2500,
+  death: 2500,
+}
 
 /**
  * Plays warm, key-locked harmonic stingers inside `<MusicRoom>` so they share
  * music volume, pause attenuation, and ducking without touching SFX.
  */
-const Stingers: Component<StingersProps> = (props) => {
+const StingerPlayer: Component<StingersProps> = (props) => {
   const upstream = useUpstream()
   const { screen } = useGameScreen()
   const { state } = useEngine()
-  const allowPlay = createStingerCooldown()
+  const cooldown = createStingerCooldown(COOLDOWNS)
 
   const output = new Tone.Volume(-Infinity)
   const filter = new Tone.Filter({
@@ -72,7 +79,7 @@ const Stingers: Component<StingersProps> = (props) => {
 
   const trigger = (kind: StingerKind) => {
     if (!props.playing || !Number.isFinite(props.volume)) return
-    if (!allowPlay(Date.now())) return
+    if (!cooldown.canPlay(kind)) return
     const now = Tone.now() + 0.02
     const notes = stingerNotes(kind, props.activeKey)
     for (const note of notes) {
@@ -80,7 +87,7 @@ const Stingers: Component<StingersProps> = (props) => {
       synth.triggerAttackRelease(
         freq,
         note.duration,
-        now + note.offset,
+        now + note.delay,
         note.velocity
       )
     }
@@ -94,9 +101,9 @@ const Stingers: Component<StingersProps> = (props) => {
       prevPhase = phase
       if (before === undefined || before === phase) return
       if (phase === 'playing' && (before === 'title' || before === 'over')) {
-        trigger('start')
+        trigger('levelUp')
       } else if (phase === 'over') {
-        trigger('loss')
+        trigger('death')
       }
     }
   )
@@ -108,11 +115,11 @@ const Stingers: Component<StingersProps> = (props) => {
       const before = prevWorld
       prevWorld = worldId
       if (before === undefined || before === worldId) return
-      trigger('arrive')
+      trigger('pickup')
     }
   )
 
   return null
 }
 
-export default Stingers
+export default StingerPlayer
