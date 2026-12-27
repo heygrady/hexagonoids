@@ -34,6 +34,7 @@ the first seconds of its [training](tickets/open/261225-agents-learning-pilots.m
 | [261226-game-sky](tickets/open/261226-game-sky.md) | The other worlds hang in the sky of each one |
 | [261226-game-world-lights](tickets/open/261226-game-world-lights.md) | More lights on the other worlds, and eclipses |
 | [261226-game-campaign](tickets/open/261226-game-campaign.md) | From world to world, against the pilots of each |
+| [261226-game-arena-worlds](tickets/open/261226-game-arena-worlds.md) | The arena can be on every world that was won |
 | [261225-game-standing-still](tickets/open/261225-game-standing-still.md) | Standing still pays better than flying |
 | [261225-game-complete-game](tickets/open/261225-game-complete-game.md)     | Decide what a complete game needs                         |
 | [261225-game-better-sounds](tickets/open/261225-game-better-sounds.md)     | Improve the sound effects                                 |
