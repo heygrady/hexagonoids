@@ -7,7 +7,11 @@ import type { EvaluationSchedulerContext } from '@neat-evolution/evaluation-sche
 import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vite-plus/test'
 
-import { createWorldSchedule } from '../src/createWorldSchedule.js'
+import {
+  createWorldSchedule,
+  gamesForGeneration,
+  roundsForGeneration,
+} from '../src/createWorldSchedule.js'
 
 /** A network of a population, and nothing of it is used here. */
 const entry = (index: number): GenomeEntry => [
@@ -67,5 +71,78 @@ describe('createWorldSchedule', () => {
   it('deals the same way for the same seed', async () => {
     expect(await run('a')).toEqual(await run('a'))
     expect((await run('b')).worlds).not.toEqual((await run('a')).worlds)
+  })
+
+  it('ramps games and rounds smoothly for mature populations', () => {
+    expect(gamesForGeneration(1)).toBe(40)
+    expect(gamesForGeneration(99)).toBe(40)
+    expect(gamesForGeneration(100)).toBe(40)
+    expect(gamesForGeneration(120)).toBe(60)
+    expect(gamesForGeneration(140)).toBe(80)
+    expect(gamesForGeneration(200)).toBe(80)
+
+    expect(roundsForGeneration(50, 10, 4)).toBe(4)
+    expect(roundsForGeneration(120, 10, 4)).toBe(6)
+    expect(roundsForGeneration(140, 10, 4)).toBe(8)
+  })
+
+  it('persists generation count across save/restore for adaptive rounds', async () => {
+    const context = (
+      roundsOut: number[]
+    ): Partial<EvaluationSchedulerContext> => ({
+      rng: createRNG('adaptive'),
+      evaluateGroup: async (group): Promise<EvaluationResult[]> => {
+        roundsOut.push(group.length)
+        return group.map(([speciesIndex, organismIndex]) => ({
+          speciesIndex,
+          organismIndex,
+          fitness: organismIndex,
+        }))
+      },
+    })
+
+    const genomes = Array.from({ length: 4 }, (_, i) => entry(i))
+    const first = createWorldSchedule({
+      rounds: 4,
+      networks: 4,
+      flightsPerWorld: 10,
+      adaptiveGames: {
+        minGames: 40,
+        maxGames: 80,
+        rampStart: 100,
+        rampEnd: 140,
+      },
+      initialGeneration: 139,
+    })
+    const firstWorlds: number[] = []
+    await Array.fromAsync(
+      first.evaluate(
+        context(firstWorlds) as EvaluationSchedulerContext,
+        genomes
+      )
+    )
+    expect(firstWorlds).toHaveLength(8)
+
+    const saved = first.save?.((g) => g)
+    const resumed = createWorldSchedule({
+      rounds: 4,
+      networks: 4,
+      flightsPerWorld: 10,
+      adaptiveGames: {
+        minGames: 40,
+        maxGames: 80,
+        rampStart: 100,
+        rampEnd: 140,
+      },
+    })
+    resumed.restore?.(saved, (g) => g as AnyGenome)
+    const resumedWorlds: number[] = []
+    await Array.fromAsync(
+      resumed.evaluate(
+        context(resumedWorlds) as EvaluationSchedulerContext,
+        genomes
+      )
+    )
+    expect(resumedWorlds).toHaveLength(8)
   })
 })

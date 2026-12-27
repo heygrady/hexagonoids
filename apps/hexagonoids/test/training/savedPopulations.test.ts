@@ -82,6 +82,31 @@ it('gives the newest pilot and the last averages without the whole population', 
   expect(await loadNewest('hunter')).toBeUndefined()
 })
 
+it('round-trips optional optimizerState alongside newest metadata', async () => {
+  const optimizerState = {
+    type: 'snes' as const,
+    dim: 2,
+    step: 4,
+    mean: [0.1, -0.2],
+    best: [0.1, -0.2],
+    bestFitness: 42,
+    sigma: [0.15, 0.15],
+    meanRate: 1,
+    sigmaRate: 0.2,
+    minSigma: 1e-4,
+    maxSigma: 2,
+  }
+  await savePopulation('hunter', population, {
+    averages: [10],
+    optimizerState,
+  })
+  expect(await loadNewest('hunter')).toEqual({
+    champion,
+    averages: [10],
+    optimizerState,
+  })
+})
+
 it('ignores what it cannot read', async () => {
   await savePopulation('miner', population, { averages: [] })
   const [key = ''] = storage.saved.keys()
