@@ -24,22 +24,11 @@ export interface Feature {
 }
 
 /** Flags approved for the main game at `/`. Every preview starts from these. */
-export const APPROVED: FeatureFlags = {}
+export const APPROVED: FeatureFlags = {
+  music: true,
+}
 
-export const FEATURES: readonly Feature[] = [
-  {
-    name: 'music',
-    title: 'Live soundtrack and dynamic moods',
-    state: 'building',
-    lookFor: [
-      'Music starts on the first key or click and plays continuously across menus and games',
-      'Energy, brightness, and space follow the active screen and world without sudden jumps',
-      'Pausing softens the mix and the music switch turns it off cleanly',
-      'Sound effects stay bit-for-bit identical to the main game',
-    ],
-    flags: { music: true },
-  },
-]
+export const FEATURES: readonly Feature[] = []
 
 export function featureNamed(name: string | undefined): Feature | undefined {
   return FEATURES.find((feature) => feature.name === name)
