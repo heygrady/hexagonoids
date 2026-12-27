@@ -10,6 +10,7 @@ import {
   roundDone,
   shipLost,
   trialDone,
+  campaignGameDone,
   turnDone,
   worldSeen,
 } from './events.js'
@@ -336,6 +337,41 @@ function describeRounds(session: StoredSession): string {
     : rounds.join('\n')
 }
 
+/**
+ * The games of a campaign: for each round the points of the player, of all pilots together, and of the best one. A round goes to whoever
+ * has more, the player or all of them. The last line says how that would be if only the best pilot counted.
+ */
+function describeCampaign(session: StoredSession): string {
+  const games = read(session, campaignGameDone)
+  if (games.length === 0) return '  None was played.'
+  const rounds = games.flatMap((game) => game.rounds)
+  const wins = (against: 'together' | 'best') =>
+    rounds.filter((each) => each.mine > each[against]).length
+  const rows = games.map((game) => [
+    game.world,
+    `${game.place}`,
+    `${game.tries}`,
+    game.won ? 'won' : 'lost',
+    `${game.rocks}`,
+    `${game.opponents}`,
+    ...game.rounds.map(
+      ({ mine, together, best }) =>
+        `${round(mine)} : ${round(together)} (${round(best)})`
+    ),
+  ])
+  const head = [
+    'world',
+    'place',
+    'try',
+    '',
+    'rocks',
+    'pilots',
+    'you : all (best)',
+  ]
+  return `${table([head, ...rows])}
+  The player had more points than all pilots together in ${wins('together')} of ${count(rounds.length, 'round')}, and more than the best one in ${wins('best')}.`
+}
+
 /** One page about a session, which answers what one wants to know after it. */
 export function report(session: StoredSession): string {
   const { facts, events } = session
@@ -352,6 +388,7 @@ Commit ${String(facts['vcs.ref.head.revision'])} (${String(facts['deployment.env
     `Did the player meet them?\n${describeMeetings(losses)}`,
     `Were there too many rocks, or too few?\n${describeWorld(session)}`,
     `Rounds\n${describeRounds(session)}`,
+    `How hard is the campaign?\n${describeCampaign(session)}`,
     `Did it run smoothly?\n${describeFrames(session)}`,
   ]
   if (errors.length > 0) parts.push(`Errors\n${errors.join('\n')}`)

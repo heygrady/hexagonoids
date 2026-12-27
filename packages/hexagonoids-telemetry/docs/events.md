@@ -28,6 +28,8 @@ here. All names begin with `hexagonoids.`.
 - **Owed.** Each lost ship is worth a generation. A lesson with more `owed` than `generations` means that the computer is behind. At the start
   of a game nothing is owed, but the pilots learn until their ships have come in.
 - **A life** goes from when a ship comes in until it is lost. `points`, `shots` and the hits are of that life only.
+- **A game of the campaign** has three numbers for each round: the points of the player, of the best pilot, and of all pilots together. The last
+  one decides who wins. With all three one can see what another rule would do.
 - **A turn** is four ships of an envoy, also from several rounds or games. The league of the game counts the same: it orders the worlds by the
   middle one of the last 20.
 - **`from`** is the world of a population. The three of Home have none, and go by their goal.

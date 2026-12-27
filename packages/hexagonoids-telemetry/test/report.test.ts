@@ -11,6 +11,7 @@ import {
   roundDone,
   shipLost,
   trialDone,
+  campaignGameDone,
   turnDone,
   worldSeen,
 } from '../src/index.js'
@@ -248,6 +249,32 @@ it('says how good the envoys are, the best world first', () => {
   expect(cells(league, 'rust')).toEqual(['rust', '3', '900', '300', '5,000'])
   expect(cells(league, 'ultima')).toEqual(['ultima', '2', '150', '100', '200'])
   expect(league.indexOf('rust')).toBeLessThan(league.indexOf('ultima'))
+})
+
+it('says how each world of the campaign went, and by which rule', () => {
+  expect(page).toContain('How hard is the campaign?\n  None was played.')
+  const game = (tries: number, ...mine: number[]) =>
+    event(campaignGameDone, {
+      world: 'rust',
+      place: 2,
+      tries,
+      won: tries === 2,
+      rocks: 38,
+      opponents: 5,
+      rounds: mine.map((points) => ({
+        mine: points,
+        best: 2000,
+        together: 6000,
+      })),
+    })
+  const text = report(
+    session(game(1, 7000, 6000, 500), game(2, 9000, 8000, 3000))
+  )
+  expect(text).toMatch(/rust +2 +1 +lost +38 +5 +7,000 : 6,000 \(2,000\)/)
+  expect(text).toMatch(/rust +2 +2 +won /)
+  expect(text).toContain(
+    'more points than all pilots together in 3 of 6 rounds, and more than the best one in 5.'
+  )
 })
 
 it('says whether the player met them', () => {

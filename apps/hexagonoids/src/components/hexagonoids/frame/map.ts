@@ -401,7 +401,7 @@ export function createMap(view: View): WorldMap {
       return glow.value
     },
     goTo(world) {
-      if (isOpen()) chosen = worldOf(world)
+      if (isOpen() && chosen.id !== world) chosen = worldOf(world)
     },
     get note() {
       return note

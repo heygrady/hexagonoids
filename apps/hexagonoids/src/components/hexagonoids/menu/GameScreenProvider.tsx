@@ -154,8 +154,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const world = nextWorld(now)
     if (world === undefined) return
     setVisited(world)
-    frame.map.note = describePlace(now)
-    crossing.begin(world)
+    crossing.begin(world, describePlace(now))
   }
 
   /** The camera is above the next world, and comes down with the countdown. */
@@ -231,7 +230,6 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const clearGame = () => {
     crossing.stop()
     forgetOutcome()
-    frame.map.note = ''
     engine.mutate((state) => {
       worlds.leave(state)
       showTitleWorld(state, engine.rng)

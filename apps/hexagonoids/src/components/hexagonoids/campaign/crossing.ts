@@ -14,6 +14,7 @@ const OVER_MS = 2200
 
 export function createCrossing({ map, view }: Pick<GameFrame, 'map' | 'view'>) {
   let goal: World | undefined
+  let words = ''
   let since = 0
 
   return {
@@ -21,14 +22,18 @@ export function createCrossing({ map, view }: Pick<GameFrame, 'map' | 'view'>) {
     get isOn(): boolean {
       return goal !== undefined
     },
-    begin(world: WorldId): void {
+    /** `note` stands below the name of the world. */
+    begin(world: WorldId, note: string): void {
       goal = worldOf(world)
+      words = note
+      map.note = ''
       since = 0
       view.zoom = 'map'
     },
     /** The player has left the campaign on the way. */
     stop(): void {
       goal = undefined
+      map.note = ''
     },
     /** Call this for each picture. It returns the world when the camera is ready to come down to it. */
     move(milliseconds: number): World | undefined {
@@ -36,6 +41,7 @@ export function createCrossing({ map, view }: Pick<GameFrame, 'map' | 'view'>) {
       since += milliseconds
       if (since < LEAVE_MS) return undefined
       map.goTo(goal.id)
+      map.note = words
       if (since < LEAVE_MS + OVER_MS) return undefined
       const there = goal
       goal = undefined
