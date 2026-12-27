@@ -143,7 +143,7 @@ to the world of the game. The name of a world is all that the screen says.
 - **Orbits and rings** are circles in one list. A shader makes their lines equally thick on the screen, however far away they are. The
   orbit of the chosen world leaves room for its name.
 - **A moon that moves** takes the camera along, or it would always be a little ahead, and the picture would jump on arrival. Its orbit rises
-  behind the planet (`rise`), so the planet never hides it. While it is behind the planet its name is above it, and not on the planet.
+  behind the planet (`rise`), so the planet never hides it. While it is behind the planet its name is beside it, and not on the planet.
   The name fades over when the moon gets there.
 - **`mapScene.ts` makes the shapes** of the other bodies right after the first picture, which takes about 0.05 seconds once. While none of them
   is in the picture its lists are empty, and the game draws just what it drew before.

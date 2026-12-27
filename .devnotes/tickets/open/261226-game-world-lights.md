@@ -29,4 +29,4 @@ same with other colours. Now most of them have a light of their own kind: one co
 - 2026-12-26: looked at together with the campaign. The clock never jumps between rounds and worlds, and it gets dark on Brim in the middle of a
   round as it should. Three things about the moving moons on the map were wrong. The camera jumped a little on arrival, because it was
   behind a moon that moves: now it goes along. Brim could be half behind Magnus, and its name on Magnus: now the orbits of both moons rise behind
-  the planet, and there the name is above the moon.
+  the planet, and there the name is beside the moon, away from the planet. Above the moon it was on the rings of Halo.

@@ -398,10 +398,15 @@ describe('from world to world', () => {
       const place = placeIn({ matrices: signs.matrices.subarray(i * 16) })
       const letter = onScreen(place)
       expect(Math.abs(letter.x)).toBeLessThan(0.95)
-      // Below the world, with room for one more line under it. Brim is behind its planet, and has it above.
-      const down = id === 'brim' ? y - letter.y : letter.y - y
-      expect(down).toBeLessThan(-0.05)
-      expect(Math.abs(letter.y)).toBeLessThan(0.8)
+      if (id === 'brim') {
+        // It is behind its planet, and to the right.
+        expect(letter.x).toBeGreaterThan(x + 0.05)
+        expect(Math.abs(letter.y - y)).toBeLessThan(0.1)
+        continue
+      }
+      // Below the world, with room for one more line under it.
+      expect(letter.y).toBeLessThan(y - 0.05)
+      expect(letter.y).toBeGreaterThan(-0.8)
     }
 
     // One sees where to go next, at least a part of it.
@@ -453,6 +458,7 @@ describe('from world to world', () => {
         }
         const here = map.stand()?.place ?? Vector3.Zero()
         const fromPlanet = beside(placeIn(far[planet]), radiusOf(planet))
+        const fromHalo = beside(placeIn(far.halo), radiusOf('halo'))
         const fromMoon = beside(here, radiusOf(moon))
         const size = -fromMoon(onScreen(here))
         expect(fromPlanet(onScreen(here))).toBeGreaterThan(size * 0.9)
@@ -461,14 +467,16 @@ describe('from world to world', () => {
           const matrices = signs.matrices.subarray(i * 16)
           const letter = onScreen(placeIn({ matrices }))
           expect(fromPlanet(letter)).toBeGreaterThan(0)
+          expect(fromHalo(letter)).toBeGreaterThan(0)
           expect(fromMoon(letter)).toBeGreaterThan(0)
+          expect(Math.abs(letter.x)).toBeLessThan(0.95)
         }
       }
       setClock(0)
     }
   )
 
-  it('fades the name of a moon over to the other side when that comes out from behind its planet', () => {
+  it('fades the name of a moon below it when that comes out from behind its planet', () => {
     // Four seconds later it is at the left of its planet.
     setClock(126_000)
     const { map, fly, open, onScreen, fill } = start(worldOf('brim'))
@@ -479,7 +487,7 @@ describe('from world to world', () => {
       const middle = onScreen(map.stand()?.place ?? Vector3.Zero())
       const letter = onScreen(placeIn(signs))
       const strength = signs.count === 0 ? 0 : signs.colors[3]
-      return { isAbove: letter.y > middle.y, strength }
+      return { isBelow: letter.y < middle.y - 0.15, strength }
     }
     const first = look()
     expect(first.strength).toBeGreaterThan(0.9)
@@ -489,13 +497,13 @@ describe('from world to world', () => {
       fly(FRAME)
       all.push(look())
     }
-    expect(first.isAbove).toBe(true)
-    expect(all.at(-1)?.isAbove).toBe(false)
+    expect(first.isBelow).toBe(false)
+    expect(all.at(-1)?.isBelow).toBe(true)
     expect(all.at(-1)?.strength).toBeGreaterThan(0.9)
-    const sides = all.map(({ isAbove, strength }, i) => {
+    const sides = all.map(({ isBelow, strength }, i) => {
       const before = all[i - 1] ?? first
       expect(Math.abs(strength - before.strength)).toBeLessThan(0.1)
-      return strength > 0 && before.strength > 0 && isAbove !== before.isAbove
+      return strength > 0 && before.strength > 0 && isBelow !== before.isBelow
     })
     expect(sides).not.toContain(true)
     setClock(0)

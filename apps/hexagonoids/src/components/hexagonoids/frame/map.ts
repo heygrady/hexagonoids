@@ -78,7 +78,10 @@ const ARRIVED = 0.0005
 /** The name of a world: how large, and how far below. Both are shares of half of the screen's height. */
 const NAME_SIZE = 0.1
 const NAME_GAP = 0.1
-/** How long it takes to fade, when it changes to the other side of a moon. */
+/** The same when it is beside a moon, and about how wide it is with the words below it. */
+const NAME_ASIDE = 0.05
+const NAME_WIDTH = 0.45
+/** How long it takes to fade, when it changes to another side of a moon. */
 const NAME_MS = 400
 /** The words below it: how large next to the name, and how far below, in their own size. */
 const NOTE_SIZE = 0.5
@@ -251,8 +254,8 @@ const spotOf = (id: BodyId) => {
 export function createMap(view: View): WorldMap {
   let chosen = view.world
   let note = ''
-  let isNameAbove = false
-  /** Goes down to 0 and up again when the name changes to the other side of a moon. */
+  let nameSide: 'below' | 'left' | 'right' = 'below'
+  /** Goes down to 0 and up again when the name changes to another side of a moon. */
   let nameShare = 1
   /** How far the camera is on its way from the game to the map. */
   const share = still()
@@ -348,11 +351,14 @@ export function createMap(view: View): WorldMap {
   const nearness = (id: WorldId) =>
     clamp(1 - focusNow().subtract(spotOf(id).focus).length() / 12)
 
-  /** A moon that is behind its planet has its name above, and not on the planet. */
-  const isBehind = () =>
-    goesRound(chosen.id) && Math.sin(orbitOf(chosen.id).angle) > 0
+  /** A moon that is behind its planet has its name beside it, away from the planet. Below the moon it would be on that. */
+  const bestSide = () => {
+    const { angle } = orbitOf(chosen.id)
+    if (!goesRound(chosen.id) || Math.sin(angle) <= 0) return 'below'
+    return Math.cos(angle) > 0 ? 'right' : 'left'
+  }
   const placeName = () => {
-    isNameAbove = isBehind()
+    nameSide = bestSide()
     nameShare = 1
   }
   const choose = (world: World) => {
@@ -374,18 +380,25 @@ export function createMap(view: View): WorldMap {
     const unit = BELOW_CAMERA / -from.y
     const size = NAME_SIZE * HALF_SCREEN
     const small = size * NOTE_SIZE
-    const gap = NAME_GAP * HALF_SCREEN
-    const above =
-      chosen.radius * unit + gap + (note === '' ? 0 : small * NOTE_GAP)
-    const below = spotOf(chosen.id).below * unit + gap + size
-    const bottom = -from.z * unit + (isNameAbove ? above : -below)
+    const under = small * NOTE_GAP
+    const down =
+      nameSide === 'below'
+        ? spotOf(chosen.id).below * unit + NAME_GAP * HALF_SCREEN + size
+        : (size - (note === '' ? 0 : under)) / 2
+    const bottom = -from.z * unit - down
+    const middle = -from.x * unit
+    const aside = chosen.radius * unit + NAME_ASIDE * HALF_SCREEN
     const start = list.count
     const pen = createPen(list, hud, view.height, strength)
-    pen.wordsAround(name, -from.x * unit, bottom, { size, opacity: 1 })
-    if (note !== '') {
-      const under = bottom - small * NOTE_GAP
-      pen.wordsAround(note, -from.x * unit, under, { size: small, opacity: 1 })
+    const write = (words: string, y: number, high: number) => {
+      const style = { size: high, opacity: 1 }
+      if (nameSide === 'below') pen.wordsAround(words, middle, y, style)
+      else if (nameSide === 'right') {
+        pen.wordsFrom(words, middle + aside, y, style)
+      } else pen.words(words, middle - aside, y, style)
     }
+    write(name, bottom, size)
+    if (note !== '') write(note, bottom - under, small)
     paint(list, start, list.count, spotOf(chosen.id).light)
   }
 
@@ -443,9 +456,9 @@ export function createMap(view: View): WorldMap {
         placeName()
         Object.assign(height, still(Math.log(mapDistance(chosen))))
       }
-      const way = isBehind() === isNameAbove ? 1 : -1
+      const way = bestSide() === nameSide ? 1 : -1
       nameShare = clamp(nameShare + (way * milliseconds) / NAME_MS)
-      if (nameShare === 0) isNameAbove = isBehind()
+      if (nameShare === 0) nameSide = bestSide()
       const goal = isOpen() ? spotOf(chosen.id).focus : home
       const isHome = chosen.id === view.world.id
       const time = glides ? milliseconds : 60_000
@@ -570,15 +583,19 @@ export function createMap(view: View): WorldMap {
         const strength = faint + (STRONG - faint) * near
         const gap = (radius * ORBIT_GAP) / orbit.radius
         // It makes room for the name, on the side where that is. Where the orbit goes across the screen it need not.
-        const name = (NAME_GAP + NAME_SIZE) * slope * mapDistance({ radius })
+        const half = slope * mapDistance({ radius })
         const across = Math.cos(orbit.angle)
-        const isUp = id === chosen.id && isNameAbove
-        const room =
-          (Math.min(1, 2 * Math.abs(across)) * ((below + name) * DOWN)) /
-          orbit.radius
+        const side = id === chosen.id ? nameSide : 'below'
+        const long =
+          side === 'below'
+            ? Math.min(1, 2 * Math.abs(across)) *
+              ((below + (NAME_GAP + NAME_SIZE) * half) * DOWN)
+            : Math.abs(Math.sin(orbit.angle)) *
+              (radius + (NAME_ASIDE + NAME_WIDTH) * half)
+        const room = long / orbit.radius
         const named = id === chosen.id ? near * nameShare : near
         const wide = gap + Math.max(0, room - gap) * named * seen
-        const isAfter = across < 0 !== isUp
+        const isAfter = side === 'left' || (side === 'below' && across < 0)
         const { place, scale } = placeIn(eye, orbit.centre, HERE.turn)
         addCircle(
           circles,
