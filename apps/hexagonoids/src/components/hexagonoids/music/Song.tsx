@@ -69,6 +69,7 @@ const Song: Component<SongProps> = (props) => {
       tempoBars={props.track?.tempoBars}
       moods={props.moods}
       effects={true}
+      breathe={true}
       humanize={HUMANIZE}
       volume={props.volume ?? 0}
       onKeyChange={props.onKeyChange}
