@@ -10,6 +10,7 @@ import {
   crowdAround,
   type Moods,
   moveMoods,
+  nextCombatState,
   type TrackChoice,
   type TrackContext,
 } from './moods'
@@ -19,11 +20,19 @@ const LOOK_EVERY = 1
 
 function resolveTrackContext(
   phase: string,
+  sub: string | null,
   paused: boolean,
   mapOpen: boolean
 ): TrackContext {
   if (mapOpen) return 'map'
-  if (paused || (phase !== 'playing' && phase !== 'tool')) return 'menu'
+  if (paused) return 'menu'
+  if (
+    phase === 'title' &&
+    (sub === 'arena' || sub === 'campaign' || sub === 'overseer')
+  ) {
+    return 'setup'
+  }
+  if (phase !== 'playing' && phase !== 'tool') return 'menu'
   return 'playing'
 }
 
@@ -47,29 +56,39 @@ export function useMoods(): Accessor<Moods> {
   return moods
 }
 
-/** Which sheet and style should play for the current screen, world, and crowd. */
+/** Which sheet, style, and tempo glide should play for the current screen, world, and crowd. */
 export function useTrack(): Accessor<TrackChoice> {
   const { state } = useEngine()
   const frame = useFrame()
   const { screen, paused } = useGameScreen()
 
+  let prevContext: TrackContext | undefined
+  let inCombat = false
+
   const pick = () => {
-    const context = resolveTrackContext(
-      screen().phase,
-      paused(),
-      frame.map.isOpen
-    )
+    const { phase, sub } = screen()
+    const context = resolveTrackContext(phase, sub, paused(), frame.map.isOpen)
     const crowd =
       context === 'playing'
         ? crowdAround(state, pointUnderCamera(frame.view))
         : 0
-    return aimTrack(context, state.world.id, crowd)
+    const next = aimTrack(context, state.world.id, crowd, {
+      inCombat,
+      prevContext,
+    })
+    inCombat = context === 'playing' ? nextCombatState(inCombat, crowd) : false
+    prevContext = context
+    return next
   }
   const [track, setTrack] = createSignal(untrack(pick))
   const timer = setInterval(() => {
     const next = pick()
     setTrack((prev) =>
-      prev.sheet === next.sheet && prev.style === next.style ? prev : next
+      prev.sheet === next.sheet &&
+      prev.style === next.style &&
+      prev.tempoBars === next.tempoBars
+        ? prev
+        : next
     )
   }, LOOK_EVERY * 1000)
   onCleanup(() => clearInterval(timer))

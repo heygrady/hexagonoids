@@ -68,19 +68,30 @@ export type TrackStyleName =
   | 'darksynth'
   | 'starlight'
 
-/** The sheet and style to play for the current screen, world, and intensity. */
+/** The sheet, style, and tempo-glide bars for the current screen, world, and intensity. */
 export interface TrackChoice {
   readonly sheet: TrackSheetName
   readonly style: TrackStyleName
+  /** Bars over which tempo glides during a transition (`2` for game start, `8` for smooth glides). */
+  readonly tempoBars: number
 }
 
 /** Where the player currently is, for choosing the active soundtrack sheet. */
-export type TrackContext = 'menu' | 'map' | 'playing'
+export type TrackContext = 'menu' | 'setup' | 'map' | 'playing'
 
 /** Weighted nearby objects at or above which arena combat escalates to `forge-1`. */
 export const HIGH_CROWD = 12
+/** Weighted nearby objects at or below which combat drops back to the world's base track. */
+export const LOW_CROWD = 6
 
-const WORLD_TRACKS: Record<WorldId, TrackChoice> = {
+/** Smooth tempo glide between menus or across the solar map. */
+export const GLIDE_TEMPO_BARS = 8
+/** Punchy tempo glide when launching from menus/map into active gameplay. */
+export const START_TEMPO_BARS = 2
+
+type BaseTrack = Omit<TrackChoice, 'tempoBars'>
+
+const WORLD_TRACKS: Record<WorldId, BaseTrack> = {
   ultima: { sheet: 'mist-1', style: 'dreamwave' },
   pale: { sheet: 'mist-1', style: 'dreamwave' },
   deep: { sheet: 'mist-1', style: 'dreamwave' },
@@ -94,23 +105,49 @@ const WORLD_TRACKS: Record<WorldId, TrackChoice> = {
   brim: { sheet: 'forge-1', style: 'darksynth' },
 }
 
-const MENU_TRACK: TrackChoice = { sheet: 'drift-1', style: 'ambient' }
-const MAP_TRACK: TrackChoice = { sheet: 'orbit-1', style: 'starlight' }
-const COMBAT_TRACK: TrackChoice = { sheet: 'forge-1', style: 'darksynth' }
+const MENU_TRACK: BaseTrack = { sheet: 'drift-1', style: 'ambient' }
+const MAP_TRACK: BaseTrack = { sheet: 'orbit-1', style: 'starlight' }
+const COMBAT_TRACK: BaseTrack = { sheet: 'forge-1', style: 'darksynth' }
 
 /**
- * Selects the soundtrack sheet and style for the active screen, world, and
- * nearby crowd.
+ * Hysteresis for high-crowd combat music: enters at `HIGH_CROWD` (12) and
+ * exits only once the area clears down to `LOW_CROWD` (6).
+ */
+export function nextCombatState(inCombat: boolean, crowd: number): boolean {
+  if (inCombat) return crowd > LOW_CROWD
+  return crowd >= HIGH_CROWD
+}
+
+export interface AimTrackOptions {
+  /** Whether the previous tick was already in escalated high-crowd combat. */
+  inCombat?: boolean
+  /** Previous track context, used to make menu/map -> playing transitions punchy. */
+  prevContext?: TrackContext
+}
+
+/**
+ * Selects the soundtrack sheet, style, and tempo glide for the active screen,
+ * world, and nearby crowd.
  */
 export function aimTrack(
   context: TrackContext,
   worldId: WorldId,
-  crowd = 0
+  crowd = 0,
+  options: AimTrackOptions = {}
 ): TrackChoice {
-  if (context === 'menu') return MENU_TRACK
-  if (context === 'map') return MAP_TRACK
-  if (crowd >= HIGH_CROWD) return COMBAT_TRACK
-  return WORLD_TRACKS[worldId]
+  const starting =
+    context === 'playing' &&
+    options.prevContext !== undefined &&
+    options.prevContext !== 'playing'
+  const tempoBars = starting ? START_TEMPO_BARS : GLIDE_TEMPO_BARS
+
+  if (context === 'menu') return { ...MENU_TRACK, tempoBars }
+  if (context === 'map' || context === 'setup') {
+    return { ...MAP_TRACK, tempoBars }
+  }
+  const escalated = nextCombatState(options.inCombat ?? false, crowd)
+  const base = escalated ? COMBAT_TRACK : WORLD_TRACKS[worldId]
+  return { ...base, tempoBars }
 }
 
 /** How much is going on around a place. The ship right there is the player's, and does not count. */

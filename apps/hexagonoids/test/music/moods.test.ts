@@ -10,9 +10,13 @@ import { expect, it } from 'vite-plus/test'
 import {
   aimMoods,
   aimTrack,
+  GLIDE_TEMPO_BARS,
   HIGH_CROWD,
+  LOW_CROWD,
   type Moods,
   moveMoods,
+  nextCombatState,
+  START_TEMPO_BARS,
 } from '../../src/components/hexagonoids/music/moods'
 
 const HERE = { x: 0, y: 1, z: 0 }
@@ -85,38 +89,63 @@ it('never jumps, and takes longer to calm down', () => {
   )
 })
 
-it('picks the right sheet and style for menus, map, worlds, and high crowd', () => {
+it('picks the right sheet and style for menus, setup, map, worlds, and combat hysteresis', () => {
   expect(aimTrack('menu', 'home', 20)).toEqual({
     sheet: 'drift-1',
     style: 'ambient',
+    tempoBars: GLIDE_TEMPO_BARS,
+  })
+  expect(aimTrack('setup', 'home', 0)).toEqual({
+    sheet: 'orbit-1',
+    style: 'starlight',
+    tempoBars: GLIDE_TEMPO_BARS,
   })
   expect(aimTrack('map', 'brim', 20)).toEqual({
     sheet: 'orbit-1',
     style: 'starlight',
+    tempoBars: GLIDE_TEMPO_BARS,
   })
   for (const id of ['ultima', 'pale', 'deep', 'haze', 'amber'] as const) {
     expect(aimTrack('playing', id, 0)).toEqual({
       sheet: 'mist-1',
       style: 'dreamwave',
+      tempoBars: GLIDE_TEMPO_BARS,
     })
   }
   for (const id of ['home', 'rust', 'halo', 'magnus'] as const) {
     expect(aimTrack('playing', id, 0)).toEqual({
       sheet: 'pulse-song-1',
       style: 'outrun',
+      tempoBars: GLIDE_TEMPO_BARS,
     })
   }
   expect(aimTrack('playing', 'cinder', 0)).toEqual({
     sheet: 'ember-1',
     style: 'starlight',
+    tempoBars: GLIDE_TEMPO_BARS,
   })
   expect(aimTrack('playing', 'brim', 0)).toEqual({
     sheet: 'forge-1',
     style: 'darksynth',
+    tempoBars: GLIDE_TEMPO_BARS,
   })
-  // High-crowd combat escalates calm/cruise worlds to forge-1.
-  expect(aimTrack('playing', 'home', HIGH_CROWD)).toEqual({
-    sheet: 'forge-1',
-    style: 'darksynth',
-  })
+  // Punchy 2-bar glide when starting from menu/setup/map.
+  expect(
+    aimTrack('playing', 'home', 0, { prevContext: 'menu' }).tempoBars
+  ).toBe(START_TEMPO_BARS)
+  expect(aimTrack('playing', 'home', 0, { prevContext: 'map' }).tempoBars).toBe(
+    START_TEMPO_BARS
+  )
+  // High-crowd combat hysteresis: enters at 12, stays at 9, drops at 6.
+  expect(nextCombatState(false, HIGH_CROWD - 1)).toBe(false)
+  expect(nextCombatState(false, HIGH_CROWD)).toBe(true)
+  expect(nextCombatState(true, LOW_CROWD + 3)).toBe(true)
+  expect(nextCombatState(true, LOW_CROWD)).toBe(false)
+  expect(aimTrack('playing', 'home', HIGH_CROWD).sheet).toBe('forge-1')
+  expect(
+    aimTrack('playing', 'home', LOW_CROWD + 3, { inCombat: true }).sheet
+  ).toBe('forge-1')
+  expect(aimTrack('playing', 'home', LOW_CROWD, { inCombat: true }).sheet).toBe(
+    'pulse-song-1'
+  )
 })
