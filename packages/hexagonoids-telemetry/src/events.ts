@@ -161,6 +161,8 @@ export const framesDrawn = defineEvent<{
   memory?: number
   /** Ships in the whole world. */
   ships: number
+  /** Whether music played. Missing in builds that had none. */
+  music?: boolean
 }>('hexagonoids.frames')
 
 /** What an event holds. */

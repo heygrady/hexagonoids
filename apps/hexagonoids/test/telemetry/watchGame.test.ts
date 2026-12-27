@@ -80,6 +80,7 @@ beforeEach(() => {
     pilotOf: (playerId) =>
       playerId === DEFAULT_PLAYER_ID ? {} : { goal: 'hunter', generation: 7 },
     describeGame: () => ({ game: engine.state.mode }),
+    hasMusic: () => true,
   })
 })
 afterEach(() => setSink(undefined))
@@ -266,7 +267,12 @@ it('sums up the pictures, and not the pause before one', () => {
   for (let i = 0; i < 590; i++) watcher.look(16)
   for (let i = 0; i < 12; i++) watcher.look(48)
   const [frames] = recorded(framesDrawn)
-  expect(frames).toMatchObject({ median: 16, slowest: 48, ships: 1 })
+  expect(frames).toMatchObject({
+    median: 16,
+    slowest: 48,
+    ships: 1,
+    music: true,
+  })
   // Two are left out in each of the slow ones.
   expect(frames?.dropped).toBe(2 * ((frames?.pictures ?? 0) - 590))
 })
