@@ -20,3 +20,24 @@ function ease(share: number): number {
 /** How far something is that takes so long, from 0 to 1. */
 export const after = (since: number, duration: number): number =>
   ease(since / duration)
+
+/** A value on its way to a goal, and how fast it changes in a second. */
+export interface Gliding {
+  value: number
+  speed: number
+}
+
+/** Move a value like a weight on a spring that never swings past its goal. It sets off softly, and arrives softly. */
+export function glide(
+  gliding: Gliding,
+  goal: number,
+  stiffness: number,
+  milliseconds: number
+): void {
+  const seconds = milliseconds / 1000
+  const left = gliding.value - goal
+  const push = gliding.speed + stiffness * left
+  const fade = Math.exp(-stiffness * seconds)
+  gliding.value = goal + (left + push * seconds) * fade
+  gliding.speed = (gliding.speed - stiffness * push * seconds) * fade
+}

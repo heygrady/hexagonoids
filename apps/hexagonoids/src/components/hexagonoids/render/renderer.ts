@@ -1,5 +1,5 @@
 /**
- * The only file that knows about Babylon Lite.
+ * This and `mapScene.ts` are the only files that know about Babylon Lite.
  *
  * It makes the scene once. After that a frame fills lists and moves the camera and the light, so
  * nothing is created or thrown away while the game runs. It holds no signals and is not a component.
@@ -37,6 +37,12 @@ import {
 } from '@babylonjs/lite'
 
 import {
+  Quaternion,
+  type SpatialPoint,
+  Vector3,
+} from '@heygrady/hexagonoids-engine'
+
+import {
   CAMERA_RADIUS,
   CELL_VISITED_OPACITY,
   RADIUS,
@@ -51,20 +57,37 @@ import {
   type Lists,
   type Rotation,
 } from './instances'
+import {
+  BALL_OPACITY,
+  FROM_NORTH,
+  FROM_SOUTH,
+  GREY,
+  LAMP_ANGLE,
+  LAMP_EXPONENT,
+  lampRange,
+  type SpotColor,
+} from './lamps'
+import {
+  createMapScene,
+  createShade,
+  type MapScene,
+  type MapStand,
+  ORDER,
+} from './mapScene'
 import { type Shape, triangleShape } from './shapes'
 
 type Color = [red: number, green: number, blue: number]
 
-const GREY: Color = [0x24 / 255, 0x24 / 255, 0x24 / 255]
 const CRIMSON: Color = [0xdc / 255, 0x14 / 255, 0x3c / 255]
 const BLACK: Color = [0, 0, 0]
 
 /** The camera sees this much further than the other side of the globe. */
 const PAST_THE_GLOBE = 7.6
+/** And on the map this much further than the world that it looks at. */
+const PAST_THE_MAP = 400
 
-/** The light that comes from below, and the one from above. They are strongest at the poles. */
-const FROM_SOUTH = 2
-const FROM_NORTH = 1.6
+/** Where the ground is without the map. */
+const HOME = { place: Vector3.Zero(), turn: Quaternion.Identity() }
 
 /** There is no WebGPU here: not in this browser, or not on this computer. */
 export class NoWebGpuError extends Error {
@@ -77,17 +100,22 @@ export interface Ground {
   readonly light: WorldLight
 }
 
-/** The colour of the light over the camera. Make a new one when it changes. */
-export interface SpotColor {
-  readonly color: LightColor
-  readonly intensity: number
+/** Where everything stands for one picture. What there is to see is in the lists. */
+export interface Picture {
+  readonly camera: CameraPlace
+  readonly spot: SpotColor
+  readonly ground: Ground
+  /** On the map of the worlds: where the ground is. Else it is in the middle of the scene. */
+  readonly stand?: MapStand | undefined
 }
 
 export interface Renderer {
   /** Empty these and fill them again in every frame. */
   readonly lists: Lists
   /** Send the lists, and put the camera at its place, with its light behind it. */
-  commit(camera: CameraPlace, spot: SpotColor, ground: Ground): void
+  commit(picture: Picture): void
+  /** Make what the map of the worlds needs. It takes a moment, so do it before the map opens. */
+  prepareMap(): void
   /** Draw from now on, as often as the screen can show it. The canvas can change its size at any time. */
   start(frame: Frame): void
   /** Draw no more until the next `start`. The last picture stays. */
@@ -117,7 +145,8 @@ export async function createRenderer(
   const lists = createLists()
   let drawing = await createDrawing(canvas, lists)
   let frame: Frame | undefined
-  let last: Parameters<Renderer['commit']> | undefined
+  let last: Picture | undefined
+  let hasMap = false
   let disposed = false
 
   // Lite has `enableDeviceLostSceneRecovery` for this. In 1.48.0 it goes on using the matrices of the
@@ -126,12 +155,13 @@ export async function createRenderer(
     drawing.dispose()
     drawing = await createDrawing(canvas, lists)
     if (disposed) return drawing.dispose()
+    if (hasMap) drawing.prepareMap()
     watch()
     if (frame !== undefined) drawing.start(frame)
     // The game is paused, and the new canvas is empty. The lists still hold the last picture.
     else if (last !== undefined) {
       const picture = last
-      drawing.draw(() => drawing.commit(...picture))
+      drawing.draw(() => drawing.commit(picture))
     }
   }
   const watch = () => {
@@ -145,9 +175,14 @@ export async function createRenderer(
 
   return {
     lists,
-    commit(...picture) {
+    commit(picture) {
       last = picture
-      drawing.commit(...picture)
+      drawing.commit(picture)
+    },
+    prepareMap() {
+      if (hasMap) return
+      hasMap = true
+      drawing.prepareMap()
     },
     start(each) {
       frame = each
@@ -195,8 +230,8 @@ async function createDrawing(
   const spot = createSpotLight(
     [0, CAMERA_RADIUS + SPOTLIGHT_HEIGHT, NUDGE],
     [0, -1, 0],
-    Math.PI / 3.5,
-    2,
+    LAMP_ANGLE,
+    LAMP_EXPONENT,
     3.7
   )
   for (const light of [up, down, spot]) addToScene(scene, light)
@@ -210,10 +245,10 @@ async function createDrawing(
   }
 
   const ball = createStandardMaterial()
-  ball.diffuseColor = GREY
-  ball.specularColor = GREY
-  ball.emissiveColor = GREY
-  ball.alpha = 0.85
+  ball.diffuseColor = [GREY, GREY, GREY]
+  ball.specularColor = [GREY, GREY, GREY]
+  ball.emissiveColor = [GREY, GREY, GREY]
+  ball.alpha = BALL_OPACITY
   // The first picture says which world it is.
   const globe = add('globe', globeShape(RADIUS), ball)
   globe.renderOrder = 200
@@ -257,7 +292,12 @@ async function createDrawing(
   words.hasVertexAlpha = true
   setThinInstanceColors(words, lists.words.colors)
 
+  let map: MapScene | undefined
+  let shade: Mesh | undefined
+  let wasOnMap = false
+
   let sent: SpotColor | undefined
+  let sentBrightness = 1
   let stands: Ground | undefined
   let frame: Frame | undefined
   let running = false
@@ -288,42 +328,91 @@ async function createDrawing(
     if (radius !== (stands?.radius ?? RADIUS)) {
       const { positions, normals, indices } = globeShape(radius)
       resizeMeshGeometry(engine, globe, positions, normals, indices)
+      if (shade !== undefined) {
+        resizeMeshGeometry(engine, shade, positions, normals, indices)
+      }
     }
     shine(up, light.south, FROM_SOUTH * light.brightness)
     shine(down, light.north, FROM_NORTH * light.brightness)
     stands = ground
   }
 
+  /** The ground, its shade and its lamps go to where the world is on the map, and back. */
+  const showMap = ({ drawn, setAspect }: MapScene, stand?: MapStand) => {
+    const isOnMap = stand !== undefined
+    if (!isOnMap && !wasOnMap) return
+    wasOnMap = isOnMap
+    for (const [mesh, { colors, count }] of drawn) {
+      setMeshVisible(mesh, count > 0)
+      if (count === 0) continue
+      setThinInstanceCount(mesh, count)
+      setThinInstanceColors(mesh, colors)
+    }
+    setAspect(canvas.width / canvas.height)
+    const { place, turn: turned } = stand ?? HOME
+    for (const ball of [globe, shade]) {
+      ball?.position.set(place.x, place.y, place.z)
+      ball?.rotationQuaternion.set(turned.x, turned.y, turned.z, turned.w)
+    }
+    if (shade !== undefined) setMeshVisible(shade, isOnMap)
+    up.direction.set(...turn(turned, 0, 1, 0))
+    down.direction.set(...turn(turned, 0, -1, 0))
+  }
+
   return {
     onLost(callback) {
       stopWatching = onEngineDeviceLost(engine, callback)
     },
-    commit({ rotation, distance, tilt }, spotColor, ground) {
+    prepareMap() {
+      map = createMapScene(engine, scene, lists.map)
+      const { positions, normals, indices } = globeShape(
+        stands?.radius ?? RADIUS
+      )
+      shade = createMeshFromData(engine, 'shade', positions, normals, indices)
+      shade.material = createShade()
+      shade.renderOrder = ORDER.shade
+      setMeshVisible(shade, false)
+      addToScene(scene, shade)
+    },
+    commit({ camera: place, spot: spotColor, ground, stand }) {
+      const { rotation, distance, tilt, focus } = place
       if (ground !== stands) standOn(ground)
       const { radius } = ground
       for (const [mesh, { count }] of drawn) {
         setMeshVisible(mesh, count > 0)
         if (count > 0) setThinInstanceCount(mesh, count)
       }
+      if (map !== undefined) showMap(map, stand)
       setThinInstanceColors(cells, lists.cells.colors)
       setThinInstanceColors(words, lists.words.colors)
 
       const nudge = nudgeAt(distance)
-      camera.position.set(...turn(rotation, 0, distance, nudge))
+      camera.position.set(...from(focus, turn(rotation, 0, distance, nudge)))
       // Without a tilt it looks at the middle of the globe.
       const [x, y, z] = turn(tilt, 0, -distance, -nudge)
-      camera.target.set(...turn(rotation, x, distance + y, nudge + z))
+      const target = turn(rotation, x, distance + y, nudge + z)
+      camera.target.set(...from(focus, target))
       camera.upVector.set(...turn(rotation, ...turn(tilt, 0, 0, -1)))
-      camera.farPlane = distance + radius + PAST_THE_GLOBE
-      const lamp = distance + SPOTLIGHT_HEIGHT
-      // The same light falls on the ground of every world.
-      spot.range = lamp - radius + 2 * RADIUS
-      spot.position.set(...turn(rotation, 0, lamp, nudge))
-      spot.direction.set(...turn(rotation, 0, -1, 0))
+      const past = stand === undefined ? radius + PAST_THE_GLOBE : PAST_THE_MAP
+      camera.farPlane = distance + past
+      if (stand === undefined) {
+        const lamp = distance + SPOTLIGHT_HEIGHT
+        spot.range = lampRange(lamp, radius)
+        spot.position.set(...turn(rotation, 0, lamp, nudge))
+        spot.direction.set(...turn(rotation, 0, -1, 0))
+      } else {
+        const { place, lamp } = stand
+        const height = lamp.length()
+        spot.range = lampRange(height, radius)
+        spot.position.set(place.x + lamp.x, place.y + lamp.y, place.z + lamp.z)
+        spot.direction.set(-lamp.x / height, -lamp.y / height, -lamp.z / height)
+      }
 
-      if (spotColor !== sent) {
+      const brightness = stand?.brightness ?? 1
+      if (spotColor !== sent || brightness !== sentBrightness) {
         sent = spotColor
-        shine(spot, spotColor.color, spotColor.intensity)
+        sentBrightness = brightness
+        shine(spot, spotColor.color, spotColor.intensity * brightness)
       }
     },
     start(each) {
@@ -367,6 +456,15 @@ async function startWebGpu(canvas: HTMLCanvasElement): Promise<EngineContext> {
     const missing = gpu === undefined ? 'browser' : 'computer'
     throw new NoWebGpuError(`This ${missing} has no WebGPU`, { cause: error })
   }
+}
+
+/** A place that is counted from another one than the middle of the scene. */
+function from(
+  start: SpatialPoint | undefined,
+  [x, y, z]: Color
+): [x: number, y: number, z: number] {
+  if (start === undefined) return [x, y, z]
+  return [x + start.x, y + start.y, z + start.z]
 }
 
 /** Where a point goes when the rotation `q` carries it. */

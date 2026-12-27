@@ -11,6 +11,8 @@ export interface KeyPress {
   shortcut: boolean
   /** The focus is on a link or a field elsewhere on the page. */
   elsewhere: boolean
+  /** The camera is on the map of the worlds. */
+  onMap: boolean
 }
 
 /** What a key means in a menu. */
@@ -34,6 +36,8 @@ export type KeyRoute =
   | { to: 'skip-board' }
   /** Look from closer or from further away. */
   | { to: 'view' }
+  /** On the map: to the next world towards the sun or away from it, or down to this one. */
+  | { to: 'map'; go: 'left' | 'right' | 'down' }
   | { to: 'back' }
   | { to: 'menu'; key: MenuKey }
 
@@ -91,7 +95,12 @@ export function routeKey(
     if (press.key === 'Enter' && screen.game === 'arena') {
       return { to: press.repeat ? 'nobody' : 'skip-board' }
     }
-    if (flightControl(press.key) === undefined) return { to: 'page' }
+    const control = flightControl(press.key)
+    if (control === undefined) return { to: 'page' }
+    if (press.onMap) {
+      if (press.repeat || control === 'fire') return { to: 'nobody' }
+      return { to: 'map', go: control === 'thrust' ? 'down' : control }
+    }
     // A key that was already down when a menu closed must be pressed again.
     return { to: press.repeat ? 'nobody' : 'ship' }
   }

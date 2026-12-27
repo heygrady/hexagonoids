@@ -3,6 +3,8 @@ import { expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
   engine: undefined as unknown,
+  /** The world that the camera goes to. */
+  chosen: { id: 'earth' },
   move: (_milliseconds: number) => {},
 }))
 
@@ -10,6 +12,7 @@ vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
   onTick: (move: (milliseconds: number) => void) => {
     mocks.move = move
   },
+  useFrame: () => ({ map: mocks }),
 }))
 vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
   useEngine: () => mocks.engine,
@@ -28,6 +31,19 @@ it.each([
 
   mocks.move(passed)
   expect(tick).toHaveBeenCalledExactlyOnceWith({ 'player-1': inputs }, expected)
+})
+
+it('stands still while the camera is at another world of the map', () => {
+  const tick = vi.fn()
+  mocks.engine = { ...createGame({ seed: 'loop' }), tick }
+  const inputs = { left: false, right: false, thrust: false, fire: false }
+  useGameLoop(inputs, 'player-1')
+  mocks.chosen = { id: 'mars' }
+  mocks.move(16)
+  expect(tick).not.toHaveBeenCalled()
+  mocks.chosen = { id: 'earth' }
+  mocks.move(16)
+  expect(tick).toHaveBeenCalledOnce()
 })
 
 it('gives each new ship of the arena the network that is picked for it', () => {

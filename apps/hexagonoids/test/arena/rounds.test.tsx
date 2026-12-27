@@ -106,7 +106,7 @@ async function startArena() {
   }
   /** The point of the globe under the camera, in the last picture. */
   const camera = () => {
-    const rotation = lastCommit()?.[0].rotation
+    const rotation = lastCommit()?.[0].camera.rotation
     if (rotation === undefined) throw new Error('No picture')
     return new Vector3(0, 1, 0).applyRotationQuaternion(rotation)
   }

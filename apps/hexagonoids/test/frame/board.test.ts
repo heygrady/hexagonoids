@@ -53,6 +53,7 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
       words: (what, x, bottom, style) =>
         words.push({ what, x, bottom, ...style }),
       wordsFrom: () => {},
+      wordsAround: () => {},
       ship: (what, x, y, style) =>
         ships.push({ what, x, bottom: y - style.size / 2, ...style }),
     }

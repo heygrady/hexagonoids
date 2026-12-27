@@ -12,6 +12,7 @@ function show(score: number, lives: number) {
   const ships: Array<{ x: number; y: number; isUpright?: boolean }> = []
   const pen: Pen = {
     words: () => {},
+    wordsAround: () => {},
     wordsFrom: (text, left, _, style) => words.push({ text, left, style }),
     ship: (_, x, y, { isUpright }) => ships.push({ x, y, isUpright }),
   }

@@ -1,5 +1,6 @@
 import {
   findFreePlace,
+  type GameState,
   hasNextRound,
   pointsOf,
   restartGame,
@@ -26,7 +27,7 @@ import { onTick, useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
 import { pointUnderCamera } from '../frame/view'
 import { useAppMode } from '../modes/AppModeProvider'
-import { createLivingWorld } from '../overseer/livingWorld'
+import { createLivingWorlds } from '../overseer/livingWorld'
 import type { AppMode } from '../types'
 import { createHighScores, type HighScores } from './highScores'
 import {
@@ -60,6 +61,8 @@ export interface GameScreenContextValue {
   skipBoard: () => void
   /** The player looks at another window, or is back. */
   setAway: (away: boolean) => void
+  /** On the map of the overseer: fly down to the chosen world. */
+  travel: () => void
   openTool: (mode: Exclude<AppMode, 'play'>) => void
   highScores: HighScores
 }
@@ -82,7 +85,9 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const { appMode, setAppMode, onAppModeChange } = useAppMode()
   const { settings, change } = useSettings()
   const highScores = createHighScores()
-  const world = createLivingWorld()
+  /** Where all games but the overseer's are played. */
+  const home = engine.state.world
+  const worlds = createLivingWorlds(home)
   // A change of mode starts again from its first screen.
   const [screen, setScreen] = createSignal<ScreenState>(() =>
     screenAt(appMode() === 'play' ? 'title' : 'tool')
@@ -91,21 +96,25 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const [gameNumber, setGameNumber] = createSignal(0)
   const [away, setAway] = createSignal(false)
 
+  const enterWorld = (state: GameState) => {
+    const { ships: chosen, overseerRocks } = settings()
+    const ships = shipsOn(state.world, chosen)
+    const rocks = rocksOfWorld(chosen, overseerRocks)
+    worlds.enter(state, { ships, rocks }, engine.rng)
+  }
+
   const startGame = (game: GameType) => {
     setGameNumber((number) => number + 1)
     if (settings().lastGame !== game) change({ lastGame: game })
     engine.mutate((state) => {
+      state.world = game === 'overseer' ? worlds.last : home
       if (game === 'arena') {
         const { opponents: chosen, rocks } = settings()
         const opponents = opponentsOn(state.world, chosen)
         const amount = ROCKS[rocks]
         startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
-      } else if (game === 'overseer') {
-        const { ships: chosen, overseerRocks } = settings()
-        const ships = shipsOn(state.world, chosen)
-        const rocks = rocksOfWorld(chosen, overseerRocks)
-        world.enter(state, { ships, rocks }, engine.rng)
-      } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
+      } else if (game === 'overseer') enterWorld(state)
+      else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
     })
     frame.startGame()
   }
@@ -113,7 +122,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   /** Take the players out. The rocks stay and drift behind the title, and no more come in for the arena. */
   const clearGame = () => {
     engine.mutate((state) => {
-      world.leave(state)
+      worlds.leave(state)
       state.players.clear()
       state.ships.clear()
       state.bullets.clear()
@@ -122,6 +131,24 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       state.nextRoundAt = null
       state.mode = 'single'
     })
+    // Behind the menus is always a globe.
+    if (frame.map.isOpen) frame.view.zoom = 'normal'
+  }
+
+  /** From the map down to the world that the camera is at. */
+  const travel = () => {
+    const { chosen } = frame.map
+    inputs.reset()
+    if (chosen.id === engine.state.world.id) {
+      frame.view.zoom = 'normal'
+      return
+    }
+    engine.mutate((state) => {
+      worlds.leave(state)
+      state.world = chosen
+      enterWorld(state)
+    })
+    frame.startGame()
   }
 
   const beginNextRound = () => {
@@ -202,6 +229,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       if (isPlaying && canSkipBoard(engine.state)) leaveBoard()
     },
     setAway,
+    travel,
     openTool: setAppMode,
     highScores,
   }

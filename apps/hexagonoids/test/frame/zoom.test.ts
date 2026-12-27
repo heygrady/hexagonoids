@@ -29,6 +29,17 @@ it('steps to twice as much, to the whole globe, and back to normal', () => {
   expect(step()).toBe(CAMERA_RADIUS)
 })
 
+it('has the map after the globe only where there is one', () => {
+  const view = createView(EARTH, 1280, 720)
+  const steps = (hasMap: boolean) =>
+    Array.from({ length: 4 }, () => {
+      nextZoom(view, hasMap)
+      return view.zoom
+    })
+  expect(steps(true)).toEqual(['further', 'globe', 'map', 'normal'])
+  expect(steps(false)).toEqual(['further', 'globe', 'normal', 'further'])
+})
+
 it.each([
   [1280, 720],
   [3440, 720],

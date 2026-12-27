@@ -120,6 +120,10 @@ const LINE = (SCORE_SIZE * LETTER_LINE) / FONT_SIZE
 /** On a small screen that would be too thin to see. This is in pixels. */
 const THINNEST = 1.2
 
+/** How thick the lines are on a screen of this height, in the units of the hud. */
+export const lineOn = (height: number): number =>
+  Math.max(LINE, (THINNEST * 2 * HALF_SCREEN) / height)
+
 export interface LineStyle {
   /** The height of the capitals, or of the ship. */
   size: number
@@ -139,6 +143,13 @@ export interface Pen {
   words(text: string, right: number, bottom: number, style: WordStyle): void
   /** Words whose first letter starts at `left`. */
   wordsFrom(text: string, left: number, bottom: number, style: WordStyle): void
+  /** Words around `middle`. */
+  wordsAround(
+    text: string,
+    middle: number,
+    bottom: number,
+    style: WordStyle
+  ): void
   /** A ship around a place, with its nose to the right or up. */
   ship(
     look: ShipLook,
@@ -153,7 +164,7 @@ export const SHIP_HEIGHT = 76
 
 export function createPen(
   list: ColoredInstances,
-  { turned, middle }: Hud,
+  { turned, middle, focus }: Hud,
   /** How high the screen is, in pixels. */
   height: number,
   /** Fades all that it draws. */
@@ -163,7 +174,10 @@ export function createPen(
   const up = new Vector3(0, 0, -1).applyRotationQuaternion(turned)
   const front = new Vector3(0, 1, 0).applyRotationQuaternion(turned)
   const origin = middle.applyRotationQuaternion(turned)
-  const line = Math.max(LINE, (THINNEST * 2 * HALF_SCREEN) / height)
+  if (focus !== undefined) {
+    origin.addInPlace(new Vector3(focus.x, focus.y, focus.z))
+  }
+  const line = lineOn(height)
 
   const add = (
     { corners, line: drawn }: Drawing,
@@ -221,11 +235,16 @@ export function createPen(
     }
   }
 
+  const widthOf = (text: string, { size, tabular }: WordStyle) =>
+    (textToPath(text, tabular).width * size) / CAPITAL
+
   return {
     words,
     wordsFrom(text, left, bottom, style) {
-      const { width } = textToPath(text, style.tabular)
-      words(text, left + (width * style.size) / CAPITAL, bottom, style)
+      words(text, left + widthOf(text, style), bottom, style)
+    },
+    wordsAround(text, middle, bottom, style) {
+      words(text, middle + widthOf(text, style) / 2, bottom, style)
     },
     ship(look, x, y, { isUpright, ...style }) {
       const scale = style.size / SHIP_HEIGHT

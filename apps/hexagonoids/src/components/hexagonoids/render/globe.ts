@@ -52,15 +52,26 @@ function ballFor(radius: number) {
   return BALLS.reduce((a, b) => (farOff(b) < farOff(a) ? b : a))
 }
 
+type Ball = (typeof BALLS)[number]
+
+/** The corners of each face, for each ball. It takes some milliseconds to find them, and they are the same in every size. */
+const facesOf = new Map<Ball, number[][]>()
+
+const EARTH_BALL = RADIUS - depthOf(RADIUS)
+
 /** The faceted ball under the game: the hull of the largest H3 cells. `radius` is that of the world. */
 export function globeShape(radius: number): Shape {
-  const points = ballFor(radius)
-    .points()
-    .map(([lat, lng]) => latLngToPoint(lat, lng, radius - depthOf(radius)))
+  const ball = ballFor(radius)
+  const places = ball.points()
+  const pointsAt = (size: number) =>
+    places.map(([lat, lng]) => latLngToPoint(lat, lng, size))
+  const points = pointsAt(radius - depthOf(radius))
+  const faces = facesOf.get(ball) ?? qh(pointsAt(EARTH_BALL))
+  facesOf.set(ball, faces)
 
   const positions: number[] = []
   const normals: number[] = []
-  for (const face of qh(points)) {
+  for (const face of faces) {
     const corner = face.map((i) => points[i] ?? [0, 0, 0])
     // The hull turns the other way to what the renderer counts as the front.
     const [a, b, c] = [corner[0], corner[2], corner[1]] as [Point, Point, Point]

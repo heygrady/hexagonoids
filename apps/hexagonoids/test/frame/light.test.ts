@@ -1,7 +1,7 @@
 import { WORLDS, type WorldId } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
-import { colorOfLatitude } from '../../src/components/hexagonoids/frame/light'
+import { colorOfLatitude } from '../../src/components/hexagonoids/render/lamps'
 import { WORLD_LIGHTS } from '../../src/components/hexagonoids/worlds/worldLights'
 
 it('goes from teal to magenta on Earth, and is brightest halfway', () => {

@@ -19,9 +19,9 @@ export function useGameKeys(
   container: HTMLElement,
   onMenuKey: (key: MenuKey) => void
 ): void {
-  const { screen, send, skipBoard } = useGameScreen()
+  const { screen, send, skipBoard, travel } = useGameScreen()
   const inputs = useInputs()
-  const { view } = useFrame()
+  const { map, view } = useFrame()
   const inView = useInView()
 
   const isElsewhere = ({ target }: KeyboardEvent) =>
@@ -44,6 +44,7 @@ export function useGameKeys(
       since: downSince.get(event.key) ?? 0,
       shortcut: event.ctrlKey || event.metaKey || event.altKey,
       elsewhere: isElsewhere(event),
+      onMap: map.isOpen,
     }
     const route = routeKey(screen(), press, now)
     if (route.to === 'page') return
@@ -55,7 +56,15 @@ export function useGameKeys(
       if (control === 'thrust' || control === 'fire') skipBoard()
     }
     if (route.to === 'skip-board') skipBoard()
-    if (route.to === 'view') nextZoom(view)
+    if (route.to === 'view') {
+      nextZoom(view, screen().game === 'overseer')
+      // The keys of the ship mean something else now.
+      if (map.isOpen) inputs.reset()
+    }
+    if (route.to === 'map') {
+      if (route.go === 'down') travel()
+      else map.step(route.go === 'right' ? 1 : -1)
+    }
     if (route.to === 'menu') onMenuKey(route.key)
     if (route.to === 'back') {
       const step = stepBack(screen())

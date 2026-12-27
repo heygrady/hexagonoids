@@ -1,6 +1,11 @@
 /** The page that `renderer.browser.ts` opens. It draws a still scene with nothing but the renderer. */
 
-import { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
+import {
+  Quaternion,
+  Vector3,
+  type WorldId,
+  worldOf,
+} from '@heygrady/hexagonoids-engine'
 import { latLngToCell } from 'h3-js'
 
 import {
@@ -9,7 +14,10 @@ import {
   ROCK_LARGE_SCALE,
   SHIP_SCALE,
 } from '../../../src/components/hexagonoids/constants'
+import { createLight } from '../../../src/components/hexagonoids/frame/light'
 import { createPen } from '../../../src/components/hexagonoids/frame/lines'
+import { createMap } from '../../../src/components/hexagonoids/frame/map'
+import { createView } from '../../../src/components/hexagonoids/frame/view'
 import {
   CAPITAL,
   FONT_SIZE,
@@ -21,12 +29,12 @@ import {
   emptyLists,
   type Rotation,
 } from '../../../src/components/hexagonoids/render/instances'
+import type { SpotColor } from '../../../src/components/hexagonoids/render/lamps'
 import {
   createRenderer,
   type Ground,
   NoWebGpuError,
   type Renderer,
-  type SpotColor,
 } from '../../../src/components/hexagonoids/render/renderer'
 import { cellMatrices } from '../../../src/components/hexagonoids/render/shapes'
 import { WORLD_LIGHTS } from '../../../src/components/hexagonoids/worlds/worldLights'
@@ -39,6 +47,11 @@ export interface Tools {
   start(): Promise<string>
   /** Draw only these from now on, over the globe. */
   show(things: Thing[]): Promise<void>
+  /**
+   * Draw only a world from now on, as the map has it: in the light of the lamps, or as one of the others, whose colours are worked
+   * out beforehand.
+   */
+  showOnMap(id: WorldId, how: 'lit' | 'far'): Promise<void>
   /** How far the camera is from the middle of the globe, from the next picture on. */
   distance: number
   /** How it is turned about its own place. */
@@ -73,9 +86,31 @@ const earth: Ground = { radius: RADIUS, light: WORLD_LIGHTS.earth }
 /** The cell under the camera. */
 const middle = cellMatrices(latLngToCell(90, 0, 1), RADIUS)
 
+let onMap: [WorldId, 'lit' | 'far'] | undefined
+
+function drawOnMap(made: Renderer, id: WorldId, how: 'lit' | 'far') {
+  const view = createView(worldOf(id), innerWidth, innerHeight)
+  const map = createMap(view)
+  view.zoom = 'map'
+  map.move(1, false)
+  const stand = map.stand()
+  if (stand === undefined) throw new Error('No map')
+  const camera = map.camera()
+  const light = WORLD_LIGHTS[id]
+  const spot = createLight(light)(map.lampOver())
+  const ground = { radius: worldOf(id).radius, light }
+  if (how === 'lit') return made.commit({ camera, spot, ground, stand })
+  addInstance(made.lists.map.far[id], Quaternion.Identity(), 0, 0, 0, 0, 1)
+  // The ground and the lamps are somewhere behind the camera.
+  const place = new Vector3(0, 500, 500)
+  made.commit({ camera, spot, ground: earth, stand: { ...stand, place } })
+}
+
 function draw(made: Renderer) {
   const { lists } = made
   emptyLists(lists)
+  pictures++
+  if (onMap !== undefined) return drawOnMap(made, ...onMap)
   const has = (thing: Thing) => shown.includes(thing)
   if (has('ship')) {
     const { whole } = lists.ships.player
@@ -94,8 +129,13 @@ function draw(made: Renderer) {
   if (has('cell')) addCell(lists.cells, middle, 1)
   if (has('marker')) addTriangles(lists.markers, middle)
   const [rotation, tilt] = [Quaternion.Identity(), tools.tilt]
-  made.commit({ rotation, tilt, distance: tools.distance }, spot, earth)
-  pictures++
+  const camera = { rotation, tilt, distance: tools.distance }
+  made.commit({ camera, spot, ground: earth })
+}
+
+async function nextPictures() {
+  const before = pictures
+  while (pictures < before + 3) await new Promise(requestAnimationFrame)
 }
 
 const tools: Tools = {
@@ -122,8 +162,13 @@ const tools: Tools = {
   },
   async show(things) {
     shown = things
-    const before = pictures
-    while (pictures < before + 3) await new Promise(requestAnimationFrame)
+    onMap = undefined
+    await nextPictures()
+  },
+  async showOnMap(...how) {
+    renderer?.prepareMap()
+    onMap = how
+    await nextPictures()
   },
   async stopAndDrawOne() {
     if (renderer === undefined) throw new Error('Not started')

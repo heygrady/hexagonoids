@@ -226,15 +226,15 @@ it.each(['pluto', 'saturn', 'jupiter'] as const)(
 it('goes to another world when a game starts there', () => {
   const game = start()
   const { frame, lists, state, rng, ship, draw } = game
-  const { ground } = frame
+  const { ground } = frame.picture
   expect(ground.radius).toBe(RADIUS)
   state.world = worldOf('moon')
   restartGame(state, DEFAULT_PLAYER_ID, rng)
   frame.startGame()
   draw()
   draw()
-  expect(frame.ground.radius).toBe(state.world.radius)
-  expect(frame.ground.light).not.toEqual(ground.light)
+  expect(frame.picture.ground.radius).toBe(state.world.radius)
+  expect(frame.picture.ground.light).not.toEqual(ground.light)
   expect(
     Vector3.Dot(
       pointUnderCamera(frame.view),
@@ -247,9 +247,9 @@ it('goes to another world when a game starts there', () => {
     5
   )
   // It is the same ground until the next world.
-  const moon = frame.ground
+  const moon = frame.picture.ground
   frame.startGame()
-  expect(frame.ground).toBe(moon)
+  expect(frame.picture.ground).toBe(moon)
 })
 
 it('has room for an overseer with 60 pilots, and the whole globe in view', () => {
@@ -506,20 +506,20 @@ it('goes by the picture before at the start of a game', () => {
   const frame = createFrame(game, 1280, 720)
   const lists = createLists()
   frame.fill(lists)
-  const title = frame.spot
+  const title = frame.picture.spot
   restartGame(game.state, DEFAULT_PLAYER_ID, game.rng)
   frame.startGame()
   frame.fill(lists)
-  expect(frame.spot).toBe(title)
+  expect(frame.picture.spot).toBe(title)
   frame.fill(lists)
-  expect(frame.spot).not.toBe(title)
+  expect(frame.picture.spot).not.toBe(title)
 })
 
 it('gives the same picture again while the game is paused', () => {
   const game = start(10)
   play(game, 12)
   const { frame, lists, draw } = game
-  const [picture, spot] = [pictureOf(lists), frame.spot]
+  const [picture, spot] = [pictureOf(lists), frame.picture.spot]
   const camera = pointUnderCamera(frame.view)
   // The camera and what is off screen follow the last picture, so the first one after a stop can still differ.
   draw()
@@ -530,7 +530,7 @@ it('gives the same picture again while the game is paused', () => {
   for (let i = 0; i < 30; i++) draw()
   expect(pictureOf(lists)).toEqual(paused)
   expect(pointUnderCamera(frame.view)).toEqual(camera)
-  expect(frame.spot).toBe(spot)
+  expect(frame.picture.spot).toBe(spot)
 })
 
 describe('the camera', () => {
@@ -600,7 +600,7 @@ it('gives the light the colour of the latitude', () => {
     draw()
     state.now += FRAME
     draw()
-    return frame.spot
+    return frame.picture.spot
   }
   const [north, middle, south] = [lightAt(0.99), lightAt(0), lightAt(-0.99)]
   expect(north.color[1]).toBeGreaterThan(0.9)
