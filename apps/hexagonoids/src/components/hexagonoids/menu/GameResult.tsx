@@ -1,7 +1,8 @@
 import { type Component, Show } from 'solid-js'
 
 import { GameRounds } from '../arena/GameRounds'
-import { describeNext } from '../campaign/campaignNews'
+import { describeEnd } from '../campaign/campaignNews'
+import { CampaignWorlds } from '../campaign/CampaignWorlds'
 import { useEngine } from '../engine/EngineProvider'
 import { BackRow } from './BackRow'
 import { useGameScreen } from './GameScreenProvider'
@@ -12,7 +13,7 @@ import { MenuScreen } from './MenuScreen'
 import { VectorText } from './VectorText'
 
 /**
- * The end of a game: its score, the rounds that it came from, and what to do next. The initials are there only for a score that
+ * The end of a game: its score, the rounds or the worlds that it came from, and what to do next. The initials are there only for a score that
  * made the list.
  */
 export const GameResult: Component<InitialsRowsProps> = (props) => {
@@ -32,6 +33,11 @@ export const GameResult: Component<InitialsRowsProps> = (props) => {
             <VectorText text={describePlace(row() ?? 0)} />
           </p>
         </Show>
+        <Show when={screen().game === 'campaign'}>
+          <p class="campaign-end">
+            <VectorText text={describeEnd(campaign())} />
+          </p>
+        </Show>
       </div>
       <Show
         when={screen().game === 'campaign'}
@@ -41,9 +47,7 @@ export const GameResult: Component<InitialsRowsProps> = (props) => {
           </Show>
         }
       >
-        <p>
-          <VectorText text={describeNext(campaign())} />
-        </p>
+        <CampaignWorlds />
       </Show>
       <Show
         when={screen().sub === 'initials'}

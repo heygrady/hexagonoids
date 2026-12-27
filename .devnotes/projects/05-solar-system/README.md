@@ -158,4 +158,4 @@ work on the machine makes more of a difference: when that was heavy, single pict
 
 ## Not done
 
-- The end of the campaign is plain: it has the points and no more, and no list of high scores.
+- The choice between two tables for the pilots of the campaign. It waits for recorded games of people.

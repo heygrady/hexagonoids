@@ -22,6 +22,8 @@ const CLEARLY = 1.1
 export interface WonWorld {
   /** The points of its three rounds, only of the game that was won. */
   readonly points: number
+  /** What its pilots made in them, all together. The first campaigns did not keep that. */
+  readonly theirs?: number
   /** How many games it took. */
   readonly tries: number
 }
@@ -89,11 +91,13 @@ export function afterGame(
   if (roundsWon(rounds) < ROUNDS_TO_WIN) {
     return { ...campaign, lost: campaign.lost + 1 }
   }
-  const points = rounds.reduce(
-    (sum, round) => sum + pointsOfRound(round).mine,
-    0
-  )
-  const world = { points, tries: campaign.lost + 1 }
+  let [points, theirs] = [0, 0]
+  for (const round of rounds) {
+    const made = pointsOfRound(round)
+    points += made.mine
+    theirs += made.theirs
+  }
+  const world = { points, theirs, tries: campaign.lost + 1 }
   return { ...campaign, won: [...campaign.won, world], lost: 0 }
 }
 
@@ -101,7 +105,10 @@ const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 
 const isWonWorld = (value: unknown): value is WonWorld =>
-  isRecord(value) && isCount(value.points) && isCount(value.tries)
+  isRecord(value) &&
+  isCount(value.points) &&
+  (value.theirs === undefined || isCount(value.theirs)) &&
+  isCount(value.tries)
 
 /** What was saved. Undefined if there is none, or if it makes no sense. */
 export function loadCampaign(): Campaign | undefined {
