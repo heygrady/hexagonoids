@@ -1,3 +1,4 @@
+import type { WorldId } from '@heygrady/hexagonoids-engine'
 import {
   createEnvironment,
   type GoalName,
@@ -32,6 +33,8 @@ export interface TrainingOptions extends Pick<
   games?: number | undefined
   /** A flight stops after this many steps, if the ship still flies then. */
   maxTicks?: number | undefined
+  /** They learn on this world. Earth by default. */
+  world?: WorldId | undefined
   /** Each network flies alone in an arena of its own, and not with the others of its generation. */
   alone?: boolean | undefined
 }
@@ -46,6 +49,7 @@ export function createTraining({
   goal,
   games = 8,
   maxTicks,
+  world,
   alone = false,
   ...sessionOptions
 }: TrainingOptions = {}): EvolutionSession {
@@ -56,6 +60,7 @@ export function createTraining({
       ...(goal != null && { goal }),
       games: alone ? games : Math.max(1, Math.round(games / WORLDS.rounds)),
       ...(maxTicks != null && { maxTicks }),
+      ...(world != null && { world }),
     }),
     // Alone, all networks of a generation play the same games. The next generation plays others.
     schedule: alone

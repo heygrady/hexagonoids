@@ -1,3 +1,4 @@
+import { type WorldId, worldOf } from '@heygrady/hexagonoids-engine'
 import type {
   Environment,
   EnvironmentDescription,
@@ -18,6 +19,8 @@ export interface HexagonoidsEnvironmentConfig {
   games: number
   /** A flight stops after this many steps, if the ship still flies then. Without it, there is a limit for each kind of game. */
   maxTicks?: number | undefined
+  /** The world on which networks fly together, with as much rock as there is in its arena. Earth by default. */
+  world?: WorldId | undefined
 }
 
 export const DEFAULT_HEXAGONOIDS_ENVIRONMENT_CONFIG: HexagonoidsEnvironmentConfig =
@@ -57,10 +60,12 @@ export class HexagonoidsEnvironment implements Environment<HexagonoidsEnvironmen
     executors: StaticExecutor[],
     context?: PartialEvaluationContext
   ): number[] {
-    const { goal, games, maxTicks } = this.config
+    const { goal, games, maxTicks, world } = this.config
     const seed = (context?.rng ?? createRNG('default-seed')).toSeed()
-    const world = maxTicks === undefined ? {} : { maxTicks }
-    return scoreTogether(executors, GOALS[goal], games, seed, world)
+    return scoreTogether(executors, GOALS[goal], games, seed, {
+      ...(maxTicks !== undefined && { maxTicks }),
+      ...(world !== undefined && { world: worldOf(world) }),
+    })
   }
 
   toFactoryOptions(): HexagonoidsEnvironmentConfig {

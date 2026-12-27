@@ -1,0 +1,113 @@
+import {
+  createGame,
+  createRulePilot,
+  EARTH,
+  MAX_SPEED,
+  RADIUS,
+  startArena,
+  worldOf,
+} from '@heygrady/hexagonoids-engine'
+import { createRNG } from '@neat-evolution/utils'
+import { describe, expect, it } from 'vite-plus/test'
+
+import type { CloseCall } from '../../src/evaluation/dodging.js'
+import { createFlightRecorder } from '../../src/evaluation/flightRecorder.js'
+import {
+  type CreatePilot,
+  flyTogether,
+} from '../../src/evaluation/flyTogether.js'
+import { push } from '../../src/evaluation/push.js'
+import { HexagonoidsEnvironment } from '../../src/HexagonoidsEnvironment.js'
+
+const DT = 33
+const ME = 'player-1'
+const keys = { left: false, right: false, thrust: false, fire: false }
+const nothing: CreatePilot = () => ({ fly: () => keys })
+const ruleBased: CreatePilot = ({ rng }) => createRulePilot(rng)
+
+const WORLDS = [
+  { name: 'Pluto', world: worldOf('pluto') },
+  { name: 'Earth', world: EARTH },
+  { name: 'Jupiter', world: worldOf('jupiter') },
+]
+
+describe.each(WORLDS)('a flight on $name', ({ world }) => {
+  /** A ship that has just been pushed. */
+  const start = (on = world) => {
+    const game = createGame({ seed: 'push', world: on })
+    const { state } = game
+    startArena(state, ME, 0, game.rng)
+    state.rocks.clear()
+    state.rockSupply = false
+    const player = state.players.get(ME)
+    const ship = state.ships.get(player?.shipId ?? '')
+    if (player === undefined || ship === undefined) throw new Error('No ship')
+    push(ship, on, 1, createRNG('push'))
+    return { game, ship, recorder: createFlightRecorder(state, player, DT) }
+  }
+
+  it('starts with the same speed over the ground', () => {
+    const speed = start().ship.angularVelocity.length() * world.radius
+    const onEarth = start(EARTH).ship.angularVelocity.length() * RADIUS
+    expect(onEarth).toBeGreaterThan(0)
+    expect(speed).toBeCloseTo(onEarth, 9)
+  })
+
+  it('counts speeds and ways over the ground', () => {
+    const { game, ship, recorder } = start()
+    const share = ship.angularVelocity.length() / (MAX_SPEED * world.stretch)
+    recorder.beforeStep(keys)
+    recorder.hit(50)
+    game.tick({ [ME]: keys }, DT)
+    recorder.afterStep()
+    const [hit] = recorder.metrics.hits
+    expect(hit?.speed).toBeCloseTo(share, 9)
+    const way = ship.angularVelocity.length() * world.radius * (DT / 1000)
+    expect(recorder.metrics.distanceTraveled).toBeCloseTo(way, 9)
+  })
+
+  it('has close calls with the rocks that are as near as on Earth', () => {
+    const calls: CloseCall[] = []
+    flyTogether(Array(6).fill(nothing), 4, 'calls', {
+      world,
+      onCloseCall: (call) => calls.push(call),
+    })
+    expect(calls.length).toBeGreaterThan(3)
+    for (const { playerId, copy } of calls) {
+      const { players, rocks, ships } = copy.state
+      expect(copy.state.world).toBe(world)
+      const ship = ships.get(players.get(playerId)?.shipId ?? '')
+      if (ship === undefined) throw new Error('No ship')
+      for (const { x, y, z } of rocks.values()) {
+        const angle = Math.acos(x * ship.x + y * ship.y + z * ship.z)
+        expect(angle).toBeLessThan((Math.PI / 6) * world.stretch + 1e-9)
+      }
+    }
+  })
+
+  it('is worth as much for a pilot who can fly', () => {
+    const flights = flyTogether([ruleBased, ruleBased], 12, 'worth', { world })
+    const speeds = flights
+      .flat()
+      .flatMap(({ hits }) => hits.map((h) => h.speed))
+    const mean = speeds.reduce((sum, x) => sum + x, 0) / speeds.length
+    expect(mean).toBeGreaterThan(0.25)
+    expect(mean).toBeLessThan(0.8)
+  })
+})
+
+it('an environment has its world, also in a worker', () => {
+  const outputs = [1, 1, 0, 1]
+  const network = {
+    forward: () => outputs,
+    forwardBatch: (batch: unknown[]) => batch.map(() => outputs),
+  }
+  const score = (world?: 'pluto' | 'earth') => {
+    const environment = new HexagonoidsEnvironment({ games: 2, world })
+    const again = new HexagonoidsEnvironment(environment.toFactoryOptions())
+    const context = { rng: createRNG('world') }
+    return again.evaluateGroup([network, network], context)
+  }
+  expect(score('earth')).toEqual(score())
+  expect(score('pluto')).not.toEqual(score())
+})

@@ -2,11 +2,13 @@ import {
   BULLET_LIFETIME,
   createGame,
   createRulePilot,
+  EARTH,
   type EngineHooks,
   killPlayer,
   type Pilot,
   type PlayerInputs,
   startArena,
+  type World,
 } from '@heygrady/hexagonoids-engine'
 
 import {
@@ -24,6 +26,8 @@ import { type Goal, scoreFlight } from './goals.js'
 import { LEARNING_SPEED, push } from './push.js'
 
 export interface WorldConfig {
+  /** The globe that they fly on. */
+  world: World
   /** How many of them fly at once, as opponents of each other. */
   seats: number
   /** A flight ends after this many steps, if the ship still flies then. */
@@ -37,6 +41,7 @@ export interface WorldConfig {
 }
 
 export const DEFAULT_WORLD: WorldConfig = {
+  world: EARTH,
   seats: 10,
   maxTicks: 3_600,
   dtMs: 33,
@@ -71,11 +76,11 @@ export function flyTogether(
   seed: string,
   config: Partial<WorldConfig> = {}
 ): GameMetrics[][] {
-  const { seats, maxTicks, dtMs, startSpeed, onCloseCall } = {
+  const { world, seats, maxTicks, dtMs, startSpeed, onCloseCall } = {
     ...DEFAULT_WORLD,
     ...config,
   }
-  const game = createGame({ seed, useFastThrust: true })
+  const game = createGame({ seed, world, useFastThrust: true })
   const { state, rng } = game
   startArena(state, PERSON_ID, seats, rng)
   const person = state.players.get(PERSON_ID)
@@ -106,7 +111,7 @@ export function flyTogether(
         state.players.delete(id)
         return
       }
-      push(ship, startSpeed, rng)
+      push(ship, world, startSpeed, rng)
       const recorder = createFlightRecorder(state, player, dtMs)
       results[next.i]?.push(recorder.metrics)
       flying.set(id, {

@@ -1,4 +1,5 @@
 import {
+  closenessOn,
   copyGame,
   createGame,
   type GameCopy,
@@ -24,12 +25,13 @@ const BEFORE_CRASH = 2000
 const COPY_PERIOD = 500
 /** Who still flies after so many milliseconds got away. */
 const LASTS = 3000
-/** Rocks this near to the ship belong to it: 30 degrees, as far as an agent sees them. */
-const SURROUNDINGS_DOT = Math.cos(Math.PI / 6)
+/** Rocks this near to the ship belong to it: 30 degrees on Earth, as far as an agent sees them. */
+const SURROUNDINGS = Math.PI / 6
 
 /** Remembers the last two seconds of a world, to go back to the moment before a crash. */
 export function createLookBack(state: GameState) {
   const copies: GameCopy[] = []
+  const nearby = closenessOn(state.world, SURROUNDINGS)
   return {
     /** Call it before each step. */
     look: (): void => {
@@ -47,8 +49,7 @@ export function createLookBack(state: GameState) {
       const ship = copy?.state.ships.get(shipId)
       if (copy === undefined || ship === undefined) return undefined
       const rocks = [...copy.state.rocks].filter(
-        ([, { x, y, z }]) =>
-          x * ship.x + y * ship.y + z * ship.z > SURROUNDINGS_DOT
+        ([, { x, y, z }]) => x * ship.x + y * ship.y + z * ship.z > nearby
       )
       const state = {
         ...copy.state,

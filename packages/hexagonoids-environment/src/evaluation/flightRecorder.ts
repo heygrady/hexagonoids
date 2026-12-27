@@ -4,7 +4,6 @@ import {
   MAX_SPEED,
   type PlayerInputState,
   type PlayerState,
-  RADIUS,
   type ShipState,
 } from '@heygrady/hexagonoids-engine'
 
@@ -27,7 +26,7 @@ export interface GameMetrics {
   shotsFired: number
   /** Every hit, in order. */
   hits: Hit[]
-  /** How far the ships flew, in world units. */
+  /** How far the ships flew over the ground. */
   distanceTraveled: number
   /** Milliseconds of the game: until the last crash, or until time ran out. */
   timeAlive: number
@@ -75,6 +74,8 @@ export function createFlightRecorder(
   dtMs: number
 ): FlightRecorder {
   const metrics = newMetrics()
+  const { radius, stretch } = state.world
+  const topSpeed = MAX_SPEED * stretch
   const shipOf = (): ShipState | undefined =>
     player.shipId == null ? undefined : state.ships.get(player.shipId)
   let speed = 0
@@ -85,7 +86,7 @@ export function createFlightRecorder(
     beforeStep: (pressed) => {
       const ship = shipOf()
       if (ship === undefined) return
-      speed = ship.angularVelocity.length() / MAX_SPEED
+      speed = ship.angularVelocity.length() / topSpeed
       metrics.aliveFrames++
       if (speed >= MOVING_SPEED) metrics.timeMoving += dtMs
       if (pressed.thrust) metrics.thrustFrames++
@@ -98,7 +99,7 @@ export function createFlightRecorder(
       const ship = shipOf()
       if (ship === undefined) return
       metrics.distanceTraveled +=
-        ship.angularVelocity.length() * RADIUS * (dtMs / 1000)
+        ship.angularVelocity.length() * radius * (dtMs / 1000)
       if (ship.firedAt === firedAt) return
       firedAt = ship.firedAt
       if (firedAt != null) metrics.shotsFired++

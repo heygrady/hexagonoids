@@ -91,7 +91,7 @@ export function simulateGame(
   const { metrics } = recorder
   const begin = () => {
     const ship = state.ships.get(player.shipId ?? '')
-    if (startSpeed > 0 && ship != null) push(ship, startSpeed, rng)
+    if (startSpeed > 0 && ship != null) push(ship, state.world, startSpeed, rng)
   }
   begin()
   const hooks: EngineHooks = {
