@@ -14,7 +14,11 @@
   "type": "module",
   "scripts": {
     "build": "vp run --filter '!@heygrady/hexagonoids-repo' pack",
+    "build:napi": "cargo build -p hexagonoids-napi --release && cp target/release/libhexagonoids_napi.dylib target/release/hexagonoids_napi.node 2>/dev/null || true",
     "build:packages": "vp run --filter './packages/*' pack",
+    "build:rust": "yarn generate:rust-constants && yarn build:wasm && yarn build:napi",
+    "build:wasm": "RUSTFLAGS='-C target-feature=+simd128' cargo build -p hexagonoids-wasm --target wasm32-unknown-unknown --release && mkdir -p packages/hexagonoids-environment/dist/wasm && cp target/wasm32-unknown-unknown/release/hexagonoids_wasm.wasm packages/hexagonoids-environment/dist/wasm/hexagonoids_wasm.wasm",
+    "generate:rust-constants": "node scripts/generate-rust-constants.mjs",
     "check": "yarn build:packages && vp check && yarn check:astro && yarn check:manypkg",
     "check:astro": "yarn workspace @heygrady/hexagonoids-app run check:astro",
     "check:manypkg": "manypkg check",

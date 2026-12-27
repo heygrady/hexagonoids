@@ -37,7 +37,7 @@
   "dependencies": {
     "@heygrady/tictactoe-game": "workspace:^",
     "@neat-evolution/environment": "^0.6.4",
-    "@neat-evolution/executor": "^0.5.1",
+    "@neat-evolution/executor": "^0.6.0",
     "@neat-evolution/utils": "^0.7.2"
   },
   "devDependencies": {

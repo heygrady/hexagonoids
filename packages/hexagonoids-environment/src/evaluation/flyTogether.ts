@@ -16,6 +16,11 @@ import {
   type PilotGame,
 } from '../agents/createNetworkPilot.js'
 import type { StaticExecutor } from '../agents/types.js'
+import {
+  getPackedPhenotype,
+  type PackedPhenotype,
+} from '../native/packedPhenotype.js'
+import { getAcceleratedRunner } from '../native/registry.js'
 import { type CloseCall, createLookBack, getsAway } from './dodging.js'
 import {
   createFlightRecorder,
@@ -197,6 +202,46 @@ export function scoreTogether(
   seed: string,
   config: Partial<WorldConfig> = {}
 ): number[] {
+  const resolved = {
+    ...DEFAULT_WORLD,
+    ...(config.world !== undefined && { seats: seatsOn(config.world) }),
+    ...config,
+  }
+  const runner = getAcceleratedRunner()
+  if (runner !== null && resolved.onCloseCall === undefined) {
+    const packed: PackedPhenotype[] = []
+    let allPacked = true
+    for (const network of networks) {
+      const p = getPackedPhenotype(network)
+      if (p === null) {
+        allPacked = false
+        break
+      }
+      packed.push(p)
+    }
+    if (allPacked && packed.length > 0) {
+      const { metrics, closeCallShares } = runner.flyTogether(
+        packed,
+        flights,
+        seed,
+        resolved.world.radius,
+        resolved.seats,
+        resolved.maxTicks,
+        resolved.dtMs,
+        resolved.startSpeed,
+        goal.closeCalls
+      )
+      return packed.map((_, i) => {
+        const score = mean(
+          (metrics[i] ?? []).map((flight) => scoreFlight(goal, flight))
+        )
+        const share = closeCallShares[i]
+        if (share === null || share === undefined) return score
+        return score * share ** 2
+      })
+    }
+  }
+
   const pilots = networks.map(
     (network): CreatePilot =>
       (game) =>
