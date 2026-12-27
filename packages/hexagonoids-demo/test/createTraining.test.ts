@@ -74,4 +74,37 @@ describe('createTraining', () => {
 
     expect(second.checkpoint).toEqual(whole.checkpoint)
   })
+
+  it('defaults to 160 genomes with multi-species protection and balanced structural mutation', async () => {
+    const training = createTraining({
+      games: 4,
+      maxTicks: 60,
+      seed: 'forever-neat-defaults',
+    })
+    await training.evolve({ generations: 1 })
+    const pop = training.checkpoint?.population as
+      | {
+          populationOptions?: {
+            populationSize?: number
+            speciesTarget?: number
+            dropoffAge?: number
+          }
+          config?: {
+            neat?: {
+              addLinkProbability?: number
+              removeLinkProbability?: number
+              addNodeProbability?: number
+              removeNodeProbability?: number
+            }
+          }
+        }
+      | undefined
+    expect(pop?.populationOptions?.populationSize).toBe(160)
+    expect(pop?.populationOptions?.speciesTarget).toBe(8)
+    expect(pop?.populationOptions?.dropoffAge).toBe(40)
+    expect(pop?.config?.neat?.addLinkProbability).toBe(0.1)
+    expect(pop?.config?.neat?.removeLinkProbability).toBe(0.08)
+    expect(pop?.config?.neat?.addNodeProbability).toBe(0.02)
+    expect(pop?.config?.neat?.removeNodeProbability).toBe(0.015)
+  })
 })

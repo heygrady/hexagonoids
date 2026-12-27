@@ -24,6 +24,7 @@ import {
 export interface TrainingOptions extends Pick<
   EvolutionSessionOptions,
   | 'checkpoint'
+  | 'config'
   | 'createWorker'
   | 'onGeneration'
   | 'seed'
@@ -32,6 +33,10 @@ export interface TrainingOptions extends Pick<
 > {
   method?: AlgorithmName | undefined
   populationSize?: number | undefined
+  /** Target number of species to protect structural innovation (`8` by default, scaled down for tiny test populations). */
+  speciesTarget?: number | undefined
+  /** Generations a species may go without improving before stagnation (`40` by default). */
+  dropoffAge?: number | undefined
   /** What the agents are trained for: 'miner' by default. */
   goal?: GoalName | undefined
   /**
@@ -78,10 +83,33 @@ function checkpointGeneration(checkpoint: unknown): number {
   return 0
 }
 
+/** Default population size: 160 genomes across 8 species gives 20 genomes (~4 parents) per species. */
+const DEFAULT_POPULATION_SIZE = 160
+
+/** Classic NEAT target species count so structural innovations stay protected over thousands of generations. */
+const DEFAULT_SPECIES_TARGET = 8
+
+/** Generous stagnation grace so new topologies have time to tune their weights. */
+const DEFAULT_DROPOFF_AGE = 40
+
+/**
+ * Balanced structural mutation rates for long-horizon evolution (10k–100k+ generations):
+ * near-symmetric link/node addition and removal prevent monotonic topology bloat while keeping exploration alive.
+ */
+const DEFAULT_NEAT_CONFIG = {
+  addLinkProbability: 0.1,
+  removeLinkProbability: 0.08,
+  addNodeProbability: 0.02,
+  removeNodeProbability: 0.015,
+} as const
+
 /** Creates a session that evolves agents for the asteroid game. */
 export function createTraining({
   method = DEFAULT_TRAINING_METHOD,
-  populationSize = 100,
+  populationSize = DEFAULT_POPULATION_SIZE,
+  speciesTarget,
+  dropoffAge = DEFAULT_DROPOFF_AGE,
+  config,
   goal,
   games,
   adaptiveGames,
@@ -91,6 +119,19 @@ export function createTraining({
   alone = false,
   ...sessionOptions
 }: TrainingOptions = {}): EvolutionSession {
+  const resolvedSpeciesTarget =
+    speciesTarget ??
+    Math.min(
+      DEFAULT_SPECIES_TARGET,
+      Math.max(1, Math.floor(populationSize / 4))
+    )
+  const resolvedConfig: EvolutionSessionOptions['config'] = {
+    ...config,
+    neat: {
+      ...DEFAULT_NEAT_CONFIG,
+      ...config?.neat,
+    },
+  }
   const resolvedGames = games ?? DEFAULT_GAMES
   const flightsPerWorld = alone
     ? resolvedGames
@@ -118,6 +159,7 @@ export function createTraining({
   return new EvolutionSession({
     ...sessionOptions,
     ...algorithmSettings(method),
+    config: resolvedConfig,
     environment: createEnvironment({
       ...(goal != null && { goal }),
       games: flightsPerWorld,
@@ -138,6 +180,10 @@ export function createTraining({
           }),
           initialGeneration: checkpointGeneration(sessionOptions.checkpoint),
         }),
-    population: { populationSize },
+    population: {
+      populationSize,
+      speciesTarget: resolvedSpeciesTarget,
+      dropoffAge,
+    },
   })
 }
