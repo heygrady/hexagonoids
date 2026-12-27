@@ -22,7 +22,7 @@ import {
 } from '../constants'
 import { FIELD_OF_VIEW, NUDGE } from '../render/camera'
 import { type Lean, moveLean, NO_LEAN, tiltOf } from './lean'
-import type { Zoom } from './zoom'
+import type { Flight, Zoom } from './zoom'
 
 export interface View {
   /** Carries the camera from the top of the globe to where it is. */
@@ -31,6 +31,8 @@ export interface View {
   distance: number
   /** Where that distance goes to. */
   zoom: Zoom
+  /** The camera is on its way out to the whole globe, or back from there: see `pullBack`. */
+  flight: Flight | undefined
   /** How far the camera leans to look ahead of the ship. */
   lean: Lean
   /** Size of the canvas in CSS pixels. Change it with `resize`. */
@@ -46,6 +48,7 @@ export function createView(width: number, height: number): View {
     rotation: Quaternion.Identity(),
     distance: CAMERA_RADIUS,
     zoom: 'normal',
+    flight: undefined,
     lean: NO_LEAN,
     width,
     height,

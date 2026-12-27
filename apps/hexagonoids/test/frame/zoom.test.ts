@@ -1,11 +1,18 @@
-import { expect, it } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 
 import {
   CAMERA_RADIUS,
   RADIUS,
 } from '../../src/components/hexagonoids/constants'
 import { createView } from '../../src/components/hexagonoids/frame/view'
-import { easeZoom, nextZoom } from '../../src/components/hexagonoids/frame/zoom'
+import {
+  COME_BACK_MS,
+  comeBack,
+  easeZoom,
+  nextZoom,
+  PULL_BACK_MS,
+  pullBack,
+} from '../../src/components/hexagonoids/frame/zoom'
 import { FIELD_OF_VIEW } from '../../src/components/hexagonoids/render/camera'
 
 const LONG = 10_000
@@ -59,4 +66,61 @@ it('goes there smoothly, and as fast at any frame rate', () => {
   }
   easeZoom(slow, 0)
   expect(slow.distance).toBe(before)
+})
+
+describe('after a round without opponents', () => {
+  /** Where the camera is after each of so many pictures. */
+  const pictures = (view: ReturnType<typeof createView>, count: number) =>
+    Array.from({ length: count }, () => {
+      easeZoom(view, 1000 / 60)
+      return view.distance
+    })
+  const fromGlobe = () => {
+    const view = createView(1280, 720)
+    nextZoom(view)
+    nextZoom(view)
+    easeZoom(view, LONG)
+    return view
+  }
+
+  it.each([0, 1, 2])(
+    'pulls back to the globe and returns, from step %i of the view',
+    (steps) => {
+      const view = createView(1280, 720)
+      for (let i = 0; i < steps; i++) nextZoom(view)
+      easeZoom(view, LONG)
+      const before = view.distance
+
+      pullBack(view)
+      const out = pictures(view, (PULL_BACK_MS / 1000) * 60 + 1)
+      expect(out.at(-1)).toBeCloseTo(fromGlobe().distance, 5)
+      expect(out).toEqual(out.toSorted((a, b) => a - b))
+      // It sets off so gently that nobody sees a start.
+      expect((out[0] ?? 0) - before).toBeLessThan(0.0001)
+      // And it stays there, however often it is told.
+      pullBack(view)
+      expect(pictures(view, 100).at(-1)).toBeCloseTo(out.at(-1) ?? 0, 5)
+
+      comeBack(view)
+      const back = pictures(view, (COME_BACK_MS / 1000) * 60 + 1)
+      expect(back.at(-1)).toBeCloseTo(before, 5)
+      expect(back).toEqual(back.toSorted((a, b) => b - a))
+      expect(view.flight).toBeUndefined()
+    }
+  )
+
+  it('turns round in the middle of its way without a jump', () => {
+    const view = createView(1280, 720)
+    pullBack(view)
+    const [last = 0] = pictures(view, 200).slice(-1)
+    comeBack(view)
+    const [next = 0] = pictures(view, 1)
+    expect(Math.abs(next - last)).toBeLessThan(0.001)
+  })
+
+  it('does nothing when it has not pulled back', () => {
+    const view = createView(1280, 720)
+    comeBack(view)
+    expect(new Set(pictures(view, 10))).toEqual(new Set([CAMERA_RADIUS]))
+  })
 })
