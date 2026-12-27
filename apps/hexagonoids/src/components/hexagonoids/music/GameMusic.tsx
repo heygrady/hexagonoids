@@ -16,7 +16,7 @@ import { useGameScreen } from '../menu/GameScreenProvider'
 import { musicVolumeDb } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { MusicRoom } from './MusicRoom'
-import { useMoods, useTrack } from './useMoods'
+import { useMoods, useCue, useTrack } from './useMoods'
 
 const Song = lazy(() => import('./Song'))
 const Stingers = lazy(() => import('./StingerPlayer'))
@@ -41,6 +41,7 @@ export const GameMusic: Component = () => {
   const { paused } = useGameScreen()
   const { settings } = useSettings()
   const moods = useMoods()
+  const cue = useCue()
   const track = useTrack()
   const isInFront = createTabInFront()
   const isPlaying = () =>
@@ -58,6 +59,7 @@ export const GameMusic: Component = () => {
               <Song
                 playing={isPlaying()}
                 moods={moods()}
+                cue={cue()}
                 track={track()}
                 volume={musicVolumeDb(settings().musicVolume)}
                 onKeyChange={setActiveKey}

@@ -1,3 +1,4 @@
+import type { MusicCue } from '@heygrady/tone-session'
 import { type Accessor, createSignal, onCleanup, untrack } from 'solid-js'
 
 import { useEngine } from '../engine/EngineProvider'
@@ -5,8 +6,10 @@ import { useFrame } from '../engine/FrameProvider'
 import { pointUnderCamera } from '../frame/view'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import {
+  aimCue,
   aimMoods,
   aimTrack,
+  crowdAround,
   type Moods,
   moveMoods,
   type TrackChoice,
@@ -85,4 +88,31 @@ export function useTrack(): Accessor<TrackChoice> {
   }, LOOK_EVERY * 1000)
   onCleanup(() => clearInterval(timer))
   return track
+}
+
+/**
+ * Semantic music cue derived from gameplay state and nearby crowd.
+ * Complements the slower `moods.energy` envelope on `<Soundtrack>`.
+ */
+export function useCue(): Accessor<MusicCue> {
+  const { state } = useEngine()
+  const frame = useFrame()
+  const { screen, paused } = useGameScreen()
+
+  const pick = (): MusicCue => {
+    const { phase } = screen()
+    const isPlaying =
+      (phase === 'playing' || phase === 'tool') && !frame.map.isOpen
+    const crowd = isPlaying
+      ? crowdAround(state, pointUnderCamera(frame.view))
+      : 0
+    return aimCue(isPlaying, paused(), crowd)
+  }
+  const [cue, setCue] = createSignal(untrack(pick))
+  const timer = setInterval(() => {
+    const next = pick()
+    setCue((prev) => (prev === next ? prev : next))
+  }, LOOK_EVERY * 1000)
+  onCleanup(() => clearInterval(timer))
+  return cue
 }

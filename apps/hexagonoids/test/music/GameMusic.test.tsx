@@ -31,6 +31,7 @@ vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
 })
 vi.mock('../../src/components/hexagonoids/music/useMoods', () => ({
   useMoods: () => () => ({ energy: 0.5, brightness: 0.5, space: 0.5 }),
+  useCue: () => () => 'cruise',
   useTrack: () => () => ({
     sheet: 'nightdrive-1',
     style: 'nightdrive',
