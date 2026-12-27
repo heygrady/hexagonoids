@@ -86,6 +86,7 @@ export function useTrack(): Accessor<TrackChoice> {
     setTrack((prev) =>
       prev.sheet === next.sheet &&
       prev.style === next.style &&
+      prev.rig === next.rig &&
       prev.tempoBars === next.tempoBars
         ? prev
         : next

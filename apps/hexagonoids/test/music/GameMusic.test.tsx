@@ -31,7 +31,12 @@ vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
 })
 vi.mock('../../src/components/hexagonoids/music/useMoods', () => ({
   useMoods: () => () => ({ energy: 0.5, brightness: 0.5, space: 0.5 }),
-  useTrack: () => () => ({ sheet: 'pulse-song-1', style: 'outrun' }),
+  useTrack: () => () => ({
+    sheet: 'circuit-1',
+    style: 'grid',
+    rig: 'grid',
+    tempoBars: 8,
+  }),
 }))
 vi.mock('../../src/components/hexagonoids/music/MusicRoom', () => ({
   MusicRoom: (props: { paused: boolean; children: JSX.Element }) => {

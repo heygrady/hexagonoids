@@ -89,44 +89,67 @@ it('never jumps, and takes longer to calm down', () => {
   )
 })
 
-it('picks the right sheet and style for menus, setup, map, worlds, and combat hysteresis', () => {
+it('picks the right sheet, style, and rig for menus, setup, map, worlds, and combat hysteresis', () => {
   expect(aimTrack('menu', 'home', 20)).toEqual({
     sheet: 'drift-1',
     style: 'ambient',
+    rig: 'grid',
     tempoBars: GLIDE_TEMPO_BARS,
   })
   expect(aimTrack('setup', 'home', 0)).toEqual({
     sheet: 'orbit-1',
     style: 'starlight',
+    rig: 'grid',
     tempoBars: GLIDE_TEMPO_BARS,
   })
   expect(aimTrack('map', 'brim', 20)).toEqual({
     sheet: 'orbit-1',
     style: 'starlight',
+    rig: 'grid',
     tempoBars: GLIDE_TEMPO_BARS,
   })
-  for (const id of ['ultima', 'pale', 'deep', 'haze', 'amber'] as const) {
+  for (const id of ['ultima', 'deep'] as const) {
+    expect(aimTrack('playing', id, 0)).toEqual({
+      sheet: 'abyss-1',
+      style: 'grid',
+      rig: 'grid',
+      tempoBars: GLIDE_TEMPO_BARS,
+    })
+  }
+  for (const id of ['pale', 'haze', 'amber'] as const) {
     expect(aimTrack('playing', id, 0)).toEqual({
       sheet: 'mist-1',
       style: 'dreamwave',
+      rig: 'grid',
       tempoBars: GLIDE_TEMPO_BARS,
     })
   }
-  for (const id of ['home', 'rust', 'halo', 'magnus'] as const) {
+  for (const id of ['home', 'rust'] as const) {
     expect(aimTrack('playing', id, 0)).toEqual({
-      sheet: 'pulse-song-1',
-      style: 'outrun',
+      sheet: 'circuit-1',
+      style: 'grid',
+      rig: 'grid',
       tempoBars: GLIDE_TEMPO_BARS,
     })
   }
-  expect(aimTrack('playing', 'cinder', 0)).toEqual({
-    sheet: 'ember-1',
-    style: 'starlight',
+  for (const id of ['cinder', 'halo'] as const) {
+    expect(aimTrack('playing', id, 0)).toEqual({
+      sheet: 'crown-1',
+      style: 'starlight',
+      rig: 'grid',
+      tempoBars: GLIDE_TEMPO_BARS,
+    })
+  }
+  expect(aimTrack('playing', 'magnus', 0)).toEqual({
+    sheet: 'pulse-song-1',
+    style: 'outrun',
+    rig: 'outrun',
     tempoBars: GLIDE_TEMPO_BARS,
   })
   expect(aimTrack('playing', 'brim', 0)).toEqual({
     sheet: 'forge-1',
     style: 'darksynth',
+    rig: 'outrun',
     tempoBars: GLIDE_TEMPO_BARS,
   })
   // Punchy 2-bar glide when starting from menu/setup/map.
@@ -141,11 +164,17 @@ it('picks the right sheet and style for menus, setup, map, worlds, and combat hy
   expect(nextCombatState(false, HIGH_CROWD)).toBe(true)
   expect(nextCombatState(true, LOW_CROWD + 3)).toBe(true)
   expect(nextCombatState(true, LOW_CROWD)).toBe(false)
-  expect(aimTrack('playing', 'home', HIGH_CROWD).sheet).toBe('forge-1')
+  expect(aimTrack('playing', 'home', HIGH_CROWD)).toMatchObject({
+    sheet: 'forge-1',
+    rig: 'outrun',
+  })
   expect(
     aimTrack('playing', 'home', LOW_CROWD + 3, { inCombat: true }).sheet
   ).toBe('forge-1')
-  expect(aimTrack('playing', 'home', LOW_CROWD, { inCombat: true }).sheet).toBe(
-    'pulse-song-1'
-  )
+  expect(
+    aimTrack('playing', 'home', LOW_CROWD, { inCombat: true })
+  ).toMatchObject({
+    sheet: 'circuit-1',
+    rig: 'grid',
+  })
 })

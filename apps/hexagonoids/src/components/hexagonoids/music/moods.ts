@@ -59,6 +59,9 @@ export type TrackSheetName =
   | 'pulse-song-1'
   | 'ember-1'
   | 'forge-1'
+  | 'circuit-1'
+  | 'abyss-1'
+  | 'crown-1'
 
 /** Style preset names in `@heygrady/tone-song`. */
 export type TrackStyleName =
@@ -67,11 +70,16 @@ export type TrackStyleName =
   | 'dreamwave'
   | 'darksynth'
   | 'starlight'
+  | 'grid'
 
-/** The sheet, style, and tempo-glide bars for the current screen, world, and intensity. */
+/** Studio rig names in `@heygrady/tone-session/rigs`. */
+export type TrackRigName = 'grid' | 'outrun'
+
+/** The sheet, style, rig, and tempo-glide bars for the current screen, world, and intensity. */
 export interface TrackChoice {
   readonly sheet: TrackSheetName
   readonly style: TrackStyleName
+  readonly rig: TrackRigName
   /** Bars over which tempo glides during a transition (`2` for game start, `8` for smooth glides). */
   readonly tempoBars: number
 }
@@ -92,22 +100,34 @@ export const START_TEMPO_BARS = 2
 type BaseTrack = Omit<TrackChoice, 'tempoBars'>
 
 const WORLD_TRACKS: Record<WorldId, BaseTrack> = {
-  ultima: { sheet: 'mist-1', style: 'dreamwave' },
-  pale: { sheet: 'mist-1', style: 'dreamwave' },
-  deep: { sheet: 'mist-1', style: 'dreamwave' },
-  haze: { sheet: 'mist-1', style: 'dreamwave' },
-  amber: { sheet: 'mist-1', style: 'dreamwave' },
-  home: { sheet: 'pulse-song-1', style: 'outrun' },
-  rust: { sheet: 'pulse-song-1', style: 'outrun' },
-  halo: { sheet: 'pulse-song-1', style: 'outrun' },
-  magnus: { sheet: 'pulse-song-1', style: 'outrun' },
-  cinder: { sheet: 'ember-1', style: 'starlight' },
-  brim: { sheet: 'forge-1', style: 'darksynth' },
+  ultima: { sheet: 'abyss-1', style: 'grid', rig: 'grid' },
+  deep: { sheet: 'abyss-1', style: 'grid', rig: 'grid' },
+  pale: { sheet: 'mist-1', style: 'dreamwave', rig: 'grid' },
+  haze: { sheet: 'mist-1', style: 'dreamwave', rig: 'grid' },
+  amber: { sheet: 'mist-1', style: 'dreamwave', rig: 'grid' },
+  home: { sheet: 'circuit-1', style: 'grid', rig: 'grid' },
+  rust: { sheet: 'circuit-1', style: 'grid', rig: 'grid' },
+  cinder: { sheet: 'crown-1', style: 'starlight', rig: 'grid' },
+  halo: { sheet: 'crown-1', style: 'starlight', rig: 'grid' },
+  magnus: { sheet: 'pulse-song-1', style: 'outrun', rig: 'outrun' },
+  brim: { sheet: 'forge-1', style: 'darksynth', rig: 'outrun' },
 }
 
-const MENU_TRACK: BaseTrack = { sheet: 'drift-1', style: 'ambient' }
-const MAP_TRACK: BaseTrack = { sheet: 'orbit-1', style: 'starlight' }
-const COMBAT_TRACK: BaseTrack = { sheet: 'forge-1', style: 'darksynth' }
+const MENU_TRACK: BaseTrack = {
+  sheet: 'drift-1',
+  style: 'ambient',
+  rig: 'grid',
+}
+const MAP_TRACK: BaseTrack = {
+  sheet: 'orbit-1',
+  style: 'starlight',
+  rig: 'grid',
+}
+const COMBAT_TRACK: BaseTrack = {
+  sheet: 'forge-1',
+  style: 'darksynth',
+  rig: 'outrun',
+}
 
 /**
  * Hysteresis for high-crowd combat music: enters at `HIGH_CROWD` (12) and
