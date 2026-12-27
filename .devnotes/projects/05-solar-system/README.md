@@ -48,7 +48,8 @@ On Home nothing changed: whole games of every mode, what pilots see and one trai
 
 ## What the map costs
 
-`fly.mjs` flies the map in Chromium, one picture after the other. At 1728 by 1080 with two pixels for each, on a busy machine:
+`fly.mjs` flies the map in Chromium, one picture after the other. On a busy machine, and in the 1280 by 720 pixels
+that the game draws at most:
 
 | Where                      | The page, median | 99%    | With the graphics card, median | 99%    |
 | -------------------------- | ---------------- | ------ | ------------------------------ | ------ |
@@ -62,16 +63,16 @@ drawn in one go, so they cost nothing that one could measure.
 
 ## What the sky costs
 
-The same way, on Halo and Magnus with the whole globe in view and as many rocks as the overseer has there. Three runs each, with the sky and
-without it, on a very busy machine:
+The same way, on Halo and Magnus with the whole globe in view and as many rocks as the overseer has there. Three runs each, without the sky
+and with it:
 
-| Where  | The page, median | With the sky  | With the graphics card, median | With the sky  |
-| ------ | ---------------- | ------------- | ------------------------------ | ------------- |
-| Magnus | 0.8 to 0.9 ms    | 0.9 to 1.2 ms | 3.3 to 4.1 ms                  | 3.8 to 4.9 ms |
-| Halo   | 0.6 to 0.9 ms    | 0.7 to 1.0 ms | 1.6 to 4.5 ms                  | 2.0 to 5.9 ms |
+| Where  | The page, median | With the sky  | With the graphics card, median | With the sky  | 99%           | With the sky  |
+| ------ | ---------------- | ------------- | ------------------------------ | ------------- | ------------- | ------------- |
+| Magnus | 0.5 ms           | 0.5 to 0.7 ms | 1.6 to 1.8 ms                  | 2.0 to 2.5 ms | 2.4 to 2.8 ms | 2.8 to 5.3 ms |
+| Halo   | 0.5 to 0.7 ms    | 0.5 to 0.7 ms | 1.7 to 2.5 ms                  | 2.0 to 2.3 ms | 2.4 to 6.3 ms | 2.6 to 4.4 ms |
 
-So it takes about 0.1 ms of the processor and 0.4 to 1.4 ms with the graphics card, out of 8.3. The slowest pictures say little,
-because other work ran on the machine: 1 in 100 took more than 5 to 20 ms with the sky, and more than 7 to 12 ms without it.
+So the sky takes up to about half a millisecond of the 8.3 that a screen with 120 pictures a second leaves, and the slowest picture took 6.4 ms. Other
+work on the machine makes more of a difference: when that was heavy, single pictures took up to 26 ms with the sky and 80 ms without it.
 
 ## Choices
 
