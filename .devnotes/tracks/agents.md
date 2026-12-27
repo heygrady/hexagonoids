@@ -34,9 +34,9 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
   ([261226-agents-training-waste](../tickets/closed/261226-agents-training-waste.md)).
 - Both games use neat-js's new defaults
   ([261225-agents-neat-js-defaults](../tickets/closed/261225-agents-neat-js-defaults.md)).
-
 - The training of the arena's pilots rests. They are about as good as the rule-based pilot on Medium and far behind it on High, and hunters stand still
   after about 500 generations ([where they stand](../projects/04-living-world/README.md#where-the-pilots-stand)).
+  Open is how many flights a network needs, so that a generation chooses its best ones ([261226-agents-next-steps](../tickets/open/261226-agents-next-steps.md)).
 
 ## Backlog
 

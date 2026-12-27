@@ -58,6 +58,7 @@ four ships, in worlds that no training saw.
 | Only points of the game pay | A start in danger | Moments for aiming |
 | A generation flies together: 30 times cheaper | Two more inputs, for the danger after a turn | The gun with heat |
 | Close calls: a fifth more points, a third fewer rocks | More rocks in training: a third fewer crashes, and fewer points | Whether pilots of High overtake later |
+| | Visitors from a young population: they take over, and that is a new start | How many flights win in the same time, and a score with less luck |
 | | Eight species (one seed), links that can go (one seed), scores by family, fewer networks that fly more (one seed), smaller steps | Whether they are better company with a fair view |
 
 **Where is the limit?** In what the lessons teach, and not in the size of the networks or in the settings: see [below](#why-they-stop-getting-better). **The next step that is worth most is
@@ -173,9 +174,11 @@ no training saw:
 
 1. **A world that gets harder at milestones.** Close calls, the moments before a death, made pilots much better. More rocks did not.
 2. **Mutation numbers that evolve too.** Not tried. The owner asked about this one. Mutations of a third of the size, set by hand, did not help.
-3. **More games for each network.** With fewer networks, so that it costs the same, pilots got worse.
+3. **More games for each network.** With fewer networks, so that it costs the same, pilots got worse. With as many networks it is still open: see
+   [who are the best?](#who-are-the-best)
 4. **A polish of the weights** of the best network, between generations. Not tried.
-5. **More species** made pilots much worse. Fresh blood was not tried.
+5. **More species** made pilots much worse. **Fresh blood** simply took over: ten young hunters came into the owner's old population, twice, and ten generations later nothing
+   was left of the old family.
 
 What is left is in [the ticket](../../tickets/open/261226-agents-next-steps.md).
 
@@ -273,8 +276,36 @@ Each number is 200 to 300 turns of the newest ten champions, and is right to abo
 | Trimmed to 299 links first, then as today | 3,314 | 18 s | 26% |
 
 No setting wakes it up. It also shows that **an old population hardly learns a new lesson**: it had close calls for 2,400 generations and
-still hits a rock in 26% of them, and a new hunter is at 11 to 14% after 500. *One population only.* So a rescue is probably new
-blood and not surgery ([the ticket](../../tickets/open/261226-agents-next-steps.md)).
+still hits a rock in 26% of them, and a new hunter is at 11 to 14% after 500. *One population only.* **Only new blood helped.** Ten hunters
+of 500 generations came into 90 copies of the old one, and the mixture trained for the same 450 seconds: 5,187 and 4,827 points, and 9 and 11% hit a rock in close calls (`visit.mjs`, two young
+populations, 300 turns each). But after ten generations nothing was left of the old family. So it is a new start with a head start, and as good as the young ones alone. Links always fit
+between two populations: in neat-js the number of a link comes from its two ends.
+
+### Who are the best?
+
+A generation keeps its best fifth. The owner wants it to choose the really best ones. So every network of four populations flew 1,600 or 3,200 times: some
+flights choose, and others say how good the chosen ones really are.
+
+- **With eight flights the choice is almost pure luck.** Of a score 0.7 to 1.2% is real after 500 generations, and 2.6% after 50. It takes 660 to 1,200 flights until half of it is real.
+- **More flights help slowly.** The chosen fifth is better than all by 0.7 to 1.5% with 8 flights, by 1.5 to 2.9% with 40, and by 2 to 3.8% with 80.
+- **Rounds, in which the better ones fly on, are hardly better** than the same number of flights for all.
+- **Another score says about twice as much from the same flights:** the root of the points a minute, less for a bad aim and for standing still, times the share
+  of close calls. How long a ship lives is mostly luck, and this score leaves it out. No population has learned with it yet.
+
+After the same computing time, from the same starts. Points of 3,000 turns, right to 60 or 80:
+
+| Flights for each network | Hunter (1) | Generalist (2) | The owner's hunter |
+| --- | --- | --- | --- |
+| 8, as today | 4,818 | 5,251 | 4,006 |
+| 40 | 4,816 | 5,915 | |
+| 40 on average, in rounds | 4,901 | 5,934 | |
+| 80 | 5,267 | 5,682 | 4,735 |
+
+**More flights won or were as good in all of them**, although they had only 40 to 100 generations in the time in which 8 flights had 210 to 400. It is one training each, and two trainings of
+the same kind can differ by a few hundred points. So the game still has 8. The runs with 40 flights had 2 to 8% more time. The rule-based pilot makes 5,264 in this exam. It has other
+worlds than the exams above and today's engine, so compare only within the table.
+
+[The ticket](../../tickets/open/261226-agents-next-steps.md) says how to go on.
 
 ### The amounts of rock
 
@@ -306,6 +337,12 @@ The scripts are in `deep/`. They need the packages packed, and frozen with `free
 | `fork.mjs`      | lets a population go on under other settings                                                          |
 | `stuck.mjs`     | makes a population of a recorded champion, and with `trim.mjs` a smaller one                          |
 | `colony.mjs`    | how good pilots are on another world                                                                  |
+| `visit.mjs` | puts young visitors into an old population, and counts what is left of each family |
+| `flights.mjs` | records every flight of all networks of a population |
+| `judge.mjs` | how many flights it takes to choose the best ones, from these records |
+| `measure.mjs` | which score says most about a network, from these records |
+| `exam.mjs` | one line for each run, with ten times the flights of the scorecard, to compare runs that differ little |
+| `slots.sh` | trains a list of runs, two at a time |
 | `population.mjs` | how large the networks of a population are, and how different they still are                          |
 
 **What pilots see** is part of it. They look all around, see rocks 29° away and ships 90° away. A person sees 12° up and down and 21° to

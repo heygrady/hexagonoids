@@ -16,7 +16,8 @@ training saw.
 choose the really best ones, with fewer mistakes. A lost ship is away for four seconds (`ARENA_RETURN_PERIOD`), and its population learns until
 then (`learnOnDeath.ts`). That is six to eight generations today. So the setting has to win **in the same computing time**, and not for the same number of generations.
 
-**The recommendation until it is measured: keep the eight flights.** Nothing in the game has changed.
+**As it stands:** the game keeps its eight flights, and nothing in it has changed. The likely answer is 40 for hunters and generalists, because 40 to 80 won or were as good in every run so far, and
+40 fit into the four seconds. Do it when a second seed says the same. If the new score below wins too, fewer may do.
 
 ### Settled
 
@@ -33,7 +34,7 @@ Each network of four populations flew 1,600 or 3,200 times. Some flights chose, 
 | with 80 | 9.4% | 2.0% | 2.7% | 3.8% |
 
 - **Ten times the flights choose about 2.5 times as well.** That is the root of ten, more or less. So more flights cost more than they bring for each generation,
-  and can only win where eight flights no longer lead anywhere.
+  and win only where eight flights no longer lead anywhere.
 - **Rounds, in which the better ones fly more, are hardly better** than the same number for all: 1.6% against 1.5% for the young hunters. After 16 flights the order is still nearly chance.
 - **A number that follows the measured error** would ask for the upper limit nearly from the start: 280 flights at generation 50 already.
 - **The same seeds for all do not help.** Networks of one world share none of the luck of their flights. Even from the same seat in the same world it would probably not last (this is an argument and not a measurement): after a few
@@ -64,7 +65,17 @@ Each network of four populations flew 1,600 or 3,200 times. Some flights chose, 
    lives is mostly luck, and points a minute leave that luck out. What it might teach wrongly is not to care about a short life, because only the close calls speak against
    that. So look at the length of life in the exam. Without the aim it would allow spraying. The mixture is off for young populations. The time in motion alone would be a pilot that only flies around.
    It is built (`root` and `root24`, on the branch `study/flights`), and **no population has learned with it yet**.
-2. **Few or many flights in the same time.** The runs are done, and the exam of them is not.
+2. **Few or many flights in the same time.** The first runs say many: points of 3,000 turns after 450 seconds of computing from the same start, right to about 60.
+
+   | Flights for each network | Hunter (1) | Generalist (2) | The owner's hunter |
+   | --- | --- | --- | --- |
+   | 8, as today (`on`) | 4,818 | 5,251 | 4,006 |
+   | 40 (`f40`) | 4,816 | 5,915 | not run |
+   | 40 on average, in rounds (`stages`) | 4,901 | 5,934 | not run |
+   | 80 (`many`) | 5,267 | 5,682 | 4,735 |
+
+   It is one training each. What is missing: 40 flights for the owner's hunter (`f40 hunter 11 450s`, ready), other seeds (`fork.mjs squared-hunter-2 f40`), and a start from nothing, where eight may
+   still be better: then few flights at first, and more from about generation 100 on.
 3. **A limit of 30 or 40 seconds for a flight of the miner.** See above. Try it from `squared-miner-1` or from the owner's miner.
 
 ### How to go on
