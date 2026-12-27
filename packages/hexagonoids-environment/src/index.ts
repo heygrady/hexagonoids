@@ -53,3 +53,16 @@ export {
   HexagonoidsEnvironment,
   type HexagonoidsEnvironmentConfig,
 } from './HexagonoidsEnvironment.js'
+// Native / WASM acceleration (browser-safe; graceful JS fallback without Rust)
+export type {
+  AcceleratedArenaRunner,
+  FlyTogetherAcceleratedResult,
+  PackedPhenotype,
+} from './native/packedPhenotype.js'
+export { getPackedPhenotype } from './native/packedPhenotype.js'
+export {
+  getAcceleratedRunner,
+  setAcceleratedRunner,
+  tryAutoLoadNodeRunner,
+} from './native/registry.js'
+export { createWasmRunner, createWasmRunnerSync } from './native/wasmRunner.js'

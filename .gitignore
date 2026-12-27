@@ -163,5 +163,8 @@ GEMINI.md
 *.cpuprofile
 .artifacts/
 
+# Rust build artifacts
+/target/
+
 # Vercel project link and local builds
 .vercel/
