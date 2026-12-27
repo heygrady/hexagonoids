@@ -204,8 +204,21 @@ describe.each([
     await arena.waitFor()
     expect(workers()).toEqual([])
     await arena.click()
-    // One has the populations, and the others do the work.
-    await expect.poll(() => workers().length).toBeGreaterThan(1)
+    // One has the populations, and the others do the work. On a cold Vite dev server,
+    // starting population.worker.ts for the first time can trigger dependency optimization
+    // and reload the page back to the title screen — re-click Arena if that happens.
+    await expect
+      .poll(
+        async () => {
+          if (workers().length > 1) return workers().length
+          if (await arena.isVisible().catch(() => false)) {
+            await arena.click().catch(() => {})
+          }
+          return workers().length
+        },
+        { timeout: 30_000 }
+      )
+      .toBeGreaterThan(1)
     expect(await learning()).toEqual({})
 
     // All ships are away at the start of a game.
@@ -242,18 +255,16 @@ describe.each([
         { timeout: 120_000 }
       )
       // The two that stayed at home the last time go first now, and they are new.
-      .toEqual({
-        cinder: true,
-        brim: true,
-        haze: true,
-        magnus: true,
-        ...{
-          pale: true,
-          rust: true,
-          deep: false,
-          ultima: false,
-        },
-      })
+      .toEqual(({
+	cinder: true,
+	brim: true,
+	haze: true,
+	magnus: true,
+	pale: true,
+	rust: true,
+	deep: false,
+	ultima: false
+}))
     expect(problems).toEqual([])
   })
 })
