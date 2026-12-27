@@ -88,6 +88,23 @@ Points in a turn of four ships, for two populations of about 310 generations tha
 - **Each population learns about 2.7 times slower than before,** with 8 opponents: they share the lost ships that three had before.
 - **A browser** with eight new populations held 54 MB on the page, and saved 220 to 250 kB for each.
 
+### How fast colonists get used to a world
+
+A copy of a generalist population from Home, 500 generations old, goes on learning on a small world and on the largest one. Next to it another population starts from
+nothing. Points in a turn of four ships on that world, among rule-based pilots, for the newest ten champions, right to about 200 on Pale and 250 on Magnus. One run each.
+
+| World (radius) | The copy at once | After 50 | After 100 | After 300 | From nothing: 50 | 100 | 300 | Rule-based pilot |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Pale (2.6) | 2,462 | 4,707 | 4,419 | 4,405 | 1,818 | 3,095 | 4,125 | 4,029 |
+| Magnus (9.1) | 2,996 | 3,841 | 4,346 | 4,488 | 1,513 | 1,988 | 3,750 | 5,673 |
+
+- **A copy needs 50 to 100 generations.** At once it makes about half of the points of its later self, because distances and speeds feel different.
+- **From nothing it takes 300 generations and more.** So colonies should start as copies.
+- **They still fly well on Home:** 4,389 points from Pale and 5,110 from Magnus, and the population that stayed made 4,952. An envoy is no weaker guest.
+- A generation on Pale takes half as long as on Home (0.5 seconds of computing), and on Magnus twice as long (1.6 to 2).
+
+`colony.mjs` in [the study's scripts](../04-living-world/README.md#what-came-out-so-far) measures it.
+
 ## What the sky costs
 
 The same way, on Halo and Magnus with the whole globe in view and as many rocks as the overseer has there. Three runs each, without the sky

@@ -31,7 +31,7 @@ const newFlight = () => ({
  * `create(game)`.
  *
  * A flight ends after `ships` crashes, after `maxSeconds` in the air, or after `hunger` seconds without a hit.
- * `residents` pilots are always there and have no flight of their own.
+ * `world` is the name of a world, and without it they fly on Home. `residents` pilots are always there and have no flight of their own.
  */
 export const live = (
   queue,
@@ -43,10 +43,15 @@ export const live = (
     maxSeconds = 120,
     hunger = Number.POSITIVE_INFINITY,
     rocks,
+    world,
     onHit,
   } = {}
 ) => {
-  const game = engine.createGame({ seed, useFastThrust: true })
+  const game = engine.createGame({
+    seed,
+    ...(world !== undefined && { world: engine.worldOf(world) }),
+    useFastThrust: true,
+  })
   const { state, rng } = game
   engine.startOverseer(state, 'player-1', seats, rng, rocks)
   const flights = queue.map(newFlight)

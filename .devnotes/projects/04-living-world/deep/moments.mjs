@@ -1,8 +1,8 @@
 // Moments two seconds before a pilot of the runs `game-*` hit a rock, and what others make of them.
-import { championsOf, pilotsOf } from './champions.mjs'
+import { championsUntil, pilotsOf } from './champions.mjs'
 import { useBuild } from './variants.mjs'
 
-useBuild('points')
+useBuild('flights')
 export const { engine, env, mean, rule } =
   await import('../../03-hexagonoids-training/pilots.mjs')
 
@@ -20,8 +20,7 @@ const TEACHERS = [
 export const networks = async (word) => {
   const [run, generation = '1e9'] = word.split('@')
   const pilotOf = await pilotsOf(run)
-  return championsOf(run)
-    .filter((x) => x.champion.generation <= Number(generation))
+  return championsUntil(run, generation)
     .slice(-10)
     .map(({ champion }) => pilotOf(champion))
 }

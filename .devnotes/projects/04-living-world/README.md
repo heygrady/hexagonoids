@@ -6,6 +6,63 @@ getting better for thousands of generations.
 
 It has three tracks. Each can go on by itself.
 
+## Where the pilots stand
+
+2026-12-26. The training rests here. Nothing in the game's settings changed after the close calls, because nothing beat them. What is left to try
+is in [one ticket](../../tickets/open/261226-agents-next-steps.md).
+
+**How good are they?** On Medium about as good as the rule-based pilot, and on High far behind it. All numbers are points of a full turn of
+four ships, in worlds that no training saw.
+
+| Pilot | Medium, 32 rocks | A ship lives | High, 80 rocks | A ship lives |
+| --- | --- | --- | --- | --- |
+| At the start of this project (a generalist, paid for company) | about 560 | 37 s | | |
+| Points only, 500 generations | 4,317 | 19 s | | |
+| **Now, with close calls, 500 generations** | **5,151** | 22 s | **2,947** | 14 s |
+| The owner's hunter, generation 4,350 to 4,450 | 4,600 | 19 s | 2,610 | 10 s |
+| The owner's generalist, generation 3,200 to 3,300 | 4,360 | 21 s | 2,360 | 13 s |
+| The owner's miner, generation 1,200 to 1,300 | 4,080 | 42 s | 2,660 | 22 s |
+| Rule-based pilot | 5,568 | 28 s | 6,763 | 34 s |
+| The owner, for each of three rounds | | | 19,800 | |
+
+- *Sure:* the step from 560 to 4,300 to 5,150, with two hunters and two generalists each and 200 turns for each of them. *Sure:* High is hard for them.
+- *Roughly:* the owner is seven times as good on High. That is one game, 59,350 points, and the best opponent had 3,250.
+
+**How fast do they learn?** Fast at first, and then hardly at all.
+
+| Generations | 5 | 50 | 100 | 200 | 300 | 500 | 900 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Hunter (1) | 1,073 | 4,340 | 2,696 | 4,637 | 4,545 | 5,053 | 4,869 |
+| Generalist (1) | 905 | 2,048 | 2,890 | 3,014 | 3,588 | 4,866 | |
+| Generalist (2) | | | | | 5,136 | 5,809 | 6,083 |
+
+- A new population is a real opponent after 50 generations, which is about a minute of play. 500 are about seven minutes of play. *An estimate*, from
+  0.9 seconds of computing for a generation, six workers and three populations that share them.
+- *Sure:* after about 500 generations a hunter stands still. The owner's went from 2,894 to 2,654 points in 2,400 generations and 77
+  minutes, in the game's own trials. *Less sure:* a generalist still gets a little better.
+
+**What does one see on the screen?**
+
+- **They hunt well.** 3.3 ships a minute, and the rule-based pilot gets 1.9. *Sure.*
+- **They dodge better than before, and still not well.** Of 100 rocks that are about to hit them they get away from 85. It was 75, the rule-based pilot gets
+  away from 96, and a ship that nobody flies from 50. On High a rock hits them 3.4 times a minute, so 63 to 70% of all deaths are by rocks. *Sure.*
+- **They aim so-so.** 30% of their shots hit, against 59%. They do not spray: 15 to 23 shots a minute, and 37 to 47 in their first 50
+  generations. *Sure.*
+- **Nobody hides.** They fly 80 to 90% of the time, and a turn without any point is one in a hundred. *Sure.*
+- **Most of them do not live long.** In the owner's session half of the hunters lost a ship within 5.6 seconds. *One session, 2,016 ships.*
+
+**What worked, and what did not?** *All with two seeds or more unless it says something else.*
+
+| Worked | Did nothing, or harm | Never found out |
+| --- | --- | --- |
+| Only points of the game pay | A start in danger | Moments for aiming |
+| A generation flies together: 30 times cheaper | Two more inputs, for the danger after a turn | The gun with heat |
+| Close calls: a fifth more points, a third fewer rocks | More rocks in training: a third fewer crashes, and fewer points | Whether pilots of High overtake later |
+| | Eight species (one seed), links that can go (one seed), scores by family, fewer networks that fly more (one seed), smaller steps | Whether they are better company with a fair view |
+
+**Where is the limit?** In what the lessons teach, and not in the size of the networks or in the settings: see [below](#why-they-stop-getting-better). **The next step that is worth most is
+a lesson for aiming**, in the form that taught dodging. Close calls were the only change after the points that made pilots better.
+
 ## 1. The arena: options, and learning on death
 
 The arena's screen has these rows, and nothing deeper:
@@ -104,19 +161,23 @@ A world full of pilots that live, die and evolve, for as long as one likes. A pe
 
 A few minutes of play make thousands of generations. Do pilots still learn then, and what helps?
 
-They do not learn the games by heart, because each generation plays new ones. What does hold them back, probably:
+They do not learn the games by heart, because each generation plays new ones. What we expected to hold them back
+([what does](#why-they-stop-getting-better)):
 
 - **Luck.** The better the pilots, the smaller the difference between them, and the more games it takes to see it.
 - **The search.** A search that changes only the weights made 2.6 times NEAT's points for the same work.
 - **One species, one set of mutation numbers**, for ever.
 
-To try, each against today's training, for the same computing time, and judged in games that no training saw:
+This was the list, and what became of it. Each was tried against the training of the day, for the same computing time, and judged in games that
+no training saw:
 
-1. **A world that gets harder at milestones:** more ships, more rocks, own heroes as opponents, moments before a death.
-2. **Mutation numbers that evolve too.** Each genome carries its own, and passes them on. The owner asked about this one.
-3. **More games for each network** as the pilots get better.
-4. **A polish of the weights** of the best network, between generations.
-5. **More species**, or fresh blood when nothing gets better.
+1. **A world that gets harder at milestones.** Close calls, the moments before a death, made pilots much better. More rocks did not.
+2. **Mutation numbers that evolve too.** Not tried. The owner asked about this one. Mutations of a third of the size, set by hand, did not help.
+3. **More games for each network.** With fewer networks, so that it costs the same, pilots got worse.
+4. **A polish of the weights** of the best network, between generations. Not tried.
+5. **More species** made pilots much worse. Fresh blood was not tried.
+
+What is left is in [the ticket](../../tickets/open/261226-agents-next-steps.md).
 
 ### What came out so far
 
@@ -175,6 +236,58 @@ of each run. This exam is wider than the one of the first table, so compare only
 - **A miner hides with them.** It lives 46 seconds in place of 16, but breaks 7 rocks a minute in place of 16. It never gets them.
 - **Holding thrust and fire** makes 638 points with a pilot's gun, and fire alone 728. So pilots do more than spray.
 
+### Why they stop getting better
+
+Hunters stand still from about 500 generations on, and their networks grow for ever: the owner's had 1,108 links at 4,450 generations. Size was the first
+suspect, and it is not the reason.
+
+1. **A large network has children that are as good as it is.** The owner's hunter makes 4,700 to 5,000 points, and its children by
+   mutation 4,450 to 4,570. It is the same with networks of 200 to 1,100 links, and with a tenth of the weights moved or only one (`children.mjs`).
+2. **A training score is nearly all luck.** One score of a hunter is off by 77 to 93%, while the networks of a population really differ by 5 to 11%. So
+   about 1% of what selection sees is real, and the parents that it picks are 0 to 3% better than the rest (`luck.mjs`). **The miner
+   still gets better because its score has less luck**: it is off by 30%, and 6% of what selection sees is real. Many small rocks are a fairer exam than a few ships.
+3. **But less luck alone does not help.** A record of the family, over ten generations, brings the luck in a score down from 80 to 10%. The parents
+   that it picks are 7% better than the average, and still the pilots do not improve. What good parents gain, mutation takes away again.
+
+So they sit on a peak: nearly every change is a little worse, and none that we tried leads higher. These are the ways to go on, all from the same
+populations of 500 generations and for the same computing time, about 450 seconds:
+
+| From generation 500 on | Hunter (1), from 5,053 | Generalist (2), from 5,809 |
+| --- | --- | --- |
+| **As today** | **4,869** | **6,083** |
+| Scores by family, ten generations | 4,657 | 5,176 |
+| The same, and mutations of a third of the size | 4,461 | 4,727 |
+| 40 networks that fly 20 times, and the best eight fly again | 4,133 | |
+| Links and nodes can go again | | 4,920 |
+| Eight species | | 3,228 |
+| 32, 80 or 128 rocks, another amount in each generation | | 5,122 |
+
+Each number is 200 to 300 turns of the newest ten champions, and is right to about 200 points.
+
+**And the owner's hunter itself**, 100 copies of its last recorded champion, for 450 seconds:
+
+| | Points | A ship lives | Hit by a rock in close calls |
+| --- | --- | --- | --- |
+| As today | 4,375 | 18 s | 26% |
+| Scores by family | 4,387 | 18 s | 27% |
+| Trimmed to 299 links first, then as today | 3,314 | 18 s | 26% |
+
+No setting wakes it up. It also shows that **an old population hardly learns a new lesson**: it had close calls for 2,400 generations and
+still hits a rock in 26% of them, and a new hunter is at 11 to 14% after 500. *One population only.* So a rescue is probably new
+blood and not surgery ([the ticket](../../tickets/open/261226-agents-next-steps.md)).
+
+### The amounts of rock
+
+For the same computing time, 450 seconds from nothing, two hunters and two generalists each. The numbers are points, and crashes into a rock a minute.
+
+| Learned with | Exam with 32 | With 80 | With 128 |
+| --- | --- | --- | --- |
+| **32 rocks, as today** | **5,151**, 1.0 | **2,947**, 3.4 | 2,146, 5.6 |
+| 32, 80 or 128, another one in each generation | 4,062, 0.7 | 2,695, 2.3 | 2,069, 4.0 |
+| 80 rocks | 3,845, 0.6 | 2,513, 2.4 | 2,191, 3.8 |
+
+More rocks teach care, and care costs points. A generation takes two to three times as long, because pilots that live longer fly longer. So 32 stays.
+
 The scripts are in `deep/`. They need the packages packed, and frozen with `freeze.sh`.
 
 | Script          | What it does                                                                                          |
@@ -188,6 +301,11 @@ The scripts are in `deep/`. They need the packages packed, and frozen with `free
 | `deaths.mjs`    | why pilots hit rocks: what they saw, what they did, and who would have got away                       |
 | `dodge.mjs`     | who gets away from a rock, in the same moments for all. `drill.mjs` trains only that                  |
 | `recorded.mjs`  | how good the champions are that a game recorded while somebody played it                              |
+| `luck.mjs`      | how much of a training score is luck                                                                  |
+| `children.mjs`  | whether the children of a network are as good as it is                                                |
+| `fork.mjs`      | lets a population go on under other settings                                                          |
+| `stuck.mjs`     | makes a population of a recorded champion, and with `trim.mjs` a smaller one                          |
+| `colony.mjs`    | how good pilots are on another world                                                                  |
 | `population.mjs` | how large the networks of a population are, and how different they still are                          |
 
 **What pilots see** is part of it. They look all around, see rocks 29° away and ships 90° away. A person sees 12° up and down and 21° to

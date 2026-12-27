@@ -35,8 +35,13 @@ Code: `packages/hexagonoids-environment`, `packages/hexagonoids-demo`, `packages
 - Both games use neat-js's new defaults
   ([261225-agents-neat-js-defaults](../tickets/closed/261225-agents-neat-js-defaults.md)).
 
+- The training of the arena's pilots rests. They are about as good as the rule-based pilot on Medium and far behind it on High, and hunters stand still
+  after about 500 generations ([where they stand](../projects/04-living-world/README.md#where-the-pilots-stand)).
+
 ## Backlog
 
+- What pilots could learn next, the best idea first: a lesson for aiming
+  ([261226-agents-next-steps](../tickets/open/261226-agents-next-steps.md)).
 - [261225-agents-seed-suffix](../tickets/open/261225-agents-seed-suffix.md)
 - Parked: a companion pilot
   ([261225-agents-companion-pilot](../tickets/parked/261225-agents-companion-pilot.md)).
