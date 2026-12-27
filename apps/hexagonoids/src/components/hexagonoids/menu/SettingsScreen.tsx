@@ -17,6 +17,11 @@ export const SettingsScreen: Component = () => {
           on={settings().sound}
           onChange={(sound) => change({ sound })}
         />
+        <MenuSwitch
+          label="Music"
+          on={settings().music}
+          onChange={(music) => change({ music })}
+        />
         <ResetRow />
         <BackRow />
       </div>

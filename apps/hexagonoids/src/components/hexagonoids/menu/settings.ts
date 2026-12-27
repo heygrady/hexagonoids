@@ -41,6 +41,8 @@ export const rocksOfWorld = (ships: ShipCount, level: RockLevel): number =>
 export interface GameSettings {
   /** In every mode of the game. */
   sound: boolean
+  /** Behind all of it, also in the menus. */
+  music: boolean
   /** The world that the arena is on. If it is not open any more, that is Home. */
   arenaWorld: WorldId
   /** How many other ships there are in the arena, on every world. The board has a line for each of ten. */
@@ -59,6 +61,7 @@ export interface GameSettings {
 
 const DEFAULT_SETTINGS: GameSettings = {
   sound: true,
+  music: true,
   arenaWorld: 'home',
   opponents: 8,
   rocks: 'medium',
@@ -87,11 +90,12 @@ const isGame = (value: unknown): value is GameType =>
 export function loadSettings(): GameSettings {
   const stored = readStored(SETTINGS_KEY)
   const saved = isRecord(stored) ? stored : {}
-  const { sound, arenaWorld, opponents, rocks } = saved
+  const { sound, music, arenaWorld, opponents, rocks } = saved
   const { ships, overseerRocks, campaignRocks, lastGame } = saved
   const other = DEFAULT_SETTINGS
   return {
     sound: typeof sound === 'boolean' ? sound : other.sound,
+    music: typeof music === 'boolean' ? music : other.music,
     arenaWorld: isWorldId(arenaWorld) ? arenaWorld : other.arenaWorld,
     opponents: isNumberOfOpponents(opponents) ? opponents : other.opponents,
     rocks: isRockLevel(rocks) ? rocks : other.rocks,

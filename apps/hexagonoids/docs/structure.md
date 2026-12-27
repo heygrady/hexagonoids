@@ -433,7 +433,7 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
 `sound/Sounds.tsx`, made of parts from `@heygrady/solid-tone`.
 
 - **Loading.** Browsers block sound until the first key press or click. So `LazyAudio` in
-  `sound/GameSound.tsx` loads Tone.js and the sounds only then, and not at all while the sound is off.
+  `sound/GameSound.tsx` loads Tone.js and the sounds only then, and not at all while sound and music are off.
 - **The thruster** is held as long as the ship's engine burns. A crash, a pause and scrolling the game out
   of view all release it. There are no pictures in a pause or out of view, so an effect does that, not the next one.
 - **Other ships** have voices of their own, so ten of them never cut off a sound of the player's. The closer
@@ -442,6 +442,18 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
   player's own. After a round one hears what is near the camera.
 - **When audio fails,** the page says so in the console and the game goes on in silence. That covers a
   browser without Web Audio, sounds that do not download and a sound that breaks while it plays.
+
+### Music
+
+`music/GameMusic.tsx` plays one piece of music behind the menus and all games. It loads with the sounds, and is there until the page
+closes. So no round and no game starts it again. The settings have a switch for it and one for the sounds, and each works alone.
+
+- **A way of its own.** The sounds go through a limiter on their way to the speakers, which would push them down as soon as music
+  went through it too. So the music goes to the speakers by itself, and no sound changes by one bit.
+- **Room for the sounds.** `music/MusicRoomNode.ts` listens to how loud the sounds are, and takes up to 5 dB off the music. That happens
+  on the audio thread, so it is never late.
+- **In a pause** the music goes on, quieter and without its highs. In a hidden tab it stops, and goes on where it was.
+- **When it fails,** the console says so, and the sounds go on.
 
 ## Cells
 

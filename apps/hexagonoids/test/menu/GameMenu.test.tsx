@@ -641,17 +641,21 @@ describe('after the last crash', () => {
   })
 })
 
-it('turns sound off in the settings, and remembers it', async () => {
+it('turns sound and music off in the settings, and remembers it', async () => {
   await start()
   press('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
   expect(screen.getByRole('switch', { name: 'Sound' })).toBeChecked()
   press(' ')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: 'Music' })).toBeChecked()
+  press('ArrowDown', ' ')
+  expect(screen.getByRole('switch', { name: 'Music' })).not.toBeChecked()
 
   cleanUpGame()
   await start()
   click('Settings')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: 'Music' })).not.toBeChecked()
 })
 
 describe('arena', () => {

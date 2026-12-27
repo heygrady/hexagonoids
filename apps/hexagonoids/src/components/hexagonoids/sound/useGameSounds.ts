@@ -30,10 +30,13 @@ const releaseEngines = () => {
 }
 
 /**
- * Plays sounds as things happen in the game. What the player does is loud. What other ships do is quiet, and
+ * Plays sounds as things happen in the game, while `isOn`. What the player does is loud. What other ships do is quiet, and
  * nothing is heard of ships that are far away.
  */
-export function useGameSounds(paused: () => boolean): void {
+export function useGameSounds(
+  paused: () => boolean,
+  isOn: () => boolean
+): void {
   const engine = useEngine()
   const { map, view } = useFrame()
   /**
@@ -42,9 +45,12 @@ export function useGameSounds(paused: () => boolean): void {
    */
   let ear: SpatialPoint | undefined
 
+  const playOwn = (id: SoundId) => {
+    if (isOn()) play(id)
+  }
   const playFrom = (id: SoundId, place: SpatialPoint) => {
     const loudness = ear === undefined ? 0 : loudnessAt(ear, place)
-    if (loudness > 0) playSoftly(id, loudness)
+    if (isOn() && loudness > 0) playSoftly(id, loudness)
   }
 
   useEngineEvent('onCollision', (a, b, type) => {
@@ -55,7 +61,7 @@ export function useGameSounds(paused: () => boolean): void {
       const rock = rocks.get(b.id)
       if (rock == null || bullet == null) return
       const id = ROCK_BREAKS[rock.size]
-      if (isOwn(bullet)) play(id)
+      if (isOwn(bullet)) playOwn(id)
       else playFrom(id, rock)
       return
     }
@@ -63,10 +69,11 @@ export function useGameSounds(paused: () => boolean): void {
     for (const { id } of [a, b]) {
       const ship = ships.get(id)
       if (ship == null) continue
-      if (isOwn(ship)) play('ship-destroyed')
+      if (isOwn(ship)) playOwn('ship-destroyed')
       // A ship that the player shot down is worth a bang.
-      else if (bullet != null && isOwn(bullet)) play('other-ship-destroyed')
-      else playFrom('other-ship-destroyed', ship)
+      else if (bullet != null && isOwn(bullet)) {
+        playOwn('other-ship-destroyed')
+      } else playFrom('other-ship-destroyed', ship)
     }
   })
 
@@ -97,7 +104,7 @@ export function useGameSounds(paused: () => boolean): void {
       const thrusts = players.get(ship.playerId)?.thrustPressedAt != null
 
       if (isOwn(ship)) {
-        if (isShot) play('shot')
+        if (isShot) playOwn('shot')
         isThrusting = thrusts
       } else if (ear !== undefined) {
         if (isShot) playFrom('other-shot', ship)
@@ -105,18 +112,18 @@ export function useGameSounds(paused: () => boolean): void {
       }
     }
 
-    if (isThrusting) hold('thruster')
+    if (isThrusting && isOn()) hold('thruster')
     else release('thruster')
-    if (isOtherThrusting) hold('other-thruster')
+    if (isOtherThrusting && isOn()) hold('other-thruster')
     else release('other-thruster')
   })
 
   // There are no pictures in a pause or out of view, so nothing above lets go of the engines then.
   const inView = useInView()
   createEffect(
-    () => paused() || !inView(),
-    (standsStill) => {
-      if (standsStill) releaseEngines()
+    () => paused() || !inView() || !isOn(),
+    (isSilent) => {
+      if (isSilent) releaseEngines()
     }
   )
   onCleanup(releaseEngines)

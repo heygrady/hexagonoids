@@ -68,6 +68,8 @@ To see that a change leaves the pictures as they were, play the same game in two
 
 `test/sound/sounds.test.tsx` plays the real sounds into memory and measures them: how loud, how long, and
 which pitch. `test/sound/GameSound.test.tsx` checks which sound the game asks for, and when.
+`test/music/MusicRoom.test.tsx` renders the sounds with and without the music path. It fails if one sample of a sound is
+different.
 
 ## The game loop
 
