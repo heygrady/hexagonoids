@@ -25,6 +25,9 @@ vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
   mocks.setMusicOn = setMusicOn
   return { useSettings: () => ({ settings: () => ({ music: music() }) }) }
 })
+vi.mock('../../src/components/hexagonoids/music/useMoods', () => ({
+  useMoods: () => () => ({ energy: 0.5, brightness: 0.5, space: 0.5 }),
+}))
 vi.mock('../../src/components/hexagonoids/music/MusicRoom', () => ({
   MusicRoom: (props: { paused: boolean; children: JSX.Element }) => {
     mocks.room = props

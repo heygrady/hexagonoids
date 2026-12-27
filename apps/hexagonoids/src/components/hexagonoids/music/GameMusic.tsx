@@ -15,6 +15,7 @@ import {
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { useSettings } from '../menu/SettingsProvider'
 import { MusicRoom } from './MusicRoom'
+import { useMoods } from './useMoods'
 
 const Song = lazy(() => import('./Song'))
 
@@ -37,6 +38,7 @@ function createTabInFront() {
 export const GameMusic: Component = () => {
   const { paused } = useGameScreen()
   const { settings } = useSettings()
+  const moods = useMoods()
   const isInFront = createTabInFront()
   const isPlaying = () => settings().music && isInFront()
   const isLoaded = createMemo((before?: boolean) => before || isPlaying())
@@ -48,7 +50,7 @@ export const GameMusic: Component = () => {
         <Destination>
           <MusicRoom sounds={sounds} paused={paused()}>
             <Loading>
-              <Song playing={isPlaying()} />
+              <Song playing={isPlaying()} moods={moods()} />
             </Loading>
           </MusicRoom>
         </Destination>

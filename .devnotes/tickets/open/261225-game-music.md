@@ -20,7 +20,7 @@ only says when it plays, and how. [How it works](../../../apps/hexagonoids/docs/
 - [ ] It is measured with music on and off, at 120 pictures a second and with six training workers: late pictures, processor time,
       download.
 - [ ] A late note is left out, and not played late.
-- [ ] Moods: it gets busier with rocks and ships near the player, over many seconds. The menus are calm. Each world has a brightness and a
+- [x] Moods: it gets busier with rocks and ships near the player, over many seconds. The menus are calm. Each world has a brightness and a
       space of its own. Nothing ever jumps.
 - [ ] The owner has heard it.
 
@@ -34,9 +34,10 @@ only says when it plays, and how. [How it works](../../../apps/hexagonoids/docs/
    them all (`yarn pack`), keep the files out of git, and name them with `file:` in the app and in `resolutions` of the root. Then
    `test/music/MusicRoom.test.tsx` and `test/sound/` say if a sound has changed.
 3. **Speed.** Play the arena with a recording build. `framesDrawn` in the telemetry has the late pictures of each 10 s.
-4. **Moods.** A plain function of the engine's state, once a second. The targets glide inside `<Soundtrack>`.
+4. **Moods.** `music/moods.ts` has them, and `Song` gets them. Listen if they are right: the numbers are first guesses.
 
 ## Log
 
 - 2026-12-25: filed and parked by the owner. It waited for an app to write music with.
 - 2026-12-26: taken up. The game's side works with a stand-in: loading, both switches, pause, hidden tab, and room for the sounds.
+- 2026-12-26: moods. The telemetry says for each ten seconds if music played, so a session with both compares itself.

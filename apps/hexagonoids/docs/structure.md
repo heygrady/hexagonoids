@@ -453,6 +453,9 @@ closes. So no round and no game starts it again. The settings have a switch for 
 - **Room for the sounds.** `music/MusicRoomNode.ts` listens to how loud the sounds are, and takes up to 5 dB off the music. That happens
   on the audio thread, so it is never late.
 - **In a pause** the music goes on, quieter and without its highs. In a hidden tab it stops, and goes on where it was.
+- **Moods.** `music/moods.ts` looks at the game once a second. The more rocks and ships are near the camera, the more energy the
+  music has. The menus are calm, and each world has a brightness and a space of its own. It takes about 6 s to get busier and 14 s
+  to calm down, so nothing jumps.
 - **When it fails,** the console says so, and the sounds go on.
 
 ## Cells
