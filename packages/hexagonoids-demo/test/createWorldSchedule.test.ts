@@ -145,4 +145,60 @@ describe('createWorldSchedule', () => {
     )
     expect(resumedWorlds).toHaveLength(8)
   })
+
+  it('snapshots Hall-of-Fame opponents deterministically, filters their scores, and persists across save/restore', async () => {
+    const genomes = Array.from({ length: 4 }, (_, i): GenomeEntry => [
+      0,
+      i,
+      { id: `g-${i}` } as unknown as AnyGenome,
+    ])
+    const seenWorlds: number[][] = []
+    const makeContext = (): Partial<EvaluationSchedulerContext> => ({
+      rng: createRNG('hof'),
+      evaluateGroup: async (group): Promise<EvaluationResult[]> => {
+        seenWorlds.push(group.map(([species]) => species))
+        return group.map(([speciesIndex, organismIndex]) => ({
+          speciesIndex,
+          organismIndex,
+          fitness: speciesIndex < 0 ? 999 : organismIndex * 10,
+        }))
+      },
+    })
+
+    const schedule = createWorldSchedule({
+      rounds: 1,
+      networks: 4,
+      hallOfFame: { snapshotGenerations: [1, 2], maxOpponents: 2 },
+    })
+
+    // Gen 1: no opponents yet; snapshots organism 3 (highest fitness 30).
+    const gen1 = await Array.fromAsync(
+      schedule.evaluate(makeContext() as EvaluationSchedulerContext, genomes)
+    )
+    expect(seenWorlds[0]).toEqual([0, 0, 0, 0])
+    expect(gen1).toHaveLength(4)
+
+    // Gen 2: 1 frozen opponent appended (speciesIndex -1), filtered from yielded scores.
+    const gen2 = await Array.fromAsync(
+      schedule.evaluate(makeContext() as EvaluationSchedulerContext, genomes)
+    )
+    expect(seenWorlds[1]).toEqual([0, 0, 0, 0, -1])
+    expect(gen2).toHaveLength(4)
+    expect(gen2.every(([species]) => species === 0)).toBe(true)
+
+    // Save & restore preserves both frozen opponents.
+    const saved = schedule.save?.((g) => ({ saved: g }))
+    const resumed = createWorldSchedule({
+      rounds: 1,
+      networks: 4,
+      hallOfFame: { snapshotGenerations: [1, 2], maxOpponents: 2 },
+    })
+    resumed.restore?.(saved, (s) => (s as { saved: AnyGenome }).saved)
+
+    const gen3 = await Array.fromAsync(
+      resumed.evaluate(makeContext() as EvaluationSchedulerContext, genomes)
+    )
+    expect(seenWorlds[2]).toEqual([0, 0, 0, 0, -1, -1])
+    expect(gen3).toHaveLength(4)
+  })
 })

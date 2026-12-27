@@ -17,6 +17,8 @@ import {
 import {
   type AdaptiveGamesOptions,
   createWorldSchedule,
+  DEFAULT_HALL_OF_FAME,
+  type HallOfFameOptions,
 } from './createWorldSchedule.js'
 
 export interface TrainingOptions extends Pick<
@@ -42,6 +44,11 @@ export interface TrainingOptions extends Pick<
    * Defaults to `true` when `games` is omitted and `alone` is `false`.
    */
   adaptiveGames?: boolean | AdaptiveGamesOptions | undefined
+  /**
+   * Include frozen Hall-of-Fame opponents (up to 2 past champions, snapshotted at gens 20 & 60 by default)
+   * alongside current peers in arena training worlds. Defaults to `true` when `alone` is `false`.
+   */
+  hallOfFame?: boolean | HallOfFameOptions | undefined
   /** A flight stops after this many steps, if the ship still flies then. */
   maxTicks?: number | undefined
   /** They learn on this world. Home by default. */
@@ -78,6 +85,7 @@ export function createTraining({
   goal,
   games,
   adaptiveGames,
+  hallOfFame,
   maxTicks = goal === 'miner' ? MINER_MAX_TICKS : undefined,
   world,
   alone = false,
@@ -99,6 +107,14 @@ export function createTraining({
             ? { minGames: DEFAULT_GAMES }
             : undefined
 
+  const resolvedHallOfFame: HallOfFameOptions | undefined = alone
+    ? undefined
+    : hallOfFame === false
+      ? undefined
+      : hallOfFame === true || hallOfFame === undefined
+        ? { ...DEFAULT_HALL_OF_FAME }
+        : hallOfFame
+
   return new EvolutionSession({
     ...sessionOptions,
     ...algorithmSettings(method),
@@ -116,6 +132,9 @@ export function createTraining({
           flightsPerWorld,
           ...(resolvedAdaptive !== undefined && {
             adaptiveGames: resolvedAdaptive,
+          }),
+          ...(resolvedHallOfFame !== undefined && {
+            hallOfFame: resolvedHallOfFame,
           }),
           initialGeneration: checkpointGeneration(sessionOptions.checkpoint),
         }),

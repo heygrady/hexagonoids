@@ -3,6 +3,7 @@ import {
   extractLinkWeights,
   type OptimizerState,
   polishChampionAsync,
+  pruneChampionLinks,
   SUPPORTED_ALGORITHMS,
 } from '@heygrady/hexagonoids-demo'
 import {
@@ -62,15 +63,18 @@ const METHODS: Record<GoalName, AlgorithmName> = {
   generalist: 'CPPN',
 }
 
-/** Hybrid CPPN → SNES starts once a population has matured past this generation. */
-const HYBRID_START_GENERATION = 60
-/** Run a short SNES polish burst every N generations once hybrid mode is active. */
-const SNES_CADENCE = 5
-const SNES_BURST_STEPS = 2
+/**
+ * Pure CPPN (with Hall-of-Fame opponents) runs until this generation.
+ * Once reached, weak links are pruned once and training transitions cleanly to
+ * long, uninterrupted SNES polishing with persisted adapted `sigma`.
+ */
+const SNES_START_GENERATION = 60
 const SNES_POPULATION_SIZE = 20
 const SNES_WORLD_SIZE = 20
 const SNES_GAMES = 20
 const SNES_ROUNDS = 2
+const SNES_PRUNE_MIN_WEIGHT = 0.05
+const SNES_PRUNE_MIN_LINKS = 40
 
 /** Keep existing SNES state only when it still matches the champion's link count. */
 function compatibleOptimizerState(
@@ -123,73 +127,139 @@ async function pilotTraining(id: PopulationId): Promise<EvolutionSession> {
     }
   }
 
+  let snesStopped = false
   let polishRuns = 0
-  const polishIfReady = async (champion: Champion): Promise<Champion> => {
-    if (champion.generation < HYBRID_START_GENERATION) return champion
-    if (champion.generation % SNES_CADENCE !== 0) {
-      return bestPolished !== undefined &&
-        bestPolished.fitness >= champion.fitness
-        ? { ...bestPolished, generation: champion.generation }
-        : champion
-    }
-    const baseState = compatibleOptimizerState(optimizerState, champion)
-    try {
-      const result = await polishChampionAsync(champion, {
+
+  /**
+   * Runs uninterrupted SNES polishing from `baseChampion`, preserving adapted per-weight
+   * `sigma` in `optimizerState` across lessons and advancing `generation` monotonically.
+   */
+  const evolveWithSnes = async (
+    baseChampion: Champion,
+    limits: Parameters<EvolutionSession['evolve']>[0]
+  ): Promise<'finished' | 'patience' | 'time' | 'stopped'> => {
+    snesStopped = false
+    const compatible = compatibleOptimizerState(optimizerState, baseChampion)
+    // One-shot dead-link trim when first entering SNES (or when resuming without compatible state).
+    const activeChampion =
+      compatible !== undefined
+        ? baseChampion
+        : pruneChampionLinks(baseChampion, {
+            minWeight: SNES_PRUNE_MIN_WEIGHT,
+            minLinks: SNES_PRUNE_MIN_LINKS,
+          })
+    let state = compatible
+    let latestChampion = activeChampion
+    let bestFitness = activeChampion.fitness
+    let bestGeneration = activeChampion.generation
+    const maxGenerations = limits?.generations ?? Number.POSITIVE_INFINITY
+    const secondsLimit = limits?.secondsLimit ?? Number.POSITIVE_INFINITY
+    const patience = limits?.patience ?? Number.POSITIVE_INFINITY
+    const startedAt = performance.now()
+    let reason: 'finished' | 'patience' | 'time' | 'stopped' = 'finished'
+
+    trial = undefined
+    for (let step = 0; step < maxGenerations; step++) {
+      if (snesStopped) {
+        reason = 'stopped'
+        break
+      }
+      const result = await polishChampionAsync(latestChampion, {
         optimizer: 'SNES',
-        state: baseState,
+        state,
         goal,
         world,
         populationSize: SNES_POPULATION_SIZE,
         worldSize: SNES_WORLD_SIZE,
         games: SNES_GAMES,
         rounds: SNES_ROUNDS,
-        steps: SNES_BURST_STEPS,
-        preserveGeneration: true,
+        steps: 1,
         seed: rng.derive(`${id}:snes:${polishRuns++}`).toSeed(),
       })
+      state = result.state
       optimizerState = result.state
-      if (
-        bestPolished === undefined ||
-        result.champion.fitness >= bestPolished.fitness
-      ) {
-        bestPolished = result.champion
+      latestChampion = result.champion
+      bestPolished = result.champion
+      if (latestChampion.fitness > bestFitness) {
+        bestFitness = latestChampion.fitness
+        bestGeneration = latestChampion.generation
       }
-      return bestPolished.fitness >= champion.fitness
-        ? { ...bestPolished, generation: champion.generation }
-        : champion
-    } catch {
-      return champion
+      const report: GenerationReport = {
+        number: latestChampion.generation,
+        champion: latestChampion,
+        best: latestChampion,
+        species: 1,
+        elapsedMs: performance.now() - startedAt,
+        averages,
+        ...(origin !== undefined && { origin }),
+      }
+      trial ??= tryChampion(latestChampion)
+      await session.onGeneration?.(report)
+      if (snesStopped) {
+        reason = 'stopped'
+        break
+      }
+      if (latestChampion.generation - bestGeneration >= patience) {
+        reason = 'patience'
+        break
+      }
+      if ((performance.now() - startedAt) / 1000 >= secondsLimit) {
+        reason = 'time'
+        break
+      }
     }
+
+    await trial
+    const baseCheckpoint = session.checkpoint ?? latestSavedCheckpoint
+    if (baseCheckpoint !== undefined) {
+      await savePopulation(
+        id,
+        {
+          ...baseCheckpoint,
+          generation: latestChampion.generation,
+          champion: latestChampion,
+        },
+        {
+          averages,
+          ...(origin !== undefined && { origin }),
+          ...(optimizerState !== undefined && { optimizerState }),
+        }
+      )
+    }
+    return reason
   }
+
+  let latestSavedCheckpoint = session.checkpoint
 
   let trial: Promise<void> | undefined
   session.onGeneration = async (generation: GenerationReport) => {
-    const champion = await polishIfReady(generation.champion)
-    generation.champion = champion
-    trial ??= tryChampion(champion)
+    trial ??= tryChampion(generation.champion)
     generation.averages = averages
     if (origin !== undefined) generation.origin = origin
   }
+  const stop = session.stop.bind(session)
+  session.stop = async () => {
+    snesStopped = true
+    await stop()
+  }
   const evolve = session.evolve.bind(session)
   session.evolve = async (limits) => {
+    const startChampion = bestPolished ?? latestSavedCheckpoint?.champion
+    if (
+      startChampion !== undefined &&
+      startChampion.generation >= SNES_START_GENERATION
+    ) {
+      return evolveWithSnes(startChampion, limits)
+    }
+
     trial = undefined
     const { checkpoint: old } = session
     const reason = await evolve(limits)
     await trial
     const { checkpoint } = session
     if (checkpoint !== undefined && checkpoint !== old) {
-      const savedCheckpoint =
-        bestPolished !== undefined &&
-        bestPolished.fitness >= checkpoint.champion.fitness
-          ? {
-              ...checkpoint,
-              champion: {
-                ...bestPolished,
-                generation: checkpoint.generation,
-              },
-            }
-          : checkpoint
-      await savePopulation(id, savedCheckpoint, {
+      latestSavedCheckpoint = checkpoint
+      await savePopulation(id, checkpoint, {
         averages,
         ...(origin !== undefined && { origin }),
         ...(optimizerState !== undefined && { optimizerState }),

@@ -1,10 +1,13 @@
 import {
   getPackedPhenotype,
   INPUT_COUNT,
+  setAcceleratedRunner,
+  tryAutoLoadNodeRunner,
 } from '@heygrady/hexagonoids-environment'
+import { Activation, NodeType, toNodeKey } from '@neat-evolution/core'
 import { championExecutor } from '@neat-evolution/evolution-session'
 import { algorithms } from '@neat-evolution/evolution-session/algorithms'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { createTraining } from '../src/createTraining.js'
 import {
@@ -13,6 +16,7 @@ import {
   type OptimizerName,
   polishChampion,
   polishChampionAsync,
+  pruneChampionLinks,
   type WorldEvaluationTask,
 } from '../src/polish.js'
 
@@ -173,5 +177,146 @@ describe('polishChampion', () => {
         4
       )
     ).toHaveLength(4)
+  })
+})
+
+describe('pruneChampionLinks', () => {
+  afterEach(() => {
+    tryAutoLoadNodeRunner('auto')
+  })
+
+  it('drops weak links while preserving output connectivity, minLinks floor, and removing orphan hidden nodes', async () => {
+    const training = createTraining({
+      method: 'CPPN',
+      goal: 'hunter',
+      populationSize: 8,
+      games: 2,
+      maxTicks: 60,
+      seed: 'prune-base',
+    })
+    await training.evolve({ generations: 1 })
+    const base = training.checkpoint?.champion
+    if (base == null) throw new Error('Expected base champion')
+
+    const synthetic = structuredClone(base)
+    const factory = synthetic.genome.factoryOptions as {
+      hiddenNodes: Array<[number, number, Activation]>
+      links: Array<[number, number, number, number]>
+    }
+    const in0 = toNodeKey(NodeType.Input, 0)
+    const out0 = toNodeKey(NodeType.Output, 0)
+    const out1 = toNodeKey(NodeType.Output, 1)
+    const hidUsed = toNodeKey(NodeType.Hidden, 900)
+    const hidOrphan = toNodeKey(NodeType.Hidden, 901)
+
+    factory.hiddenNodes = [
+      [900, 0, Activation.Sigmoid],
+      [901, 0, Activation.Sigmoid],
+    ]
+    factory.links = [
+      [in0, hidUsed, 0.8, 1],
+      [hidUsed, out0, 0.7, 2],
+      // Weakest output-1 link must still be preserved for output connectivity.
+      [in0, out1, 0.01, 3],
+      // Weak link referencing orphan hidden node should be dropped along with the node.
+      [in0, hidOrphan, 0.005, 4],
+      [hidOrphan, out0, 0.004, 5],
+      [in0, out0, -0.02, 6],
+    ]
+
+    const pruned = pruneChampionLinks(synthetic, {
+      minWeight: 0.05,
+      minLinks: 2,
+    })
+    const prunedFactory = pruned.genome.factoryOptions as {
+      hiddenNodes: Array<[number, number, number]>
+      links: Array<[number, number, number, number]>
+    }
+
+    expect(prunedFactory.links).toHaveLength(3)
+    expect(prunedFactory.links.map((l) => l[3])).toEqual([1, 2, 3])
+    expect(prunedFactory.hiddenNodes.map((n) => n[0])).toEqual([900])
+
+    // Enforces minLinks floor when fewer links exceed minWeight.
+    const floored = pruneChampionLinks(synthetic, {
+      minWeight: 10,
+      minLinks: 4,
+    })
+    expect(extractLinkWeights(floored)).toHaveLength(4)
+
+    // Still executes cleanly with packedPhenotype v1.
+    const executor = championExecutor(algorithms.CPPN, pruned)
+    expect(getPackedPhenotype(executor)?.version).toBe(1)
+  })
+
+  it('uses accelerated flyTogetherBatch in polishChampion and polishChampionAsync when available', async () => {
+    const training = createTraining({
+      method: 'CPPN',
+      goal: 'hunter',
+      populationSize: 8,
+      games: 2,
+      maxTicks: 60,
+      seed: 'batch-polish-base',
+    })
+    await training.evolve({ generations: 1 })
+    const base = training.checkpoint?.champion
+    if (base == null) throw new Error('Expected base champion')
+
+    let batchCalls = 0
+    let singleCalls = 0
+    setAcceleratedRunner({
+      kind: 'napi',
+      flyTogether: (phenotypes) => {
+        singleCalls++
+        return {
+          metrics: phenotypes.map(() => []),
+          closeCallShares: phenotypes.map(() => null),
+        }
+      },
+      flyTogetherBatch: (groups) => {
+        batchCalls++
+        return groups.map((group) => ({
+          metrics: group.map((_, i) => [
+            {
+              score: i + 1,
+              aliveFrames: 10,
+              elapsedTicks: 10,
+              timeAlive: 330,
+              timeMoving: 330,
+              deaths: 1,
+              shotsFired: 1,
+              thrustFrames: 10,
+              fireFrames: 1,
+              leftFrames: 0,
+              rightFrames: 0,
+              distanceTraveled: 1,
+              hits: [],
+            },
+          ]),
+          closeCallShares: group.map(() => 1),
+        }))
+      },
+    })
+
+    const opts = {
+      optimizer: 'SNES' as const,
+      goal: 'hunter' as const,
+      populationSize: 6,
+      worldSize: 4,
+      games: 2,
+      rounds: 2,
+      maxTicks: 40,
+      steps: 2,
+      seed: 'batch-det',
+    }
+    const syncRes = polishChampion(base, opts)
+    const asyncRes = await polishChampionAsync(base, opts)
+
+    expect(singleCalls).toBe(0)
+    expect(batchCalls).toBe(4) // 2 steps * 2 runs
+    expect(extractLinkWeights(asyncRes.champion)).toEqual(
+      extractLinkWeights(syncRes.champion)
+    )
+    expect(asyncRes.state).toEqual(syncRes.state)
   })
 })

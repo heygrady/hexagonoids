@@ -56,6 +56,26 @@ export function roundsForGeneration(
   return Math.max(baseRounds, Math.round(targetGames / safeFlights))
 }
 
+export interface HallOfFameOptions {
+  /** Generations whose top candidate is automatically snapshotted as a frozen opponent. Defaults to `[20, 60]`. */
+  snapshotGenerations?: readonly number[] | undefined
+  /** Maximum number of frozen Hall-of-Fame opponents kept in each world. Defaults to `2`. */
+  maxOpponents?: number | undefined
+  /** Initial frozen opponent genomes to include from the start. */
+  initialOpponents?: readonly AnyGenome[] | undefined
+}
+
+export const DEFAULT_HALL_OF_FAME: {
+  readonly snapshotGenerations: readonly number[]
+  readonly maxOpponents: number
+} = {
+  snapshotGenerations: [20, 60],
+  maxOpponents: 2,
+}
+
+/** Sentinel `speciesIndex` used when appending frozen Hall-of-Fame opponents to a world. */
+const HOF_SPECIES_INDEX = -1
+
 export interface WorldScheduleOptions {
   /** How often each network flies in a world. Each time it has other company. */
   rounds: number
@@ -70,12 +90,45 @@ export interface WorldScheduleOptions {
   flightsPerWorld?: number | undefined
   /** Optional adaptive games schedule that increases rounds for mature populations. */
   adaptiveGames?: AdaptiveGamesOptions | undefined
+  /** Optional Hall-of-Fame opponents snapshotted across generations and appended to every world. */
+  hallOfFame?: HallOfFameOptions | readonly AnyGenome[] | undefined
   /** Generation number to start from (used when resuming from a checkpoint). */
   initialGeneration?: number | undefined
 }
 
 interface SavedWorldScheduleState {
   generation: number
+  hallOfFame?: unknown[]
+}
+
+function resolveHallOfFame(option: WorldScheduleOptions['hallOfFame']): {
+  snapshotGenerations: Set<number>
+  maxOpponents: number
+  opponents: AnyGenome[]
+} | null {
+  if (option === undefined) return null
+  if (Array.isArray(option)) {
+    const initial = option as readonly AnyGenome[]
+    return {
+      snapshotGenerations: new Set<number>(),
+      maxOpponents: Math.max(DEFAULT_HALL_OF_FAME.maxOpponents, initial.length),
+      opponents: [...initial],
+    }
+  }
+  const opts = option as HallOfFameOptions
+  const snapshotGenerations = new Set(
+    opts.snapshotGenerations ?? DEFAULT_HALL_OF_FAME.snapshotGenerations
+  )
+  const maxOpponents = Math.max(
+    0,
+    opts.maxOpponents ?? DEFAULT_HALL_OF_FAME.maxOpponents
+  )
+  const initial = opts.initialOpponents ?? []
+  return {
+    snapshotGenerations,
+    maxOpponents,
+    opponents: initial.slice(-maxOpponents),
+  }
 }
 
 /**
@@ -88,20 +141,38 @@ export function createWorldSchedule({
   evaluateBatch,
   flightsPerWorld = 10,
   adaptiveGames,
+  hallOfFame: hallOfFameOption,
   initialGeneration = 0,
 }: WorldScheduleOptions): EvaluationSchedule {
   let generation = initialGeneration
+  const hof = resolveHallOfFame(hallOfFameOption)
 
   return {
-    save: (): SavedWorldScheduleState => ({ generation }),
-    restore: (saved) => {
-      if (
-        typeof saved === 'object' &&
-        saved !== null &&
-        'generation' in saved &&
-        typeof (saved as { generation: unknown }).generation === 'number'
-      ) {
-        generation = (saved as SavedWorldScheduleState).generation
+    save: (saveGenome): SavedWorldScheduleState => ({
+      generation,
+      ...(hof !== null &&
+        hof.opponents.length > 0 && {
+          hallOfFame: hof.opponents.map((genome) => saveGenome(genome)),
+        }),
+    }),
+    restore: (saved, loadGenome) => {
+      if (typeof saved === 'object' && saved !== null) {
+        if (
+          'generation' in saved &&
+          typeof (saved as { generation: unknown }).generation === 'number'
+        ) {
+          generation = (saved as SavedWorldScheduleState).generation
+        }
+        if (
+          hof !== null &&
+          'hallOfFame' in saved &&
+          Array.isArray((saved as SavedWorldScheduleState).hallOfFame)
+        ) {
+          const loaded = (
+            (saved as SavedWorldScheduleState).hallOfFame ?? []
+          ).map((entry) => loadGenome(entry))
+          hof.opponents = loaded.slice(-hof.maxOpponents)
+        }
       }
     },
     async *evaluate({ rng, evaluateGroup }, genomes) {
@@ -118,13 +189,18 @@ export function createWorldSchedule({
       const entries = [...genomes]
       const deal = rng.derive('deal')
       const worlds: Array<Array<GenomeEntry<AnyGenome>>> = []
+      const hofEntries: Array<GenomeEntry<AnyGenome>> =
+        hof !== null && hof.opponents.length > 0
+          ? hof.opponents.map((genome, idx) => [HOF_SPECIES_INDEX, idx, genome])
+          : []
       for (let round = 0; round < rounds; round++) {
         const line = entries
           .map((entry) => ({ entry, place: deal.gen() }))
           .sort((a, b) => a.place - b.place)
           .map(({ entry }) => entry)
         for (let i = 0; i < line.length; i += networks) {
-          worlds.push(line.slice(i, i + networks))
+          const world = line.slice(i, i + networks)
+          worlds.push(hofEntries.length > 0 ? [...world, ...hofEntries] : world)
         }
       }
 
@@ -143,9 +219,44 @@ export function createWorldSchedule({
             )
       const sums = new Map<string, EvaluationResult>()
       for (const result of results.flat()) {
+        if (result.speciesIndex < 0) continue
         const key = `${result.speciesIndex}:${result.organismIndex}`
         const fitness = sums.get(key)?.fitness ?? 0
         sums.set(key, { ...result, fitness: fitness + result.fitness / rounds })
+      }
+      if (
+        hof !== null &&
+        hof.maxOpponents > 0 &&
+        hof.snapshotGenerations.has(generation) &&
+        sums.size > 0
+      ) {
+        let best: EvaluationResult | undefined
+        for (const candidate of sums.values()) {
+          if (
+            best === undefined ||
+            candidate.fitness > best.fitness ||
+            (candidate.fitness === best.fitness &&
+              (candidate.speciesIndex < best.speciesIndex ||
+                (candidate.speciesIndex === best.speciesIndex &&
+                  candidate.organismIndex < best.organismIndex)))
+          ) {
+            best = candidate
+          }
+        }
+        if (best !== undefined) {
+          const winner = entries.find(
+            ([speciesIndex, organismIndex]) =>
+              speciesIndex === best.speciesIndex &&
+              organismIndex === best.organismIndex
+          )
+          if (winner !== undefined) {
+            const snapshot = winner[2]
+            hof.opponents.push(snapshot)
+            if (hof.opponents.length > hof.maxOpponents) {
+              hof.opponents = hof.opponents.slice(-hof.maxOpponents)
+            }
+          }
+        }
       }
       for (const sum of sums.values()) yield toFitnessData(sum)
     },

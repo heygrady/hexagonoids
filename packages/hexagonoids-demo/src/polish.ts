@@ -1,8 +1,12 @@
-import type { WorldId } from '@heygrady/hexagonoids-engine'
+import { worldOf, type WorldId } from '@heygrady/hexagonoids-engine'
 import {
   createEnvironment,
+  getAcceleratedRunner,
   type GoalName,
+  GOALS,
+  scoreTogetherBatch,
 } from '@heygrady/hexagonoids-environment'
+import { nodeKeyToType, NodeType, toNodeKey } from '@neat-evolution/core'
 import {
   AntitheticES,
   CMAES,
@@ -117,6 +121,107 @@ export interface PolishResult {
 
 interface LinkFactoryShape {
   links?: unknown[]
+  hiddenNodes?: unknown[]
+}
+
+export interface PruneLinksOptions {
+  /** Links with `|weight| < minWeight` are eligible for pruning. Defaults to `0.05`. */
+  minWeight?: number | undefined
+  /** Keep at least this many strongest links. Defaults to `40`. */
+  minLinks?: number | undefined
+}
+
+/**
+ * Drops weak links (`|weight| < minWeight`) from a champion genome while preserving output
+ * connectivity, keeping at least `minLinks` strongest links, and removing any hidden nodes
+ * that lose all incident links.
+ */
+export function pruneChampionLinks(
+  champion: Champion,
+  { minWeight = 0.05, minLinks = 40 }: PruneLinksOptions = {}
+): Champion {
+  const cloned = structuredClone(champion)
+  const factoryOptions = cloned.genome.factoryOptions as
+    | LinkFactoryShape
+    | undefined
+  if (factoryOptions === undefined) return cloned
+  const links = factoryOptions.links
+  if (!Array.isArray(links) || links.length <= minLinks) {
+    return cloned
+  }
+
+  const floor = Math.max(0, Math.min(minLinks, links.length))
+  const getWeight = (entry: unknown): number => {
+    if (isLinkTuple(entry)) return entry[2]
+    if (isLinkObject(entry)) return entry.weight
+    return 0
+  }
+
+  const ranked = links
+    .map((entry, index) => ({ index, absWeight: Math.abs(getWeight(entry)) }))
+    .sort((a, b) => b.absWeight - a.absWeight || a.index - b.index)
+
+  const keep = new Set<number>()
+
+  // 1. Preserve at least the strongest incoming link for every output node present.
+  const outputsCovered = new Set<number>()
+  for (const { index } of ranked) {
+    const entry = links[index]
+    if (isLinkTuple(entry) && typeof entry[1] === 'number') {
+      const toKey = entry[1]
+      if (
+        nodeKeyToType(toKey) === NodeType.Output &&
+        !outputsCovered.has(toKey)
+      ) {
+        outputsCovered.add(toKey)
+        keep.add(index)
+      }
+    }
+  }
+
+  // 2. Keep all links at or above `minWeight`.
+  for (const { index, absWeight } of ranked) {
+    if (absWeight >= minWeight) keep.add(index)
+  }
+
+  // 3. Enforce the `minLinks` floor with the strongest remaining links.
+  if (keep.size < floor) {
+    for (const { index } of ranked) {
+      if (keep.size >= floor) break
+      keep.add(index)
+    }
+  }
+
+  if (keep.size === links.length) {
+    return cloned
+  }
+
+  const keptLinks = links.filter((_, index) => keep.has(index))
+  factoryOptions.links = keptLinks
+
+  // Clean up hidden nodes that no longer appear in any kept link.
+  const hiddenNodes = factoryOptions.hiddenNodes
+  if (Array.isArray(hiddenNodes) && hiddenNodes.length > 0) {
+    const usedNodes = new Set<number>()
+    for (const entry of keptLinks) {
+      if (isLinkTuple(entry)) {
+        if (typeof entry[0] === 'number') usedNodes.add(entry[0])
+        if (typeof entry[1] === 'number') usedNodes.add(entry[1])
+      }
+    }
+    factoryOptions.hiddenNodes = hiddenNodes.filter((nodeData) => {
+      const id =
+        typeof nodeData === 'number'
+          ? nodeData
+          : Array.isArray(nodeData) && typeof nodeData[0] === 'number'
+            ? nodeData[0]
+            : undefined
+      if (id === undefined) return true
+      return usedNodes.has(toNodeKey(NodeType.Hidden, id))
+    })
+  }
+
+  return cloned
 }
 
 function algorithmById(id: string) {
@@ -284,6 +389,27 @@ function applyPolishWorldScores(
   }
 }
 
+function evaluatePolishWorldsBatch(
+  tasks: readonly WorldEvaluationTask[],
+  algorithm: ReturnType<typeof algorithmById>,
+  champion: Champion,
+  goalName: GoalName,
+  flightsPerWorld: number,
+  worldId: WorldId | undefined,
+  maxTicks: number | undefined
+): number[][] {
+  const groups = tasks.map((task) =>
+    task.weights.map((weights) =>
+      championExecutor(algorithm, withLinkWeights(champion, weights))
+    )
+  )
+  const seeds = tasks.map((task) => task.seed)
+  return scoreTogetherBatch(groups, GOALS[goalName], flightsPerWorld, seeds, {
+    ...(maxTicks !== undefined && { maxTicks }),
+    ...(worldId !== undefined && { world: worldOf(worldId) }),
+  })
+}
+
 function finalizePolishStep(
   champion: Champion,
   opt: ContinuousOptimizer,
@@ -410,14 +536,25 @@ export function polishChampion(
     const stepRng = rng.derive(`step:${opt.step}`)
     const candidates = opt.ask(evenPop, stepRng)
     const tasks = buildPolishWorlds(candidates, stepRng, rounds, worldSize)
-    const worldScores = tasks.map((task) => {
-      const groupExecutors = task.weights.map((weights) =>
-        championExecutor(algorithm, withLinkWeights(champion, weights))
-      )
-      return evaluateGroup(groupExecutors, {
-        rng: createRNG(task.seed),
-      })
-    })
+    const worldScores =
+      getAcceleratedRunner()?.flyTogetherBatch !== undefined
+        ? evaluatePolishWorldsBatch(
+            tasks,
+            algorithm,
+            champion,
+            goalName,
+            flightsPerWorld,
+            worldId,
+            maxTicks
+          )
+        : tasks.map((task) => {
+            const groupExecutors = task.weights.map((weights) =>
+              championExecutor(algorithm, withLinkWeights(champion, weights))
+            )
+            return evaluateGroup(groupExecutors, {
+              rng: createRNG(task.seed),
+            })
+          })
     const fitnesses = new Float64Array(evenPop)
     applyPolishWorldScores(fitnesses, tasks, worldScores, rounds)
     completedSteps++
@@ -474,9 +611,24 @@ export async function polishChampionAsync(
   const rng = createRNG(seed)
 
   let worldEvaluator = evaluateWorld
+  let batchEvaluator:
+    | ((tasks: readonly WorldEvaluationTask[]) => number[][])
+    | undefined
   if (worldEvaluator === undefined) {
     const flightsPerWorld = Math.max(1, Math.round(games / rounds))
     const algorithm = algorithmById(champion.algorithm)
+    if (getAcceleratedRunner()?.flyTogetherBatch !== undefined) {
+      batchEvaluator = (tasks) =>
+        evaluatePolishWorldsBatch(
+          tasks,
+          algorithm,
+          champion,
+          goalName,
+          flightsPerWorld,
+          worldId,
+          maxTicks
+        )
+    }
     const environment = createEnvironment({
       goal: goalName,
       games: flightsPerWorld,
@@ -512,20 +664,38 @@ export async function polishChampionAsync(
 
     const stepRng = rng.derive(`step:${opt.step}`)
     completedSteps++
-    const report = await polishStepAsync(
-      champion,
-      opt,
-      stepRng,
-      worldEvaluator,
-      completedSteps,
-      {
-        populationSize,
-        rounds,
-        worldSize,
-        preserveGeneration,
+    let report: PolishStepReport
+    if (batchEvaluator !== undefined) {
+      const evenPop = Math.max(2, populationSize - (populationSize % 2))
+      const candidates = opt.ask(evenPop, stepRng)
+      const tasks = buildPolishWorlds(candidates, stepRng, rounds, worldSize)
+      const worldScores = batchEvaluator(tasks)
+      const fitnesses = new Float64Array(evenPop)
+      applyPolishWorldScores(fitnesses, tasks, worldScores, rounds)
+      report = finalizePolishStep(
+        champion,
+        opt,
+        fitnesses,
+        completedSteps,
         startedAt,
-      }
-    )
+        preserveGeneration
+      )
+    } else {
+      report = await polishStepAsync(
+        champion,
+        opt,
+        stepRng,
+        worldEvaluator,
+        completedSteps,
+        {
+          populationSize,
+          rounds,
+          worldSize,
+          preserveGeneration,
+          startedAt,
+        }
+      )
+    }
     latestChampion = report.champion
     onStep?.(report)
   }

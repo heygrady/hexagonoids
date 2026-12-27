@@ -5,8 +5,10 @@ import {
   type CreatePilot,
   flyTogether,
   scoreTogether,
+  scoreTogetherBatch,
 } from '../../src/evaluation/flyTogether.js'
 import { GOALS } from '../../src/evaluation/goals.js'
+import type { PackedPhenotype } from '../../src/native/packedPhenotype.js'
 import {
   setAcceleratedRunner,
   tryAutoLoadNodeRunner,
@@ -103,5 +105,89 @@ describe('scoreTogether', () => {
     expect(share).toBeLessThan(0.9)
     for (const other of shares) expect(other).toBeCloseTo(share)
     expect([0, 1, 2, 3, 4, 5, 6, 7].map((n) => (n / 8) ** 2)).toContain(share)
+  })
+
+  it('appends Hall-of-Fame opponents to the world and slices returned scores to candidates', () => {
+    const candidates = [presses([1, 1, 0, 1]), presses([1, 0, 0, 0])]
+    const opponents = [presses([1, 1, 0, 1]), presses([1, 0, 1, 1])]
+    const withOpponents = scoreTogether(candidates, GOALS.miner, 4, 'hof-js', {
+      opponents,
+    })
+    expect(withOpponents).toHaveLength(candidates.length)
+
+    const allTogether = scoreTogether(
+      [...candidates, ...opponents],
+      GOALS.miner,
+      4,
+      'hof-js'
+    )
+    expect(withOpponents).toEqual(allTogether.slice(0, candidates.length))
+  })
+})
+
+describe('scoreTogetherBatch', () => {
+  afterEach(() => {
+    tryAutoLoadNodeRunner('auto')
+  })
+
+  it('appends Hall-of-Fame opponents in Rayon batch mode and slices scores to each group candidate count', () => {
+    const seenGroupSizes: number[] = []
+    const mockPacked = (id: number): StaticExecutor => {
+      const forward = () => [0, 0, 0, 0]
+      return {
+        forward,
+        forwardBatch: (batch) => batch.map(forward),
+        packedPhenotype: {
+          version: 1,
+          id,
+        } as unknown as PackedPhenotype,
+      } as StaticExecutor
+    }
+    setAcceleratedRunner({
+      kind: 'napi',
+      flyTogether: () => ({ metrics: [], closeCallShares: [] }),
+      flyTogetherBatch: (groups) => {
+        for (const group of groups) seenGroupSizes.push(group.length)
+        return groups.map((group) => ({
+          metrics: group.map((_, i) => [
+            {
+              score: (i + 1) * 10,
+              aliveFrames: 1000,
+              elapsedTicks: 1000,
+              timeAlive: 30_000,
+              timeMoving: 30_000,
+              deaths: 1,
+              shotsFired: 1,
+              thrustFrames: 1000,
+              fireFrames: 1,
+              leftFrames: 0,
+              rightFrames: 0,
+              distanceTraveled: 1,
+              hits: [{ what: 'rock', points: (i + 1) * 10, speed: 1 }],
+            },
+          ]),
+          closeCallShares: group.map(() => null),
+        }))
+      },
+    })
+
+    const groups = [
+      [mockPacked(1), mockPacked(2)],
+      [mockPacked(3), mockPacked(4), mockPacked(5)],
+    ]
+    const opponents = [mockPacked(90), mockPacked(91)]
+    const results = scoreTogetherBatch(
+      groups,
+      { ...GOALS.miner, closeCalls: false },
+      2,
+      ['batch-0', 'batch-1'],
+      { opponents }
+    )
+    expect(seenGroupSizes).toEqual([4, 5])
+    expect(results).toHaveLength(2)
+    expect(results[0]).toHaveLength(2)
+    expect(results[1]).toHaveLength(3)
+    expect(results[0]).toEqual([10, 20])
+    expect(results[1]).toEqual([10, 20, 30])
   })
 })
