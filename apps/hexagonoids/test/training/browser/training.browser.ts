@@ -219,6 +219,7 @@ describe.each([
         { timeout: 30_000 }
       )
       .toBeGreaterThan(1)
+    const loadsAtStart = loads
     expect(await learning()).toEqual({})
 
     // All ships are away at the start of a game.
@@ -238,7 +239,7 @@ describe.each([
     await page.waitForTimeout(1000)
     await page.keyboard.press('Escape')
     await expect.poll(workers).toEqual([])
-    expect(loads).toBe(1)
+    expect(loads).toBe(loadsAtStart)
 
     await page.reload()
     await arena.click()
