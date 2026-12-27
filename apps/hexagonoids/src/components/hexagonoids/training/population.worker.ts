@@ -169,13 +169,7 @@ for (const method of SUPPORTED_ALGORITHMS) {
   sessions.set(`observe:${method}`, whenNeeded(create))
 }
 
-// Buffer messages until Rust/WASM is loaded so training and champion trials never silently fall back to JS.
-const queued: MessageEvent[] = []
-const buffer = (event: MessageEvent) => {
-  queued.push(event)
-}
-self.addEventListener('message', buffer)
-
+// Load Rust/WASM before calling servePopulations (which signals handler.ready()); fail loudly on error.
 async function start() {
   const wasmResponse = await fetch('/wasm/hexagonoids_wasm.wasm')
   if (!wasmResponse.ok) {
@@ -184,12 +178,8 @@ async function start() {
     )
   }
   setAcceleratedRunner(await createWasmRunner(await wasmResponse.arrayBuffer()))
-  self.removeEventListener('message', buffer)
   if (import.meta.env.TELEMETRY) recordToPage()
   servePopulations(Object.fromEntries(sessions))
-  for (const event of queued) {
-    self.dispatchEvent(new MessageEvent('message', { data: event.data }))
-  }
 }
 
 start().catch((error: unknown) => {

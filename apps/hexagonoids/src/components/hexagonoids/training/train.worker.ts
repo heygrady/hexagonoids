@@ -6,13 +6,7 @@ import {
 import { serveWorker } from '@neat-evolution/evolution-session'
 import { algorithms } from '@neat-evolution/evolution-session/algorithms'
 
-// Buffer any messages until Rust/WASM is loaded; fail loudly instead of silently falling back to JS.
-const queued: MessageEvent[] = []
-const buffer = (event: MessageEvent) => {
-  queued.push(event)
-}
-self.addEventListener('message', buffer)
-
+// Load Rust/WASM before calling serveWorker (which signals handler.ready()); fail loudly on error.
 async function start() {
   const response = await fetch('/wasm/hexagonoids_wasm.wasm')
   if (!response.ok) {
@@ -21,11 +15,7 @@ async function start() {
     )
   }
   setAcceleratedRunner(await createWasmRunner(await response.arrayBuffer()))
-  self.removeEventListener('message', buffer)
   serveWorker({ algorithms: Object.values(algorithms), createEnvironment })
-  for (const event of queued) {
-    self.dispatchEvent(new MessageEvent('message', { data: event.data }))
-  }
 }
 
 start().catch((error: unknown) => {
