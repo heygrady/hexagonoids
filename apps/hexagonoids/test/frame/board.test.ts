@@ -231,11 +231,10 @@ it('says where the envoys are from while it is open, and only then', () => {
   expect(opening?.opacity).toBeLessThan(0.3)
 
   const { labels, ships, words } = wait(1000)
-  expect(whats(labels)).toEqual(['Pale', 'Rust', 'Haze', 'Cinder'])
+  expect(whats(labels)).toEqual(['Pale', 'Rust', 'Haze', 'Cinder', 'You'])
   // Each stands on the line of its ship, between that and the points.
-  const opponents = ships.filter(({ what }) => what !== 'player')
   for (const [i, { bottom, opacity, size, x }] of labels.entries()) {
-    const ship = opponents[i]
+    const ship = ships[i]
     expect(bottom + size / 2).toBeCloseTo(
       (ship?.bottom ?? 0) + (ship?.size ?? 0) / 2
     )

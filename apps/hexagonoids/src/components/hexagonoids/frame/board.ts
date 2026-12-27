@@ -39,7 +39,7 @@ const WIDTH = 7.5
 const SHIP = { size: 1.15, half: 0.6 }
 /** How wide a line is that has words before the points. */
 const WIDTH_OF_WORDS = 12
-/** In the result, the name of its world stands between the ship and the points of an envoy. */
+/** In the result, the name of its world stands between the ship and the points of an envoy, and the player's line says so. */
 const WIDTH_WITH_NAME = 14
 const NAME = { size: 0.75, left: 1.7 }
 
@@ -133,11 +133,12 @@ export function createBoard() {
         const x = RIGHT - (width - SHIP.half) * size
         const ship = { ...style, size: size * SHIP.size }
         pen.ship(mark.ship, x, bottom + size / 2, ship)
-        if (from === undefined || open === 0) continue
+        const label = isMain && hasNames ? 'You' : from
+        if (label === undefined || open === 0) continue
         const left = RIGHT - (width - NAME.left) * size
         const middle = bottom + (size * (1 - NAME.size)) / 2
         const name = { ...style, size: size * NAME.size, opacity: open }
-        pen.wordsFrom(from, left, middle, name)
+        pen.wordsFrom(label, left, middle, name)
       }
       if (!isOpen) return
 

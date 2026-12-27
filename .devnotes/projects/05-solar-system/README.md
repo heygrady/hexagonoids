@@ -8,11 +8,13 @@ pilots, and a person travels from one to the next.
    The work is in [its ticket](../../tickets/open/261226-game-worlds.md).
 2. **A map of the worlds,** on which the overseer flies from one to the next. How it works is in the app's docs too, and the work is in
    [its ticket](../../tickets/open/261226-game-solar-map.md).
+3. **A population for each world.** How it works is in [the app's docs](../../../apps/hexagonoids/docs/structure.md#pilots-that-learn),
+   and the work is in [its ticket](../../tickets/open/261226-game-world-populations.md).
 
 **To try the map:** start the overseer and press V three times. Left and right go from world to world, thrust goes down, and V goes back.
 
 **To try a world in the arena:** `?world=pale` in the address. The names are ultima, pale, brim, cinder, amber, rust, haze, home, deep, halo and
-magnus. No menu says so. There are no high scores away from Home. The pilots of the arena are those that one has.
+magnus. No menu says so. There are no high scores away from Home. All opponents are pilots of that world.
 
 ## What was measured
 
@@ -60,6 +62,27 @@ On Home nothing changed: whole games of every mode, what pilots see and one trai
 
 A screen with 120 pictures a second leaves 8.3 ms for each. The longest single picture took 7.6 ms. The rings of Halo are 5 of the 16 circles that are
 drawn in one go, so they cost nothing that one could measure.
+
+## What the populations showed
+
+Points in a turn of four ships, for two populations of about 310 generations that had learned on Home.
+
+| Question                                          | Hunters              | Generalists          |
+| ------------------------------------------------- | -------------------- | -------------------- |
+| On Home                                           | 3,020 ± 115          | 3,059                |
+| A copy on Ultima, at once                         | 3,247                | 2,615                |
+| A copy on Magnus, at once                         | 3,154                | 2,949                |
+| After 120 generations on Ultima (generalists 80)  | 2,872, on Home 2,678 | 2,799, on Home 2,738 |
+| After 120 generations on Magnus (generalists 80)  | 2,695, on Home 2,797 | 3,030, on Home 3,124 |
+| Eight pilots: the best of the last generation     | 2,892 ± 147          | 2,636 ± 134          |
+| Eight pilots: the last eight champions            | 2,951 ± 161          | 2,666 ± 141          |
+
+- **A copy flies well on any world at once,** and those from a small world can fly on Home. 120 generations on another world changed less
+  than two trainings of the same length differ.
+- **Which eight pilots fly makes no difference.** Any two of them press other keys in at least 17 to 24% of all moments.
+- **The computer.** One world of training takes 95 ms on Home, 43 on Ultima, 52 on Pale and 206 on Magnus.
+- **Each population learns about 2.7 times slower than before,** with 8 opponents: they share the lost ships that three had before.
+- **A browser** with eight new populations held 54 MB on the page, and saved 220 to 250 kB for each.
 
 ## Choices
 

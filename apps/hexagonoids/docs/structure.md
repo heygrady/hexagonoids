@@ -211,7 +211,7 @@ it. The rules of the arena, its pilots and the numbers that tune it are in
   ship looks white where the spotlight is strong. The countdown and the menus stay white. No words of the game have a shadow, an edge or
   a box behind them.
 - **The board** at the top right has a line for each opponent with its points, always in the same order. It is dimmer while that ship is away. After a round it
-  opens into the result, and then it folds up again (`arena/roundFlow.ts` says when).
+  opens into the result, and then it folds up again (`arena/roundFlow.ts` says when). Only while it is open, each line says which world the ship is from.
 - **The page and the hud.** The hud is a part of the picture, so `arena/Scoreboard.tsx` and `training/ArenaProgress.tsx` have the same in
   words for screen readers. They also write into `frame.hud` what the state of the game does not say: how far the pilots are, and what
   they have learned.
@@ -265,7 +265,8 @@ arena. This is different:
 
 - **Living worlds.** `overseer/livingWorld.ts` keeps a copy of each one while the player is somewhere else, and goes on from there. They
   last until the page closes. While nobody looks, they stand still. The overseer goes from one to the next on the map, and comes back
-  to the last one from the menu. Arena and Play stay on Home. The same pilots fly on all worlds for now.
+  to the last one from the menu. The arena stays on Home. Each world has [its own pilots](#pilots-that-learn), and the workers go
+  along with the overseer.
 - **Choices** on `menu/OverseerScreen.tsx`: 10, 30 or 60 ships, and rocks from Low to Max. They change the world that is there.
   Its ships leave or come in, and rocks come in or are not replaced. With 60 ships there is more rock for Low and Medium
   (`rocksOfWorld`).
@@ -346,12 +347,16 @@ never fires a shot.
 
 ## What the browser stores
 
-Two small keys in `localStorage`. The pilots of the arena are in IndexedDB: see [Pilots that learn](#pilots-that-learn).
+Three small keys in `localStorage`. The pilots of the arena are in IndexedDB: see [Pilots that learn](#pilots-that-learn).
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
 | `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
 | `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone and with opponents, with their initials and date | under 2 KB    |
+| `hexagonoids:league`     | the worlds in the order in which they send their next envoy, and for each the points of its last 20 turns in the arena on Home | under 2 KB |
+
+A turn is four ships. Then the points start again. The middle of the 20 turns is what counts (`rowOf` in `league/league.ts`), so that one lucky turn changes
+little. Both the league and the pilots go by the ids of the worlds and are plain data, so something else can read them one day.
 
 A list never grows past 10 scores (`HIGH_SCORES_LENGTH` in `menu/highScores.ts`). Damaged data counts
 as empty. When the browser blocks storage, the game keeps both in memory until the page closes.
@@ -398,7 +403,7 @@ What happens in a game is recorded in `astro dev`, and in a build that was made 
 
 - `telemetry/watchGame.ts` watches ships, rounds, the screen and the pictures. It only reads the engine's state. `GameTelemetry.tsx`
   connects it to the page.
-- `telemetry/watchPopulations.ts` runs in the population worker, and `telemetry/recordLesson.ts` on the page.
+- `telemetry/watchPopulation.ts` runs in the population worker, and `telemetry/recordLesson.ts` on the page.
 - All of them call `record`, and nothing else. Where that goes is not their business.
 
 To record something new, first find the question that it answers, then add it to
@@ -422,13 +427,21 @@ worker behind and goes on after a reload, and that no code of the page ends up i
 
 The page only plays. `startPopulations()` in `training/startPopulations.ts` starts one more worker, `population.worker.ts`.
 It holds the populations, and starts the workers that do the work for all of them: `WORKERS` in that file says how many. A
-population evolves when the page asks for it. The arena has three, a hunter, a miner and a generalist. Observe mode has one
-for each method, always a new one.
+population is loaded when it learns for the first time, and evolves when the page asks for it. Observe mode has one for each method,
+always a new one.
 
-- **How.** `METHODS` in `population.worker.ts` has a method for each population of the arena. All three use NEAT.
-- **Who flies what.** Opponents go around the goals: the first is a hunter, the second a miner, the third a generalist, the
-  fourth a hunter again (`goalOf` in `training/arenaPilots.ts`). So one opponent alone is a hunter. A ship keeps its goal
-  for the whole game, and gets the newest pilot of that population each time it comes back.
+- **A population for each world.** All worlds but Home have one. `worlds/colonies.ts` is the table: what each is good at (hunter, miner or
+  generalist) and which ship it flies. There are seven ships for ten worlds, so three are there twice.
+- **They come from Home.** Before there were worlds, a browser had three populations, one for each goal. A world without a population of its
+  own begins with a copy of the one with its goal, or from nothing if there is none. The three stay as they were, and nothing writes to them
+  except the overseer on Home, where they still live (`sourceOf` in `training/savedPopulations.ts`).
+- **On Home, each opponent is the envoy of a world.** With fewer than ten, those go that have waited longest. `sendEnvoys` in
+  `league/league.ts` keeps the line, and `from` of a player says where it is from.
+- **On another world** all pilots are of that world. Eight copies of one network would all do the same, so eight different ones
+  fly: the best of the last generation, and then the newest champions (`training/crew.ts` is the one place that chooses).
+- **They learn on their own world,** with its radius and its amount of rock, also when they lose a ship on Home.
+- **Who learns at a moment** is decided in one place, `populationOf` in `training/populations.ts`: the population of the ship that
+  was lost. A ship gets the newest pilot of its population each time it comes back.
 - **When.** A population evolves only while one of its ships is away: from a crash until the ship is due back, 4 seconds later, and
   at the start of a game until its last ship comes in. `training/learnOnDeath.ts` decides that. It knows nothing of the page,
   and any game that has pilots can use it: give it who belongs to which population, and call `look` after each step.
@@ -443,25 +456,27 @@ for each method, always a new one.
   - *Current* goes on from the last visit. Its workers start when the arena's screen opens, and end when the player leaves.
     The overseer has the same pilots.
   - *Fresh* starts from nothing in each game of three rounds, and nothing of it is saved. When the player
-    leaves its result or plays again, the workers start again at once.
-  - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A goal that has no heroes yet
+    leaves its result or plays again, the workers start again at once. On Home it has three populations, one for each goal, and no
+    envoys: ten that begin at nothing would hardly learn anything in one game.
+  - *Heroes* are the best pilots so far. They learn nothing, so no worker starts. A population that has no heroes yet
     gets the newest pilot of its population. If there is none of these either, the rule-based pilot flies.
 - **Trials and heroes.** What a champion scored in training is mostly luck, so that does not make it a hero. Each time that a
   population learns, the first champion of that time has a trial: 32 flights in four new worlds, while the workers evolve the
-  next ones (`training/heroes.ts`). It takes the population worker about 40 ms. The best three for each goal, by the points
+  next ones (`training/heroes.ts`). It takes the population worker about 40 ms. The best three of each population, by the points
   of their trials, are the heroes. The hero with the fewest flights flies along, so a lucky trial does not last.
 - **Saved.** `population.worker.ts` saves a population each time that it stops to evolve, together with its newest pilot
   and the averages of the last trials, which the page reads by themselves. `training/savedPopulations.ts` keeps all of it in IndexedDB, and
-  the heroes too. A population is 130 kB with the browser's own gzip, down from 650. A browser without storage trains all
+  the heroes too. A population is 200 to 250 kB with the browser's own gzip, and there are 13 at most. A browser without storage trains all
   the same, until the player leaves the arena. What this neat-js cannot read is ignored. **Raise `VERSION` in that file**
   when a pilot sees, presses or scores something else, so that nobody goes on with pilots that learned another game.
-- **Cleared.** "Clear population" in the settings forgets the saved populations and the heroes, on a second press.
-- **Progress.** `ArenaProgress` shows how many generations the pilots took and how good they are. It counts only the goals
-  that somebody flies for: with one opponent, only the hunters. **"AI average"** is what a pilot makes on the scoreboard in a full
+- **Cleared.** "Clear population" in the settings forgets the populations of the ten worlds, their heroes and the league, on a second
+  press. The three from Home stay, so the worlds begin again with copies of them.
+- **Progress.** `ArenaProgress` shows how many generations the pilots took and how good they are. It counts only the populations
+  that somebody flies for. Generations from before a world had its own population count once, not once for each copy. **"AI average"** is what a pilot makes on the scoreboard in a full
   turn of four ships, before its points go back to 0 (`training/fleet.ts`).
-  - It comes from the trials, in worlds that did not choose the pilot: for each goal the average of the last ten, and then the
-    average of the goals. For heroes it comes from all of their trials.
-  - **In the first minute** there are fewer than ten trials. The number appears when each goal has had its first one, a few
+  - It comes from the trials, in worlds that did not choose the pilot: for each population the average of the last ten, and then the
+    average of the populations. For heroes it comes from all of their trials.
+  - **In the first minute** there are fewer than ten trials. The number appears when each population has had its first one, a few
     seconds into a new game, and until there are ten it is the average of those that there are. So it jumps more at first, and always
     says how good the pilots were a moment ago.
   - The words are in `training/progressWords.ts`.

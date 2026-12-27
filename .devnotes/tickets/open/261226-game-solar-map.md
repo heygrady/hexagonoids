@@ -23,7 +23,6 @@ globe. One step further, all worlds hang on their orbits. [How it works](../../.
 ## Later
 
 - One line under the name, for the league table and the campaign. There is room for it.
-- Each world gets its own pilots. Now the same ones fly on all of them.
 
 ## Log
 

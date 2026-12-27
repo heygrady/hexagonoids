@@ -56,6 +56,8 @@ ends at the first crash, or after two minutes. Each network flies four times in 
 
 - **They start in flight**, in any direction and with up to half of the top speed, so they have to fly from the first second.
 - **The company learns too.** Every ship that a pilot meets is one of its own generation, and that gets harder by itself.
+- **They can learn on any world of the game.** `createTraining({ world })` takes its radius and its amount of rock. A small one has fewer
+  seats (`seatsOn`), or the ships would do nothing but hit each other.
 - **Every generation gets new worlds**, so there is nothing to learn by heart.
 - **It is cheap.** A step of a world is a step of ten flights. A network alone among nine rule-based pilots takes about 30 times as
   long, because these compute more than a network.
