@@ -85,6 +85,18 @@ describe.each(WORLDS)('a flight on $name', ({ world }) => {
     }
   })
 
+  it('has as many opponents as its arena', () => {
+    let most = 0
+    const count: CreatePilot = () => ({
+      fly: ({ ships }) => {
+        most = Math.max(most, ships.size - 1)
+        return keys
+      },
+    })
+    flyTogether(Array(20).fill(count), 2, 'seats', { world })
+    expect(most).toBe(Math.min(10, Math.round(2 * world.radius)))
+  })
+
   it('is worth as much for a pilot who can fly', () => {
     const flights = flyTogether([ruleBased, ruleBased], 12, 'worth', { world })
     const speeds = flights

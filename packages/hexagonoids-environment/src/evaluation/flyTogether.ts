@@ -28,7 +28,7 @@ import { LEARNING_SPEED, push } from './push.js'
 export interface WorldConfig {
   /** The globe that they fly on. */
   world: World
-  /** How many of them fly at once, as opponents of each other. */
+  /** How many of them fly at once, as opponents of each other. By default a small world has fewer, see `seatsOn`. */
   seats: number
   /** A flight ends after this many steps, if the ship still flies then. */
   maxTicks: number
@@ -47,6 +47,13 @@ export const DEFAULT_WORLD: WorldConfig = {
   dtMs: 33,
   startSpeed: LEARNING_SPEED,
 }
+
+/**
+ * How many fly at once on a world. Opponents come in around the person, so a world with half the radius is as full with half
+ * as many. A larger world has no more than Earth: the arena of the game has no more, either.
+ */
+const seatsOn = ({ radius }: World): number =>
+  Math.max(2, Math.min(10, Math.round((10 * radius) / EARTH.radius)))
 
 const PERSON_ID = 'player-1'
 
@@ -78,6 +85,7 @@ export function flyTogether(
 ): GameMetrics[][] {
   const { world, seats, maxTicks, dtMs, startSpeed, onCloseCall } = {
     ...DEFAULT_WORLD,
+    ...(config.world !== undefined && { seats: seatsOn(config.world) }),
     ...config,
   }
   const game = createGame({ seed, world, useFastThrust: true })
