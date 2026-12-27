@@ -11,11 +11,13 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createMap } from '../../src/components/hexagonoids/frame/map'
 import {
   createView,
+  lookAt,
   moveTo,
   tiltAt,
 } from '../../src/components/hexagonoids/frame/view'
 import { easeZoom, nextZoom } from '../../src/components/hexagonoids/frame/zoom'
 import {
+  type CameraPlace,
   FIELD_OF_VIEW,
   MAP_BRIGHTNESS,
   mapDistance,
@@ -25,7 +27,10 @@ import {
   emptyLists,
 } from '../../src/components/hexagonoids/render/instances'
 import {
+  ALL_BODIES,
+  type BodyId,
   placeOf,
+  radiusOf,
   turnOf,
   WORLD_ORDER,
 } from '../../src/components/hexagonoids/worlds/solarSystem'
@@ -77,7 +82,7 @@ function placeIn({ matrices }: { matrices: Float32Array }) {
 }
 
 describe('without the map', () => {
-  it('is the camera of the game, and adds nothing', () => {
+  it('is the camera of the game, and adds nothing but the sky', () => {
     const { view, map, fly, fill } = start()
     fly(500)
     const { rotation, distance } = view
@@ -87,6 +92,9 @@ describe('without the map', () => {
     expect(map.stand()).toBeUndefined()
     expect(map).toMatchObject({ things: 1, glow: 1, isShown: false })
     expect(map.lit).toBe(HOME)
+    expect(fill().signs.count).toBe(0)
+    // Over the poles the ground is all that one sees of Home, and no list has anything.
+    lookAt(view, { x: 0, y: 1, z: 0 })
     const { far, ...others } = fill()
     for (const { count } of [...Object.values(far), ...Object.values(others)]) {
       expect(count).toBe(0)
@@ -97,6 +105,133 @@ describe('without the map', () => {
     const { map } = start()
     map.step(1)
     expect(map.chosen).toBe(HOME)
+  })
+})
+
+describe('the sky', () => {
+  /** Many places on the globe. */
+  const PLACES = Array.from({ length: 150 }, (_, i) => {
+    const y = 1 - (2 * i + 1) / 150
+    const across = Math.sqrt(1 - y * y)
+    return { x: Math.cos(i * 2.4) * across, y, z: Math.sin(i * 2.4) * across }
+  })
+  const eyeOf = ({ rotation, distance }: CameraPlace) =>
+    new Vector3(0, distance, 0).applyRotationQuaternion(rotation)
+
+  it.each(WORLD_ORDER)(
+    'has the bodies where the map has them, from %s',
+    (id) => {
+      const { view, map, fill } = start(worldOf(id))
+      const seen = new Set<BodyId>()
+      for (const zoom of ['normal', 'further', 'globe'] as const) {
+        view.zoom = zoom
+        easeZoom(view, 60_000)
+        for (const place of PLACES) {
+          lookAt(view, place)
+          const { far, circles, signs } = fill()
+          const eye = eyeOf(map.camera())
+          expect(signs.count).toBe(0)
+          expect(circles.count).toBeLessThan(10)
+          expect(far[id].count).toBe(0)
+          for (const other of ALL_BODIES) {
+            const list = far[other]
+            if (list.count === 0) continue
+            seen.add(other)
+            const way = placeIn(list).subtract(eye)
+            const scale = Math.hypot(...list.matrices.subarray(0, 3))
+            // Behind the globe, or a shot at the horizon would be behind the body.
+            const nearest = way.length() - scale * radiusOf(other)
+            expect(nearest).toBeGreaterThan(view.distance + view.world.radius)
+            const onMap = placeOf(other).subtract(placeOf(id))
+            const { x, y, z } = onMap
+              .applyRotationQuaternion(inverse(turnOf(id)))
+              .normalize()
+            const there = way.normalizeToNew()
+            expect(there.x).toBeCloseTo(x)
+            expect(there.y).toBeCloseTo(y)
+            expect(there.z).toBeCloseTo(z)
+          }
+        }
+      }
+      // The nearest of all is one of those that one sees.
+      const nearest = ALL_BODIES.filter((other) => other !== id).toSorted(
+        (a, b) =>
+          placeOf(a).subtract(placeOf(id)).length() -
+          placeOf(b).subtract(placeOf(id)).length()
+      )[0]
+      expect(nearest !== undefined && seen.has(nearest)).toBe(true)
+    }
+  )
+
+  it('has less light than the game, and its lit cells are gone on the map', () => {
+    const { map, view, fly, open, fill } = start()
+    const look = () => {
+      const { far } = fill()
+      const [cells = 0, , , opacity = 0] = far.pale.colors
+      return { cells, opacity, poles: far.pale.strength, count: far.pale.count }
+    }
+    view.zoom = 'globe'
+    easeZoom(view, 60_000)
+    const place = PLACES.find((each) => {
+      lookAt(view, each)
+      return look().count === 1
+    })
+    expect(place).toBeDefined()
+    const inSky = look()
+    expect(inSky.cells).toBe(1)
+    view.zoom = 'normal'
+    open()
+    fly(5000)
+    expect(map.isShown).toBe(true)
+    const onMap = look()
+    expect(onMap.cells).toBeCloseTo(0)
+    expect(inSky.opacity).toBeLessThan(onMap.opacity)
+  })
+
+  it('has rings around Halo, and none of them in front of the game', () => {
+    const { view, map, fly, open, fill } = start(worldOf('halo'))
+    view.zoom = 'globe'
+    easeZoom(view, 60_000)
+    const front = () => {
+      const { circles } = fill()
+      expect(circles.count).toBeGreaterThan(0)
+      return circles.matrices[3]
+    }
+    expect(front()).toBe(1)
+    view.zoom = 'normal'
+    open()
+    fly(5000)
+    expect(map.isShown).toBe(true)
+    // On the map one sees them from outside.
+    expect(front()).toBeCloseTo(0)
+  })
+
+  it('turns into the map without a jump', () => {
+    const { view, map, fly, onScreen, fill } = start()
+    view.zoom = 'globe'
+    easeZoom(view, 60_000)
+    nextZoom(view, true)
+    const last = new Map<BodyId, ReturnType<typeof onScreen>>()
+    let most = 0
+    for (let i = 0; i < 400; i++) {
+      fly(FRAME)
+      const { far } = fill()
+      for (const id of ALL_BODIES) {
+        if (far[id].count === 0) continue
+        const spot = onScreen(placeIn(far[id]))
+        const before = last.get(id)
+        last.set(id, spot)
+        const isInView = ({ x, y, isBefore }: typeof spot) =>
+          isBefore && Math.abs(x) < 1 && Math.abs(y) < 1
+        if (before === undefined || !isInView(before) || !isInView(spot)) {
+          continue
+        }
+        most = Math.max(most, Math.hypot(spot.x - before.x, spot.y - before.y))
+      }
+    }
+    expect(map.isShown).toBe(true)
+    expect(most).toBeGreaterThan(0.005)
+    expect(most).toBeLessThan(0.15)
   })
 })
 

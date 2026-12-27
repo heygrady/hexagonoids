@@ -3,6 +3,9 @@
 import { RADIUS } from '../constants'
 import type { LightColor, WorldLight } from '../worlds/worldLights'
 
+/** What the canvas shows where there is nothing. Most of what one sees there is the page behind it. */
+export const SKY = [15 / 255, 23 / 255, 41 / 255, 0.4 / 255] as const
+
 /** The light that comes from below, and the one from above. They are strongest at the poles. */
 export const FROM_SOUTH = 2
 export const FROM_NORTH = 1.6
@@ -14,6 +17,9 @@ export const LAMP_EXPONENT = 2
 /** The ball under the game has this colour in any light, and shines in it as well. */
 export const GREY = 0x24 / 255
 export const BALL_OPACITY = 0.85
+
+/** A lit cell only takes the light. */
+export const CELL_GREY = 0.6
 
 /** The colour of the light over the camera. Make a new one when it changes. */
 export interface SpotColor {

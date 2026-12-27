@@ -6,7 +6,7 @@
 import type { SpatialPoint } from '@heygrady/hexagonoids-engine'
 
 import type { ShipLook } from '../ship/shipShapes'
-import { BARE_BODIES, type BodyId, WORLD_ORDER } from '../worlds/solarSystem'
+import { ALL_BODIES, type BodyId } from '../worlds/solarSystem'
 import {
   BULLET,
   FLAME_SHAPE,
@@ -156,7 +156,7 @@ export function createLists(): Lists {
     markers: createInstances(ROOM.markers),
     map: {
       far: Object.fromEntries(
-        [...WORLD_ORDER, ...BARE_BODIES].map((id) => [id, createBall()])
+        ALL_BODIES.map((id) => [id, createBall()])
       ) as MapLists['far'],
       sun: createBall(),
       circles: createColoredInstances(ROOM.circles),
@@ -195,7 +195,8 @@ export function addCell(
 /**
  * Add a circle around a point: `q` turns it, and `yaw` says where it starts. `line` is how thick it is, as a share of half of the
  * screen's height. Of the circle, the angles `before` and `after` the start are left out. `fade` is the share of the light that is
- * lost on the other side.
+ * lost on the other side, and `front` the share of what is nearer to the camera than the middle. With a `band`, it is no line but a
+ * band, which goes so far inwards and outwards, as a share of the radius.
  */
 export function addCircle(
   list: ColoredInstances,
@@ -204,18 +205,23 @@ export function addCircle(
   yaw: number,
   radius: number,
   {
-    line,
+    line = 0,
+    band = 0,
     fade = 0,
+    front = 0,
     before = 0,
     after = 0,
-  }: { line: number; fade?: number; before?: number; after?: number },
+  }: Partial<
+    Record<'line' | 'band' | 'fade' | 'front' | 'before' | 'after', number>
+  >,
   [red, green, blue, opacity]: readonly [number, number, number, number]
 ): void {
   const i = list.count
   addInstance(list, q, 0, 0, 0, yaw, radius)
   if (list.count === i) return
-  // The second column is free, because the circle is flat.
-  list.matrices.set([after, before, line, fade], i * 16 + 4)
+  // The second column is free, because the circle is flat. So is the last row.
+  list.matrices.set([front, after, before, line, fade], i * 16 + 3)
+  list.matrices[i * 16 + 11] = band
   list.matrices.set([x, y, z], i * 16 + 12)
   list.colors.set([red, green, blue, opacity], i * 4)
 }

@@ -60,11 +60,18 @@ export const MAP_ROTATION = Quaternion.RotationAxis(
  * From where the lamp shines on a world of the map, from the middle of that and in the space of the map. It is on the side of the sun,
  * but not so far round that one sees much of the night.
  */
-export function mapLampOver(place: Vector3): Vector3 {
-  const camera = Vector3.Up().applyRotationQuaternion(MAP_ROTATION)
-  const sun = place.scale(-1 / place.length())
-  return camera.addInPlace(sun).normalize()
-}
+export const mapLampOver = (place: Vector3): Vector3 =>
+  lampBetween(Vector3.Up().applyRotationQuaternion(MAP_ROTATION), place)
+
+/**
+ * Between the camera and the sun, for a body at a place that is counted from the sun. It is halfway if `sun` is 1, and nearer to the
+ * camera if that is less.
+ */
+export const lampBetween = (
+  toCamera: Vector3,
+  place: Vector3,
+  sun = 1
+): Vector3 => toCamera.subtract(place.scale(sun / place.length())).normalize()
 
 /** On the map the lamp over a world is so many times as bright. */
 export const MAP_BRIGHTNESS = 2.4

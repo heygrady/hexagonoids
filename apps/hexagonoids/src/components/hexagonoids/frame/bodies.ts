@@ -1,14 +1,32 @@
-/** The other bodies of the solar system, and the light on them. Nothing happens there. */
+/**
+ * The other bodies of the solar system: where they are in the sky of a world, and the light on them. Nothing happens there.
+ *
+ * In a game they are so far away that only the way to them counts, and how large they look from there. Both are as on the map. So they
+ * keep their places while the camera flies round, and rise and set behind the globe.
+ */
 
-import { Quaternion, type Vector3 } from '@heygrady/hexagonoids-engine'
+import {
+  Quaternion,
+  Vector3,
+  type World,
+  type WorldId,
+} from '@heygrady/hexagonoids-engine'
 
 import { SPOTLIGHT_HEIGHT } from '../constants'
-import { globeDistance } from '../render/camera'
+import { FIELD_OF_VIEW, globeDistance } from '../render/camera'
 import { addInstance, type BallInstances } from '../render/instances'
-import { colorOfLatitude, lampRange, SUNLIGHT } from '../render/lamps'
+import { colorOfLatitude, lampRange } from '../render/lamps'
 import type { Placement } from '../render/mapScene'
-import { type BodyId, lightedAs, radiusOf } from '../worlds/solarSystem'
-import { WORLD_LIGHTS } from '../worlds/worldLights'
+import {
+  ALL_BODIES,
+  type BodyId,
+  HALO_RINGS,
+  lightedAs,
+  placeOf,
+  radiusOf,
+  SUN_RADIUS,
+} from '../worlds/solarSystem'
+import { type LightColor, WORLD_LIGHTS } from '../worlds/worldLights'
 
 /** Where a body is in the scene, and how large it is there. */
 export interface BodyPlace extends Placement {
@@ -28,6 +46,60 @@ export const inverse = ({ x, y, z, w }: Quaternion): Quaternion =>
   new Quaternion(-x, -y, -z, w)
 
 const DEGREES = 180 / Math.PI
+
+/** How far a body reaches, with all that belongs to it. */
+export const reachOf = (id: BodyId): number =>
+  id === 'halo' ? Math.max(...HALO_RINGS) : radiusOf(id)
+
+/** The way from a world to the nearest surface of all other bodies. */
+function roomAround(id: WorldId): number {
+  const here = placeOf(id)
+  const others = ALL_BODIES.filter((other) => other !== id)
+  return Math.min(
+    here.length() - SUN_RADIUS,
+    ...others.map(
+      (other) => placeOf(other).subtract(here).length() - reachOf(other)
+    )
+  )
+}
+const rooms = new Map<WorldId, number>()
+
+/** So many times as far away and as large, all bodies are behind the globe, and look the same. */
+export function spreadOf(
+  { id, radius }: World,
+  cameraDistance: number
+): number {
+  const room = rooms.get(id) ?? roomAround(id)
+  rooms.set(id, room)
+  return Math.max(1, (cameraDistance + radius + 1) / room)
+}
+
+/** The globe has flat faces. In the middle of one it is lower than this. */
+const LOWEST = 0.9
+
+/** A test for what is in the sky of a game: in the picture, and not behind the globe. */
+export function createSkyTest(
+  { radius }: World,
+  /** The camera in the scene, and the way it looks. */
+  camera: Vector3,
+  ahead: Vector3,
+  aspect: number
+): (place: Vector3, reach: number) => boolean {
+  const corner = Math.atan(Math.tan(FIELD_OF_VIEW / 2) * Math.hypot(1, aspect))
+  const distance = camera.length()
+  const globe = Math.asin((radius * LOWEST) / distance)
+  const angle = (a: Vector3, b: Vector3) =>
+    Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(a, b))))
+  const down = camera.scale(-1 / distance)
+  return (place, reach) => {
+    const way = place.subtract(camera)
+    const far = way.length()
+    if (far <= reach) return true
+    way.scaleInPlace(1 / far)
+    const half = Math.asin(reach / far)
+    return angle(way, ahead) - half < corner && angle(way, down) + half > globe
+  }
+}
 
 function addBall(
   list: BallInstances,
@@ -75,9 +147,8 @@ export function addSun(
   list: BallInstances,
   at: BodyPlace,
   camera: Vector3,
-  brightness: number
+  color: LightColor
 ): void {
   addBall(list, at, camera)
-  const [red, green, blue] = SUNLIGHT
-  list.spot.set([red * brightness, green * brightness, blue * brightness])
+  list.spot.set(color)
 }

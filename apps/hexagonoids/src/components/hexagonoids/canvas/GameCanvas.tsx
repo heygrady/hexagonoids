@@ -149,14 +149,6 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
     }
   )
 
-  // The first world that one enters as the overseer. From there one can fly to the others.
-  createEffect(
-    () => status() === 'running' && screen().game === 'overseer',
-    (isNeeded) => {
-      if (isNeeded) renderer?.prepareMap()
-    }
-  )
-
   const attributes = omit(props, 'children')
   const context = { canvas: () => canvas, inView }
   return (

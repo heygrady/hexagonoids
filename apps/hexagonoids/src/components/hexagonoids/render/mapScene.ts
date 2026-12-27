@@ -1,6 +1,6 @@
 /**
- * The part of the scene that only the map of the worlds shows: the other bodies, the orbits and the names. It is made when it is
- * needed for the first time, and it costs nothing while its lists are empty.
+ * The other bodies of the solar system, in the sky of the game and on the map, and what else only the map shows: the orbits and the names. It
+ * costs nothing while its lists are empty.
  *
  * Nothing here is lit by the lamps, which all shine on the one world that the camera looks at. The other bodies have their light in
  * their shader.
@@ -26,14 +26,14 @@ import {
 import type { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
 
 import {
-  BARE_BODIES,
+  ALL_BODIES,
   type BodyId,
   isBare,
   lightedAs,
   radiusOf,
   SUN_RADIUS,
-  WORLD_ORDER,
 } from '../worlds/solarSystem'
+import { trailsOf } from '../worlds/trails'
 import { type LightColor, WORLD_LIGHTS } from '../worlds/worldLights'
 import { globeShape, lumpShape } from './globe'
 import type { BallInstances, ColoredInstances, MapLists } from './instances'
@@ -47,7 +47,7 @@ import {
   SIGN_VERTEX,
   SUN_FRAGMENT,
 } from './mapShaders'
-import { type Shape, triangleShape } from './shapes'
+import { cellMatrices, type Point, type Shape, triangleShape } from './shapes'
 
 /** Where a world is in the scene, and how it is turned. */
 export interface Placement {
@@ -82,6 +82,9 @@ function circleShape(): Shape {
   }
 }
 
+/** The shade is a little smaller than the globe, so that it hides what is behind that, and not the globe itself. */
+export const SHADE_SIZE = 0.998
+
 /** Shows none of its faces. It only hides what is behind it. */
 export const createShade = (): ShaderMaterial => {
   const keep = { srcFactor: 'zero', dstFactor: 'one' } as const
@@ -97,8 +100,17 @@ export const createShade = (): ShaderMaterial => {
   })
 }
 
-/** The other worlds are in this order: after the ships, and before the globe of the game. */
-export const ORDER = { far: 190, shade: 210, circles: 211, signs: 212 }
+/**
+ * The order in which it is drawn. The globe of the game and its cells come after the other bodies, and before the circles. The words of the hud
+ * are in front of all.
+ */
+export const ORDER = {
+  shade: 180,
+  far: 190,
+  circles: 211,
+  signs: 212,
+  words: 213,
+}
 
 export interface MapScene {
   /** Send the lists. `aspect` is the width of the screen, divided by its height. */
@@ -108,11 +120,44 @@ export interface MapScene {
 /** Smaller than this, a bare body is a lump of rock. */
 const ROUND_FROM = 1
 
-const shapeOf = (id: BodyId): Shape => {
+/** A shape that says of each corner whether it is one of a lit cell. */
+interface Ball extends Shape {
+  uvs: Float32Array
+}
+
+/** The cells begin at the corner `from`. */
+const withCells = (shape: Shape, from = shape.positions.length / 3): Ball => ({
+  ...shape,
+  uvs: Float32Array.from({ length: (shape.positions.length / 3) * 2 }, (_, i) =>
+    i >= from * 2 ? 1 : 0
+  ),
+})
+
+/** A ball, and over it the cells that are lit there. */
+function shapeOf(id: BodyId): Ball {
   const radius = radiusOf(id)
-  return isBare(id) && radius < ROUND_FROM
-    ? lumpShape(radius)
-    : globeShape(radius)
+  const ball =
+    isBare(id) && radius < ROUND_FROM ? lumpShape(radius) : globeShape(radius)
+  if (isBare(id)) return withCells(ball)
+  const [positions, normals] = [[...ball.positions], [...ball.normals]]
+  for (const cell of trailsOf(id)) {
+    const matrices = cellMatrices(cell, radius)
+    for (let i = 0; i < matrices.length; i += 16) {
+      const [x, normal, z, middle] = [0, 4, 8, 12].map((column) => [
+        ...matrices.subarray(i + column, i + column + 3),
+      ]) as [Point, Point, Point, Point]
+      const corner = (side: Point) =>
+        middle.map((part, j) => part + (side[j] ?? 0))
+      positions.push(...middle, ...corner(x), ...corner(z))
+      normals.push(...normal, ...normal, ...normal)
+    }
+  }
+  const shape = {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    indices: Uint32Array.from({ length: positions.length / 3 }, (_, i) => i),
+  }
+  return withCells(shape, ball.positions.length / 3)
 }
 
 export function createMapScene(
@@ -124,12 +169,19 @@ export function createMapScene(
   const balls: Array<[ShaderMaterial, BallInstances]> = []
   const add = (
     name: string,
-    { positions, normals, indices }: Shape,
+    { positions, normals, indices, uvs }: Shape & Partial<Ball>,
     material: ShaderMaterial,
     list: ColoredInstances,
     order: number
   ) => {
-    const mesh = createMeshFromData(engine, name, positions, normals, indices)
+    const mesh = createMeshFromData(
+      engine,
+      name,
+      positions,
+      normals,
+      indices,
+      uvs
+    )
     mesh.material = material
     mesh.renderOrder = order
     setThinInstances(mesh, list.matrices, list.matrices.length / 16)
@@ -161,23 +213,25 @@ export function createMapScene(
   const number = (name: string) =>
     ({ name, type: 'f32', defaultValue: 1 }) as const
 
+  const only = { srcFactor: 'one', dstFactor: 'zero' } as const
   const addBall = (
     name: string,
-    shape: Shape,
+    shape: Ball,
     list: BallInstances,
     fragmentSource: string,
     uniforms: ShaderUniformOption[]
   ) => {
     const ball = material(name, BALL_VERTEX, uniforms, {
       fragmentSource,
-      attributes: ['position', 'normal'],
-      // So that they hide the orbits behind them.
+      attributes: ['position', 'normal', 'uv'],
+      blend: { color: only, alpha: only },
+      // So that they hide what is behind them.
       depthWrite: true,
     })
     add(name, shape, ball, list, ORDER.far)
     balls.push([ball, list])
   }
-  for (const id of [...WORLD_ORDER, ...BARE_BODIES]) {
+  for (const id of ALL_BODIES) {
     const { north, south } = WORLD_LIGHTS[lightedAs(id)]
     addBall(id, shapeOf(id), lists.far[id], BALL_FRAGMENT, [
       ...['eye', 'lamp', 'spot'].map((name) => color(name)),
@@ -186,7 +240,7 @@ export function createMapScene(
       color('south', south),
     ])
   }
-  addBall('sun', globeShape(SUN_RADIUS), lists.sun, SUN_FRAGMENT, [
+  addBall('sun', withCells(globeShape(SUN_RADIUS)), lists.sun, SUN_FRAGMENT, [
     color('eye'),
     color('spot', SUNLIGHT),
   ])

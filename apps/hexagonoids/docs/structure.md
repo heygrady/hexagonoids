@@ -128,10 +128,23 @@ to the world of the game. The name of a world is all that the screen says.
   `mapShaders.ts` too.** That test fails otherwise.
 - **Orbits and rings** are circles in one list. A shader makes their lines equally thick on the screen, however far away they are. The
   orbit of the chosen world leaves room for its name.
-- **`mapScene.ts` makes the shapes** when the first game as the overseer starts, which takes about 0.1 seconds once. Without the map its
-  lists are empty, and the game draws just what it drew before.
+- **`mapScene.ts` makes the shapes** of the other bodies right after the first picture, which takes about 0.05 seconds once. While none of them
+  is in the picture its lists are empty, and the game draws just what it drew before.
 - **Only the world on the screen goes on.** `useGameLoop` does nothing while the camera is at another one, and nothing is heard on the map.
 - The map has room for one more line under the name.
+
+**The sky** has the same bodies, on every world and in every mode. They are the shapes of the map, from the same table, so one sees
+each of them in the direction where the map has it. They stand still, and rise and set because one flies round the globe. Nothing goes on there.
+
+- **They are always behind the globe.** On the map some are nearer than the camera is when it shows the whole globe. So `spreadOf` moves
+  all of them away and makes them larger by the same amount, which looks the same from the camera.
+- **They are dimmer than the game and let the background through,** so that the edge of the globe and the numbers stay easy to read. How much is
+  at the top of `frame/map.ts`. One that would look as small as a shot is left out.
+- **Only what is in the picture gets drawn.** `createSkyTest` leaves out what is outside of it or behind the globe.
+- **The flight to the map begins in the sky.** On the way each body goes from its place there to its place on the map, before the lamps
+  can go to another world.
+- **Halo's own rings** are drawn from Halo too, but only the half that is behind the globe. The other half would be right before one's eyes.
+- **A few cells are lit** on each world, always the same ones (`worlds/trails.ts`). They fade on the way to the map.
 
 **Shapes.** The outlines are plain pairs of numbers in `ship/shipShapes.ts` and `rock/rockShapes.ts`. What is drawn,
 the crash check and the menu's ship all come from them.

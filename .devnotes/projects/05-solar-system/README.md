@@ -8,6 +8,7 @@ pilots, and a person travels from one to the next.
    The work is in [its ticket](../../tickets/open/261226-game-worlds.md).
 2. **A map of the worlds,** on which the overseer flies from one to the next. How it works is in the app's docs too, and the work is in
    [its ticket](../../tickets/open/261226-game-solar-map.md).
+3. **The other worlds in the sky** of each one. The work is in [its ticket](../../tickets/open/261226-game-sky.md).
 
 **To try the map:** start the overseer and press V three times. Left and right go from world to world, thrust goes down, and V goes back.
 
@@ -59,6 +60,19 @@ On Home nothing changed: whole games of every mode, what pilots see and one trai
 A screen with 120 pictures a second leaves 8.3 ms for each. The longest single picture took 7.6 ms. The rings of Halo are 5 of the 16 circles that are
 drawn in one go, so they cost nothing that one could measure.
 
+## What the sky costs
+
+The same way, on Halo and Magnus with the whole globe in view and as many rocks as the overseer has there. Three runs each, with the sky and
+without it, on a very busy machine:
+
+| Where  | The page, median | With the sky  | With the graphics card, median | With the sky  |
+| ------ | ---------------- | ------------- | ------------------------------ | ------------- |
+| Magnus | 0.8 to 0.9 ms    | 0.9 to 1.2 ms | 3.3 to 4.1 ms                  | 3.8 to 4.9 ms |
+| Halo   | 0.6 to 0.9 ms    | 0.7 to 1.0 ms | 1.6 to 4.5 ms                  | 2.0 to 5.9 ms |
+
+So it takes about 0.1 ms of the processor and 0.4 to 1.4 ms with the graphics card, out of 8.3. The slowest pictures say little,
+because other work ran on the machine: 1 in 100 took more than 5 to 20 ms with the sky, and more than 7 to 12 ms without it.
+
 ## Choices
 
 - **Hexagons.** H3 has steps of seven in area, so 2.6 in width. Each world takes the nearest one. Seen on the screen, a hexagon is 1.16 to 1.42
@@ -73,6 +87,10 @@ drawn in one go, so they cost nothing that one could measure.
 - **A world is two lights.** The lamps are those of Home, in the same places, with the same balance between them. Ground, ships and rocks are grey
   and white everywhere. The two colours of a world are strong, 56 to 140 degrees apart and never opposite, so that a third clear one
   appears where they meet, as violet does on Home. They are in `worlds/worldLights.ts`. Pale and Ultima are icy, so they are paler.
+- **In the sky the bodies are half see-through,** and look 0.6 times as large as from their distance on the map. Larger or less see-through ones
+  looked like walls, and one could not see where a dark globe ends in front of a dark giant. Their lamp is nearer to the camera than on the
+  map, or most of them would show their night side.
+- **No stars.** A small one looks like a shot. Something is in the sky from about half of all places with the whole globe in view.
 - **One tweak: how strong all lamps are.** It is 1 on most. Halo and Deep have 1.15 and Magnus 1.2, because with the whole globe in view the
   lamp is further from the ground of a giant. Rust has 1.15, because blue and red are dark to the eye. Pale and Ultima have 0.95.
 
@@ -85,9 +103,6 @@ drawn in one go, so they cost nothing that one could measure.
 
 ## Not done
 
-- The rings of Halo in a game there. They are on the map, and cheap. The nearest one is 2.1 above the ground, and the
-  normal camera is at 2.4. So near the equator it would be a line right before one's eyes. They could show from the whole globe on, where the
-  camera is outside of all of them.
 - Play. Its rocks still come in by the angles of Home, so on a small world they start too near: a rule-based pilot lost 29 ships in
   3 minutes on Ultima, and one on Home. An arena without opponents is to take its place.
 - A population for each world, and the campaign. The map has room for one line under the name of a world.

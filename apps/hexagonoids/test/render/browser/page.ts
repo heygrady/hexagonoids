@@ -179,7 +179,6 @@ const tools: Tools = {
     await nextPictures()
   },
   async showOnMap(...how) {
-    renderer?.prepareMap()
     onMap = how
     await nextPictures()
   },

@@ -80,6 +80,8 @@ export const WORLD_ORDER: readonly WorldId[] = [
   'ultima',
 ]
 
+export const ALL_BODIES: readonly BodyId[] = [...WORLD_ORDER, ...BARE_BODIES]
+
 const RAD = Math.PI / 180
 
 const centreOf = ({ around }: Orbit): Vector3 =>
