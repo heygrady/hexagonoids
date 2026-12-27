@@ -16,7 +16,10 @@ export const GameSound: Component = () => {
   return (
     <LazyAudio
       load={() => import('./Audio')}
-      muted={!settings().sound && !(features().music && settings().music)}
+      muted={
+        !(settings().sound && settings().soundVolume > 0) &&
+        !(features().music && settings().music && settings().musicVolume > 0)
+      }
       onError={(error) => console.warn('Playing without sound:', error)}
     />
   )

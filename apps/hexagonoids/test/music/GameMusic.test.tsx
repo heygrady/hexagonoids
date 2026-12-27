@@ -23,7 +23,11 @@ vi.mock('../../src/components/hexagonoids/menu/GameScreenProvider', () => {
 vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
   const [music, setMusicOn] = createSignal(true)
   mocks.setMusicOn = setMusicOn
-  return { useSettings: () => ({ settings: () => ({ music: music() }) }) }
+  return {
+    useSettings: () => ({
+      settings: () => ({ music: music(), musicVolume: 8 }),
+    }),
+  }
 })
 vi.mock('../../src/components/hexagonoids/music/useMoods', () => ({
   useMoods: () => () => ({ energy: 0.5, brightness: 0.5, space: 0.5 }),

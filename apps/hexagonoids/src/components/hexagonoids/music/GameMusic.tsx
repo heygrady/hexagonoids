@@ -13,6 +13,7 @@ import {
 } from 'solid-js'
 
 import { useGameScreen } from '../menu/GameScreenProvider'
+import { musicVolumeDb } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { MusicRoom } from './MusicRoom'
 import { useMoods, useTrack } from './useMoods'
@@ -41,7 +42,8 @@ export const GameMusic: Component = () => {
   const moods = useMoods()
   const track = useTrack()
   const isInFront = createTabInFront()
-  const isPlaying = () => settings().music && isInFront()
+  const isPlaying = () =>
+    settings().music && settings().musicVolume > 0 && isInFront()
   const isLoaded = createMemo((before?: boolean) => before || isPlaying())
   const sounds = useUpstream()
 
@@ -51,7 +53,12 @@ export const GameMusic: Component = () => {
         <Destination>
           <MusicRoom sounds={sounds} paused={paused()}>
             <Loading>
-              <Song playing={isPlaying()} moods={moods()} track={track()} />
+              <Song
+                playing={isPlaying()}
+                moods={moods()}
+                track={track()}
+                volume={musicVolumeDb(settings().musicVolume)}
+              />
             </Loading>
           </MusicRoom>
         </Destination>

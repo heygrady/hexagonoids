@@ -37,12 +37,53 @@ export const rocksOfWorld = (ships: ShipCount, level: RockLevel): number =>
     ? Math.round(ROCKS[level] * 1.4)
     : ROCKS[level]
 
+export const FEWEST_VOLUME = 0
+export const MOST_VOLUME = 10
+
+const MUSIC_VOLUME_DB = [
+  Number.NEGATIVE_INFINITY,
+  -27,
+  -21,
+  -16,
+  -12,
+  -8,
+  -5,
+  -2,
+  0,
+  1,
+  2,
+] as const
+
+/** Converts a `0..10` music volume setting to dB (0 is muted, 8 is 0 dB, 10 is +2 dB). */
+export function musicVolumeDb(level: number): number {
+  const clamped = Math.max(
+    FEWEST_VOLUME,
+    Math.min(MOST_VOLUME, Math.round(level))
+  )
+  return MUSIC_VOLUME_DB[clamped] ?? 0
+}
+
+/** Converts a `0..10` sound volume setting to linear gain (10 is exact 1.0). */
+export function soundVolumeGain(level: number): number {
+  const clamped = Math.max(
+    FEWEST_VOLUME,
+    Math.min(MOST_VOLUME, Math.round(level))
+  )
+  if (clamped === MOST_VOLUME) return 1
+  if (clamped === FEWEST_VOLUME) return 0
+  return (clamped / MOST_VOLUME) ** 2
+}
+
 /** What the player can change. The game remembers it. */
 export interface GameSettings {
   /** In every mode of the game. */
   sound: boolean
+  /** Sound effects volume, from 0 (muted) to 10 (full). */
+  soundVolume: number
   /** Behind all of it, also in the menus. */
   music: boolean
+  /** Music volume, from 0 (muted) to 10 (+2 dB; 8 is 0 dB). */
+  musicVolume: number
   /** The world that the arena is on. If it is not open any more, that is Home. */
   arenaWorld: WorldId
   /** How many other ships there are in the arena, on every world. The board has a line for each of ten. */
@@ -61,7 +102,9 @@ export interface GameSettings {
 
 const DEFAULT_SETTINGS: GameSettings = {
   sound: true,
+  soundVolume: 10,
   music: true,
+  musicVolume: 8,
   arenaWorld: 'home',
   opponents: 8,
   rocks: 'medium',
@@ -70,6 +113,12 @@ const DEFAULT_SETTINGS: GameSettings = {
   campaignRocks: 'high',
   lastGame: 'arena',
 }
+
+const isVolume = (value: unknown): value is number =>
+  typeof value === 'number' &&
+  Number.isInteger(value) &&
+  value >= FEWEST_VOLUME &&
+  value <= MOST_VOLUME
 
 const isNumberOfOpponents = (value: unknown): value is number =>
   typeof value === 'number' &&
@@ -90,12 +139,22 @@ const isGame = (value: unknown): value is GameType =>
 export function loadSettings(): GameSettings {
   const stored = readStored(SETTINGS_KEY)
   const saved = isRecord(stored) ? stored : {}
-  const { sound, music, arenaWorld, opponents, rocks } = saved
+  const {
+    sound,
+    soundVolume,
+    music,
+    musicVolume,
+    arenaWorld,
+    opponents,
+    rocks,
+  } = saved
   const { ships, overseerRocks, campaignRocks, lastGame } = saved
   const other = DEFAULT_SETTINGS
   return {
     sound: typeof sound === 'boolean' ? sound : other.sound,
+    soundVolume: isVolume(soundVolume) ? soundVolume : other.soundVolume,
     music: typeof music === 'boolean' ? music : other.music,
+    musicVolume: isVolume(musicVolume) ? musicVolume : other.musicVolume,
     arenaWorld: isWorldId(arenaWorld) ? arenaWorld : other.arenaWorld,
     opponents: isNumberOfOpponents(opponents) ? opponents : other.opponents,
     rocks: isRockLevel(rocks) ? rocks : other.rocks,

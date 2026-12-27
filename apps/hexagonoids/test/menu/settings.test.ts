@@ -14,7 +14,9 @@ import { blockStorage, stubStorage } from '../helpers/storage'
 /** As the game is before the player changes anything. */
 const FIRST: GameSettings = {
   sound: true,
+  soundVolume: 10,
   music: true,
+  musicVolume: 8,
   arenaWorld: 'home',
   opponents: 8,
   rocks: 'medium',
@@ -31,7 +33,9 @@ it('remembers what the player changes', () => {
   expect(loadSettings()).toEqual(FIRST)
   const changed: GameSettings = {
     sound: false,
+    soundVolume: 4,
     music: false,
+    musicVolume: 6,
     arenaWorld: 'rust',
     opponents: 0,
     rocks: 'high',

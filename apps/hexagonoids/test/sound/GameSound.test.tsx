@@ -55,7 +55,12 @@ vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
   const [sound, setSoundOn] = createSignal(true)
   const [music, setMusicOn] = createSignal(true)
   Object.assign(mocks, { setSoundOn, setMusicOn })
-  const settings = () => ({ sound: sound(), music: music() })
+  const settings = () => ({
+    sound: sound(),
+    soundVolume: 10,
+    music: music(),
+    musicVolume: 8,
+  })
   return { useSettings: () => ({ settings }) }
 })
 vi.mock('../../src/components/hexagonoids/canvas/GameCanvas', () => {

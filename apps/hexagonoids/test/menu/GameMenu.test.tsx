@@ -648,7 +648,7 @@ it('turns sound and music off in the settings, and remembers it', async () => {
   press(' ')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
   expect(screen.getByRole('switch', { name: 'Music' })).toBeChecked()
-  press('ArrowDown', ' ')
+  press('ArrowDown', 'ArrowDown', ' ')
   expect(screen.getByRole('switch', { name: 'Music' })).not.toBeChecked()
 
   cleanUpGame()

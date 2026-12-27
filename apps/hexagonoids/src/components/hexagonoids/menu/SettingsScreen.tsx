@@ -2,8 +2,9 @@ import { type Component, createSignal } from 'solid-js'
 
 import { resetPilots } from '../training/useArenaPilots'
 import { BackRow } from './BackRow'
-import { MenuRow, MenuSwitch } from './MenuRow'
+import { MenuNumber, MenuRow, MenuSwitch } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
+import { FEWEST_VOLUME, MOST_VOLUME } from './settings'
 import { useSettings } from './SettingsProvider'
 
 export const SettingsScreen: Component = () => {
@@ -17,10 +18,24 @@ export const SettingsScreen: Component = () => {
           on={settings().sound}
           onChange={(sound) => change({ sound })}
         />
+        <MenuNumber
+          label="Sound volume"
+          value={settings().soundVolume}
+          lowest={FEWEST_VOLUME}
+          highest={MOST_VOLUME}
+          onChange={(soundVolume) => change({ soundVolume })}
+        />
         <MenuSwitch
           label="Music"
           on={settings().music}
           onChange={(music) => change({ music })}
+        />
+        <MenuNumber
+          label="Music volume"
+          value={settings().musicVolume}
+          lowest={FEWEST_VOLUME}
+          highest={MOST_VOLUME}
+          onChange={(musicVolume) => change({ musicVolume })}
         />
         <ResetRow />
         <BackRow />
