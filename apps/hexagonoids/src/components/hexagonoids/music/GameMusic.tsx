@@ -1,5 +1,10 @@
+import type { WorldId } from '@heygrady/hexagonoids-engine'
 import { Destination } from '@heygrady/solid-tone/components'
 import { useUpstream } from '@heygrady/solid-tone/primitives'
+import {
+  type StingerKind,
+  StingerPlayer,
+} from '@heygrady/tone-session/stingers'
 import {
   type Component,
   createEffect,
@@ -12,14 +17,24 @@ import {
   Show,
 } from 'solid-js'
 
+import { useEngine } from '../engine/EngineProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
+import type { Phase } from '../menu/screenState'
 import { musicVolumeDb } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { MusicRoom } from './MusicRoom'
-import { useMoods, useCue, useTrack } from './useMoods'
+import { useMusicDirector } from './useMoods'
 
 const Song = lazy(() => import('./Song'))
-const Stingers = lazy(() => import('./StingerPlayer'))
+
+const STINGER_TRIM_DB = -4
+const STINGER_COOLDOWNS = {
+  victory: 2500,
+  levelUp: 2500,
+  pickup: 2500,
+  danger: 2500,
+  death: 2500,
+}
 
 /** Whether the tab is in front. */
 function createTabInFront() {
@@ -28,6 +43,66 @@ function createTabInFront() {
   document.addEventListener('visibilitychange', look)
   onCleanup(() => document.removeEventListener('visibilitychange', look))
   return isInFront
+}
+
+/** Bridges game phase and world transitions into `@heygrady/tone-session/stingers`. */
+const GameStingers: Component<{
+  playing: boolean
+  activeKey: string
+  volume: number
+}> = (props) => {
+  const { screen } = useGameScreen()
+  const { state } = useEngine()
+  const [trigger, setTrigger] = createSignal<
+    { readonly kind: StingerKind; readonly id: number } | undefined
+  >(undefined)
+  let nextId = 0
+
+  const fire = (kind: StingerKind) => {
+    if (!props.playing || !Number.isFinite(props.volume)) return
+    nextId += 1
+    setTrigger({ kind, id: nextId })
+  }
+
+  let prevPhase: Phase | undefined
+  createEffect(
+    () => screen().phase,
+    (phase) => {
+      const before = prevPhase
+      prevPhase = phase
+      if (before === undefined || before === phase) return
+      if (phase === 'playing' && (before === 'title' || before === 'over')) {
+        fire('levelUp')
+      } else if (phase === 'over') {
+        fire('death')
+      }
+    }
+  )
+
+  let prevWorld: WorldId | undefined
+  createEffect(
+    () => state.world.id,
+    (worldId) => {
+      const before = prevWorld
+      prevWorld = worldId
+      if (before === undefined || before === worldId) return
+      fire('pickup')
+    }
+  )
+
+  const stingerVolume = () =>
+    props.playing && Number.isFinite(props.volume)
+      ? props.volume + STINGER_TRIM_DB
+      : -Infinity
+
+  return (
+    <StingerPlayer
+      musicalKey={props.activeKey}
+      trigger={trigger()}
+      volume={stingerVolume()}
+      cooldowns={STINGER_COOLDOWNS}
+    />
+  )
 }
 
 /**
@@ -40,9 +115,7 @@ function createTabInFront() {
 export const GameMusic: Component = () => {
   const { paused } = useGameScreen()
   const { settings } = useSettings()
-  const moods = useMoods()
-  const cue = useCue()
-  const track = useTrack()
+  const director = useMusicDirector()
   const isInFront = createTabInFront()
   const isPlaying = () =>
     settings().music && settings().musicVolume > 0 && isInFront()
@@ -58,13 +131,14 @@ export const GameMusic: Component = () => {
             <Loading>
               <Song
                 playing={isPlaying()}
-                moods={moods()}
-                cue={cue()}
-                track={track()}
+                moods={director.moods()}
+                cue={director.cue()}
+                track={director.track()}
+                seed={director.seed}
                 volume={musicVolumeDb(settings().musicVolume)}
                 onKeyChange={setActiveKey}
               />
-              <Stingers
+              <GameStingers
                 playing={isPlaying()}
                 activeKey={activeKey()}
                 volume={musicVolumeDb(settings().musicVolume)}

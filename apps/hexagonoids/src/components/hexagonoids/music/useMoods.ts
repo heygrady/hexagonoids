@@ -37,69 +37,48 @@ function resolveTrackContext(
   return 'playing'
 }
 
-/** What the music should feel now. It follows the game slowly, and stands still in a pause. */
-export function useMoods(): Accessor<Moods> {
+/**
+ * Resolve the music session seed, honoring an optional `?seed=<int>` URL query
+ * parameter for reproducible debugging.
+ */
+export function resolveMusicSeed(): number {
+  if (typeof window !== 'undefined') {
+    const raw = new URLSearchParams(window.location.search).get('seed')
+    if (raw !== null) {
+      const parsed = Number(raw)
+      if (Number.isFinite(parsed)) return Math.floor(parsed)
+    }
+  }
+  return Math.floor(performance.timeOrigin)
+}
+
+export interface MusicDirectorState {
+  readonly moods: Accessor<Moods>
+  readonly cue: Accessor<MusicCue>
+  readonly track: Accessor<TrackChoice>
+  readonly seed: number
+}
+
+/**
+ * Single Music Director timer loop driving `moods`, semantic `cue`, and
+ * world/screen `track` selection on one `setInterval` instead of three.
+ */
+export function useMusicDirector(): MusicDirectorState {
   const { state } = useEngine()
   const frame = useFrame()
   const { screen, paused } = useGameScreen()
+  const seed = resolveMusicSeed()
 
-  const aim = () => {
+  let prevContext: TrackContext | undefined
+
+  const sampleMoods = () => {
     const { phase } = screen()
     const isPlaying =
       (phase === 'playing' || phase === 'tool') && !frame.map.isOpen
     return aimMoods(state, isPlaying ? pointUnderCamera(frame.view) : undefined)
   }
-  const [moods, setMoods] = createSignal(untrack(aim))
-  const timer = setInterval(() => {
-    if (!paused()) setMoods((now) => moveMoods(now, aim(), LOOK_EVERY))
-  }, LOOK_EVERY * 1000)
-  onCleanup(() => clearInterval(timer))
-  return moods
-}
 
-/**
- * Which sheet, style, rig, and tempo glide should play for the current screen
- * and world. Never changes mid-flight due to nearby rocks or ships.
- */
-export function useTrack(): Accessor<TrackChoice> {
-  const { state } = useEngine()
-  const frame = useFrame()
-  const { screen, paused } = useGameScreen()
-
-  let prevContext: TrackContext | undefined
-
-  const pick = () => {
-    const { phase, sub } = screen()
-    const context = resolveTrackContext(phase, sub, paused(), frame.map.isOpen)
-    const next = aimTrack(context, state.world.id, { prevContext })
-    prevContext = context
-    return next
-  }
-  const [track, setTrack] = createSignal(untrack(pick))
-  const timer = setInterval(() => {
-    const next = pick()
-    setTrack((prev) =>
-      prev.sheet === next.sheet &&
-      prev.style === next.style &&
-      prev.rig === next.rig
-        ? prev
-        : next
-    )
-  }, LOOK_EVERY * 1000)
-  onCleanup(() => clearInterval(timer))
-  return track
-}
-
-/**
- * Semantic music cue derived from gameplay state and nearby crowd.
- * Complements the slower `moods.energy` envelope on `<Soundtrack>`.
- */
-export function useCue(): Accessor<MusicCue> {
-  const { state } = useEngine()
-  const frame = useFrame()
-  const { screen, paused } = useGameScreen()
-
-  const pick = (): MusicCue => {
+  const sampleCue = (): MusicCue => {
     const { phase } = screen()
     const isPlaying =
       (phase === 'playing' || phase === 'tool') && !frame.map.isOpen
@@ -108,11 +87,36 @@ export function useCue(): Accessor<MusicCue> {
       : 0
     return aimCue(isPlaying, paused(), crowd)
   }
-  const [cue, setCue] = createSignal(untrack(pick))
+
+  const sampleTrack = (): TrackChoice => {
+    const { phase, sub } = screen()
+    const context = resolveTrackContext(phase, sub, paused(), frame.map.isOpen)
+    const next = aimTrack(context, state.world.id, { prevContext })
+    prevContext = context
+    return next
+  }
+
+  const [moods, setMoods] = createSignal(untrack(sampleMoods))
+  const [cue, setCue] = createSignal(untrack(sampleCue))
+  const [track, setTrack] = createSignal(untrack(sampleTrack))
+
   const timer = setInterval(() => {
-    const next = pick()
-    setCue((prev) => (prev === next ? prev : next))
+    const isPaused = paused()
+    if (!isPaused) {
+      setMoods((now) => moveMoods(now, sampleMoods(), LOOK_EVERY))
+    }
+    const nextCue = sampleCue()
+    setCue((prev) => (prev === nextCue ? prev : nextCue))
+    const nextTrack = sampleTrack()
+    setTrack((prev) =>
+      prev.sheet === nextTrack.sheet &&
+      prev.style === nextTrack.style &&
+      prev.rig === nextTrack.rig
+        ? prev
+        : nextTrack
+    )
   }, LOOK_EVERY * 1000)
   onCleanup(() => clearInterval(timer))
-  return cue
+
+  return { moods, cue, track, seed }
 }

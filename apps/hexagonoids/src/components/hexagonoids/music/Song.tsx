@@ -17,6 +17,8 @@ export interface SongProps {
   cue?: MusicCue
   /** Active sheet, style preset, and tempo glide for `<Soundtrack>`. */
   track?: TrackChoice
+  /** Optional session seed (defaults to `performance.timeOrigin`). */
+  seed?: number
   /** Volume in dB (0 dB default; -Infinity mutes). */
   volume?: number
   /** Notifies the host whenever the active generative song's key changes. */
@@ -39,15 +41,17 @@ const DEFAULT_TRACK: TrackChoice = {
  * tears down and remounts synths mid-song.
  */
 const Song: Component<SongProps> = (props) => {
-  const seed = Math.floor(performance.timeOrigin)
+  const defaultSeed = Math.floor(performance.timeOrigin)
+  const seed = () => props.seed ?? defaultSeed
   const cache = new Map<string, readonly SongSheet[]>()
 
   const playlist = createMemo((): readonly SongSheet[] => {
     const track = props.track ?? DEFAULT_TRACK
-    const key = `${track.sheet}:${track.style}`
+    const currentSeed = seed()
+    const key = `${currentSeed}:${track.sheet}:${track.style}`
     const cached = cache.get(key)
     if (cached !== undefined) return cached
-    const generated = buildPlacePlaylist(track, seed)
+    const generated = buildPlacePlaylist(track, currentSeed)
     cache.set(key, generated)
     return generated
   })
@@ -58,7 +62,7 @@ const Song: Component<SongProps> = (props) => {
       pack={nightdrivePack}
       sheets={playlist()}
       targetSheet={playlist()[0] ?? sheets[0]}
-      seed={seed}
+      seed={seed()}
       playing={props.playing}
       tempoBars={props.track?.tempoBars}
       cue={props.cue}
