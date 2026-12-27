@@ -10,21 +10,38 @@ import type { AgentFn } from './types.js'
  */
 export const DECISION_PERIOD = 95
 
+/** Fighter-plane gun heat curve: allows short bursts, then cools down after overheating. */
+export interface GunHeat {
+  /** Heat added per shot (`>= 1` locks the gun until cooled to `overheatRelease`). */
+  heatPerShot: number
+  /** Heat dissipated per second. */
+  coolPerSec: number
+  /** Heat threshold at or below which an overheated gun unlocks. */
+  overheatRelease: number
+}
+
 /** How well a pilot handles its ship, whatever its network wants. */
 export interface Hands {
   /** Milliseconds between two shots, at least. */
   shotPause: number
   /** How far off its aim at a ship can be, to either side, in radians. Rocks are easier. */
   aimError: number
+  /** Optional gun heat curve for controlled bursts (`pew-pew-pew … cool … pew-pew`). */
+  gunHeat?: GunHeat
 }
 
 /**
- * The hands of every agent, in training and in the game. With a faster trigger or a better aim, four of them shoot down a
- * person every few seconds.
+ * The hands of every agent, in training and in the game. Controlled 3-shot bursts with a heat
+ * cooldown keep firing intentional while still feeling lively in the arena.
  */
 export const PILOT_HANDS: Hands = {
-  shotPause: 1200,
-  aimError: (12 / 180) * Math.PI,
+  shotPause: 200,
+  aimError: (6 / 180) * Math.PI,
+  gunHeat: {
+    heatPerShot: 0.34,
+    coolPerSec: 0.35,
+    overheatRelease: 0.4,
+  },
 }
 
 /** Milliseconds that a pilot's aim is off in the same way. */
@@ -36,6 +53,9 @@ interface NeatMemory {
   shipId: string | null
   decidesAt: number
   firesAt: number
+  gunHeat: number
+  overheated: boolean
+  lastHeatAt: number
   aimsOff: number
   aimsAgainAt: number
   /** The keys that are down now, and those of the last decision. */
@@ -58,6 +78,9 @@ function getMemory(memory: Record<string, unknown>): NeatMemory {
     shipId: null,
     decidesAt: Number.NEGATIVE_INFINITY,
     firesAt: Number.NEGATIVE_INFINITY,
+    gunHeat: 0,
+    overheated: false,
+    lastHeatAt: 0,
     aimsOff: 0,
     aimsAgainAt: Number.NEGATIVE_INFINITY,
     pressed: noKeys(),
@@ -76,6 +99,7 @@ function getMemory(memory: Record<string, unknown>): NeatMemory {
 export function createNeatAgent({
   shotPause,
   aimError,
+  gunHeat,
 }: Hands = PILOT_HANDS): AgentFn {
   return (state, playerId, context) => {
     const { executor } = context
@@ -86,13 +110,28 @@ export function createNeatAgent({
     const memory = getMemory(context.memory)
     const shipId = state.players.get(playerId)?.shipId ?? null
     if (shipId !== memory.shipId) {
-      // A new ship: let go of all keys, and look at once.
+      // A new ship: let go of all keys, cool the gun, and look at once.
       memory.shipId = shipId
       memory.decidesAt = state.now
+      memory.gunHeat = 0
+      memory.overheated = false
+      memory.lastHeatAt = state.now
       memory.pressed = noKeys()
       memory.next = noKeys()
     }
     if (shipId === null || state.now < memory.decidesAt) return memory.pressed
+
+    if (gunHeat !== undefined) {
+      const elapsedSec = Math.max(0, state.now - memory.lastHeatAt) / 1000
+      memory.gunHeat = Math.max(
+        0,
+        memory.gunHeat - gunHeat.coolPerSec * elapsedSec
+      )
+      memory.lastHeatAt = state.now
+      if (memory.overheated && memory.gunHeat <= gunHeat.overheatRelease) {
+        memory.overheated = false
+      }
+    }
 
     memory.decidesAt = state.now + DECISION_PERIOD
     memory.pressed = memory.next
@@ -108,8 +147,15 @@ export function createNeatAgent({
     )
     memory.next = decodeOutputs(executor.forward(memory.inputs))
     if (memory.next.fire) {
-      if (state.now < memory.firesAt) memory.next.fire = false
-      else memory.firesAt = state.now + shotPause
+      if (memory.overheated || state.now < memory.firesAt) {
+        memory.next.fire = false
+      } else {
+        memory.firesAt = state.now + shotPause
+        if (gunHeat !== undefined) {
+          memory.gunHeat += gunHeat.heatPerShot
+          if (memory.gunHeat >= 1) memory.overheated = true
+        }
+      }
     }
     return memory.pressed
   }

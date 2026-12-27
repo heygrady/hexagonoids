@@ -126,4 +126,35 @@ describe('neatAgent', () => {
     expect(shots(0)).toBeGreaterThan(18)
     expect(shots(580)).toBe(6)
   })
+
+  it('fires in controlled bursts and pauses while cooling down after overheat', () => {
+    const { state, engine } = setupGame('burst-heat')
+    const forward = () => [0, 1, 0, 0]
+    const agent = createNeatAgent()
+    const context: AgentContext = {
+      rng: createFixedRng(),
+      memory: {},
+      executor: { forward, forwardBatch: (batch) => batch.map(forward) },
+    }
+    const firedAt: number[] = []
+    let lastFiredAt: number | null = null
+    // 5 seconds of holding the trigger down.
+    for (let i = 0; i < 152; i++) {
+      engine.tick({ [PLAYER_ID]: agent(state, PLAYER_ID, context) }, 33)
+      for (const ship of state.ships.values()) {
+        if (ship.firedAt != null && ship.firedAt !== lastFiredAt) {
+          lastFiredAt = ship.firedAt
+          firedAt.push(ship.firedAt)
+        }
+      }
+    }
+    // Should fire a quick 3-shot burst, then pause > 1.2s to cool before the next burst.
+    expect(firedAt.length).toBeGreaterThanOrEqual(5)
+    expect(firedAt.length).toBeLessThanOrEqual(9)
+    const gaps = firedAt.slice(1).map((t, i) => t - (firedAt[i] ?? 0))
+    const shortGaps = gaps.filter((g) => g < 500)
+    const coolGaps = gaps.filter((g) => g >= 1200)
+    expect(shortGaps.length).toBeGreaterThanOrEqual(2)
+    expect(coolGaps.length).toBeGreaterThanOrEqual(1)
+  })
 })
