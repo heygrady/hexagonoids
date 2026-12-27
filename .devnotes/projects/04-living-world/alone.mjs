@@ -1,6 +1,6 @@
-// node alone.mjs [--games 200] [--rocks 20,32,80,128] [--grow 0,10,32] [--most 160]
+// node alone.mjs [--games 200] [--rocks 20,32,80,128] [--grow 0,1,2] [--most 160] [--world moon]
 // How long a round is for a person who is alone on the globe, and how many points it makes. The rule-based pilot flies four
-// ships. `--grow` is how much rock comes on top in a minute, counted in large ones, up to `--most`. Without them it is as in the
+// ships. `--grow` is how many times the rock of the start comes on top in a minute, up to `--most`. Without them it is as in the
 // game.
 import { engine, rule } from '../03-hexagonoids-training/pilots.mjs'
 
@@ -15,15 +15,17 @@ const amounts = list(option('rocks', '20,32,80,128'))
 const growths = list(option('grow', String(engine.ALONE_ROCK_GROWTH)))
 const most = Number(option('most', engine.ALONE_MOST_ROCKS))
 
+const world = engine.worldOf(option('world', 'earth'))
+
 const ME = 'player-1'
 const STEP = 1000 / 60
 /** What is within 16 degrees of a ship is on its screen. */
-const SCREEN = Math.cos((16 * Math.PI) / 180)
+const SCREEN = engine.closenessOn(world, (16 * Math.PI) / 180)
 const LOOK = 30
 const LONGEST = 20 * 60_000
 
 const fly = (seed, rocks, grow) => {
-  const game = engine.createGame({ seed: `alone-${seed}` })
+  const game = engine.createGame({ seed: `alone-${seed}`, world })
   const { state, rng } = game
   engine.startArena(state, ME, 0, rng, rocks)
   // The script does it itself, to try other limits.
@@ -37,7 +39,7 @@ const fly = (seed, rocks, grow) => {
   const first = { seen: 0, looks: 0 }
   const inputs = {}
   for (let i = 0; state.endedAt === null && state.now < LONGEST; i++) {
-    state.globeRocks = Math.min(most, rocks + (grow * state.now) / 60_000)
+    state.globeRocks = Math.min(most, rocks * (1 + (grow * state.now) / 60_000))
     inputs[ME] = pilot.fly(state, ME)
     game.tick(inputs, STEP, {
       onPlayerDied: () => {
@@ -77,7 +79,7 @@ const report = (rocks, grow) => {
   const lengths = of('seconds')
   const scores = of('score')
   console.log(
-    `${rocks} + ${grow} a minute: a round of ${mean(lengths).toFixed(0)} s (a tenth ${at(lengths, 0.1).toFixed(0)}, half ${at(lengths, 0.5).toFixed(0)}, three quarters ${at(lengths, 0.75).toFixed(0)}, nine tenths ${at(lengths, 0.9).toFixed(0)}), points ${mean(scores).toFixed(0)} (half ${at(scores, 0.5)}, nine tenths ${at(scores, 0.9)}), on screen ${mean(of('first')).toFixed(1)} in the first 30 s, ${mean(of('seen')).toFixed(1)} in all, rock at the end ${mean(of('atEnd')).toFixed(0)}, lost at once ${((100 * mean(of('quick'))) / 4).toFixed(0)}%`
+    `${rocks} + ${rocks * grow} a minute: a round of ${mean(lengths).toFixed(0)} s (a tenth ${at(lengths, 0.1).toFixed(0)}, half ${at(lengths, 0.5).toFixed(0)}, three quarters ${at(lengths, 0.75).toFixed(0)}, nine tenths ${at(lengths, 0.9).toFixed(0)}), points ${mean(scores).toFixed(0)} (half ${at(scores, 0.5)}, nine tenths ${at(scores, 0.9)}), on screen ${mean(of('first')).toFixed(1)} in the first 30 s, ${mean(of('seen')).toFixed(1)} in all, rock at the end ${mean(of('atEnd')).toFixed(0)}, lost at once ${((100 * mean(of('quick'))) / 4).toFixed(0)}%`
   )
 }
 

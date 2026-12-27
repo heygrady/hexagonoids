@@ -52,8 +52,7 @@ describe('createTraining', () => {
       await training.evolve({ generations: 1 })
       return training.checkpoint?.champion.fitness ?? 0
     }
-    expect(await fitness(true)).toBeLessThan(50)
-    expect(await fitness(false)).toBeGreaterThan(50)
+    expect(await fitness(false)).toBeGreaterThan(2 * (await fitness(true)))
   })
 
   it('goes on from a saved run as if it had never stopped', async () => {

@@ -1,3 +1,8 @@
+/**
+ * The numbers of the game. Everything on the ground is on a globe as large as Earth here, so **angles and turns are those of
+ * Earth**. On another world the same length is another angle: see `world.ts`.
+ */
+
 // ── Frame / timing ───────────────────────────────────────────────────────────
 
 /** Maximum milliseconds between frames (30 fps) */
@@ -8,7 +13,7 @@ export const MAX_DURATION = 1000
 
 // ── Sphere ───────────────────────────────────────────────────────────────────
 
-/** Radius of the surface sphere */
+/** Radius of Earth's globe. Other worlds have their own. */
 export const RADIUS = 5
 
 // ── Ship movement ────────────────────────────────────────────────────────────
@@ -82,7 +87,7 @@ export const SPLIT_PARENT_INHERITANCE = 0.65
 export const SPLIT_BASE_SPEED_WEIGHT = 0.6
 export const SPLIT_SPEED_JITTER = 0.12
 
-// ── Collision radii, in world units. Divide by RADIUS for an angle. ──────────
+// ── Collision radii. They are lengths: divide by the radius of the world for an angle. ──
 
 export const SHIP_RADIUS = 0.11
 export const BULLET_RADIUS = SHIP_RADIUS / 12
@@ -134,8 +139,8 @@ export const GLOBE_ROCKS = 32
 /** Small pieces make up this share of the rock on the globe at most. More is a world of crumbs. */
 export const GLOBE_SMALL_SHARE = 1 / 3
 
-/** How much rock comes on top in each minute that a person lives alone in the arena, counted in large ones. */
-export const ALONE_ROCK_GROWTH = 10
+/** Each minute that a person lives alone in the arena brings so many times the rock that the round began with. */
+export const ALONE_ROCK_GROWTH = 1
 
 /** It never gets fuller than this, or a new ship would be lost before anybody can fly it. */
 export const ALONE_MOST_ROCKS = 160

@@ -14,10 +14,11 @@ import { restartGame } from '../player/playerActions.js'
 import { fillGlobe } from '../rock/globeRocks.js'
 import { spawnShip } from '../ship/shipActions.js'
 import type { GameState, PlayerState, ShipState } from '../types.js'
+import { angleOn, closenessOn, perWorld } from '../world.js'
 import { findPeople } from './findPeople.js'
 import { findRoom } from './findRoom.js'
 
-const GUN_RANGE_DOT = Math.cos(ARENA_GUN_RANGE)
+const gunRangeDot = perWorld((world) => closenessOn(world, ARENA_GUN_RANGE))
 
 /**
  * Bring an opponent's ship in. It rests, with room around it, and it is safe for a moment, like a person's new ship.
@@ -38,7 +39,10 @@ export function bringInOpponent(
   const centre = people[Math.floor(rng.gen() * people.length)]
   const point = findRoom(game, rng, {
     clearOfRocks: true,
-    near: centre && { centre, distance: ARENA_COMPANY_RANGE },
+    near: centre && {
+      centre,
+      distance: angleOn(game.world, ARENA_COMPANY_RANGE),
+    },
     isRockOnScreen: game.mode === 'overseer' ? undefined : isRockOnScreen,
   })
   const ship = spawnShip(game, player.id, point, rng)
@@ -58,7 +62,8 @@ export function isAfar(
   ship: ShipState
 ): boolean {
   if (!isOpponent(player)) return false
-  return findPeople(game).every((person) => dot(ship, person) < GUN_RANGE_DOT)
+  const range = gunRangeDot(game.world)
+  return findPeople(game).every((person) => dot(ship, person) < range)
 }
 
 /** A world with rocks all over the globe. */
@@ -73,14 +78,15 @@ function startWorld(
   restartGame(game, playerId, rng)
   game.mode = mode
   game.globeRocks = rocks
-  game.rockGrowth = mode === 'arena' && opponents === 0 ? ALONE_ROCK_GROWTH : 0
+  const isAlone = mode === 'arena' && opponents === 0
+  game.rockGrowth = isAlone ? rocks * ALONE_ROCK_GROWTH : 0
   if (game.rockSupply) fillGlobe(game, rng)
   addOpponents(game, opponents)
 }
 
 /**
  * Start a game on the whole globe. The opponents come in one after another, soon after the start, and they always come back.
- * Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there is on the globe, counted in
+ * Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there would be on Earth, counted in
  * large ones.
  *
  * Without opponents a person is alone with the rocks. Nobody else thins them out, so there are more and more of them.

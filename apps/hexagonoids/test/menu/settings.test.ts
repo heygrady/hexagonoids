@@ -1,11 +1,14 @@
+import { EARTH, worldOf } from '@heygrady/hexagonoids-engine'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import {
   type GameSettings,
   loadSettings,
+  opponentsOn,
   rocksOfWorld,
   saveSettings,
   SETTINGS_KEY,
+  shipsOn,
 } from '../../src/components/hexagonoids/menu/settings'
 import { blockStorage, stubStorage } from '../helpers/storage'
 
@@ -86,4 +89,30 @@ it('works when storage is blocked', () => {
   blockStorage()
   expect(() => saveSettings({ ...FIRST, sound: false })).not.toThrow()
   expect(loadSettings()).toEqual(FIRST)
+})
+
+it('takes the numbers of ships as they are on Earth, and fewer on a small world', () => {
+  const [moon, jupiter] = [worldOf('moon'), worldOf('jupiter')]
+  for (const chosen of [1, 2, 8, 10]) {
+    expect(opponentsOn(EARTH, chosen)).toBe(chosen)
+  }
+  expect([1, 4, 8, 10].map((n) => opponentsOn(moon, n))).toEqual([1, 2, 4, 5])
+  expect([1, 4, 8, 10].map((n) => opponentsOn(jupiter, n))).toEqual([
+    2, 7, 10, 10,
+  ])
+
+  // Only who chose to be alone is alone, also on the smallest world.
+  for (const world of [EARTH, worldOf('pluto'), jupiter]) {
+    expect(opponentsOn(world, 0)).toBe(0)
+    expect(opponentsOn(world, 1)).toBeGreaterThan(0)
+  }
+
+  const ships = (['10', '30', '60'] as const).map((chosen) =>
+    [EARTH, moon, jupiter].map((world) => shipsOn(world, chosen))
+  )
+  expect(ships).toEqual([
+    [10, 3, 33],
+    [30, 8, 60],
+    [60, 16, 60],
+  ])
 })

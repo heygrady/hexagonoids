@@ -79,7 +79,8 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
     frame.fill(renderer.lists)
     const { rotation, distance } = frame.view
     const tilt = tiltAt(frame.view)
-    renderer.commit({ rotation, distance, tilt }, frame.spot)
+    const { ground, spot } = frame
+    renderer.commit({ rotation, distance, tilt }, spot, ground)
   }
   const play = (milliseconds: number) => {
     if (canvas === undefined) return

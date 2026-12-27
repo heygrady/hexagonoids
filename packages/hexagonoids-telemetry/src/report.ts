@@ -69,12 +69,13 @@ const minutesOf = ({ events }: StoredSession) =>
 
 const nameOfGame = ({
   game,
+  world = 'earth',
   opponents,
   rocks,
   population,
 }: FieldsOf<typeof gameStarted>) =>
   [
-    game,
+    world === 'earth' ? game : `${game} on ${world}`,
     opponents === 0
       ? 'alone'
       : opponents === undefined

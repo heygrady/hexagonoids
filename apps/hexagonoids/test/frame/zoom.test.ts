@@ -1,3 +1,4 @@
+import { EARTH, worldOf } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -23,7 +24,7 @@ const reach = (distance: number) =>
   FIELD_OF_VIEW / 2
 
 it('steps to twice as much, to the whole globe, and back to normal', () => {
-  const view = createView(1280, 720)
+  const view = createView(EARTH, 1280, 720)
   const step = () => {
     nextZoom(view)
     easeZoom(view, LONG)
@@ -41,7 +42,7 @@ it.each([
   [720, 720],
   [390, 844],
 ])('fits the globe in a window of %i by %i', (width, height) => {
-  const view = createView(width, height)
+  const view = createView(EARTH, width, height)
   nextZoom(view)
   nextZoom(view)
   easeZoom(view, LONG)
@@ -52,7 +53,10 @@ it.each([
 })
 
 it('goes there smoothly, and as fast at any frame rate', () => {
-  const [slow, fast] = [createView(1280, 720), createView(1280, 720)]
+  const [slow, fast] = [
+    createView(EARTH, 1280, 720),
+    createView(EARTH, 1280, 720),
+  ]
   nextZoom(slow)
   nextZoom(fast)
   let before = slow.distance
@@ -76,7 +80,7 @@ describe('after a round without opponents', () => {
       return view.distance
     })
   const fromGlobe = () => {
-    const view = createView(1280, 720)
+    const view = createView(EARTH, 1280, 720)
     nextZoom(view)
     nextZoom(view)
     easeZoom(view, LONG)
@@ -86,7 +90,7 @@ describe('after a round without opponents', () => {
   it.each([0, 1, 2])(
     'pulls back to the globe and returns, from step %i of the view',
     (steps) => {
-      const view = createView(1280, 720)
+      const view = createView(EARTH, 1280, 720)
       for (let i = 0; i < steps; i++) nextZoom(view)
       easeZoom(view, LONG)
       const before = view.distance
@@ -109,8 +113,21 @@ describe('after a round without opponents', () => {
     }
   )
 
+  it.each(['pluto', 'jupiter'] as const)('goes as far as %s needs', (id) => {
+    const world = worldOf(id)
+    const view = createView(world, 1280, 720)
+    const near = view.distance
+    pullBack(view)
+    easeZoom(view, PULL_BACK_MS)
+    const globe = Math.tan(Math.asin(world.radius / view.distance))
+    expect(globe / Math.tan(FIELD_OF_VIEW / 2)).toBeCloseTo(0.96, 5)
+    comeBack(view)
+    easeZoom(view, COME_BACK_MS)
+    expect(view.distance).toBeCloseTo(near, 5)
+  })
+
   it('turns round in the middle of its way without a jump', () => {
-    const view = createView(1280, 720)
+    const view = createView(EARTH, 1280, 720)
     pullBack(view)
     const [last = 0] = pictures(view, 200).slice(-1)
     comeBack(view)
@@ -119,7 +136,7 @@ describe('after a round without opponents', () => {
   })
 
   it('does nothing when it has not pulled back', () => {
-    const view = createView(1280, 720)
+    const view = createView(EARTH, 1280, 720)
     comeBack(view)
     expect(new Set(pictures(view, 10))).toEqual(new Set([CAMERA_RADIUS]))
   })

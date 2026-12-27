@@ -24,6 +24,7 @@ import {
   registerScene,
   renderFrame,
   resizeEngine,
+  resizeMeshGeometry,
   type StandardMaterialProps,
   setLightDiffuseColor,
   setLightIntensity,
@@ -41,6 +42,7 @@ import {
   RADIUS,
   SPOTLIGHT_HEIGHT,
 } from '../constants'
+import type { LightColor, WorldLight } from '../worlds/worldLights'
 import { type CameraPlace, FIELD_OF_VIEW, NUDGE, nudgeAt } from './camera'
 import { globeShape } from './globe'
 import {
@@ -55,21 +57,29 @@ type Color = [red: number, green: number, blue: number]
 
 const GREY: Color = [0x24 / 255, 0x24 / 255, 0x24 / 255]
 const CRIMSON: Color = [0xdc / 255, 0x14 / 255, 0x3c / 255]
-const MAGENTA: Color = [1, 0, 1]
-const TEAL: Color = [0, 1, 1]
 const BLACK: Color = [0, 0, 0]
 
-/** The camera sees this much further than the middle of the globe. */
-const PAST_THE_GLOBE = 12.6
+/** The camera sees this much further than the other side of the globe. */
+const PAST_THE_GLOBE = 7.6
+
+/** The light that comes from below, and the one from above. They are strongest at the poles. */
+const FROM_SOUTH = 2
+const FROM_NORTH = 1.6
 
 /** There is no WebGPU here: not in this browser, or not on this computer. */
 export class NoWebGpuError extends Error {
   override name = 'NoWebGpuError'
 }
 
+/** The globe, and the light around it. Make a new one for another world. */
+export interface Ground {
+  readonly radius: number
+  readonly light: WorldLight
+}
+
 /** The colour of the light over the camera. Make a new one when it changes. */
 export interface SpotColor {
-  readonly color: Color
+  readonly color: LightColor
   readonly intensity: number
 }
 
@@ -77,7 +87,7 @@ export interface Renderer {
   /** Empty these and fill them again in every frame. */
   readonly lists: Lists
   /** Send the lists, and put the camera at its place, with its light behind it. */
-  commit(camera: CameraPlace, spot: SpotColor): void
+  commit(camera: CameraPlace, spot: SpotColor, ground: Ground): void
   /** Draw from now on, as often as the screen can show it. The canvas can change its size at any time. */
   start(frame: Frame): void
   /** Draw no more until the next `start`. The last picture stays. */
@@ -180,12 +190,8 @@ async function createDrawing(
   camera.nearPlane = 0.1
   scene.camera = camera
 
-  const up = createDirectionalLight([0, 1, 0], 2)
-  setLightDiffuseColor(up, MAGENTA)
-  up.specular = MAGENTA
-  const down = createDirectionalLight([0, -1, 0], 1.6)
-  setLightDiffuseColor(down, TEAL)
-  down.specular = TEAL
+  const up = createDirectionalLight([0, 1, 0], FROM_SOUTH)
+  const down = createDirectionalLight([0, -1, 0], FROM_NORTH)
   const spot = createSpotLight(
     [0, CAMERA_RADIUS + SPOTLIGHT_HEIGHT, NUDGE],
     [0, -1, 0],
@@ -208,7 +214,9 @@ async function createDrawing(
   ball.specularColor = GREY
   ball.emissiveColor = GREY
   ball.alpha = 0.85
-  add('globe', globeShape(4.8), ball).renderOrder = 200
+  // The first picture says which world it is.
+  const globe = add('globe', globeShape(RADIUS), ball)
+  globe.renderOrder = 200
 
   const drawn: Array<[Mesh, Instances]> = []
   const addList = (
@@ -250,6 +258,7 @@ async function createDrawing(
   setThinInstanceColors(words, lists.words.colors)
 
   let sent: SpotColor | undefined
+  let stands: Ground | undefined
   let frame: Frame | undefined
   let running = false
   let disposed = false
@@ -264,11 +273,34 @@ async function createDrawing(
     stopEngine(engine)
   }
 
+  const shine = (
+    light: typeof spot | typeof up,
+    [red, green, blue]: LightColor,
+    intensity: number
+  ) => {
+    const color: Color = [red, green, blue]
+    light.specular = color
+    setLightDiffuseColor(light, color)
+    setLightIntensity(light, intensity)
+  }
+  const standOn = (ground: Ground) => {
+    const { radius, light } = ground
+    if (radius !== (stands?.radius ?? RADIUS)) {
+      const { positions, normals, indices } = globeShape(radius)
+      resizeMeshGeometry(engine, globe, positions, normals, indices)
+    }
+    shine(up, light.south, FROM_SOUTH * light.brightness)
+    shine(down, light.north, FROM_NORTH * light.brightness)
+    stands = ground
+  }
+
   return {
     onLost(callback) {
       stopWatching = onEngineDeviceLost(engine, callback)
     },
-    commit({ rotation, distance, tilt }, spotColor) {
+    commit({ rotation, distance, tilt }, spotColor, ground) {
+      if (ground !== stands) standOn(ground)
+      const { radius } = ground
       for (const [mesh, { count }] of drawn) {
         setMeshVisible(mesh, count > 0)
         if (count > 0) setThinInstanceCount(mesh, count)
@@ -282,17 +314,16 @@ async function createDrawing(
       const [x, y, z] = turn(tilt, 0, -distance, -nudge)
       camera.target.set(...turn(rotation, x, distance + y, nudge + z))
       camera.upVector.set(...turn(rotation, ...turn(tilt, 0, 0, -1)))
-      camera.farPlane = distance + PAST_THE_GLOBE
+      camera.farPlane = distance + radius + PAST_THE_GLOBE
       const lamp = distance + SPOTLIGHT_HEIGHT
-      spot.range = lamp + RADIUS
+      // The same light falls on the ground of every world.
+      spot.range = lamp - radius + 2 * RADIUS
       spot.position.set(...turn(rotation, 0, lamp, nudge))
       spot.direction.set(...turn(rotation, 0, -1, 0))
 
       if (spotColor !== sent) {
         sent = spotColor
-        spot.specular = spotColor.color
-        setLightDiffuseColor(spot, spotColor.color)
-        setLightIntensity(spot, spotColor.intensity)
+        shine(spot, spotColor.color, spotColor.intensity)
       }
     },
     start(each) {

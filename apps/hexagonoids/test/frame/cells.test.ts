@@ -1,4 +1,4 @@
-import { type SpatialPoint, Vector3 } from '@heygrady/hexagonoids-engine'
+import { EARTH, type SpatialPoint, Vector3 } from '@heygrady/hexagonoids-engine'
 import { expect, it } from 'vite-plus/test'
 
 import { CELL_VISITED_DURATION } from '../../src/components/hexagonoids/constants'
@@ -13,7 +13,7 @@ const there = new Vector3(0, 0, 1)
 /** The opacity of each lit cell. A cell is five or six triangles with the same one. */
 const createReader = () => {
   const { cells: list } = createLists()
-  const cells = createCells()
+  const cells = createCells(EARTH)
   const read = (now: number, isDrawn = everywhere, fadeAt = noFade) => {
     list.count = 0
     cells.fill(list, now, isDrawn, fadeAt)

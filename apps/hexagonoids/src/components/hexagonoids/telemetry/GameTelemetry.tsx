@@ -1,11 +1,11 @@
 import type { Component } from 'solid-js'
 
-import { CAMERA_RADIUS } from '../constants'
 import { useEngine, useEngineEvent } from '../engine/EngineProvider'
 import { onPicture, onTick, useFrame } from '../engine/FrameProvider'
 import { createSeenTest } from '../frame/view'
 import { useSettings } from '../menu/SettingsProvider'
 import { useAppMode } from '../modes/AppModeProvider'
+import { normalDistance } from '../render/camera'
 import { goalOf } from '../training/arenaPilots'
 import { generationsByGoal } from '../training/useArenaPilots'
 import { watchGame } from './watchGame'
@@ -19,7 +19,7 @@ const Watcher: Component = () => {
   const { hooks: listeners, look } = watchGame({
     state,
     createSeenTest: () => createSeenTest(view),
-    zoom: () => view.distance / CAMERA_RADIUS,
+    zoom: () => view.distance / normalDistance(view.world),
     pilotOf: (playerId) => {
       const goal = goalOf(playerId)
       if (goal === undefined) return {}
@@ -28,13 +28,22 @@ const Watcher: Component = () => {
     },
     describeGame: () => {
       const game = appMode() === 'play' ? state.mode : appMode()
-      if (appMode() !== 'play') return { game }
+      const world = state.world.id
+      if (appMode() !== 'play') return { game, world }
       const { opponents, rocks, population, ships, overseerRocks } = settings()
-      if (game === 'arena' && opponents === 0) return { game, opponents, rocks }
+      if (game === 'arena' && opponents === 0) {
+        return { game, world, opponents, rocks }
+      }
       const generations = generationsByGoal()
       return game === 'arena'
-        ? { game, opponents, rocks, population, generations }
-        : { game, opponents: Number(ships), rocks: overseerRocks, generations }
+        ? { game, world, opponents, rocks, population, generations }
+        : {
+            game,
+            world,
+            opponents: Number(ships),
+            rocks: overseerRocks,
+            generations,
+          }
     },
   })
   useEngineEvent('onCollision', listeners.onCollision)

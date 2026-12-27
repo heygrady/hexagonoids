@@ -177,6 +177,14 @@ export type {
   RoundScore,
   ShipState,
 } from './features/engine/types.js'
+export type { World } from './features/engine/world.js'
+export {
+  angleOn,
+  closenessOn,
+  createWorld,
+  EARTH,
+  perWorld,
+} from './features/engine/world.js'
 // Pilots — who presses the keys of a ship
 export { createOpponentPilots } from './features/pilot/createOpponentPilots.js'
 export type { PilotHabits } from './features/pilot/createRulePilot.js'
@@ -185,3 +193,6 @@ export {
   rollHabits,
 } from './features/pilot/createRulePilot.js'
 export type { Pilot } from './features/pilot/pilot.js'
+// Worlds — the catalogue
+export type { WorldId } from './features/worlds/worlds.js'
+export { isWorldId, WORLDS, worldOf } from './features/worlds/worlds.js'

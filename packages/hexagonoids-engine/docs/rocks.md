@@ -9,7 +9,7 @@ same in the browser and in training. Only the `isRockOnScreen` hook differs, bec
 
 ## The rules
 
-- **`globeRocks` is that amount,** counted in large rocks. Two medium ones count as a large one, and four small ones
+- **`globeRocks` is that amount** on Earth, counted in large rocks. [Another world](worlds.md) has more or less, by its surface. Two medium ones count as a large one, and four small ones
   too. When a large rock's worth is gone, a new one comes in, off screen and away from the ships. So the world is
   never dry, and it can never fill up.
 - **A new world starts as it will be after an hour:** all over the globe, with as much rock of each size. Only the 20°
@@ -75,33 +75,26 @@ swarm: 4.6 on the screen, and eight or more for a seventh of the time. Max is th
 ## Alone with the rocks
 
 Without opponents nobody else thins the rocks out, and nobody shoots at the person. With a steady amount a good player flies on
-for ever. So the globe gets fuller: `rockAmount(state)` is `globeRocks` at the start of a round and grows by `rockGrowth` a minute,
-as far as `ALONE_MOST_ROCKS`. While the next round counts down it goes back to the start, and the newest rocks go away off screen.
-`startArena` sets `rockGrowth` to `ALONE_ROCK_GROWTH` when it gets no opponents, and to 0 when it gets some.
+for ever. So the globe gets fuller: **each minute brings as much again as there was at the start**, up to `ALONE_MOST_ROCKS`.
+`rockAmount(state)` says how much there should be. While the next round counts down it goes back to the start, and the newest rocks
+go away off screen. `startArena` sets `rockGrowth`, the large rocks a minute, when it gets no opponents, and 0 when it gets some.
 
 This is a round of the rule-based pilot with four ships, in 100 games for each line:
 
-| Rocks at first | A round, on average | One in ten is over by | One in ten goes on after | Points |
-| -------------- | ------------------- | --------------------- | ------------------------ | ------ |
-| 20 (Low)       | 433 s               |                       |                          | 16,300 |
-| **32 (Medium)** | 370 s              | 200 s                 | 538 s                    | 15,700 |
-| 80 (High)      | 219 s               |                       |                          | 11,500 |
-| 128 (Max)      | 140 s               |                       |                          | 6,500  |
+| Rocks at first  | More a minute | A round, on average | One in ten is over by | One in ten goes on after | Points |
+| --------------- | ------------- | ------------------- | --------------------- | ------------------------ | ------ |
+| 20 (Low)        | 20            | 311 s               | 215 s                 | 428 s                    | 12,400 |
+| **32 (Medium)** | 32            | 230 s               | 140 s                 | 330 s                    | 9,800  |
+| 80 (High)       | 80            | 149 s               | 64 s                  | 236 s                    | 6,900  |
+| 128 (Max)       | 128           | 117 s               | 48 s                  | 188 s                    | 5,500  |
 
-- **The game with waves** took 476 s and made 19,300 points. That was one game, and now there are three rounds.
-- **On Medium** there is 1.0 rock on the screen in the first half minute, and 1.7 in all. The globe has 94 at the end.
-- **The levels differ in where one starts on the same slope,** and not in how fast it climbs. So one number sets the pace.
-- **Without any growth** the four levels take 991, 794, 282 and 137 s.
-- **160 is where it stops being fair.** Beyond that a new ship is often lost before anybody can fly it: 9% on Max as it is, 12%
-  with twice the growth and no limit, and 16% with twelve times the growth.
-
-| `ALONE_ROCK_GROWTH` | Low   | Medium | High  | Max   |
-| ------------------- | ----- | ------ | ----- | ----- |
-| **10**              | 433 s | 370 s  | 219 s | 140 s |
-| 12                  | 385 s | 350 s  | 219 s | 134 s |
-| 16                  |       | 309 s  |       |       |
-| 32                  |       | 221 s  |       |       |
-| 64                  |       | 172 s  |       |       |
+- **A game** has three rounds, so on Medium it takes the pilot about 12 minutes. The game with waves took 8, for one round.
+- **On Medium** there is 1.1 rock on the screen in the first half minute, and 2.2 in all. The globe has 142 at the end.
+- **Why it goes with the start:** with 30 a minute for all, Low (259 s) was hardly calmer than Medium (235 s). With 10 for all a round
+  on Medium took 370 s, which is long for three of them. Without any growth the levels take 991, 794, 282 and 137 s.
+- **160 is where it stops being fair.** Beyond that a new ship is often lost before anybody can fly it. On Max that happens to 12% of
+  the ships as it is.
+- **On other worlds** all of it goes with the surface. With 30 a minute a round on Medium took 210 s on Pluto and 232 s on the Moon.
 
 `node .devnotes/projects/04-living-world/alone.mjs` measures it again.
 
@@ -113,7 +106,7 @@ They are in `src/features/engine/constants.ts`.
 | ------------------- | ----- | ------------------------------------------------------------------- |
 | `GLOBE_ROCKS`       | 32    | more rock on the globe. The app has 20, 32, 80 and 128              |
 | `GLOBE_SMALL_SHARE` | 1/3   | more small pieces, and fewer large rocks                            |
-| `ALONE_ROCK_GROWTH` | 10    | without opponents a round gets hard sooner. Large rocks a minute    |
+| `ALONE_ROCK_GROWTH` | 1     | without opponents a round gets hard sooner. Times the start, a minute |
 | `ALONE_MOST_ROCKS`  | 160   | without opponents it gets harder for longer, and then unfair        |
 
 ## A game without a supply

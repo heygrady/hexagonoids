@@ -170,6 +170,8 @@ describe('the rocks of the arena', () => {
 
 describe('for a person who is alone', () => {
   const MINUTE = 60_000
+  /** What a minute brings with 20 at the start. */
+  const MORE = 20 * ALONE_ROCK_GROWTH
   const amount = () => amountOf(state.rocks.values())
   /** Let time pass while nothing touches anything. */
   const pass = (ms: number, hooks = {}) => {
@@ -187,8 +189,8 @@ describe('for a person who is alone', () => {
   it('there are more and more, up to a limit', () => {
     startArena(state, ME, 0, engine.rng, 20)
     pass(2 * MINUTE)
-    expect(amount()).toBeGreaterThan(20 + 2 * ALONE_ROCK_GROWTH - 1.1)
-    expect(amount()).toBeLessThan(20 + 2 * ALONE_ROCK_GROWTH + 0.1)
+    expect(amount()).toBeGreaterThan(20 + 2 * MORE - 1.1)
+    expect(amount()).toBeLessThan(20 + 2 * MORE + 0.1)
 
     state.now += 60 * MINUTE
     pass(100)
@@ -208,7 +210,7 @@ describe('for a person who is alone', () => {
     pass(3 * MINUTE)
     loseRound()
     const full = amount()
-    expect(full).toBeGreaterThan(20 + 3 * ALONE_ROCK_GROWTH - 1.1)
+    expect(full).toBeGreaterThan(20 + 3 * MORE - 1.1)
     pass(MINUTE / 2)
     expect(amount()).toBe(full)
 
@@ -224,7 +226,7 @@ describe('for a person who is alone', () => {
 
     // The new round has a minute of its own before it is fuller again.
     pass(ROUND_COUNTDOWN + MINUTE)
-    expect(amount()).toBeGreaterThan(20 + ALONE_ROCK_GROWTH - 1.1)
-    expect(amount()).toBeLessThan(20 + ALONE_ROCK_GROWTH + 0.1)
+    expect(amount()).toBeGreaterThan(20 + MORE - 1.1)
+    expect(amount()).toBeLessThan(20 + MORE + 0.1)
   })
 })

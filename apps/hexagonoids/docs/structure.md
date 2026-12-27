@@ -81,6 +81,15 @@ Two folders have plain functions and no Solid:
 | `crashCheck.ts`   | whether two outlines touch                                                  |
 | `spawnMarkers.ts` | the red cells of spawn debug                                                |
 
+**Worlds.** `state.world` says how large the globe is ([worlds](../../../packages/hexagonoids-engine/docs/worlds.md)). `createFrame`
+makes everything that depends on it anew when a game starts on another world: the camera, the cells, the debris and the light. `frame.ground`
+tells the renderer which ball to draw. The camera is as high over the ground everywhere, so a ship is as large on the screen as on Earth.
+Things behind the horizon are not drawn. On a small world that is much of what is near, and the ball lets light through.
+
+`worlds/worldLights.ts` has the light of each world: a colour over each pole, and how bright it is. Nothing is painted. The address
+`?world=moon` puts the page on another world, and no menu says so. The numbers of opponents and ships in the menu are those of
+Earth, and `menu/settings.ts` makes them fit. Only Earth has high scores.
+
 **A new game** has to call `frame.startGame()`, right after the engine starts it. That puts the camera over the ship.
 
 **What is drawn.** `createDrawnTest` in `view.ts` says yes to all of which a part can be in the picture, and to
@@ -346,7 +355,8 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
 
 The hexagons that light up under ships, rocks and bullets are decoration. `frame/cells.ts` finds the H3
 cell under each one, lights it, and fades it over two seconds
-(`CELL_VISITED_DURATION`). All cells are copies of one triangle, five or six for each cell, so they are drawn in one
+(`CELL_VISITED_DURATION`). H3 has only steps of about 2.6 in size, so each world takes the step that is nearest to the hexagons of
+Earth on the screen (`resolutionOf`): 0.62 to 1.42 times as wide. All cells are copies of one triangle, five or six for each cell, so they are drawn in one
 go. They reset when the game's clock goes back to zero.
 
 ## Text

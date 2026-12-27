@@ -16,8 +16,8 @@ Play is now the arena with 0 opponents. How it goes is in
 - **The menu has no Play.** It is Arena, Overseer, High scores and Settings. What was chosen last stays chosen, so two presses start the
   same game again.
 - **Population is grey without opponents,** and not gone. Otherwise the rows below would jump when one goes from 0 to 1.
-- **More rocks for each minute, and not faster ones.** The world gets hard by itself, and one can see it. One number sets the pace for
-  all levels, `ALONE_ROCK_GROWTH`. A level says where on that slope one starts.
+- **More rocks for each minute, and not faster ones.** The world gets hard by itself, and one can see it. Each minute brings as
+  much again as there was at the start, so the levels stay apart. One number sets the pace for all of them, `ALONE_ROCK_GROWTH`.
 - **Each round begins at the start again.** While it counts down, the newest rocks go away where nobody looks.
 - **The earlier rounds stand where the opponents stand** in other games. In the first round there is nothing.
 - **The camera pulls back** after a crash, until the whole globe is in the picture, and comes down again for the next round.
@@ -36,5 +36,7 @@ Play is now the arena with 0 opponents. How it goes is in
 
 ## Log
 
+- 2026-12-26: a quicker pace, because three rounds of 370 s are long for a game that one starts in between. On Medium a round of the
+  rule-based pilot takes 230 s now, on Low 311 s, on High 149 s and on Max 117 s. It works on every world.
 - 2026-12-26: filed and built. On Medium a round of the rule-based pilot takes 370 s. The old Play took 476 s, but it was one round and
   not three.

@@ -1,5 +1,6 @@
 import type { EngineHooks } from './hooks.js'
 import type { Quaternion, Vector3 } from './maths/vectors.js'
+import type { World } from './world.js'
 
 // ── Union types ──────────────────────────────────────────────────────────────
 
@@ -182,16 +183,22 @@ export interface GameState {
   /** Game mode */
   mode: GameMode
 
+  /** The globe that it is on. Change it only between two games. */
+  world: World
+
   /** Whether thrust and movement use the fast scalar maths. The slower, plain maths is there to check it. */
   useFastThrust: boolean
 
   /** Whether rocks come in by themselves. An exercise that places its own rocks turns this off. */
   rockSupply: boolean
 
-  /** How much rock there is on the globe when a round begins, counted in large ones: see `rockAmount`. */
+  /**
+   * How full of rock the globe is when a round begins: so much would be on Earth, counted in large ones. A smaller world has
+   * less, and a larger one more. See `rockAmount`.
+   */
   globeRocks: number
 
-  /** How much rock comes on top in each minute of a round, counted in large ones. */
+  /** How much rock comes on top in each minute of a round. So much would be on Earth, too. */
   rockGrowth: number
 
   /** Timestamp (game time ms) when the game started */
@@ -214,6 +221,8 @@ export interface GameState {
 
 export interface EngineOptions {
   mode?: GameMode
+  /** Earth, if nobody says otherwise. */
+  world?: World
   seed?: string
   useFastThrust?: boolean
   /** For every tick that gets no hooks of its own. */

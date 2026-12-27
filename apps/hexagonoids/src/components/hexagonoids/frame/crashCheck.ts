@@ -17,7 +17,7 @@ import {
 } from '@heygrady/hexagonoids-engine'
 import { intersection } from 'martinez-polygon-clipping'
 
-import { RADIUS, SHIP_SCALE } from '../constants'
+import { SHIP_SCALE } from '../constants'
 import { SHIP_SHAPES, type ShipLook } from '../ship/shipShapes'
 import type { Outline } from '../types'
 
@@ -64,22 +64,27 @@ const inverse = ({ x, y, z, w }: Quaternion): Quaternion =>
  * Where points of the globe fall on the sheet of a ship, in the units of the ship's outline. The points are as
  * the ship has them: it stands at the top of the globe and points along x.
  */
-const onSheet = (points: Vector3[], ship: Placed): Outline =>
+const onSheet = (points: Vector3[], ship: Placed, radius: number): Outline =>
   points.map(({ x, y, z }) => {
-    const units = RADIUS / (y * ship.scale)
+    const units = radius / (y * ship.scale)
     return [x * units, z * units]
   })
 
-export function isTouching(ship: Placed, other: Placed): boolean {
+/** `radius` is that of the globe. */
+export function isTouching(
+  ship: Placed,
+  other: Placed,
+  radius: number
+): boolean {
   const toShip = inverse(rotationOf(ship)).multiply(rotationOf(other))
   const corners = other.outline.map(([x, y]) =>
     new Vector3(
       x * other.scale,
-      RADIUS,
+      radius,
       y * other.scale
     ).applyRotationQuaternion(toShip)
   )
-  return doOverlap(close(ship.outline), close(onSheet(corners, ship)))
+  return doOverlap(close(ship.outline), close(onSheet(corners, ship, radius)))
 }
 
 /** A bullet is a disc, and six corners are enough for one this small. */
@@ -91,16 +96,20 @@ const BULLET_CORNERS = Array.from({ length: 6 }, (_, i) => {
   ] as const
 })
 
-/** `bullet` is a point on the globe with radius 1. */
-export function isHit(ship: Placed, { x, y, z }: SpatialPoint): boolean {
+/** The bullet is a point on a globe with radius 1, and `radius` is that of the real one. */
+export function isHit(
+  ship: Placed,
+  { x, y, z }: SpatialPoint,
+  radius: number
+): boolean {
   const centre = new Vector3(x, y, z)
-    .scaleInPlace(RADIUS)
+    .scaleInPlace(radius)
     .applyRotationQuaternion(inverse(rotationOf(ship)))
   const corners = BULLET_CORNERS.map(
     ([across, along]) =>
       new Vector3(centre.x + across, centre.y, centre.z + along)
   )
-  return doOverlap(close(ship.outline), close(onSheet(corners, ship)))
+  return doOverlap(close(ship.outline), close(onSheet(corners, ship, radius)))
 }
 
 function doOverlap(a: Ring, b: Ring): boolean {

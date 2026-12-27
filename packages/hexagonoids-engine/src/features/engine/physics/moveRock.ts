@@ -1,4 +1,3 @@
-import { RADIUS } from '../constants.js'
 import type { RockState } from '../types.js'
 
 import { quaternionToUnitPointFastInPlace } from './latLng.js'
@@ -14,12 +13,10 @@ import {
  *
  * @param rock - The rock state to mutate
  * @param dtMs - Time delta in milliseconds
- * @param radius - Sphere radius
  */
 export const moveRock = (
   rock: RockState,
   dtMs: number,
-  radius: number = RADIUS,
   useFastMath: boolean = true
 ): void => {
   const omega = rock.angularVelocity
@@ -30,13 +27,13 @@ export const moveRock = (
   const dtSeconds = dtMs / 1000
   if (useFastMath) {
     integrateAngularVelocityFastInPlace(rock.orientation, omega, dtSeconds)
-    quaternionToUnitPointFastInPlace(rock.orientation, rock, radius)
+    quaternionToUnitPointFastInPlace(rock.orientation, rock)
   } else {
     rock.orientation = integrateAngularVelocity(
       rock.orientation,
       omega,
       dtSeconds
     )
-    quaternionToUnitPointFastInPlace(rock.orientation, rock, radius)
+    quaternionToUnitPointFastInPlace(rock.orientation, rock)
   }
 }

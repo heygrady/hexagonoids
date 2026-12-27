@@ -27,6 +27,8 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   owner to play it ([261226-game-arena-alone](../tickets/open/261226-game-arena-alone.md)).
 - The overseer, a mode to watch over a world of pilots, is built, and waits for the owner to play it
   ([261226-game-overseer](../tickets/open/261226-game-overseer.md)).
+- Worlds have their own size and light, the first step to [a solar system](../projects/05-solar-system/README.md). It waits for the owner
+  to judge it ([261226-game-worlds](../tickets/open/261226-game-worlds.md)).
 - The sound effects are done
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done

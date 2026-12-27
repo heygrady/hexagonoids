@@ -11,6 +11,7 @@ import {
 import type { EngineHooks } from '../hooks.js'
 import { dot, randomUnitPoint, type SpatialPoint } from '../maths/points.js'
 import type { GameState, RockState } from '../types.js'
+import { closenessOn } from '../world.js'
 import { destroyRock, spawnRock } from './rockActions.js'
 
 /** What a small, a medium and a large rock count for, in large ones. */
@@ -24,14 +25,10 @@ const ROCK_WORTH = {
 const MIX: ReadonlyArray<RockState['size']> = [2, 1, 1, 0, 0, 0, 0]
 
 /** A world starts with no rock this near to a ship, in radians. So hardly any is on the screen, and nobody crashes at once. */
-const START_ROOM_DOT = Math.cos((20 / 180) * Math.PI)
+const START_ROOM = (20 / 180) * Math.PI
 
-/**
- * How much rock there should be on the globe now, counted in large ones. For a person who is alone it grows from the start of
- * a round to its end, and never beyond `ALONE_MOST_ROCKS`. For the next round it is back at the start, already while that
- * counts down.
- */
-export function rockAmount(game: GameState): number {
+/** `rockAmount` for a world as large as Earth. */
+function amountOnEarth(game: GameState): number {
   const { endedAt, globeRocks, now, rockGrowth, roundStartedAt } = game
   if (rockGrowth === 0 || roundStartedAt === null) return globeRocks
   if (game.nextRoundAt !== null) return globeRocks
@@ -39,6 +36,14 @@ export function rockAmount(game: GameState): number {
   const grown = globeRocks + rockGrowth * minutes
   return Math.max(globeRocks, Math.min(ALONE_MOST_ROCKS, grown))
 }
+
+/**
+ * How much rock there should be on the globe now, counted in large ones. For a person who is alone it grows from the start of
+ * a round to its end, and never beyond `ALONE_MOST_ROCKS`. For the next round it is back at the start, already while that
+ * counts down. All of that goes with the surface, so every world is as full, and gets full as fast.
+ */
+export const rockAmount = (game: GameState): number =>
+  amountOnEarth(game) * game.world.surface
 
 /** Take rocks away, the first ones first and none that somebody looks at. Returns how much rock that was. */
 function takeAway(
@@ -59,11 +64,13 @@ function takeAway(
 
 /** Fill a new world with rocks of all sizes, all over the globe. */
 export function fillGlobe(game: GameState, rng: RNG): void {
+  const rocks = game.globeRocks * game.world.surface
+  const startRoom = closenessOn(game.world, START_ROOM)
   const ships = [...game.ships.values()]
   const isFree = (point: SpatialPoint) =>
-    ships.every((ship) => dot(ship, point) < START_ROOM_DOT)
+    ships.every((ship) => dot(ship, point) < startRoom)
 
-  for (let i = 0, sum = 0; sum < game.globeRocks; i++) {
+  for (let i = 0, sum = 0; sum < rocks; i++) {
     const size = MIX[i % MIX.length] ?? ROCK_LARGE_SIZE
     let point = randomUnitPoint(rng)
     while (!isFree(point)) point = randomUnitPoint(rng)

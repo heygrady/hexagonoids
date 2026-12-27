@@ -34,7 +34,18 @@ function randoms(seed) {
 }
 
 /** A game that rule-based pilots fly. With `keys`, somebody hits random keys in the person's place. */
-function play(seed, { others = 0, step = () => 33, ticks = 4000, keys, fast }) {
+function play(
+  seed,
+  {
+    others = 0,
+    start = engine.startArena,
+    step = () => 33,
+    ticks = 4000,
+    keys,
+    fast,
+    eyes,
+  }
+) {
   const game = engine.createGame({
     seed: `same-${seed}`,
     useFastThrust: fast ?? true,
@@ -42,7 +53,7 @@ function play(seed, { others = 0, step = () => 33, ticks = 4000, keys, fast }) {
   const { state, rng } = game
   const random = randoms(seed)
   const hash = createHash('md5')
-  engine.startArena(state, PERSON, others, rng)
+  start(state, PERSON, others, rng)
   state.players.get(PERSON).lives = 1e9
   const pilots = [...state.players.keys()].map((id) => [
     id,
@@ -64,6 +75,10 @@ function play(seed, { others = 0, step = () => 33, ticks = 4000, keys, fast }) {
     if (keys) inputs[PERSON] = held
     game.tick(inputs, step(random))
     note(hash, state)
+    if (!eyes) continue
+    for (const id of state.players.keys()) {
+      hash.update(new Float64Array(env.encodeGameState(state, id)))
+    }
   }
   return hash.digest('hex')
 }
@@ -94,7 +109,12 @@ const kinds = {
   'random keys': (i) => play(i, { keys: true }),
   'uneven steps': (i) => play(i, { step: (random) => 4 + random() * 29 }),
   'plain thrust': (i) => play(i, { fast: false }),
-  arena: (i) => play(i, { others: 2 + (i % 9), ticks: 2000 }),
+  arena: (i) =>
+    play(i, { start: engine.startArena, others: 2 + (i % 9), ticks: 2000 }),
+  overseer: (i) =>
+    play(i, { start: engine.startOverseer, others: 20 + i, ticks: 1000 }),
+  'what they see': (i) =>
+    play(i, { start: engine.startArena, others: 8, ticks: 2000, eyes: true }),
   training: fly,
 }
 for (const [name, run] of Object.entries(kinds)) {

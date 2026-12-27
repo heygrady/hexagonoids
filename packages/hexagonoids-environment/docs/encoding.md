@@ -16,6 +16,15 @@ sheet, so there is no curved-surface math after that.
 Dropping straight down (an orthographic projection) squeezes far things together and leaves near
 things apart. That is what a pilot needs, and it costs little to compute.
 
+## On other worlds
+
+[Globes differ in size](../../hexagonoids-engine/docs/worlds.md), and a ship does not. So the sheet is in lengths of Earth: places and speeds are
+divided by the `stretch` of the world. A rock that is three ships away gives the same number everywhere, and a pilot that learned
+on Earth can fly on Jupiter. On Earth the numbers are the same to the last bit as before there were worlds.
+
+The sheet is flat and a small globe is not. At the end of its sight a pilot on the Moon takes a rock for 11% nearer than a
+pilot on Earth does. Near the ship, where it matters, there is no difference.
+
 ## Which way is forward
 
 The engine's `getShipAxes(ship)` gives two arrows that lie flat on the globe under the ship: forward,

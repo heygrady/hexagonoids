@@ -11,20 +11,18 @@ import {
   type ShipState,
   type SpatialPoint,
   Vector3,
+  type World,
 } from '@heygrady/hexagonoids-engine'
 import { easeQuadIn } from 'd3-ease'
 
-import {
-  CAMERA_RADIUS,
-  MAX_SPEED,
-  RADIUS,
-  SCREEN_EDGE_BUFFER,
-} from '../constants'
-import { FIELD_OF_VIEW, NUDGE } from '../render/camera'
+import { CAMERA_RADIUS, MAX_SPEED, SCREEN_EDGE_BUFFER } from '../constants'
+import { FIELD_OF_VIEW, NUDGE, normalDistance, nudgeAt } from '../render/camera'
 import { type Lean, moveLean, NO_LEAN, tiltOf } from './lean'
 import type { Flight, Zoom } from './zoom'
 
 export interface View {
+  /** The globe that it looks at. Change it with `moveTo`. */
+  world: World
   /** Carries the camera from the top of the globe to where it is. */
   rotation: Quaternion
   /** How far the camera is from the middle of the globe. Only the picture goes by it, and not the rules of the game. */
@@ -41,12 +39,15 @@ export interface View {
   /** The box round the part of the globe that is in view, before the camera turns. */
   boxMin: Vector3
   boxMax: Vector3
+  /** Whether the corners of the normal view are past the edge of the globe. They are on a small world, and in a very wide window. */
+  showsSky: boolean
 }
 
-export function createView(width: number, height: number): View {
+export function createView(world: World, width: number, height: number): View {
   const view: View = {
+    world,
     rotation: Quaternion.Identity(),
-    distance: CAMERA_RADIUS,
+    distance: normalDistance(world),
     zoom: 'normal',
     flight: undefined,
     lean: NO_LEAN,
@@ -54,6 +55,7 @@ export function createView(width: number, height: number): View {
     height,
     boxMin: Vector3.Zero(),
     boxMax: Vector3.Zero(),
+    showsSky: false,
   }
   lookAt(view, { x: 1, y: 0, z: 0 })
   fitBox(view)
@@ -67,6 +69,14 @@ export function resize(view: View, width: number, height: number): void {
   if (width === 0 || height === 0) return
   view.width = width
   view.height = height
+  fitBox(view)
+}
+
+/** Look at another world, from its normal distance. */
+export function moveTo(view: View, world: World): void {
+  view.world = world
+  view.zoom = 'normal'
+  view.distance = normalDistance(world)
   fitBox(view)
 }
 
@@ -92,7 +102,9 @@ export function pointUnderCamera(view: View): Vector3 {
 function toCameraSpace(view: View, { x, y, z }: SpatialPoint): Vector3 {
   const q = view.rotation
   const back = new Quaternion(-q.x, -q.y, -q.z, q.w)
-  return new Vector3(x, y, z).applyRotationQuaternion(back).scaleInPlace(RADIUS)
+  return new Vector3(x, y, z)
+    .applyRotationQuaternion(back)
+    .scaleInPlace(view.world.radius)
 }
 
 /**
@@ -101,10 +113,11 @@ function toCameraSpace(view: View, { x, y, z }: SpatialPoint): Vector3 {
  */
 function placeOnScreen(view: View, point: SpatialPoint) {
   const place = toCameraSpace(view, point)
-  const reach = (CAMERA_RADIUS - place.y) * Math.tan(FIELD_OF_VIEW / 2)
+  const distance = normalDistance(view.world)
+  const reach = (distance - place.y) * Math.tan(FIELD_OF_VIEW / 2)
   return {
     across: -place.x / (reach * (view.width / view.height)),
-    upward: (NUDGE - place.z) / reach,
+    upward: (nudgeAt(distance) - place.z) / reach,
   }
 }
 
@@ -112,14 +125,18 @@ function placeOnScreen(view: View, point: SpatialPoint) {
 const PADDING_X = 150
 const PADDING_Y = 100
 
-/** The furthest that the camera turns in a millisecond, in radians. It is a little faster than a ship. */
+/** The furthest that the camera turns in a millisecond, in radians of Earth. It is a little faster than a ship. */
 const TURN_PER_MS = (MAX_SPEED * 1.25) / 1000
 
 /** On its way to a ship somewhere else, the camera could be there in this many milliseconds, if it did not slow down. */
 const TRAVEL_MS = 2000
 
-/** A ship that is further from the middle than this, in radians, is on no screen. */
-const FAR_AWAY = Math.PI / 3
+/**
+ * A ship that is further from the middle than this, in radians, is on no screen. It is so even on a small world, where the horizon
+ * is in the picture.
+ */
+const farAway = ({ world }: View) =>
+  Math.max(Math.PI / 3, Math.acos(world.radius / normalDistance(world)))
 
 /**
  * Turn the camera towards a ship that is near an edge of the screen. The nearer, the faster. To a ship that is further away
@@ -135,7 +152,7 @@ export function follow(
 ): void {
   const { width, height } = seen
   const distance = Math.acos(
-    Math.max(-1, Math.min(1, toCameraSpace(seen, ship).y / RADIUS))
+    Math.max(-1, Math.min(1, toCameraSpace(seen, ship).y / seen.world.radius))
   )
   const { across, upward } = placeOnScreen(seen, ship)
   const screenX = ((1 + across) / 2) * width
@@ -148,15 +165,17 @@ export function follow(
     screenY - PADDING_Y,
     height - screenY - PADDING_Y
   )
-  const isFar = distance > FAR_AWAY
+  const isFar = distance > farAway(seen)
   const near = Math.max(0, Math.min(1, (margin - closest) / margin))
   const ease = isFar ? 1 : easeQuadIn(near)
   if (ease === 0 || milliseconds === 0) return
 
   // Move towards the ship, and do not turn round the line to the globe: that keeps the picture upright.
+  const { radius, stretch } = view.world
   const { x, z } = toCameraSpace(view, ship)
-  const yaw = Math.atan2(x, z - (NUDGE * RADIUS) / CAMERA_RADIUS)
-  const turn = Math.max(TURN_PER_MS, distance / TRAVEL_MS) * milliseconds
+  const yaw = Math.atan2(x, z - nudgeAt(radius))
+  const fastest = Math.max(TURN_PER_MS * stretch, distance / TRAVEL_MS)
+  const turn = fastest * milliseconds
   const pitch = Math.atan2(Math.cos(yaw) * Math.sin(turn), Math.cos(turn))
   const roll = -Math.atan2(Math.sin(yaw) * Math.sin(turn), Math.cos(turn))
   view.rotation = view.rotation
@@ -181,14 +200,16 @@ export function leanAhead(
 ): void {
   const goal = { across: 0, upward: 0 }
   const speed = ship?.angularVelocity.length() ?? 0
-  const share = (speed / MAX_SPEED - LEAN_FROM_SPEED) / (1 - LEAN_FROM_SPEED)
+  const { radius, stretch } = view.world
+  const topSpeed = MAX_SPEED * stretch
+  const share = (speed / topSpeed - LEAN_FROM_SPEED) / (1 - LEAN_FROM_SPEED)
   if (ship !== undefined && share > 0) {
     const place = placeOnScreen(view, ship)
     const point = new Vector3(ship.x, ship.y, ship.z)
     const flight = toCameraSpace(
       view,
       Vector3.Cross(ship.angularVelocity, point)
-    ).scaleInPlace(1 / (speed * RADIUS))
+    ).scaleInPlace(1 / (speed * radius))
     const towards = (way: number, at: number) => {
       const near = (at * Math.sign(way)) / LEAN_BY_PLACE
       return way * Math.min(1, share) * Math.max(0, Math.min(1, near))
@@ -201,28 +222,34 @@ export function leanAhead(
 
 /** How the camera is turned about its own place, for a view from any distance. */
 export const tiltAt = (view: View): Quaternion =>
-  tiltOf(view.lean, view.distance, view.width / view.height)
+  tiltOf(
+    view.lean,
+    Math.asin(view.world.radius / view.distance),
+    view.width / view.height
+  )
 
 /** The globe is drawn from flat pieces. Under the corners of the screen they lie this much too low. */
-const LOW_RADIUS = RADIUS * 0.9986
+const LOW = 0.9986
 
 /** The box holds the points of the globe under the corners and the middle of the screen. */
 function fitBox(view: View): void {
   const slope = Math.tan(FIELD_OF_VIEW / 2)
-  const points = [new Vector3(0, RADIUS, 0)]
+  const { radius } = view.world
+  const distance = normalDistance(view.world)
+  const points = [new Vector3(0, radius, 0)]
+  view.showsSky = false
   for (const across of [-1, 1]) {
     for (const upward of [-1, 1]) {
       const dx = across * slope * (view.width / view.height)
       const dz = upward * slope
       // Where the line from the camera meets the globe, or the plane through its middle.
       const a = dx * dx + dz * dz + 1
-      const half = CAMERA_RADIUS / a
-      const inside = half * half - (CAMERA_RADIUS ** 2 - LOW_RADIUS ** 2) / a
-      const along = inside >= 0 ? half - Math.sqrt(inside) : CAMERA_RADIUS
-      const nudge = NUDGE * (1 - along / CAMERA_RADIUS)
-      points.push(
-        new Vector3(dx * along, CAMERA_RADIUS - along, dz * along + nudge)
-      )
+      const half = distance / a
+      const inside = half * half - (distance ** 2 - (radius * LOW) ** 2) / a
+      if (inside < 0) view.showsSky = true
+      const along = inside >= 0 ? half - Math.sqrt(inside) : distance
+      const nudge = nudgeAt(distance - along)
+      points.push(new Vector3(dx * along, distance - along, dz * along + nudge))
     }
   }
   const pick = (choose: (...values: number[]) => number) =>
@@ -244,10 +271,10 @@ export type DrawnTest = (point: SpatialPoint, radius: number) => boolean
 /**
  * A test for "drawn". Everything of which a part can be in view is, and also what is in the upright box round the
  * turned box. At the normal distance that is mostly more than what is in view. A cell that is lit there still glows when
- * the camera comes.
+ * the camera comes. Nothing behind the horizon is, or it would shine through the globe.
  */
 export function createDrawnTest(view: View): DrawnTest {
-  const { boxMin, boxMax, rotation } = view
+  const { boxMin, boxMax, rotation, showsSky, world } = view
   const corners = Array.from({ length: 8 }, (_, i) =>
     new Vector3(
       i & 1 ? boxMax.x : boxMin.x,
@@ -257,8 +284,8 @@ export function createDrawnTest(view: View): DrawnTest {
   )
   const range = (values: number[]) =>
     [
-      (Math.min(...values) - SLACK) / RADIUS,
-      (Math.max(...values) + SLACK) / RADIUS,
+      (Math.min(...values) - SLACK) / world.radius,
+      (Math.max(...values) + SLACK) / world.radius,
     ] as const
   const [minX, maxX] = range(corners.map(({ x }) => x))
   const [minY, maxY] = range(corners.map(({ y }) => y))
@@ -266,7 +293,12 @@ export function createDrawnTest(view: View): DrawnTest {
   const isInBox = ({ x, y, z }: SpatialPoint) =>
     x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ
   const isInSight = createSight(view)
-  return (point, radius) => isInBox(point) || isInSight(point, radius)
+  if (!showsSky) {
+    return (point, radius) => isInBox(point) || isInSight(point, radius)
+  }
+  const isInFront = createHorizonTest(view)
+  return (point, radius) =>
+    isInFront(point, radius) && (isInBox(point) || isInSight(point, radius))
 }
 
 /** Cells that the camera sees flatter than this (the cosine of the angle) stand out from the globe, against the sky. */
@@ -274,19 +306,23 @@ const FLAT = 0.25
 
 /** How much of the light in a cell is left at a point: all of it, and less and less near the horizon. */
 export function createHorizonFade(view: View): (point: SpatialPoint) => number {
-  const { distance } = view
+  const { distance, world } = view
+  const { radius } = world
   const eye = pointUnderCamera(view)
   return (point) => {
     const depth =
       distance * Vector3.Dot(eye, new Vector3(point.x, point.y, point.z))
-    const away = Math.sqrt(distance ** 2 + RADIUS ** 2 - 2 * RADIUS * depth)
-    return Math.max(0, Math.min(1, (depth - RADIUS) / away / FLAT))
+    const away = Math.sqrt(distance ** 2 + radius ** 2 - 2 * radius * depth)
+    return Math.max(0, Math.min(1, (depth - radius) / away / FLAT))
   }
 }
 
 /** Whether the camera would see any of a large rock at a point, from its normal distance. */
 export const wouldSeeRock = (view: View, point: SpatialPoint): boolean =>
-  createSight({ ...view, distance: CAMERA_RADIUS })(point, ROCK_LARGE_RADIUS)
+  createSight({ ...view, distance: normalDistance(view.world) })(
+    point,
+    ROCK_LARGE_RADIUS
+  )
 
 /** A test for what the player sees now: the middle of it is in the picture, from the distance that the camera really has. */
 export function createSeenTest(view: View): (point: SpatialPoint) => boolean {
@@ -294,7 +330,7 @@ export function createSeenTest(view: View): (point: SpatialPoint) => boolean {
   return (point) => isInSight(point, 0)
 }
 
-/** The camera in its own space at its normal distance, and the way it looks from any. */
+/** The camera in its own space at its normal distance from Earth, and the way it looks from anywhere. */
 const EYE = new Vector3(0, CAMERA_RADIUS, NUDGE)
 const AHEAD = EYE.scale(-1 / EYE.length())
 const UPWARD = new Vector3(0, -AHEAD.z, AHEAD.y)
@@ -306,6 +342,20 @@ const ACROSS = new Vector3(-1, 0, 0)
  */
 const ROOM = 1.5
 
+/** A test for "a part of it is on this side of the horizon". */
+function createHorizonTest(view: View): DrawnTest {
+  const { radius: globe } = view.world
+  const eye = EYE.scale(view.distance / CAMERA_RADIUS).applyRotationQuaternion(
+    view.rotation
+  )
+  const eyeDistance = eye.length()
+  const horizon = Math.acos(globe / eyeDistance)
+  return ({ x, y, z }, radius) => {
+    const cosine = (x * eye.x + y * eye.y + z * eye.z) / eyeDistance
+    return cosine >= Math.cos(horizon + (radius * ROOM) / globe)
+  }
+}
+
 /** A test for "a part of it can be in view": behind no horizon, and past no edge of the screen. */
 function createSight(view: View): DrawnTest {
   const half = FIELD_OF_VIEW / 2
@@ -313,22 +363,18 @@ function createSight(view: View): DrawnTest {
   const pastEdge = (sideways: number, depth: number, angle: number) =>
     Math.abs(sideways) * Math.cos(angle) - depth * Math.sin(angle)
 
-  // Most of the world is behind the horizon, so look at that first.
+  const isInFront = createHorizonTest(view)
   const ownEye = EYE.scale(view.distance / CAMERA_RADIUS)
-  const eye = ownEye.applyRotationQuaternion(view.rotation)
-  const eyeDistance = ownEye.length()
-  const horizon = Math.acos(RADIUS / eyeDistance)
   const tilt = tiltAt(view)
   const ahead = AHEAD.applyRotationQuaternion(tilt)
   const upward = UPWARD.applyRotationQuaternion(tilt)
   const across = ACROSS.applyRotationQuaternion(tilt)
 
   return (point, radius) => {
-    const { x, y, z } = point
-    const reach = radius * ROOM
-    const cosine = (x * eye.x + y * eye.y + z * eye.z) / eyeDistance
-    if (cosine < Math.cos(horizon + reach / RADIUS)) return false
+    // Most of the world is behind the horizon, so look at that first.
+    if (!isInFront(point, radius)) return false
 
+    const reach = radius * ROOM
     const fromEye = toCameraSpace(view, point).subtract(ownEye)
     const depth = Vector3.Dot(fromEye, ahead)
     return (
