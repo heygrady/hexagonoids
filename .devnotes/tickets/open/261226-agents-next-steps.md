@@ -81,7 +81,7 @@ Each network of four populations flew 1,600 or 3,200 times. Some flights chose, 
 ### How to go on
 
 The scripts are in `.devnotes/projects/04-living-world/deep`, and the populations and frozen builds in the ignored folder `out` next to it, in the worktree of the branch `docs/pilots-rest`.
-The owner's archive of 2026-12-26 has a copy of `out`. The branch `study/flights` has the trial code.
+The owner's archive of 2026-12-26 has a copy of all of `out`, also of the runs that lost. The branch `study/flights` has the trial code. Two tests fail there, because they expect today's score.
 
 ```sh
 cd .devnotes/projects/04-living-world/deep
