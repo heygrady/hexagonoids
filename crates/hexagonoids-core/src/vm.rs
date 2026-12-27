@@ -225,8 +225,10 @@ impl VmScratch {
 
         // SAFETY: all indices validated against `node_count` and `input_vec.len()` in `compile()`.
         unsafe {
+            let vptr = values.as_mut_ptr();
+            let in_ptr = input_vec.as_ptr();
             for &(dst, src) in &self.valid_inputs {
-                *values.get_unchecked_mut(dst as usize) = *input_vec.get_unchecked(src as usize);
+                *vptr.add(dst as usize) = *in_ptr.add(src as usize);
             }
 
             let link_from = self.link_from.as_ptr();
@@ -242,14 +244,14 @@ impl VmScratch {
                             let from = *link_from.add(k) as usize;
                             let to = *link_to.add(k) as usize;
                             let w = *link_weight.add(k);
-                            *values.get_unchecked_mut(to) += *values.get_unchecked(from) * w;
+                            *vptr.add(to) += *vptr.add(from) * w;
                             k += 1;
                         }
                     }
                     CompiledOp::Activation { node, act_id, bias } => {
                         let n = node as usize;
-                        let v = *values.get_unchecked(n);
-                        *values.get_unchecked_mut(n) = apply_activation(act_id, v + bias);
+                        let v = *vptr.add(n);
+                        *vptr.add(n) = apply_activation(act_id, v + bias);
                     }
                 }
             }

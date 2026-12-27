@@ -18,6 +18,18 @@ interface NativeAddon {
     recordCloseCalls: boolean,
     aimMode?: number
   ): FlyTogetherAcceleratedResult
+  flyTogetherBatchNative(
+    groups: ReadonlyArray<readonly PackedPhenotype[]>,
+    flights: number,
+    seeds: readonly string[],
+    worldRadius: number,
+    seats: number,
+    maxTicks: number,
+    dtMs: number,
+    startSpeed: number,
+    recordCloseCalls: boolean,
+    aimMode?: number
+  ): FlyTogetherAcceleratedResult[]
 }
 
 let activeRunner: AcceleratedArenaRunner | null = null
@@ -122,6 +134,30 @@ export function tryAutoLoadNodeRunner(
                 phenotypes,
                 flights,
                 seed,
+                worldRadius,
+                seats,
+                maxTicks,
+                dtMs,
+                startSpeed,
+                recordCloseCalls,
+                aimMode
+              ),
+            flyTogetherBatch: (
+              groups,
+              flights,
+              seeds,
+              worldRadius,
+              seats,
+              maxTicks,
+              dtMs,
+              startSpeed,
+              recordCloseCalls,
+              aimMode = 0
+            ) =>
+              addon.flyTogetherBatchNative(
+                groups,
+                flights,
+                seeds,
                 worldRadius,
                 seats,
                 maxTicks,

@@ -341,3 +341,90 @@ export function scoreTogether(
     return score
   })
 }
+
+function finalizeAcceleratedScores(
+  result: {
+    metrics: GameMetrics[][]
+    closeCallShares: Array<number | null>
+    aimShares?: Array<number | null>
+  },
+  goal: Goal,
+  count: number
+): number[] {
+  const scores = new Array<number>(count)
+  for (let i = 0; i < count; i++) {
+    let score = mean(
+      (result.metrics[i] ?? []).map((flight) => scoreFlight(goal, flight))
+    )
+    const share = result.closeCallShares[i]
+    if (share !== null && share !== undefined) score *= share ** 2
+    const aimShare = result.aimShares?.[i]
+    if (aimShare !== null && aimShare !== undefined) {
+      score *= Math.min(1, AIM_FLOOR + aimShare)
+    }
+    scores[i] = score
+  }
+  return scores
+}
+
+/**
+ * Score multiple worlds of networks together in a single batch call.
+ * When the active accelerated runner exposes `flyTogetherBatch` (Node N-API with Rayon),
+ * all worlds execute in parallel across all CPU cores in one FFI crossing.
+ * Falls back cleanly to calling `scoreTogether` per world otherwise.
+ */
+export function scoreTogetherBatch(
+  groups: ReadonlyArray<readonly StaticExecutor[]>,
+  goal: Goal,
+  flights: number,
+  seeds: readonly string[],
+  config: Partial<WorldConfig> = {}
+): number[][] {
+  if (groups.length === 0) return []
+  const resolved = {
+    ...DEFAULT_WORLD,
+    ...(config.world !== undefined && { seats: seatsOn(config.world) }),
+    ...config,
+  }
+  const aimMode = aimModeForGoal(goal)
+  const runner = getAcceleratedRunner()
+  if (
+    runner?.flyTogetherBatch !== undefined &&
+    resolved.onCloseCall === undefined &&
+    resolved.onAimMoment === undefined
+  ) {
+    const packedGroups: PackedPhenotype[][] = []
+    for (const networks of groups) {
+      const packed: PackedPhenotype[] = []
+      for (const network of networks) {
+        const p = getPackedPhenotype(network)
+        if (p === null) {
+          throw new Error(
+            `Accelerated runner (${runner.kind}) is active, but an executor is missing packedPhenotype v1. Ensure all @neat-evolution/* packages resolve @neat-evolution/executor >= 0.6.0.`
+          )
+        }
+        packed.push(p)
+      }
+      packedGroups.push(packed)
+    }
+    const batchResults = runner.flyTogetherBatch(
+      packedGroups,
+      flights,
+      seeds,
+      resolved.world.radius,
+      resolved.seats,
+      resolved.maxTicks,
+      resolved.dtMs,
+      resolved.startSpeed,
+      goal.closeCalls,
+      aimMode
+    )
+    return batchResults.map((res, gi) =>
+      finalizeAcceleratedScores(res, goal, packedGroups[gi]?.length ?? 0)
+    )
+  }
+
+  return groups.map((networks, i) =>
+    scoreTogether(networks, goal, flights, seeds[i] ?? `world:${i}`, config)
+  )
+}

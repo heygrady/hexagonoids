@@ -2,13 +2,14 @@ use std::collections::VecDeque;
 
 use crate::constants::*;
 use crate::dodging::{
-    gets_away, hits_target, matches_aim_mode, CloseCall, LookBack, NeatPilotState,
+    gets_away_with_scratch, hits_target_with_scratch, matches_aim_mode, CloseCall, DodgingScratch,
+    LookBack, NeatPilotState,
 };
 use crate::math::heading_to_angular_velocity;
 use crate::pilot::RulePilot;
 use crate::rng::Rng;
 use crate::state::GameState;
-use crate::step::{kill_player, start_arena, step, StepEvent};
+use crate::step::{kill_player, start_arena, step_with_scratch, StepEvent, StepScratch};
 use crate::vm::{OwnedPackedPhenotype, PlayerInputState, VmScratch};
 use crate::world::World;
 
@@ -125,6 +126,8 @@ pub fn fly_together_packed(
     let mut outputs_buf = [0.0_f64; OUTPUT_COUNT];
     let mut step_inputs: Vec<(u32, PlayerInputState)> = Vec::with_capacity(seats + 1);
     let mut events: Vec<StepEvent> = Vec::with_capacity(32);
+    let mut step_scratch = StepScratch::new();
+    let mut to_land: Vec<usize> = Vec::with_capacity(seats);
 
     let top_speed = MAX_SPEED * world.stretch;
     let radius = world.radius;
@@ -136,14 +139,23 @@ pub fn fly_together_packed(
 
         // Snapshot active flights before step (new ships fly starting next tick)
         let active_count = flying.len();
+        let any_deciding = flying[..active_count]
+            .iter()
+            .any(|f| state.now >= f.pilot_state.decides_at);
+        let bands = if any_deciding {
+            step_scratch.ensure_bands(&state)
+        } else {
+            None
+        };
         for f in &mut flying[..active_count] {
-            let pressed = f.pilot_state.fly(
+            let pressed = f.pilot_state.fly_with_bands(
                 &state,
                 f.player_id,
                 &mut rng,
                 &mut vms[f.pilot_idx],
                 &mut inputs_buf,
                 &mut outputs_buf,
+                bands,
             );
 
             // recorder.beforeStep
@@ -179,7 +191,7 @@ pub fn fly_together_packed(
             lb.look(&state);
         }
 
-        step(&mut state, &step_inputs, dt_ms, &mut rng, &mut events);
+        step_with_scratch(&mut state, &step_inputs, dt_ms, &mut rng, &mut events, &mut step_scratch);
 
         // Process step events (hooks parity)
         for &ev in &events {
@@ -188,13 +200,11 @@ pub fn fly_together_packed(
                     if record_close_calls {
                         if let Some(lb) = look_back.as_ref() {
                             // Check if this ship belongs to an actively flying pilot
+                            // without cloning GameState twice.
                             let owner_pid = state
                                 .find_ship(ship_id)
                                 .map(|s| s.player_id)
-                                .or_else(|| {
-                                    // Ship was already removed by kill_player; check lookBack's front copy
-                                    lb.before_crash(ship_id).map(|c| c.player_id)
-                                });
+                                .or_else(|| lb.front_ship_player_id(ship_id));
                             if let Some(pid) = owner_pid {
                                 if flying.iter().any(|f| f.player_id == pid) {
                                     if let Some(moment) = lb.before_crash(ship_id) {
@@ -287,7 +297,7 @@ pub fn fly_together_packed(
         }
 
         // afterStep for flights that were in the air before this tick
-        let mut to_land: Vec<usize> = Vec::new();
+        to_land.clear();
         for idx in 0..active_count {
             let f = &mut flying[idx];
             let m = &mut results[f.pilot_idx][f.flight_slot];
@@ -311,7 +321,7 @@ pub fn fly_together_packed(
         }
 
         // Land finished flights (reverse index order so Vec::remove stays valid)
-        for idx in to_land.into_iter().rev() {
+        for &idx in to_land.iter().rev() {
             let f = flying.remove(idx);
             let m = &mut results[f.pilot_idx][f.flight_slot];
             m.time_alive = (m.elapsed_ticks as f64) * dt_ms;
@@ -331,7 +341,7 @@ pub fn fly_together_packed(
     // Let remaining shots in the air land
     let mut time = 0.0;
     while time <= BULLET_LIFETIME {
-        step(&mut state, &[], dt_ms, &mut rng, &mut events);
+        step_with_scratch(&mut state, &[], dt_ms, &mut rng, &mut events, &mut step_scratch);
         for &ev in &events {
             if let StepEvent::ScoreChanged { player_id, points } = ev {
                 if let Some(l) = landed.iter().find(|l| l.player_id == player_id) {
@@ -349,16 +359,25 @@ pub fn fly_together_packed(
     }
 
     // Evaluate close calls if enabled
+    let mut dodging_scratch = if (record_close_calls && !moments.is_empty())
+        || (aim_mode > 0 && !aim_moments.is_empty())
+    {
+        Some(DodgingScratch::new(&state))
+    } else {
+        None
+    };
+
     let close_call_shares = if record_close_calls && !moments.is_empty() {
         let count = CLOSE_CALLS_MAX.min(moments.len());
         let selected: Vec<&CloseCall> = (0..count)
             .map(|i| &moments[(i * moments.len()) / count])
             .collect();
+        let scratch = dodging_scratch.as_mut().unwrap();
         vms.iter_mut()
             .map(|vm| {
                 let escaped: usize = selected
                     .iter()
-                    .filter(|call| gets_away(vm, call, dt_ms))
+                    .filter(|call| gets_away_with_scratch(vm, call, dt_ms, scratch))
                     .count();
                 Some(escaped as f64 / selected.len() as f64)
             })
@@ -373,11 +392,12 @@ pub fn fly_together_packed(
         let selected: Vec<&CloseCall> = (0..count)
             .map(|i| &aim_moments[(i * aim_moments.len()) / count])
             .collect();
+        let scratch = dodging_scratch.as_mut().unwrap();
         vms.iter_mut()
             .map(|vm| {
                 let landed_hits: usize = selected
                     .iter()
-                    .filter(|call| hits_target(vm, call, aim_mode, dt_ms))
+                    .filter(|call| hits_target_with_scratch(vm, call, aim_mode, dt_ms, scratch))
                     .count();
                 Some(landed_hits as f64 / selected.len() as f64)
             })
