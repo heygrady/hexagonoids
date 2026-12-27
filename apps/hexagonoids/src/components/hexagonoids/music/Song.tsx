@@ -1,5 +1,6 @@
 import { nightdrive as nightdriveRig } from '@heygrady/tone-session/rigs'
 import { Soundtrack } from '@heygrady/tone-session/soundtrack'
+import type { Library } from '@heygrady/tone-song'
 import { library as baseLibrary, sheets } from '@heygrady/tone-song/outrun'
 import { type Component, createMemo } from 'solid-js'
 
@@ -39,6 +40,10 @@ const HUMANIZE = { timing: 0.025, velocity: 0.06 }
  */
 const Song: Component<SongProps> = (props) => {
   const seed = Math.floor(performance.timeOrigin)
+  const sharedLibrary: Library = {
+    patterns: { ...baseLibrary.patterns },
+    progressions: { ...baseLibrary.progressions },
+  }
   const cache = new Map<string, PlacePlaylist>()
 
   const playlist = createMemo((): PlacePlaylist => {
@@ -47,6 +52,8 @@ const Song: Component<SongProps> = (props) => {
     const cached = cache.get(key)
     if (cached !== undefined) return cached
     const generated = buildPlacePlaylist(track, seed)
+    Object.assign(sharedLibrary.patterns, generated.library.patterns)
+    Object.assign(sharedLibrary.progressions, generated.library.progressions)
     cache.set(key, generated)
     return generated
   })
@@ -56,7 +63,7 @@ const Song: Component<SongProps> = (props) => {
       rig={nightdriveRig}
       sheets={playlist().sheets}
       targetSheet={playlist().sheets[0] ?? sheets[0]}
-      library={playlist().library ?? baseLibrary}
+      library={sharedLibrary}
       seed={seed}
       playing={props.playing}
       tempoBars={props.track?.tempoBars}
