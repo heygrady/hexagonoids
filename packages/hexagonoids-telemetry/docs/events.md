@@ -5,7 +5,7 @@ here. All names begin with `hexagonoids.`.
 
 | Event        | When                                                          | Which question it answers                                       |
 | ------------ | ------------------------------------------------------------- | --------------------------------------------------------------- |
-| `game`       | a game or a world begins                                      | what was played, with which settings, and how far the pilots were |
+| `game`       | a game or a world begins                                      | what was played, on which world and with which settings, and how far the pilots were |
 | `generation` | each of the first 50 of a population, then every tenth        | do the pilots get better, and how fast?                         |
 | `trial`      | a champion has flown in games that had no part in its training | the same, in points that can be compared                       |
 | `lesson`     | a population has learned while its ships were away            | does the computer keep up with the deaths?                      |
