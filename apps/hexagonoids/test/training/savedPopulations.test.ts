@@ -105,6 +105,21 @@ it('round-trips optional optimizerState alongside newest metadata', async () => 
     averages: [10],
     optimizerState,
   })
+
+  // Monotonically advancing SNES generations update in place without putting the population aside.
+  const nextChampion = { ...champion, generation: 13 }
+  const nextOptimizerState = { ...optimizerState, step: 5, sigma: [0.12, 0.14] }
+  await savePopulation(
+    'hunter',
+    { ...population, generation: 13, champion: nextChampion },
+    { averages: [11], optimizerState: nextOptimizerState }
+  )
+  expect(await loadNewest('hunter')).toEqual({
+    champion: nextChampion,
+    averages: [11],
+    optimizerState: nextOptimizerState,
+  })
+  expect(keys().filter((key) => key.startsWith('kept-'))).toHaveLength(0)
 })
 
 it('ignores what it cannot read', async () => {

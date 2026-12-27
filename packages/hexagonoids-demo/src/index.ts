@@ -7,7 +7,9 @@ export {
   type AdaptiveGamesOptions,
   createWorldSchedule,
   DEFAULT_ADAPTIVE_GAMES,
+  DEFAULT_HALL_OF_FAME,
   gamesForGeneration,
+  type HallOfFameOptions,
   roundsForGeneration,
   type WorldScheduleOptions,
 } from './createWorldSchedule.js'
@@ -25,6 +27,8 @@ export {
   polishStepAsync,
   type PolishStepOptions,
   type PolishStepReport,
+  pruneChampionLinks,
+  type PruneLinksOptions,
   withLinkWeights,
   type WorldEvaluationTask,
 } from './polish.js'

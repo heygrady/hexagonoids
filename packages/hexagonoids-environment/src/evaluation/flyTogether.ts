@@ -55,6 +55,11 @@ export interface WorldConfig {
   onAimMoment?: (moment: CloseCall) => void
   /** Which hits count for aiming moments: 0 = off, 1 = ship, 2 = rock, 3 = any. */
   aimMode?: AimMode
+  /**
+   * Optional frozen opponent networks (e.g. Hall-of-Fame champions) appended to each world.
+   * They share the arena with candidate networks, but their scores are omitted from the returned array.
+   */
+  opponents?: readonly StaticExecutor[]
 }
 
 export const DEFAULT_WORLD: WorldConfig = {
@@ -254,6 +259,9 @@ export function scoreTogether(
     ...config,
   }
   const aimMode = aimModeForGoal(goal)
+  const opponents = resolved.opponents ?? []
+  const allNetworks =
+    opponents.length > 0 ? [...networks, ...opponents] : networks
   const runner = getAcceleratedRunner()
   if (
     runner !== null &&
@@ -262,7 +270,7 @@ export function scoreTogether(
     networks.length > 0
   ) {
     const packed: PackedPhenotype[] = []
-    for (const network of networks) {
+    for (const network of allNetworks) {
       const p = getPackedPhenotype(network)
       if (p === null) {
         throw new Error(
@@ -271,7 +279,7 @@ export function scoreTogether(
       }
       packed.push(p)
     }
-    const { metrics, closeCallShares, aimShares } = runner.flyTogether(
+    const result = runner.flyTogether(
       packed,
       flights,
       seed,
@@ -283,21 +291,10 @@ export function scoreTogether(
       goal.closeCalls,
       aimMode
     )
-    return packed.map((_, i) => {
-      let score = mean(
-        (metrics[i] ?? []).map((flight) => scoreFlight(goal, flight))
-      )
-      const share = closeCallShares[i]
-      if (share !== null && share !== undefined) score *= share ** 2
-      const aimShare = aimShares?.[i]
-      if (aimShare !== null && aimShare !== undefined) {
-        score *= Math.min(1, AIM_FLOOR + aimShare)
-      }
-      return score
-    })
+    return finalizeAcceleratedScores(result, goal, networks.length)
   }
 
-  const pilots = networks.map(
+  const pilots = allNetworks.map(
     (network): CreatePilot =>
       (game) =>
         createNetworkPilot(network, game)
@@ -324,7 +321,7 @@ export function scoreTogether(
   ).filter((call) => call !== undefined)
   const { dtMs } = { ...DEFAULT_WORLD, ...config }
 
-  return pilots.map((pilot, i) => {
+  return pilots.slice(0, networks.length).map((pilot, i) => {
     let score = mean(
       (flown[i] ?? []).map((flight) => scoreFlight(goal, flight))
     )
@@ -387,12 +384,23 @@ export function scoreTogetherBatch(
     ...config,
   }
   const aimMode = aimModeForGoal(goal)
+  const opponents = resolved.opponents ?? []
   const runner = getAcceleratedRunner()
   if (
     runner?.flyTogetherBatch !== undefined &&
     resolved.onCloseCall === undefined &&
     resolved.onAimMoment === undefined
   ) {
+    const packedOpponents: PackedPhenotype[] = []
+    for (const opponent of opponents) {
+      const p = getPackedPhenotype(opponent)
+      if (p === null) {
+        throw new Error(
+          `Accelerated runner (${runner.kind}) is active, but an opponent executor is missing packedPhenotype v1. Ensure all @neat-evolution/* packages resolve @neat-evolution/executor >= 0.6.0.`
+        )
+      }
+      packedOpponents.push(p)
+    }
     const packedGroups: PackedPhenotype[][] = []
     for (const networks of groups) {
       const packed: PackedPhenotype[] = []
@@ -405,6 +413,7 @@ export function scoreTogetherBatch(
         }
         packed.push(p)
       }
+      for (const opp of packedOpponents) packed.push(opp)
       packedGroups.push(packed)
     }
     const batchResults = runner.flyTogetherBatch(
@@ -420,7 +429,7 @@ export function scoreTogetherBatch(
       aimMode
     )
     return batchResults.map((res, gi) =>
-      finalizeAcceleratedScores(res, goal, packedGroups[gi]?.length ?? 0)
+      finalizeAcceleratedScores(res, goal, groups[gi]?.length ?? 0)
     )
   }
 
