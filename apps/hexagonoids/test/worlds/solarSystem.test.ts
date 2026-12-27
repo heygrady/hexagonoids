@@ -7,9 +7,13 @@ import {
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
+  BARE_BODIES,
+  type BodyId,
+  lightedAs,
   orbitOf,
   placeOf,
   HALO_RINGS,
+  radiusOf,
   SUN_RADIUS,
   turnOf,
   WORLD_ORDER,
@@ -20,7 +24,8 @@ const MOONS: Array<[WorldId, WorldId]> = [
   ['brim', 'magnus'],
   ['amber', 'halo'],
 ]
-const distance = (a: WorldId, b: WorldId) =>
+const BODIES: BodyId[] = [...WORLD_ORDER, ...BARE_BODIES]
+const distance = (a: BodyId, b: BodyId) =>
   placeOf(a).subtract(placeOf(b)).length()
 
 describe('the solar system', () => {
@@ -43,13 +48,30 @@ describe('the solar system', () => {
     }
   })
 
-  it('leaves room between the worlds, the sun and the rings', () => {
-    for (const [i, a] of WORLD_ORDER.entries()) {
-      const { radius } = worldOf(a)
+  it('has bare bodies near the world that lights them, and none is as large', () => {
+    expect(BARE_BODIES.map(lightedAs)).toEqual([
+      'rust',
+      'rust',
+      'magnus',
+      'deep',
+      'ultima',
+    ])
+    for (const id of BARE_BODIES) {
+      const world = lightedAs(id)
+      expect(radiusOf(id)).toBeLessThan(radiusOf(world))
+      for (const other of BODIES) {
+        if (other === id || BARE_BODIES.some((bare) => bare === other)) continue
+        expect(distance(id, world)).toBeLessThanOrEqual(distance(id, other))
+      }
+    }
+  })
+
+  it('leaves room between the bodies, the sun and the rings', () => {
+    for (const [i, a] of BODIES.entries()) {
+      const radius = radiusOf(a)
       expect(placeOf(a).length()).toBeGreaterThan(SUN_RADIUS + radius + 2)
-      for (const b of WORLD_ORDER.slice(i + 1)) {
-        const both = radius + worldOf(b).radius
-        expect(distance(a, b)).toBeGreaterThan(both + 1)
+      for (const b of BODIES.slice(i + 1)) {
+        expect(distance(a, b)).toBeGreaterThan(radius + radiusOf(b) + 1)
       }
     }
     const widest = Math.max(...HALO_RINGS)
@@ -58,7 +80,7 @@ describe('the solar system', () => {
     expect(widest).toBeLessThan(room)
   })
 
-  it.each(WORLD_ORDER)('has %s on its orbit', (id) => {
+  it.each(BODIES)('has %s on its orbit', (id) => {
     const { centre, radius, angle } = orbitOf(id)
     const { x, y, z } = placeOf(id).subtract(centre)
     expect(Math.hypot(x, y, z)).toBeCloseTo(radius)
@@ -67,10 +89,10 @@ describe('the solar system', () => {
     expect(z).toBeCloseTo(-Math.sin(angle) * radius)
   })
 
-  it('has no world that lies on its side', () => {
-    for (const id of WORLD_ORDER) {
+  it('has nothing that lies on its side', () => {
+    for (const id of BODIES) {
       const pole = Vector3.Up().applyRotationQuaternion(turnOf(id))
-      expect(pole.y).toBeGreaterThan(0.8)
+      expect(pole.y).toBeGreaterThan(0.75)
     }
   })
 })

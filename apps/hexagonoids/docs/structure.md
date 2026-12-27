@@ -117,20 +117,34 @@ place behind the camera, and the score in front of it.
 camera, so the way there is a flight. Left and right go from world to world, thrust goes down to the one on the screen, and V goes back
 to the world of the game. The name of a world is all that the screen says.
 
-- **Where the worlds are** is in `worlds/solarSystem.ts`, with their moons and leaning axes. The distances are pressed together
-  much more than the sizes. Nothing moves along its orbit.
+- **Where everything is** is in `worlds/solarSystem.ts`: the worlds, and five bare bodies that nobody can go to. The distances are
+  pressed together much more than the sizes. Nothing moves along its orbit.
 - **The world of the game stays in the middle of the scene,** and the map is laid around it. So nothing that draws the game knows of the
   map. `map.camera()` is between the camera of the game and that of the map, and `map.things` shrinks ships and rocks on the way.
-- **The lamps can only shine on one world,** which is `map.lit`. That one has the real globe. The others are plain meshes with the colours
-  that the lamps would give them, worked out once in `lamps.ts`. The real lamps go to the chosen world as soon as the cells of the
-  game's world are dark, and nobody sees the change: a browser test compares both, and they are the same to 6 steps of 255. **If
-  a lamp or the material of the globe changes in `renderer.ts`, change `lamps.ts` too.** That test fails otherwise.
+- **The lamps can only shine on one world,** which is `map.lit`. That one has the real globe. The others have a shader that does the
+  same sums (`mapShaders.ts`), with the light from `frame/bodies.ts`. A bare body has the light of the world that it belongs to. The real
+  lamps go to the chosen world as soon as the cells of the game's world are dark, and nobody sees the change: a browser test
+  compares both, and they are the same to 6 steps of 255. **If a lamp or the material of the globe changes in `renderer.ts`, change
+  `mapShaders.ts` too.** That test fails otherwise.
 - **Orbits and rings** are circles in one list. A shader makes their lines equally thick on the screen, however far away they are. The
   orbit of the chosen world leaves room for its name.
-- **`mapScene.ts` makes the shapes** when the first game as the overseer starts, which takes about 0.1 seconds once. Without the map its
-  lists are empty, and the game draws just what it drew before.
+- **`mapScene.ts` makes the shapes** of the other bodies right after the first picture, which takes about 0.05 seconds once. While none of them
+  is in the picture its lists are empty, and the game draws just what it drew before.
 - **Only the world on the screen goes on.** `useGameLoop` does nothing while the camera is at another one, and nothing is heard on the map.
 - The map has room for one more line under the name.
+
+**The sky** has the same bodies, on every world and in every mode. They are the shapes of the map, from the same table, so one sees
+each of them in the direction where the map has it. They stand still, and rise and set because one flies round the globe. Nothing goes on there.
+
+- **They are always behind the globe.** On the map some are nearer than the camera is when it shows the whole globe. So `spreadOf` moves
+  all of them away and makes them larger by the same amount, which looks the same from the camera.
+- **They are dimmer than the game and let the background through,** so that the edge of the globe and the numbers stay easy to read. How much is
+  at the top of `frame/map.ts`. One that would look as small as a shot is left out.
+- **Only what is in the picture gets drawn.** `createSkyTest` leaves out what is outside of it or behind the globe.
+- **The flight to the map begins in the sky.** On the way each body goes from its place there to its place on the map, before the lamps
+  can go to another world.
+- **Halo's own rings** are drawn from Halo too, but only the half that is behind the globe. The other half would be right before one's eyes.
+- **A few cells are lit** on each world, always the same ones (`worlds/trails.ts`). They fade on the way to the map.
 
 **Shapes.** The outlines are plain pairs of numbers in `ship/shipShapes.ts` and `rock/rockShapes.ts`. What is drawn,
 the crash check and the menu's ship all come from them.
@@ -257,6 +271,21 @@ speaks of others is different:
   rows do not jump when one goes from 0 to 1 opponent. The keys go past it.
 - **High scores** are in a list of their own.
 
+## Campaign
+
+The arena, from world to world. `campaign/campaign.ts` has the rules and what is saved, without the page. `GameScreenProvider` starts the games.
+
+- **The order** comes from the league of the arena when a campaign begins, the weakest world first (`orderByLeague`).
+- **How hard it is** goes by the place in the order: `campaign/stages.ts` has the rocks and the pilots of all ten.
+- **Who wins a round** is in `campaign/roundPoints.ts`: the player, with more points than all pilots of the world together. Two of three rounds
+  open the next world. Fewer, and the next three rounds begin at once on the same one.
+- **The flight** (`campaign/crossing.ts`) goes up to the map, over to the next world and down with 3, 2, 1. It uses the overseer's map,
+  but no key does anything there. The first world begins with it as well.
+- **The board** has the sum of all pilots below the list. After a round it does not open into a list of all: `frame/versus.ts` draws
+  the player next to the world, one line for each round so far.
+- **It counts as soon as the third round is over,** so nobody loses a world by leaving early.
+- **The pilots** are always those of the world that the player is on, and learn there as in the arena.
+
 ## Overseer
 
 The second game: a world of pilots, and a player whom nobody sees or hits
@@ -347,12 +376,13 @@ never fires a shot.
 
 ## What the browser stores
 
-Three small keys in `localStorage`. The pilots of the arena are in IndexedDB: see [Pilots that learn](#pilots-that-learn).
+Four small keys in `localStorage`. The pilots of the arena are in IndexedDB: see [Pilots that learn](#pilots-that-learn).
 
 | Key                      | Holds                                                                         | Size          |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------- |
 | `hexagonoids:settings`   | sound on or off, the choices for the arena and the overseer, and the last game | about 150 bytes |
 | `hexagonoids:high-scores` | the last initials used, and the best 10 scores alone and with opponents, with their initials and date | under 2 KB    |
+| `hexagonoids:campaign`   | the order of the worlds, and for each one that is won its points and how many games it took | under 1 KB |
 | `hexagonoids:league`     | the worlds in the order in which they send their next envoy, and for each the points of its last 20 turns in the arena on Home | under 2 KB |
 
 A turn is four ships. Then the points start again. The middle of the 20 turns is what counts (`rowOf` in `league/league.ts`), so that one lucky turn changes

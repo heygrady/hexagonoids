@@ -1,8 +1,9 @@
 /**
- * The part of the scene that only the map of the worlds shows: the other worlds, their orbits and their names. It is made when it is
- * needed for the first time, and it costs nothing while its lists are empty.
+ * The other bodies of the solar system, in the sky of the game and on the map, and what else only the map shows: the orbits and the names. It
+ * costs nothing while its lists are empty.
  *
- * Nothing here is lit by the lamps, which all shine on the one world that the camera looks at.
+ * Nothing here is lit by the lamps, which all shine on the one world that the camera looks at. The other bodies have their light in
+ * their shader.
  */
 
 import {
@@ -14,33 +15,39 @@ import {
   type SceneContext,
   type ShaderMaterial,
   type ShaderMaterialOptions,
+  type ShaderUniformOption,
   setMeshVisible,
   setShaderUniform,
   setThinInstanceColors,
+  setThinInstanceCount,
   setThinInstances,
   enableThinInstanceDynamicDrawCount,
 } from '@babylonjs/lite'
-import {
-  Quaternion,
-  Vector3,
-  type World,
-  worldOf,
-} from '@heygrady/hexagonoids-engine'
+import type { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
 
-import { SPOTLIGHT_HEIGHT } from '../constants'
-import { placeOf, SUN_RADIUS, turnOf, WORLD_ORDER } from '../worlds/solarSystem'
-import { WORLD_LIGHTS } from '../worlds/worldLights'
 import {
-  globeDistance,
-  MAP_BRIGHTNESS,
-  MAP_ROTATION,
-  mapDistance,
-  mapLampOver,
-} from './camera'
-import { globeShape } from './globe'
-import type { ColoredInstances, MapLists } from './instances'
-import { ballInItsLight, colorOfLatitude, sunColors, SUNLIGHT } from './lamps'
-import { type Shape, triangleShape } from './shapes'
+  ALL_BODIES,
+  type BodyId,
+  isBare,
+  lightedAs,
+  radiusOf,
+  SUN_RADIUS,
+} from '../worlds/solarSystem'
+import { trailsOf } from '../worlds/trails'
+import { type LightColor, WORLD_LIGHTS } from '../worlds/worldLights'
+import { globeShape, lumpShape } from './globe'
+import type { BallInstances, ColoredInstances, MapLists } from './instances'
+import { SUNLIGHT } from './lamps'
+import {
+  BALL_FRAGMENT,
+  BALL_VERTEX,
+  CIRCLE_VERTEX,
+  PLAIN_FRAGMENT,
+  SHADE_VERTEX,
+  SIGN_VERTEX,
+  SUN_FRAGMENT,
+} from './mapShaders'
+import { cellMatrices, type Point, type Shape, triangleShape } from './shapes'
 
 /** Where a world is in the scene, and how it is turned. */
 export interface Placement {
@@ -55,54 +62,6 @@ export interface MapStand extends Placement {
   /** How many times as bright as in the game that lamp is. */
   readonly brightness: number
 }
-
-const OUTPUT = `
-struct VertexOutput {
-  @builtin(position) position: vec4<f32>,
-  @location(0) color: vec4<f32>,
-};`
-
-const FRAGMENT = `${OUTPUT}
-@fragment fn mainFragment(input: VertexOutput) -> @location(0) vec4<f32> {
-  return input.color;
-}`
-
-const TO_SCREEN = `shaderSystem.viewProjection * shaderSystem.world *
-    mat4x4<f32>(input.world0, input.world1, input.world2, input.world3)`
-
-/** A shape in its own colours, or in that of the instance. */
-const plainShader = (color: string) => `${OUTPUT}
-@vertex fn mainVertex(input: VertexInput) -> VertexOutput {
-  var out: VertexOutput;
-  out.position = ${TO_SCREEN} * vec4<f32>(input.position, 1.0);
-  out.color = ${color};
-  return out;
-}`
-
-/**
- * A circle whose line is equally thick on the screen everywhere, however far away it is. In the shape, x goes from 0 to 1 along the
- * line, and y is 1 on the one side of it and -1 on the other.
- *
- * A flat thing has no use for the second column of its matrix. Here that holds how much of the circle is left out at both ends, how thick
- * the line is, and how much it fades on its way to the other side. See `addCircle`.
- */
-const CIRCLE_SHADER = `${OUTPUT}
-@vertex fn mainVertex(input: VertexInput) -> VertexOutput {
-  var out: VertexOutput;
-  let toScreen = ${TO_SCREEN};
-  let angle = mix(input.world1.x, 6.2831853 - input.world1.y, input.position.x);
-  let x = cos(angle);
-  let z = sin(angle);
-  let here = toScreen * vec4<f32>(x, 0.0, z, 1.0);
-  let next = toScreen * vec4<f32>(x - z * 0.01, 0.0, z + x * 0.01, 1.0);
-  let screen = vec2<f32>(shaderUniforms.aspect, 1.0);
-  let way = normalize((next.xy * here.w - here.xy * next.w) * screen + vec2<f32>(1e-9, 0.0));
-  let aside = vec2<f32>(-way.y, way.x) * input.position.y * input.world1.z * 0.5 / screen;
-  out.position = vec4<f32>(here.xy + aside * here.w, here.zw);
-  let left = 1.0 - input.world1.w * (0.5 - 0.5 * x);
-  out.color = vec4<f32>(input.instanceColor.rgb, input.instanceColor.a * left);
-  return out;
-}`
 
 const SEGMENTS = 192
 
@@ -123,19 +82,16 @@ function circleShape(): Shape {
   }
 }
 
+/** The shade is a little smaller than the globe, so that it hides what is behind that, and not the globe itself. */
+export const SHADE_SIZE = 0.998
+
 /** Shows none of its faces. It only hides what is behind it. */
 export const createShade = (): ShaderMaterial => {
   const keep = { srcFactor: 'zero', dstFactor: 'one' } as const
   return createShaderMaterial({
     name: 'shade',
-    vertexSource: `${OUTPUT}
-@vertex fn mainVertex(input: VertexInput) -> VertexOutput {
-  var out: VertexOutput;
-  out.position = shaderSystem.viewProjection * shaderSystem.world * vec4<f32>(input.position, 1.0);
-  out.color = vec4<f32>(0.0);
-  return out;
-}`,
-    fragmentSource: FRAGMENT,
+    vertexSource: SHADE_VERTEX,
+    fragmentSource: PLAIN_FRAGMENT,
     attributes: ['position'],
     uniforms: ['world', 'viewProjection'],
     needAlphaBlending: true,
@@ -144,34 +100,64 @@ export const createShade = (): ShaderMaterial => {
   })
 }
 
-/** The other worlds are in this order: after the ships, and before the globe of the game. */
-export const ORDER = { far: 190, shade: 210, circles: 211, signs: 212 }
-
-export interface MapScene {
-  /** Everything with a list, for the renderer to draw as it draws the rest. */
-  readonly drawn: ReadonlyArray<readonly [Mesh, ColoredInstances]>
-  /** The width of the screen, divided by its height. */
-  setAspect(aspect: number): void
+/**
+ * The order in which it is drawn. The globe of the game and its cells come after the other bodies, and before the circles. The words of the hud
+ * are in front of all.
+ */
+export const ORDER = {
+  shade: 180,
+  far: 190,
+  circles: 211,
+  signs: 212,
+  words: 213,
 }
 
-/** A world as it looks from the camera of the map. */
-function colorsOnMap(world: World, shape: Shape): Float32Array {
-  const { x, y, z, w } = turnOf(world.id)
-  const back = new Quaternion(-x, -y, -z, w)
-  const camera = Vector3.Up().applyRotationQuaternion(
-    back.multiply(MAP_ROTATION)
-  )
-  const over = mapLampOver(placeOf(world.id)).applyRotationQuaternion(back)
-  const light = WORLD_LIGHTS[world.id]
-  const { color, intensity } = colorOfLatitude(
-    light,
-    (Math.asin(over.y) * 180) / Math.PI
-  )
-  return ballInItsLight(shape, world.radius, light, {
-    spot: { color, intensity: intensity * MAP_BRIGHTNESS },
-    eye: camera.scale(mapDistance(world)),
-    lamp: over.scale(globeDistance(world, 1) + SPOTLIGHT_HEIGHT),
-  })
+export interface MapScene {
+  /** Send the lists. `aspect` is the width of the screen, divided by its height. */
+  commit(aspect: number): void
+}
+
+/** Smaller than this, a bare body is a lump of rock. */
+const ROUND_FROM = 1
+
+/** A shape that says of each corner whether it is one of a lit cell. */
+interface Ball extends Shape {
+  uvs: Float32Array
+}
+
+/** The cells begin at the corner `from`. */
+const withCells = (shape: Shape, from = shape.positions.length / 3): Ball => ({
+  ...shape,
+  uvs: Float32Array.from({ length: (shape.positions.length / 3) * 2 }, (_, i) =>
+    i >= from * 2 ? 1 : 0
+  ),
+})
+
+/** A ball, and over it the cells that are lit there. */
+function shapeOf(id: BodyId): Ball {
+  const radius = radiusOf(id)
+  const ball =
+    isBare(id) && radius < ROUND_FROM ? lumpShape(radius) : globeShape(radius)
+  if (isBare(id)) return withCells(ball)
+  const [positions, normals] = [[...ball.positions], [...ball.normals]]
+  for (const cell of trailsOf(id)) {
+    const matrices = cellMatrices(cell, radius)
+    for (let i = 0; i < matrices.length; i += 16) {
+      const [x, normal, z, middle] = [0, 4, 8, 12].map((column) => [
+        ...matrices.subarray(i + column, i + column + 3),
+      ]) as [Point, Point, Point, Point]
+      const corner = (side: Point) =>
+        middle.map((part, j) => part + (side[j] ?? 0))
+      positions.push(...middle, ...corner(x), ...corner(z))
+      normals.push(...normal, ...normal, ...normal)
+    }
+  }
+  const shape = {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    indices: Uint32Array.from({ length: positions.length / 3 }, (_, i) => i),
+  }
+  return withCells(shape, ball.positions.length / 3)
 }
 
 export function createMapScene(
@@ -180,13 +166,13 @@ export function createMapScene(
   lists: MapLists
 ): MapScene {
   const drawn: Array<[Mesh, ColoredInstances]> = []
+  const balls: Array<[ShaderMaterial, BallInstances]> = []
   const add = (
     name: string,
-    { positions, normals, indices }: Shape,
+    { positions, normals, indices, uvs }: Shape & Partial<Ball>,
     material: ShaderMaterial,
     list: ColoredInstances,
-    order: number,
-    colors?: Float32Array
+    order: number
   ) => {
     const mesh = createMeshFromData(
       engine,
@@ -194,10 +180,7 @@ export function createMapScene(
       positions,
       normals,
       indices,
-      undefined,
-      undefined,
-      undefined,
-      colors
+      uvs
     )
     mesh.material = material
     mesh.renderOrder = order
@@ -212,54 +195,80 @@ export function createMapScene(
   const material = (
     name: string,
     vertexSource: string,
-    attributes: Array<'position' | 'color'>,
+    uniforms: ShaderUniformOption[] = [],
     more: Partial<ShaderMaterialOptions> = {}
   ) =>
     createShaderMaterial({
       name,
       vertexSource,
-      fragmentSource: FRAGMENT,
-      attributes,
-      uniforms: ['world', 'viewProjection'],
+      fragmentSource: PLAIN_FRAGMENT,
+      attributes: ['position'],
+      uniforms: ['world', 'viewProjection', ...uniforms],
       useThinInstanceColors: true,
       needAlphaBlending: true,
       ...more,
     })
+  const color = (name: string, defaultValue?: LightColor) =>
+    ({ name, type: 'vec3<f32>', defaultValue }) as const
+  const number = (name: string) =>
+    ({ name, type: 'f32', defaultValue: 1 }) as const
 
-  const balls = material(
-    'balls',
-    plainShader('input.color * input.instanceColor'),
-    ['position', 'color'],
-    // So that they hide the orbits behind them.
-    { depthWrite: true }
-  )
-  for (const id of WORLD_ORDER) {
-    const world = worldOf(id)
-    const shape = globeShape(world.radius)
-    const colors = colorsOnMap(world, shape)
-    add(id, shape, balls, lists.far[id], ORDER.far, colors)
+  const only = { srcFactor: 'one', dstFactor: 'zero' } as const
+  const addBall = (
+    name: string,
+    shape: Ball,
+    list: BallInstances,
+    fragmentSource: string,
+    uniforms: ShaderUniformOption[]
+  ) => {
+    const ball = material(name, BALL_VERTEX, uniforms, {
+      fragmentSource,
+      attributes: ['position', 'normal', 'uv'],
+      blend: { color: only, alpha: only },
+      // So that they hide what is behind them.
+      depthWrite: true,
+    })
+    add(name, shape, ball, list, ORDER.far)
+    balls.push([ball, list])
   }
-  const sun = globeShape(SUN_RADIUS)
-  const glow = sunColors(sun, SUNLIGHT, MAP_ROTATION)
-  add('sun', sun, balls, lists.sun, ORDER.far, glow)
+  for (const id of ALL_BODIES) {
+    const { north, south } = WORLD_LIGHTS[lightedAs(id)]
+    addBall(id, shapeOf(id), lists.far[id], BALL_FRAGMENT, [
+      ...['eye', 'lamp', 'spot'].map((name) => color(name)),
+      ...['range', 'strength'].map(number),
+      color('north', north),
+      color('south', south),
+    ])
+  }
+  addBall('sun', withCells(globeShape(SUN_RADIUS)), lists.sun, SUN_FRAGMENT, [
+    color('eye'),
+    color('spot', SUNLIGHT),
+  ])
 
-  const thin = material('circles', CIRCLE_SHADER, ['position'], {
-    uniforms: [
-      'world',
-      'viewProjection',
-      { name: 'aspect', type: 'f32', defaultValue: 1 },
-    ],
+  const thin = material('circles', CIRCLE_VERTEX, [number('aspect')], {
     backFaceCulling: false,
   })
   add('circles', circleShape(), thin, lists.circles, ORDER.circles)
-  const signs = material('signs', plainShader('input.instanceColor'), [
-    'position',
-  ])
+  const signs = material('signs', SIGN_VERTEX)
   add('signs', triangleShape(), signs, lists.signs, ORDER.signs)
 
   return {
-    drawn,
-    setAspect(aspect) {
+    commit(aspect) {
+      for (const [mesh, { colors, count }] of drawn) {
+        setMeshVisible(mesh, count > 0)
+        if (count === 0) continue
+        setThinInstanceCount(mesh, count)
+        setThinInstanceColors(mesh, colors)
+      }
+      for (const [ball, list] of balls) {
+        if (list.count === 0) continue
+        setShaderUniform(ball, 'eye', list.eye)
+        setShaderUniform(ball, 'spot', list.spot)
+        if (list === lists.sun) continue
+        setShaderUniform(ball, 'lamp', list.lamp)
+        setShaderUniform(ball, 'range', list.range)
+        setShaderUniform(ball, 'strength', list.strength)
+      }
       setShaderUniform(thin, 'aspect', aspect)
     },
   }

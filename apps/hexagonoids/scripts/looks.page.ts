@@ -2,6 +2,8 @@
 
 import {
   createGame,
+  Quaternion,
+  Vector3,
   startArena,
   unitPointToQuaternion,
   type WorldId,
@@ -14,13 +16,20 @@ import {
 
 import { DEFAULT_PLAYER_ID } from '../src/components/hexagonoids/constants'
 import { createFrame } from '../src/components/hexagonoids/frame/frame'
+import { createView, lookAt } from '../src/components/hexagonoids/frame/view'
 import {
   easeZoom,
   nextZoom,
   type Zoom,
 } from '../src/components/hexagonoids/frame/zoom'
 import { opponentsOn } from '../src/components/hexagonoids/menu/settings'
+import { FIELD_OF_VIEW } from '../src/components/hexagonoids/render/camera'
 import { createRenderer } from '../src/components/hexagonoids/render/renderer'
+import {
+  type BodyId,
+  placeOf,
+  turnOf,
+} from '../src/components/hexagonoids/worlds/solarSystem'
 import {
   WORLD_LIGHTS,
   type WorldLight,
@@ -28,9 +37,10 @@ import {
 
 export interface Look {
   world: WorldId
-  /** Where the player is, in degrees. */
+  /** Where the player is, in degrees, or a body that the player should see beside the globe. */
   lat: number
   lng: number
+  sees?: BodyId | 'sun'
   zoom: Zoom
   seconds: number
   /** Another light than the one of the world. */
@@ -45,9 +55,52 @@ const renderer = createRenderer(canvas, (error) => {
   throw error
 })
 
-async function look({ world: id, lat, lng, zoom, seconds, light }: Look) {
-  const { lists, draw, commit, prepareMap } = await renderer
-  prepareMap()
+/** The place from where a body is halfway between the globe and the right edge of the screen, or as near to that as it gets. */
+function placeToSee(id: WorldId, body: BodyId | 'sun', zoom: Zoom) {
+  const view = createView(worldOf(id), innerWidth, innerHeight)
+  view.zoom = zoom
+  easeZoom(view, 60_000)
+  const { x, y, z, w } = turnOf(id)
+  const there = body === 'sun' ? Vector3.Zero() : placeOf(body)
+  const way = there
+    .subtract(placeOf(id))
+    .applyRotationQuaternion(new Quaternion(-x, -y, -z, w))
+    .normalize()
+  const half = Math.tan(FIELD_OF_VIEW / 2)
+  const edge = (half * innerWidth) / innerHeight
+  const globe = Math.tan(
+    Math.asin(Math.min(0.99, view.world.radius / view.distance))
+  )
+  const goal = Math.min(edge * 0.8, (globe + edge) / 2)
+  let best = { off: Number.POSITIVE_INFINITY, lat: 0, lng: 0 }
+  for (let lat = -88; lat <= 88; lat += 1) {
+    for (let lng = -180; lng < 180; lng += 1) {
+      const cos = Math.cos(lat * RAD)
+      lookAt(view, {
+        x: cos * Math.cos(lng * RAD),
+        y: Math.sin(lat * RAD),
+        z: cos * Math.sin(lng * RAD),
+      })
+      const q = view.rotation
+      const seen = way.applyRotationQuaternion(
+        new Quaternion(-q.x, -q.y, -q.z, q.w)
+      )
+      if (seen.y >= -0.1) continue
+      // Nearer to the equator is better, where the game is brightest.
+      const off =
+        Math.hypot(-seen.x / -seen.y - goal, -seen.z / -seen.y) +
+        Math.abs(lat) / 2000
+      if (off < best.off) best = { off, lat, lng }
+    }
+  }
+  return best
+}
+
+async function look({ sees, ...what }: Look) {
+  const { world: id, zoom, seconds, light } = what
+  const { lat, lng } = sees === undefined ? what : placeToSee(id, sees, zoom)
+
+  const { lists, draw, commit } = await renderer
   if (light !== undefined) Object.assign(WORLD_LIGHTS, { [id]: light })
   const world = worldOf(id)
   const game = createGame({ seed: `look-${id}`, world })

@@ -1,5 +1,5 @@
-// node looks.mjs <folder> [--worlds home,pale] [--lats 60,0,-60] [--lngs 0] [--zooms normal,globe] [--seconds 6] [--size 960x540] [--lights file.json]
-// Pictures of a game on each world, from places of one's choice, and all of them on one sheet: a row for each world. It needs no
+// node looks.mjs <folder> [--worlds home,pale] [--lats 60,0,-60] [--lngs 0] [--sees home,sun] [--zooms normal,globe] [--seconds 6] [--size 960x540] [--lights file.json]
+// Pictures of a game on each world, from places of one's choice, or of the map (`--zooms map`), and all of them on one sheet: a row for each world. It needs no
 // build. The game is the same every time. Rule-based pilots fly the others. `--lights` tries other lights: a file with some
 // of those in `worldLights.ts`, by the ids of the worlds.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -20,6 +20,8 @@ const WORLDS = 'home,cinder,haze,pale,rust,magnus,brim,halo,amber,deep,ultima'
 const worlds = option('worlds', WORLDS).split(',')
 const lats = option('lats', '60,0,-60').split(',').map(Number)
 const lngs = option('lngs', '0').split(',').map(Number)
+// Bodies that one should see beside the globe, in place of a latitude and a longitude.
+const sees = option('sees')?.split(',')
 const zooms = option('zooms', 'normal,globe').split(',')
 const seconds = Number(option('seconds', 6))
 const [width, height] = option('size', '960x540').split('x').map(Number)
@@ -47,7 +49,7 @@ try {
   const page = await browser.newPage({ viewport: { width, height } })
   page.on('pageerror', (error) => console.log(`ERROR ${error.message}`))
   page.on('console', (m) => {
-    if (m.type() === 'error') console.log(m.text().slice(0, 400))
+    if (m.type() !== 'log') console.log(m.text().slice(0, 600))
   })
   await page.route('**/*', (route) => {
     const body = code.get(new URL(route.request().url()).pathname)
@@ -61,18 +63,27 @@ try {
   })
   await page.goto('https://looks.test/')
   await page.waitForFunction(() => 'look' in window)
+  // The shapes of the map take a moment after the first picture.
+  await page.evaluate(() =>
+    window.look({ world: 'home', lat: 0, lng: 0, zoom: 'map', seconds: 0 })
+  )
+  await page.waitForTimeout(500)
 
   const rows = []
   for (const world of worlds) {
     const pictures = []
     for (const zoom of zooms) {
-      for (const lat of lats) {
-        for (const lng of lngs) {
-          const what = { world, lat, lng, zoom, seconds, light: lights[world] }
+      const places =
+        sees?.map((body) => ({ lat: 0, lng: 0, sees: body })) ??
+        lats.flatMap((lat) => lngs.map((lng) => ({ lat, lng })))
+      for (const place of places) {
+        {
+          const what = { world, ...place, zoom, seconds, light: lights[world] }
           await page.evaluate((each) => window.look(each), what)
           await page.waitForTimeout(80)
           const png = await page.screenshot()
-          writeFileSync(join(out, `${world}-${zoom}-${lat}-${lng}.png`), png)
+          const name = place.sees ?? `${place.lat}-${place.lng}`
+          writeFileSync(join(out, `${world}-${zoom}-${name}.png`), png)
           pictures.push(png.toString('base64'))
         }
       }

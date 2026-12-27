@@ -59,12 +59,14 @@ import {
 } from './instances'
 import {
   BALL_OPACITY,
+  CELL_GREY,
   FROM_NORTH,
   FROM_SOUTH,
   GREY,
   LAMP_ANGLE,
   LAMP_EXPONENT,
   lampRange,
+  SKY,
   type SpotColor,
 } from './lamps'
 import {
@@ -73,6 +75,7 @@ import {
   type MapScene,
   type MapStand,
   ORDER,
+  SHADE_SIZE,
 } from './mapScene'
 import { type Shape, triangleShape } from './shapes'
 
@@ -83,8 +86,8 @@ const BLACK: Color = [0, 0, 0]
 
 /** The camera sees this much further than the other side of the globe. */
 const PAST_THE_GLOBE = 7.6
-/** And on the map this much further than the world that it looks at. */
-const PAST_THE_MAP = 400
+/** And with other bodies in the picture as far as this. It costs nothing to look so far. */
+const PAST_ALL_BODIES = 10_000
 
 /** Where the ground is without the map. */
 const HOME = { place: Vector3.Zero(), turn: Quaternion.Identity() }
@@ -114,8 +117,6 @@ export interface Renderer {
   readonly lists: Lists
   /** Send the lists, and put the camera at its place, with its light behind it. */
   commit(picture: Picture): void
-  /** Make what the map of the worlds needs. It takes a moment, so do it before the map opens. */
-  prepareMap(): void
   /** Draw from now on, as often as the screen can show it. The canvas can change its size at any time. */
   start(frame: Frame): void
   /** Draw no more until the next `start`. The last picture stays. */
@@ -146,16 +147,15 @@ export async function createRenderer(
   let drawing = await createDrawing(canvas, lists)
   let frame: Frame | undefined
   let last: Picture | undefined
-  let hasMap = false
+  let hasBodies = false
   let disposed = false
 
   // Lite has `enableDeviceLostSceneRecovery` for this. In 1.48.0 it goes on using the matrices of the
   // old device, and that crashes the page.
   const replace = async () => {
     drawing.dispose()
-    drawing = await createDrawing(canvas, lists)
+    drawing = await createDrawing(canvas, lists, true)
     if (disposed) return drawing.dispose()
-    if (hasMap) drawing.prepareMap()
     watch()
     if (frame !== undefined) drawing.start(frame)
     // The game is paused, and the new canvas is empty. The lists still hold the last picture.
@@ -178,11 +178,12 @@ export async function createRenderer(
     commit(picture) {
       last = picture
       drawing.commit(picture)
-    },
-    prepareMap() {
-      if (hasMap) return
-      hasMap = true
-      drawing.prepareMap()
+      if (hasBodies) return
+      hasBodies = true
+      // It takes a moment, and the first picture is there sooner without it. The title shows no sky.
+      setTimeout(() => {
+        if (!disposed) drawing.addBodies()
+      })
     },
     start(each) {
       frame = each
@@ -204,16 +205,21 @@ export async function createRenderer(
 
 /** The scene on one graphics device. */
 interface Drawing extends Omit<Renderer, 'lists'> {
+  /** Make the shapes of the sky and the map. */
+  addBodies(): void
   onLost(callback: () => void): void
 }
 
 async function createDrawing(
   canvas: HTMLCanvasElement,
-  lists: Lists
+  lists: Lists,
+  /** Whether the sky has to be in the first picture. */
+  withBodies = false
 ): Promise<Drawing> {
   const engine = await startWebGpu(canvas)
   const scene = createSceneContext(engine)
-  scene.clearColor = { r: 15 / 255, g: 23 / 255, b: 41 / 255, a: 0.4 / 255 }
+  const [r, g, b, a] = SKY
+  scene.clearColor = { r, g, b, a }
 
   // The camera looks straight down, so "up" on the screen is -z.
   const camera = createBankedFreeCamera(
@@ -268,7 +274,7 @@ async function createDrawing(
   }
 
   const lit = createStandardMaterial()
-  lit.diffuseColor = [0.6, 0.6, 0.6]
+  lit.diffuseColor = [CELL_GREY, CELL_GREY, CELL_GREY]
   lit.specularColor = BLACK
   lit.alpha = CELL_VISITED_OPACITY
   const cells = addList('cells', triangleShape(), lit, lists.cells)
@@ -287,14 +293,14 @@ async function createDrawing(
   const common = createStandardMaterial()
   for (const list of lists.white) addList(list.name, list.shape, common, list)
   const words = addList('words', triangleShape(), common, lists.words)
-  words.renderOrder = 203
+  words.renderOrder = ORDER.words
   // Without this, Lite does not look at the opacity.
   words.hasVertexAlpha = true
   setThinInstanceColors(words, lists.words.colors)
 
   let map: MapScene | undefined
   let shade: Mesh | undefined
-  let wasOnMap = false
+  let showsBodies = false
 
   let sent: SpotColor | undefined
   let sentBrightness = 1
@@ -303,6 +309,19 @@ async function createDrawing(
   let running = false
   let disposed = false
   let stopWatching = () => {}
+  const addBodies = () => {
+    if (map !== undefined) return
+    map = createMapScene(engine, scene, lists.map)
+    const { positions, normals, indices } = globeShape(stands?.radius ?? RADIUS)
+    shade = createMeshFromData(engine, 'shade', positions, normals, indices)
+    shade.material = createShade()
+    shade.renderOrder = ORDER.shade
+    shade.scaling.set(SHADE_SIZE, SHADE_SIZE, SHADE_SIZE)
+    setMeshVisible(shade, false)
+    addToScene(scene, shade)
+  }
+  if (withBodies) addBodies()
+
   // Once only: Lite calls these back in the reverse of the order in which they were added.
   onBeforeRender(scene, (milliseconds) => frame?.(milliseconds))
   await registerScene(scene)
@@ -337,24 +356,21 @@ async function createDrawing(
     stands = ground
   }
 
-  /** The ground, its shade and its lamps go to where the world is on the map, and back. */
-  const showMap = ({ drawn, setAspect }: MapScene, stand?: MapStand) => {
-    const isOnMap = stand !== undefined
-    if (!isOnMap && !wasOnMap) return
-    wasOnMap = isOnMap
-    for (const [mesh, { colors, count }] of drawn) {
-      setMeshVisible(mesh, count > 0)
-      if (count === 0) continue
-      setThinInstanceCount(mesh, count)
-      setThinInstanceColors(mesh, colors)
-    }
-    setAspect(canvas.width / canvas.height)
+  /** Show the other bodies. The ground, its shade and its lamps go to where the world is on the map, and back. */
+  const showMap = (map: MapScene, stand?: MapStand) => {
+    const { far, sun, circles } = lists.map
+    const hasBodies = [...Object.values(far), sun, circles].some(
+      ({ count }) => count > 0
+    )
+    if (!hasBodies && !showsBodies) return
+    showsBodies = hasBodies
+    map.commit(canvas.width / canvas.height)
     const { place, turn: turned } = stand ?? HOME
     for (const ball of [globe, shade]) {
       ball?.position.set(place.x, place.y, place.z)
       ball?.rotationQuaternion.set(turned.x, turned.y, turned.z, turned.w)
     }
-    if (shade !== undefined) setMeshVisible(shade, isOnMap)
+    if (shade !== undefined) setMeshVisible(shade, hasBodies)
     up.direction.set(...turn(turned, 0, 1, 0))
     down.direction.set(...turn(turned, 0, -1, 0))
   }
@@ -363,17 +379,7 @@ async function createDrawing(
     onLost(callback) {
       stopWatching = onEngineDeviceLost(engine, callback)
     },
-    prepareMap() {
-      map = createMapScene(engine, scene, lists.map)
-      const { positions, normals, indices } = globeShape(
-        stands?.radius ?? RADIUS
-      )
-      shade = createMeshFromData(engine, 'shade', positions, normals, indices)
-      shade.material = createShade()
-      shade.renderOrder = ORDER.shade
-      setMeshVisible(shade, false)
-      addToScene(scene, shade)
-    },
+    addBodies,
     commit({ camera: place, spot: spotColor, ground, stand }) {
       const { rotation, distance, tilt, focus } = place
       if (ground !== stands) standOn(ground)
@@ -393,7 +399,7 @@ async function createDrawing(
       const target = turn(rotation, x, distance + y, nudge + z)
       camera.target.set(...from(focus, target))
       camera.upVector.set(...turn(rotation, ...turn(tilt, 0, 0, -1)))
-      const past = stand === undefined ? radius + PAST_THE_GLOBE : PAST_THE_MAP
+      const past = showsBodies ? PAST_ALL_BODIES : radius + PAST_THE_GLOBE
       camera.farPlane = distance + past
       if (stand === undefined) {
         const lamp = distance + SPOTLIGHT_HEIGHT

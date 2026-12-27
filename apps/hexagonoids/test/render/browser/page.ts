@@ -14,6 +14,7 @@ import {
   ROCK_LARGE_SCALE,
   SHIP_SCALE,
 } from '../../../src/components/hexagonoids/constants'
+import { addBody } from '../../../src/components/hexagonoids/frame/bodies'
 import { createLight } from '../../../src/components/hexagonoids/frame/light'
 import { createPen } from '../../../src/components/hexagonoids/frame/lines'
 import { createMap } from '../../../src/components/hexagonoids/frame/map'
@@ -29,7 +30,10 @@ import {
   emptyLists,
   type Rotation,
 } from '../../../src/components/hexagonoids/render/instances'
-import type { SpotColor } from '../../../src/components/hexagonoids/render/lamps'
+import {
+  BALL_OPACITY,
+  type SpotColor,
+} from '../../../src/components/hexagonoids/render/lamps'
 import {
   createRenderer,
   type Ground,
@@ -48,8 +52,8 @@ export interface Tools {
   /** Draw only these from now on, over the globe. */
   show(things: Thing[]): Promise<void>
   /**
-   * Draw only a world from now on, as the map has it: in the light of the lamps, or as one of the others, whose colours are worked
-   * out beforehand.
+   * Draw only a world from now on, as the map has it: in the light of the lamps, or as one of the others, whose light is in
+   * their shader.
    */
   showOnMap(id: WorldId, how: 'lit' | 'far'): Promise<void>
   /** How far the camera is from the middle of the globe, from the next picture on. */
@@ -100,7 +104,16 @@ function drawOnMap(made: Renderer, id: WorldId, how: 'lit' | 'far') {
   const spot = createLight(light)(map.lampOver())
   const ground = { radius: worldOf(id).radius, light }
   if (how === 'lit') return made.commit({ camera, spot, ground, stand })
-  addInstance(made.lists.map.far[id], Quaternion.Identity(), 0, 0, 0, 0, 1)
+  const { rotation, distance, focus } = camera
+  const eye = new Vector3(0, distance, 0)
+    .applyRotationQuaternion(rotation)
+    .addInPlace(Object.assign(Vector3.Zero(), focus))
+  const here = { ...stand, scale: 1 }
+  const over = stand.lamp.normalizeToNew()
+  const strength = { lamp: stand.brightness, poles: 1 }
+  const list = made.lists.map.far[id]
+  addBody(list, id, here, eye, { over, ...strength })
+  list.colors[3] = BALL_OPACITY
   // The ground and the lamps are somewhere behind the camera.
   const place = new Vector3(0, 500, 500)
   made.commit({ camera, spot, ground: home, stand: { ...stand, place } })
@@ -166,7 +179,6 @@ const tools: Tools = {
     await nextPictures()
   },
   async showOnMap(...how) {
-    renderer?.prepareMap()
     onMap = how
     await nextPictures()
   },

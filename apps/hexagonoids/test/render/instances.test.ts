@@ -37,6 +37,15 @@ describe('addCircle', () => {
     )
   })
 
+  it('can be a flat band, and hide what is in front of its middle', () => {
+    const { circles } = createLists().map
+    const none = { x: 0, y: 0, z: 0 }
+    const look = { band: 0.25, front: 1 }
+    addCircle(circles, Quaternion.Identity(), none, 0, 5, look, [1, 1, 1, 1])
+    const [front, line, band] = [3, 6, 11].map((i) => circles.matrices[i])
+    expect([front, line, band]).toEqual([1, 0, 0.25])
+  })
+
   it('leaves out what does not fit', () => {
     const { circles } = createLists().map
     const room = circles.matrices.length / 16

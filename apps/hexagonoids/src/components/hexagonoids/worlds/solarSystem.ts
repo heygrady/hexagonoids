@@ -1,6 +1,6 @@
 /**
- * Where the worlds are on the map. The distances are pressed together, much more than
- * the sizes, so that all of it fits on a screen or two. Nothing moves along its orbit.
+ * Where everything is in the solar system: the worlds that one can play on, and bare bodies that are only there to be seen. The
+ * distances are pressed together, much more than the sizes, so that all of it fits on a screen or two. Nothing moves along its orbit.
  *
  * The orbits lie flat, around the sun in the middle. As in the camera's own space, up is y, right on the screen is -x and
  * further away is -z.
@@ -25,7 +25,33 @@ interface Orbit {
 
 export const SUN_RADIUS = 7.5
 
-const ORBITS: Record<WorldId, Orbit> = {
+interface BareBody extends Orbit {
+  around: WorldId
+  radius: number
+}
+
+/** Nobody lives there, and one cannot go there. They are in the light of the world that they belong to. */
+const BARE = {
+  /** Two small rocks. */
+  flint: { around: 'rust', radius: 0.7, distance: 7.5, angle: 155, lean: 40 },
+  grit: { around: 'rust', radius: 0.45, distance: 10, angle: 48, lean: -25 },
+  /** A moon of ice. */
+  rime: { around: 'magnus', radius: 1.7, distance: 20, angle: 105, lean: 10 },
+  shoal: { around: 'deep', radius: 1.6, distance: 13, angle: 128, lean: 20 },
+  /** Nearly as large as Ultima itself. */
+  thule: { around: 'ultima', radius: 1.7, distance: 6.5, angle: 62, lean: 15 },
+} as const satisfies Record<string, BareBody>
+
+export type BareId = keyof typeof BARE
+/** Everything but the sun. */
+export type BodyId = WorldId | BareId
+
+export const BARE_BODIES = Object.keys(BARE) as BareId[]
+
+export const isBare = (id: BodyId): id is BareId => Object.hasOwn(BARE, id)
+
+const ORBITS: Record<BodyId, Orbit> = {
+  ...BARE,
   cinder: { distance: 19, angle: -44, lean: 0 },
   haze: { distance: 31, angle: 38, lean: 3 },
   home: { distance: 46, angle: -20, lean: 23 },
@@ -39,7 +65,7 @@ const ORBITS: Record<WorldId, Orbit> = {
   ultima: { distance: 163, angle: 5, lean: -30 },
 }
 
-/** From the sun outwards, and each moon after its planet. */
+/** The worlds from the sun outwards, and each moon after its planet. */
 export const WORLD_ORDER: readonly WorldId[] = [
   'cinder',
   'haze',
@@ -54,38 +80,45 @@ export const WORLD_ORDER: readonly WorldId[] = [
   'ultima',
 ]
 
+export const ALL_BODIES: readonly BodyId[] = [...WORLD_ORDER, ...BARE_BODIES]
+
 const RAD = Math.PI / 180
 
 const centreOf = ({ around }: Orbit): Vector3 =>
   around === undefined ? Vector3.Zero() : placeOf(around)
 
-/** Where the middle of a world is. */
-export function placeOf(id: WorldId): Vector3 {
+export const radiusOf = (id: BodyId): number =>
+  isBare(id) ? BARE[id].radius : WORLDS[id].radius
+
+/** Where the middle of a body is. */
+export function placeOf(id: BodyId): Vector3 {
   const orbit = ORBITS[id]
   const angle = orbit.angle * RAD
   const out = new Vector3(-Math.cos(angle), 0, -Math.sin(angle))
   return centreOf(orbit).addInPlace(out.scale(orbit.distance))
 }
 
-/** Turns a world so that its axis leans. */
-export const turnOf = (id: WorldId): Quaternion =>
+/** Turns a body so that its axis leans. */
+export const turnOf = (id: BodyId): Quaternion =>
   Quaternion.RotationAxis(new Vector3(0, 0, 1), ORBITS[id].lean * RAD)
 
 /** A circle on the map. */
 export interface Circle {
   centre: Vector3
   radius: number
-  /** Where on it the world is, in radians, counted like the angles above. */
+  /** Where on it the body is, in radians, counted like the angles above. */
   angle: number
 }
 
-export const orbitOf = (id: WorldId): Circle => ({
+export const orbitOf = (id: BodyId): Circle => ({
   centre: centreOf(ORBITS[id]),
   radius: ORBITS[id].distance,
   angle: ORBITS[id].angle * RAD,
 })
 
-export const isMoon = (id: WorldId): boolean => ORBITS[id].around !== undefined
+/** The world whose light a body has: its own, or that of the one that it goes round. */
+export const lightedAs = (id: BodyId): WorldId =>
+  isBare(id) ? BARE[id].around : id
 
 /**
  * The rings of Halo, from its middle and in its radii: the edges of three bands, with a gap between the last two.

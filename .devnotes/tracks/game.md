@@ -33,6 +33,9 @@ Code: `apps/hexagonoids/src/components/hexagonoids`, `packages/hexagonoids-engin
   ([261226-game-solar-map](../tickets/open/261226-game-solar-map.md)).
 - Each world has pilots of its own, and sends them to the arena. It waits for the owner to play it
   ([261226-game-world-populations](../tickets/open/261226-game-world-populations.md)).
+- The other worlds hang in the sky of each one ([261226-game-sky](../tickets/open/261226-game-sky.md)).
+- The campaign goes from world to world. A first version of it waits for the owner to play it
+  ([261226-game-campaign](../tickets/open/261226-game-campaign.md)).
 - The sound effects are done
   ([261225-game-sound-effects](../tickets/closed/261225-game-sound-effects.md)).
 - The menus, pause, settings and high scores are done

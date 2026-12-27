@@ -18,7 +18,7 @@ them, from Ultima to Magnus, take after real ones.
 - [x] One can play on each of them with `?world=` in the address.
 - [x] There are pictures of all of them, and numbers for the smallest, Home and the largest.
 - [ ] The owner has judged the colours and sizes.
-- [ ] The rings of Halo, as thin lines in the sky. They are on [the map](261226-game-solar-map.md) and cheap. In a game they wait until the worlds are judged.
+- [x] The rings of Halo, as thin lines in [the sky](261226-game-sky.md).
 
 ## Log
 
