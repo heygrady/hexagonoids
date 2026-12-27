@@ -16,6 +16,63 @@ pub enum StepEvent {
     ShipRockCollision { ship_id: u32 },
 }
 
+#[derive(Clone, Copy)]
+enum ColPair {
+    BulletRock(u32, u32),
+    ShipRock(u32, u32),
+    BulletShip(u32, u32),
+    ShipShip(u32, u32),
+}
+
+/// Reusable scratch buffers for `step_with_scratch` so ticks perform zero heap allocations.
+pub struct StepScratch {
+    pairs: Vec<ColPair>,
+    proc_bullets: Vec<u32>,
+    proc_rocks: Vec<u32>,
+    proc_ships: Vec<u32>,
+    ship_can_hit: Vec<bool>,
+    ship_is_opp: Vec<bool>,
+    pub rock_bands: RockBandIndex,
+    pub bands_valid: bool,
+    pub supply_dirty: bool,
+}
+
+impl Default for StepScratch {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl StepScratch {
+    pub fn new() -> Self {
+        Self {
+            pairs: Vec::with_capacity(16),
+            proc_bullets: Vec::with_capacity(8),
+            proc_rocks: Vec::with_capacity(8),
+            proc_ships: Vec::with_capacity(8),
+            ship_can_hit: Vec::with_capacity(16),
+            ship_is_opp: Vec::with_capacity(16),
+            rock_bands: RockBandIndex::new(),
+            bands_valid: false,
+            supply_dirty: true,
+        }
+    }
+
+    /// Ensure `rock_bands` covers the current `state.rocks` positions (rebuilding only when
+    /// rocks were added/removed/split or accumulated drift exceeds one band width).
+    #[inline]
+    pub fn ensure_bands(&mut self, state: &GameState) -> Option<&RockBandIndex> {
+        if state.rocks.len() < 24 {
+            return None;
+        }
+        if !self.bands_valid || self.rock_bands.drift >= 0.03125 {
+            self.rock_bands.build(&state.rock_y, &state.rocks);
+            self.bands_valid = true;
+        }
+        Some(&self.rock_bands)
+    }
+}
+
 #[inline]
 fn ease_quad_out(t: f64) -> f64 {
     t * (2.0 - t)
@@ -107,18 +164,20 @@ pub fn spawn_rock(
     let speed = rock_speed_for_size(size) * state.world.stretch;
     let heading = local_heading.unwrap_or_else(|| rng.gen() * TWO_PI);
     let angular_velocity = heading_to_angular_velocity(orientation, heading, speed);
-    state.rocks.push(Rock {
-        id,
-        orientation,
-        x: point.x,
-        y: point.y,
-        z: point.z,
-        angular_velocity,
-        cached_dt_s: 0.0,
-        cached_dq: Quat::IDENTITY,
-        size,
-        value: rock_value_for_size(size),
-    });
+    state.push_rock(
+        Rock {
+            id,
+            orientation,
+            angular_velocity,
+            cached_dt_s: 0.0,
+            cached_dq: Quat::IDENTITY,
+            size,
+            value: rock_value_for_size(size),
+        },
+        point.x,
+        point.y,
+        point.z,
+    );
 }
 
 fn split_rock(state: &mut GameState, rock: Rock, rng: &mut Rng) {
@@ -163,18 +222,20 @@ fn split_rock(state: &mut GameState, rock: Rock, rng: &mut Rng) {
 
         let id = state.alloc_id();
         let p = quat_to_unit_point(child_q);
-        state.rocks.push(Rock {
-            id,
-            orientation: child_q,
-            x: p.x,
-            y: p.y,
-            z: p.z,
-            angular_velocity: norm_vel.scale(clamped_speed),
-            cached_dt_s: 0.0,
-            cached_dq: Quat::IDENTITY,
-            size: new_size,
-            value: rock_value_for_size(new_size),
-        });
+        state.push_rock(
+            Rock {
+                id,
+                orientation: child_q,
+                angular_velocity: norm_vel.scale(clamped_speed),
+                cached_dt_s: 0.0,
+                cached_dq: Quat::IDENTITY,
+                size: new_size,
+                value: rock_value_for_size(new_size),
+            },
+            p.x,
+            p.y,
+            p.z,
+        );
     }
 }
 
@@ -247,7 +308,6 @@ pub fn kill_player(state: &mut GameState, player_id: u32) {
             state.ships.remove(pos);
         }
     }
-
     if state.ended_at.is_some() {
         return;
     }
@@ -273,6 +333,10 @@ fn find_room(
     let mut best = Vec3::UP;
     let mut has_best = false;
     let mut lowest = f64::INFINITY;
+    let rx = state.rock_x.as_slice();
+    let ry = state.rock_y.as_slice();
+    let rz = state.rock_z.as_slice();
+    let rn = rx.len();
 
     for _ in 0..FIND_ROOM_TRIES {
         let pt = match near {
@@ -292,8 +356,8 @@ fn find_room(
             }
         }
         if clear_of_rocks {
-            for r in &state.rocks {
-                if r.x * pt.x + r.y * pt.y + r.z * pt.z >= rock_room {
+            for i in 0..rn {
+                if rx[i] * pt.x + ry[i] * pt.y + rz[i] * pt.z >= rock_room {
                     badness += 2.0;
                     break;
                 }
@@ -403,7 +467,7 @@ fn supply_globe(state: &mut GameState, rng: &mut Rng) {
         while i < state.rocks.len() && taken < surplus_small {
             if state.rocks[i].size == ROCK_SMALL_SIZE {
                 taken += rock_worth_for_size(ROCK_SMALL_SIZE);
-                state.rocks.remove(i);
+                state.remove_rock(i);
             } else {
                 i += 1;
             }
@@ -416,7 +480,7 @@ fn supply_globe(state: &mut GameState, rng: &mut Rng) {
         let surplus = all - amount;
         let mut taken = 0.0;
         while !state.rocks.is_empty() && taken < surplus {
-            if let Some(r) = state.rocks.pop() {
+            if let Some(r) = state.pop_rock() {
                 taken += rock_worth_for_size(r.size);
             }
         }
@@ -434,7 +498,7 @@ fn supply_globe(state: &mut GameState, rng: &mut Rng) {
 /// Person gets `player_id = 0`, opponents get `player_id = 1..=opponents`.
 pub fn start_arena(state: &mut GameState, opponents: usize, rng: &mut Rng, rocks: f64) {
     state.ships.clear();
-    state.rocks.clear();
+    state.clear_rocks();
     state.bullets.clear();
     state.players.clear();
     state.ended_at = None;
@@ -485,50 +549,95 @@ fn move_entities(state: &mut GameState, dt_ms: f64) {
             ship.z = p.z;
         }
     }
-    for rock in &mut state.rocks {
-        if rock.angular_velocity.length_sq() >= 1e-10 {
-            if rock.cached_dt_s != dt_s {
-                rock.cached_dq = compute_delta_quat(rock.angular_velocity, dt_s);
-                rock.cached_dt_s = dt_s;
+
+    let n_rocks = state.rocks.len();
+    let rocks = state.rocks.as_mut_slice();
+    let rx = state.rock_x.as_mut_slice();
+    let ry = state.rock_y.as_mut_slice();
+    let rz = state.rock_z.as_mut_slice();
+    for i in 0..n_rocks {
+        let rock = &mut rocks[i];
+        if rock.cached_dt_s != dt_s {
+            if rock.angular_velocity.length_sq() < 1e-10 {
+                continue;
             }
-            apply_delta_quat_in_place(&mut rock.orientation, rock.cached_dq);
-            let p = quat_to_unit_point(rock.orientation);
-            rock.x = p.x;
-            rock.y = p.y;
-            rock.z = p.z;
+            rock.cached_dq = compute_delta_quat(rock.angular_velocity, dt_s);
+            rock.cached_dt_s = dt_s;
         }
+        apply_delta_quat_in_place(&mut rock.orientation, rock.cached_dq);
+        let p = quat_to_unit_point(rock.orientation);
+        rx[i] = p.x;
+        ry[i] = p.y;
+        rz[i] = p.z;
     }
+
     for bullet in &mut state.bullets {
-        if bullet.angular_velocity.length_sq() >= 1e-10 {
-            if bullet.cached_dt_s != dt_s {
-                bullet.cached_dq = compute_delta_quat(bullet.angular_velocity, dt_s);
-                bullet.cached_dt_s = dt_s;
+        if bullet.cached_dt_s != dt_s {
+            if bullet.angular_velocity.length_sq() < 1e-10 {
+                continue;
             }
-            apply_delta_quat_in_place(&mut bullet.orientation, bullet.cached_dq);
-            let p = quat_to_unit_point(bullet.orientation);
-            bullet.x = p.x;
-            bullet.y = p.y;
-            bullet.z = p.z;
+            bullet.cached_dq = compute_delta_quat(bullet.angular_velocity, dt_s);
+            bullet.cached_dt_s = dt_s;
         }
+        apply_delta_quat_in_place(&mut bullet.orientation, bullet.cached_dq);
+        let p = quat_to_unit_point(bullet.orientation);
+        bullet.x = p.x;
+        bullet.y = p.y;
+        bullet.z = p.z;
     }
 }
 
-#[derive(Clone, Copy)]
-enum ColPair {
-    BulletRock(u32, u32),
-    ShipRock(u32, u32),
-    BulletShip(u32, u32),
-    ShipShip(u32, u32),
+/// Find the lowest original rock index touching `(x, y, z)` using the 32-band Y-latitude index.
+/// Reads live `state.rock_x/y/z` so the index stays 100% bit-exact across multiple ticks using `drift`.
+#[inline]
+fn find_first_rock_banded(
+    bands: &RockBandIndex,
+    rx: &[f64],
+    ry: &[f64],
+    rz: &[f64],
+    x: f64,
+    y: f64,
+    z: f64,
+    touches: [f64; 3],
+    max_dy: f64,
+) -> Option<usize> {
+    let near = touches[2];
+    let (b_lo, b_hi) = RockBandIndex::band_range(y, max_dy + bands.drift);
+    let start = bands.starts[b_lo] as usize;
+    let end = bands.starts[b_hi + 1] as usize;
+    let orig = &bands.orig_idx;
+    let sizes = &bands.sizes;
+
+    let mut best: usize = usize::MAX;
+    for k in start..end {
+        let oi = orig[k] as usize;
+        let closeness = rx[oi] * x + ry[oi] * y + rz[oi] * z;
+        if closeness >= near && closeness >= touches[sizes[k] as usize] && oi < best {
+            best = oi;
+        }
+    }
+    if best == usize::MAX {
+        None
+    } else {
+        Some(best)
+    }
 }
 
-fn find_rock_from(rocks: &[Rock], x: f64, y: f64, z: f64, touches: [f64; 3], start: usize) -> Option<usize> {
+#[inline]
+fn find_first_rock_linear(
+    rx: &[f64],
+    ry: &[f64],
+    rz: &[f64],
+    rocks: &[Rock],
+    x: f64,
+    y: f64,
+    z: f64,
+    touches: [f64; 3],
+) -> Option<usize> {
     let near = touches[2];
-    for (i, r) in rocks.iter().enumerate().skip(start) {
-        let closeness = r.x * x + r.y * y + r.z * z;
-        if closeness < near {
-            continue;
-        }
-        if closeness >= touches[r.size as usize] {
+    for i in 0..rocks.len() {
+        let closeness = rx[i] * x + ry[i] * y + rz[i] * z;
+        if closeness >= near && closeness >= touches[rocks[i].size as usize] {
             return Some(i);
         }
     }
@@ -539,56 +648,158 @@ fn detect_and_handle_collisions(
     state: &mut GameState,
     rng: &mut Rng,
     events: &mut Vec<StepEvent>,
+    scratch: &mut StepScratch,
     only_bullet_rock: bool,
 ) {
     let t = state.thresh;
-    let mut pairs: Vec<ColPair> = Vec::with_capacity(16);
+    let pairs = &mut scratch.pairs;
+    pairs.clear();
+
+    // Use 32-band Y index when there are enough rocks (>= 24); for small rock counts
+    // (e.g. close-call snapshots) a tight linear scan beats counting-sort overhead.
+    // Rebuild lazily only when dirty or accumulated rock drift >= 1 band width (0.03125).
+    let use_bands = state.rocks.len() >= 24;
+    let need_rocks = !state.rocks.is_empty()
+        && (!state.bullets.is_empty() || (!only_bullet_rock && !state.ships.is_empty()));
+    if need_rocks && use_bands {
+        if !scratch.bands_valid || scratch.rock_bands.drift >= 0.03125 {
+            scratch.rock_bands.build(&state.rock_y, &state.rocks);
+            scratch.bands_valid = true;
+        }
+    } else if !use_bands {
+        scratch.bands_valid = false;
+    }
 
     // 1. bullet-rock
-    for b in &state.bullets {
-        if let Some(ri) = find_rock_from(&state.rocks, b.x, b.y, b.z, t.bullet_rock, 0) {
-            pairs.push(ColPair::BulletRock(b.id, state.rocks[ri].id));
+    if need_rocks && !state.bullets.is_empty() {
+        let rocks = state.rocks.as_slice();
+        let rx = state.rock_x.as_slice();
+        let ry = state.rock_y.as_slice();
+        let rz = state.rock_z.as_slice();
+        if use_bands {
+            let max_dy = RockBandIndex::max_dy_for_dot(t.bullet_rock[2]);
+            let bands = &scratch.rock_bands;
+            for b in &state.bullets {
+                if let Some(ri) =
+                    find_first_rock_banded(bands, rx, ry, rz, b.x, b.y, b.z, t.bullet_rock, max_dy)
+                {
+                    pairs.push(ColPair::BulletRock(b.id, rocks[ri].id));
+                }
+            }
+        } else {
+            for b in &state.bullets {
+                if let Some(ri) =
+                    find_first_rock_linear(rx, ry, rz, rocks, b.x, b.y, b.z, t.bullet_rock)
+                {
+                    pairs.push(ColPair::BulletRock(b.id, rocks[ri].id));
+                }
+            }
         }
     }
 
     if !only_bullet_rock {
-        // 2. ship-rock
+        let ship_count = state.ships.len();
+        scratch.ship_can_hit.clear();
+        scratch.ship_is_opp.clear();
+        scratch.ship_can_hit.reserve(ship_count);
+        scratch.ship_is_opp.reserve(ship_count);
         for s in &state.ships {
-            if !state.can_be_hit(s) {
-                continue;
-            }
-            let mut start = 0;
-            while let Some(ri) = find_rock_from(&state.rocks, s.x, s.y, s.z, t.ship_rock, start) {
-                pairs.push(ColPair::ShipRock(s.id, state.rocks[ri].id));
-                start = ri + 1;
+            let (can_hit, is_opp) = if !s.alive {
+                (false, false)
+            } else if let Some(p) = state.find_player(s.player_id) {
+                let hit = if state.is_unseen(p) {
+                    false
+                } else if let Some(returned_at) = p.regenerated_at {
+                    state.now - returned_at >= SHIP_REGENERATION_GRACE_PERIOD
+                } else {
+                    true
+                };
+                (hit, p.is_opponent)
+            } else {
+                (true, false)
+            };
+            scratch.ship_can_hit.push(can_hit);
+            scratch.ship_is_opp.push(is_opp);
+        }
+
+        // 2. ship-rock
+        if need_rocks && ship_count > 0 {
+            let near = t.ship_rock[2];
+            let rocks = state.rocks.as_slice();
+            let rx = state.rock_x.as_slice();
+            let ry = state.rock_y.as_slice();
+            let rz = state.rock_z.as_slice();
+            if use_bands {
+                let max_dy = RockBandIndex::max_dy_for_dot(near) + scratch.rock_bands.drift;
+                let bands = &scratch.rock_bands;
+                let orig = &bands.orig_idx;
+                let sizes = &bands.sizes;
+                for (si, s) in state.ships.iter().enumerate() {
+                    if !scratch.ship_can_hit[si] {
+                        continue;
+                    }
+                    let (b_lo, b_hi) = RockBandIndex::band_range(s.y, max_dy);
+                    let start = bands.starts[b_lo] as usize;
+                    let end = bands.starts[b_hi + 1] as usize;
+                    let sx = s.x;
+                    let sy = s.y;
+                    let sz = s.z;
+                    for k in start..end {
+                        let oi = orig[k] as usize;
+                        let closeness = rx[oi] * sx + ry[oi] * sy + rz[oi] * sz;
+                        if closeness >= near && closeness >= t.ship_rock[sizes[k] as usize] {
+                            pairs.push(ColPair::ShipRock(s.id, rocks[oi].id));
+                        }
+                    }
+                }
+            } else {
+                let rx = state.rock_x.as_slice();
+                let ry = state.rock_y.as_slice();
+                let rz = state.rock_z.as_slice();
+                for (si, s) in state.ships.iter().enumerate() {
+                    if !scratch.ship_can_hit[si] {
+                        continue;
+                    }
+                    let sx = s.x;
+                    let sy = s.y;
+                    let sz = s.z;
+                    for ri in 0..rocks.len() {
+                        let closeness = rx[ri] * sx + ry[ri] * sy + rz[ri] * sz;
+                        if closeness >= near && closeness >= t.ship_rock[rocks[ri].size as usize] {
+                            pairs.push(ColPair::ShipRock(s.id, rocks[ri].id));
+                        }
+                    }
+                }
             }
         }
         // 3. bullet-ship
         for b in &state.bullets {
-            for s in &state.ships {
-                if b.x * s.x + b.y * s.y + b.z * s.z < t.bullet_ship {
+            let bx = b.x;
+            let by = b.y;
+            let bz = b.z;
+            for (si, s) in state.ships.iter().enumerate() {
+                if bx * s.x + by * s.y + bz * s.z < t.bullet_ship {
                     continue;
                 }
-                if b.player_id == s.player_id || !state.can_be_hit(s) {
+                if !scratch.ship_can_hit[si] || b.player_id == s.player_id {
                     continue;
                 }
-                let target_is_opp = state
-                    .find_player(s.player_id)
-                    .map(|p| p.is_opponent)
-                    .unwrap_or(false);
-                if b.is_from_afar && !target_is_opp {
+                if b.is_from_afar && !scratch.ship_is_opp[si] {
                     continue;
                 }
                 pairs.push(ColPair::BulletShip(b.id, s.id));
             }
         }
         // 4. ship-ship
-        for i in 0..state.ships.len() {
-            let s = state.ships[i];
-            for j in (i + 1)..state.ships.len() {
-                let o = state.ships[j];
-                if s.x * o.x + s.y * o.y + s.z * o.z >= t.ship_ship {
-                    if !state.can_be_hit(&s) || !state.can_be_hit(&o) {
+        for i in 0..ship_count {
+            let s = &state.ships[i];
+            let sx = s.x;
+            let sy = s.y;
+            let sz = s.z;
+            for j in (i + 1)..ship_count {
+                let o = &state.ships[j];
+                if sx * o.x + sy * o.y + sz * o.z >= t.ship_ship {
+                    if !scratch.ship_can_hit[i] || !scratch.ship_can_hit[j] {
                         continue;
                     }
                     pairs.push(ColPair::ShipShip(s.id, o.id));
@@ -601,11 +812,15 @@ fn detect_and_handle_collisions(
         return;
     }
 
-    let mut proc_bullets: Vec<u32> = Vec::with_capacity(8);
-    let mut proc_rocks: Vec<u32> = Vec::with_capacity(8);
-    let mut proc_ships: Vec<u32> = Vec::with_capacity(8);
+    let proc_bullets = &mut scratch.proc_bullets;
+    let proc_rocks = &mut scratch.proc_rocks;
+    let proc_ships = &mut scratch.proc_ships;
+    proc_bullets.clear();
+    proc_rocks.clear();
+    proc_ships.clear();
 
-    for pair in pairs {
+    for i in 0..pairs.len() {
+        let pair = pairs[i];
         match pair {
             ColPair::BulletRock(bid, rid) => {
                 if proc_bullets.contains(&bid) || proc_rocks.contains(&rid) {
@@ -622,7 +837,9 @@ fn detect_and_handle_collisions(
                     None => continue,
                 };
                 let bullet = state.bullets.remove(b_pos);
-                let rock = state.rocks.remove(r_pos);
+                let rock = state.remove_rock(r_pos);
+                scratch.bands_valid = false;
+                scratch.supply_dirty = true;
                 if state.ended_at.is_none() {
                     if let Some(p) = state.find_player_mut(bullet.player_id) {
                         p.score += rock.value;
@@ -701,13 +918,14 @@ fn detect_and_handle_collisions(
     }
 }
 
-/// Advance the game by one tick for any set of `(player_id, input)` pairs.
-pub fn step(
+/// Advance the game by one tick using reusable scratch buffers (zero per-tick heap allocations).
+pub fn step_with_scratch(
     state: &mut GameState,
     inputs: &[(u32, PlayerInputState)],
     dt_ms: f64,
     rng: &mut Rng,
     events: &mut Vec<StepEvent>,
+    scratch: &mut StepScratch,
 ) {
     events.clear();
 
@@ -771,10 +989,20 @@ pub fn step(
         let is_opp = p.is_opponent;
 
         if input.left {
-            turn_ship(&mut state.ships[s_idx], -1.0, dt_ms, turn_easing_at(left_dur, dt_ms));
+            turn_ship(
+                &mut state.ships[s_idx],
+                -1.0,
+                dt_ms,
+                turn_easing_at(left_dur, dt_ms),
+            );
         }
         if input.right {
-            turn_ship(&mut state.ships[s_idx], 1.0, dt_ms, turn_easing_at(right_dur, dt_ms));
+            turn_ship(
+                &mut state.ships[s_idx],
+                1.0,
+                dt_ms,
+                turn_easing_at(right_dur, dt_ms),
+            );
         }
         accelerate_ship(&mut state.ships[s_idx], input.thrust, dt_ms, thrust_dur, stretch);
 
@@ -791,6 +1019,11 @@ pub fn step(
 
     // 3. Move entities
     move_entities(state, dt_ms);
+    if scratch.bands_valid {
+        // Upper bound on |Δy| of any rock in one tick: max_speed * stretch * dt_s * split_max_factor.
+        let max_step = ROCK_SMALL_SPEED * SPLIT_SPEED_MAX_FACTOR * state.world.stretch * (dt_ms / 1000.0);
+        scratch.rock_bands.drift += max_step;
+    }
 
     // 4. Expire bullets
     let now = state.now;
@@ -800,7 +1033,7 @@ pub fn step(
     });
 
     // 5-6. Detect and handle collisions
-    detect_and_handle_collisions(state, rng, events, false);
+    detect_and_handle_collisions(state, rng, events, scratch, false);
 
     // 7. Regenerate dead players
     for p_idx in 0..state.players.len() {
@@ -832,7 +1065,24 @@ pub fn step(
     }
 
     // 8. Supply globe rocks
-    if state.rock_supply {
+    if state.rock_supply && (scratch.supply_dirty || state.rock_growth > 0.0) {
+        let prev_len = state.rocks.len();
         supply_globe(state, rng);
+        if state.rocks.len() != prev_len {
+            scratch.bands_valid = false;
+        }
+        scratch.supply_dirty = false;
     }
+}
+
+/// Advance the game by one tick for any set of `(player_id, input)` pairs.
+pub fn step(
+    state: &mut GameState,
+    inputs: &[(u32, PlayerInputState)],
+    dt_ms: f64,
+    rng: &mut Rng,
+    events: &mut Vec<StepEvent>,
+) {
+    let mut scratch = StepScratch::new();
+    step_with_scratch(state, inputs, dt_ms, rng, events, &mut scratch);
 }

@@ -3,7 +3,7 @@ use std::f64::consts::FRAC_PI_3;
 use crate::constants::*;
 use crate::math::{get_ship_axes, ShipAxes};
 use crate::rng::Rng;
-use crate::state::{GameState, Ship};
+use crate::state::{GameState, RockBandIndex, Ship};
 use crate::vm::PlayerInputState;
 
 const SHIP_ANGLE: f64 = SHIP_RADIUS / RADIUS;
@@ -95,7 +95,7 @@ fn pushed_by(mv: Move, delay: f64, t: f64) -> f64 {
 
 #[inline]
 fn room_at(x: f64, y: f64, radius: f64) -> f64 {
-    x.hypot(y) - radius - SHIP_ANGLE - MARGIN
+    (x * x + y * y).sqrt() - radius - SHIP_ANGLE - MARGIN
 }
 
 #[inline]
@@ -163,16 +163,38 @@ fn find_way_out(things: &[PilotSighting], delay: f64, places: &mut Vec<f64>) -> 
     let mut best_crash = f64::NEG_INFINITY;
     let mut best_room = f64::NEG_INFINITY;
 
+    // Precomputed (angle, sin, cos) for the 12 escape directions (step of pi/6).
+    const S3_2: f64 = 0.8660254037844386_f64;
+    const WAY_TABLE: [(f64, f64, f64); WAYS_OUT] = [
+        ((0.0 / 12.0 - 0.5) * TWO_PI, 0.0, -1.0),
+        ((1.0 / 12.0 - 0.5) * TWO_PI, -0.5, -S3_2),
+        ((2.0 / 12.0 - 0.5) * TWO_PI, -S3_2, -0.5),
+        ((3.0 / 12.0 - 0.5) * TWO_PI, -1.0, 0.0),
+        ((4.0 / 12.0 - 0.5) * TWO_PI, -S3_2, 0.5),
+        ((5.0 / 12.0 - 0.5) * TWO_PI, -0.5, S3_2),
+        ((6.0 / 12.0 - 0.5) * TWO_PI, 0.0, 1.0),
+        ((7.0 / 12.0 - 0.5) * TWO_PI, 0.5, S3_2),
+        ((8.0 / 12.0 - 0.5) * TWO_PI, S3_2, 0.5),
+        ((9.0 / 12.0 - 0.5) * TWO_PI, 1.0, 0.0),
+        ((10.0 / 12.0 - 0.5) * TWO_PI, S3_2, -0.5),
+        ((11.0 / 12.0 - 0.5) * TWO_PI, 0.5, -S3_2),
+    ];
+
     for way in -1..(WAYS_OUT as isize) {
-        let mv = if way < 0 {
-            best
+        let (mv, sin, cos) = if way < 0 {
+            let (s, c) = best.angle.sin_cos();
+            (best, s, c)
         } else {
-            Move {
-                angle: (way as f64 / WAYS_OUT as f64 - 0.5) * TWO_PI,
-                thrust: true,
-            }
+            let (angle, s, c) = WAY_TABLE[way as usize];
+            (
+                Move {
+                    angle,
+                    thrust: true,
+                },
+                s,
+                c,
+            )
         };
-        let (sin, cos) = mv.angle.sin_cos();
         let mut room = f64::INFINITY;
         let mut crash = f64::INFINITY;
         let mut idx = 0;
@@ -254,7 +276,7 @@ fn look_one(
     let ahead = ox * axes.forward_x + oy * axes.forward_y + oz * axes.forward_z;
     let right = ox * axes.right_x + oy * axes.right_y + oz * axes.right_z;
     let up = ox * ship.x + oy * ship.y + oz * ship.z;
-    let side = ahead.hypot(right);
+    let side = (ahead * ahead + right * right).sqrt();
     let distance = side.atan2(up) / stretch;
     let along = if side > 1e-9 {
         distance / side
@@ -322,31 +344,78 @@ impl RulePilot {
         }
     }
 
-    fn decide(&mut self, state: &GameState, ship: &Ship, rng: &mut Rng) -> Plan {
+    fn decide(
+        &mut self,
+        state: &GameState,
+        ship: &Ship,
+        rng: &mut Rng,
+        bands: Option<&RockBandIndex>,
+    ) -> Plan {
         let delay = self.habits.reaction / 1000.0;
         let stretch = state.world.stretch;
         let rock_sight = state.thresh.pilot_rock_sight;
         let axes = get_ship_axes(ship.orientation, ship.yaw);
 
         self.around.clear();
-        for rock in &state.rocks {
-            if rock.x * ship.x + rock.y * ship.y + rock.z * ship.z < rock_sight {
-                continue;
+        if let Some(b) = bands {
+            let rx = state.rock_x.as_slice();
+            let ry = state.rock_y.as_slice();
+            let rz = state.rock_z.as_slice();
+            let max_dy = RockBandIndex::max_dy_for_dot(rock_sight) + b.drift;
+            let (b_lo, b_hi) = RockBandIndex::band_range(ship.y, max_dy);
+            let start = b.starts[b_lo] as usize;
+            let end = b.starts[b_hi + 1] as usize;
+            let orig = &b.orig_idx;
+            for k in start..end {
+                let oi = orig[k] as usize;
+                let x = rx[oi];
+                let y = ry[oi];
+                let z = rz[oi];
+                if x * ship.x + y * ship.y + z * ship.z < rock_sight {
+                    continue;
+                }
+                let rock = &state.rocks[oi];
+                self.around.push(look_one(
+                    ship,
+                    &axes,
+                    rock.id,
+                    false,
+                    x,
+                    y,
+                    z,
+                    rock.angular_velocity.x,
+                    rock.angular_velocity.y,
+                    rock.angular_velocity.z,
+                    rock_angle_for_size(rock.size),
+                    stretch,
+                ));
             }
-            self.around.push(look_one(
-                ship,
-                &axes,
-                rock.id,
-                false,
-                rock.x,
-                rock.y,
-                rock.z,
-                rock.angular_velocity.x,
-                rock.angular_velocity.y,
-                rock.angular_velocity.z,
-                rock_angle_for_size(rock.size),
-                stretch,
-            ));
+        } else {
+            let rx = state.rock_x.as_slice();
+            let ry = state.rock_y.as_slice();
+            let rz = state.rock_z.as_slice();
+            for (i, rock) in state.rocks.iter().enumerate() {
+                let x = rx[i];
+                let y = ry[i];
+                let z = rz[i];
+                if x * ship.x + y * ship.y + z * ship.z < rock_sight {
+                    continue;
+                }
+                self.around.push(look_one(
+                    ship,
+                    &axes,
+                    rock.id,
+                    false,
+                    x,
+                    y,
+                    z,
+                    rock.angular_velocity.x,
+                    rock.angular_velocity.y,
+                    rock.angular_velocity.z,
+                    rock_angle_for_size(rock.size),
+                    stretch,
+                ));
+            }
         }
         for other in &state.ships {
             if other.id == ship.id || !state.can_be_hit(other) {
@@ -383,6 +452,13 @@ impl RulePilot {
                 if t.distance < nearest_rock_dist {
                     nearest_rock_dist = t.distance;
                     nearest_rock_idx = Some(i);
+                }
+                // Skip 16-moment crash check if rock is moving away and not already touching.
+                let reach = reach_of(t.radius);
+                if t.distance >= reach
+                    && t.ahead * t.speed_ahead + t.right * t.speed_right >= 0.0
+                {
+                    continue;
                 }
                 let crash = find_crash(&self.around[i..=i], fly_on, 0.0, soonest_crash, None);
                 if crash < soonest_crash {
@@ -468,7 +544,18 @@ impl RulePilot {
         make_plan(ship, mv.angle, mv.thrust, will_shoot)
     }
 
-    pub fn fly(&mut self, state: &GameState, player_id: u32, rng: &mut Rng) -> PlayerInputState {
+    #[inline]
+    pub fn looks_at(&self) -> f64 {
+        self.looks_at
+    }
+
+    pub fn fly_with_bands(
+        &mut self,
+        state: &GameState,
+        player_id: u32,
+        rng: &mut Rng,
+        bands: Option<&RockBandIndex>,
+    ) -> PlayerInputState {
         let ship_id = state.find_player(player_id).and_then(|p| p.ship_id);
         let ship = match ship_id.and_then(|id| state.find_ship(id)) {
             Some(s) => *s,
@@ -483,7 +570,7 @@ impl RulePilot {
         if state.now >= self.looks_at {
             self.looks_at = state.now + self.habits.reaction * between(rng, 0.8, 1.2);
             self.plan = self.next_plan;
-            self.next_plan = Some(self.decide(state, &ship, rng));
+            self.next_plan = Some(self.decide(state, &ship, rng, bands));
         }
         match self.plan {
             None => PlayerInputState::default(),
@@ -504,5 +591,9 @@ impl RulePilot {
                 }
             }
         }
+    }
+
+    pub fn fly(&mut self, state: &GameState, player_id: u32, rng: &mut Rng) -> PlayerInputState {
+        self.fly_with_bands(state, player_id, rng, None)
     }
 }

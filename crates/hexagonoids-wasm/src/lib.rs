@@ -236,10 +236,10 @@ pub extern "C" fn parity_probe_wasm(
             buf.push(s.angular_velocity.z);
         }
         buf.push(state.rocks.len() as f64);
-        for r in &state.rocks {
-            buf.push(r.x);
-            buf.push(r.y);
-            buf.push(r.z);
+        for (i, r) in state.rocks.iter().enumerate() {
+            buf.push(state.rock_x[i]);
+            buf.push(state.rock_y[i]);
+            buf.push(state.rock_z[i]);
             buf.push(r.size as f64);
         }
         buf.push(state.bullets.len() as f64);

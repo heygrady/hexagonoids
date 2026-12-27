@@ -31,6 +31,7 @@ export {
   DEFAULT_WORLD,
   flyTogether,
   scoreTogether,
+  scoreTogetherBatch,
   type WorldConfig,
 } from './evaluation/flyTogether.js'
 export {

@@ -24,6 +24,18 @@ export interface AcceleratedArenaRunner {
     recordCloseCalls: boolean,
     aimMode?: number
   ): FlyTogetherAcceleratedResult
+  flyTogetherBatch?(
+    groups: ReadonlyArray<readonly PackedPhenotype[]>,
+    flights: number,
+    seeds: readonly string[],
+    worldRadius: number,
+    seats: number,
+    maxTicks: number,
+    dtMs: number,
+    startSpeed: number,
+    recordCloseCalls: boolean,
+    aimMode?: number
+  ): FlyTogetherAcceleratedResult[]
   parityProbe?(
     seed: string,
     worldRadius: number,

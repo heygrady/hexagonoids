@@ -61,6 +61,11 @@ export interface WorldScheduleOptions {
   rounds: number
   /** How many networks share a world. There can be more than seats, and the rest waits. */
   networks: number
+  /** Optional multi-world batch evaluator (e.g. Node N-API Rayon `scoreTogetherBatch`). */
+  evaluateBatch?: (
+    worlds: Array<Array<GenomeEntry<AnyGenome>>>,
+    seeds: string[]
+  ) => number[][] | Promise<number[][]>
   /** Flights per network in each world, used to convert adaptive games targets to rounds. */
   flightsPerWorld?: number | undefined
   /** Optional adaptive games schedule that increases rounds for mature populations. */
@@ -80,6 +85,7 @@ interface SavedWorldScheduleState {
 export function createWorldSchedule({
   rounds: baseRounds,
   networks,
+  evaluateBatch,
   flightsPerWorld = 10,
   adaptiveGames,
   initialGeneration = 0,
@@ -122,12 +128,20 @@ export function createWorldSchedule({
         }
       }
 
+      const seeds = worlds.map((_, i) => rng.derive(`world:${i}`).toSeed())
+      const results: EvaluationResult[][] =
+        evaluateBatch !== undefined
+          ? (await evaluateBatch(worlds, seeds)).map((scores, wi) =>
+              (worlds[wi] ?? []).map(([speciesIndex, organismIndex], pi) => ({
+                speciesIndex,
+                organismIndex,
+                fitness: scores[pi] ?? 0,
+              }))
+            )
+          : await Promise.all(
+              worlds.map((world, i) => evaluateGroup(world, seeds[i]))
+            )
       const sums = new Map<string, EvaluationResult>()
-      const results = await Promise.all(
-        worlds.map((world, i) =>
-          evaluateGroup(world, rng.derive(`world:${i}`).toSeed())
-        )
-      )
       for (const result of results.flat()) {
         const key = `${result.speciesIndex}:${result.organismIndex}`
         const fitness = sums.get(key)?.fitness ?? 0
