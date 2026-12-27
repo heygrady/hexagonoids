@@ -17,28 +17,28 @@ describe('buildPlacePlaylist', () => {
     )
   })
 
-  it('generates distinct songs and motif libraries on different visits', () => {
+  it('generates distinct self-contained songs on different visits', () => {
     const a = buildPlacePlaylist(home, 1001)
     const b = buildPlacePlaylist(home, 2002)
-    expect(a.sheets).not.toEqual(b.sheets)
-    expect(a.library).not.toEqual(b.library)
+    expect(a).not.toEqual(b)
+    expect(Object.keys(a[0]?.patterns ?? {}).length).toBeGreaterThan(0)
   })
 
   it('locks every song in a place playlist to the reference sheet tempo', () => {
     const expectedTempo = sheets.find((s) => s.name === home.sheet)?.tempo
     const playlist = buildPlacePlaylist(home, 4242)
-    expect(playlist.sheets).toHaveLength(3)
-    expect(new Set(playlist.sheets.map((s) => s.tempo))).toEqual(
+    expect(playlist).toHaveLength(3)
+    expect(new Set(playlist.map((s) => s.tempo))).toEqual(
       new Set([expectedTempo])
     )
-    expect(playlist.sheets.map((s) => s.name)).toEqual([
+    expect(playlist.map((s) => s.name)).toEqual([
       `${home.sheet}-gen-1`,
       `${home.sheet}-gen-2`,
       `${home.sheet}-gen-3`,
     ])
   })
 
-  it('builds valid 64-bar songs with motifs for menus, map, and all 11 worlds', () => {
+  it('builds valid 64-bar songs with local motifs for menus, map, and all 11 worlds', () => {
     const places = [
       aimTrack('menu', 'home'),
       aimTrack('setup', 'home'),
@@ -49,10 +49,11 @@ describe('buildPlacePlaylist', () => {
     ]
     for (const track of places) {
       const playlist = buildPlacePlaylist(track, 9001)
-      expect(playlist.sheets).toHaveLength(3)
-      for (const song of playlist.sheets) {
+      expect(playlist).toHaveLength(3)
+      for (const song of playlist) {
         expect(song.sections.length).toBeGreaterThan(0)
         expect(totalBars(song.sections)).toBe(64)
+        expect(Object.keys(song.patterns ?? {}).length).toBeGreaterThan(0)
       }
     }
   })

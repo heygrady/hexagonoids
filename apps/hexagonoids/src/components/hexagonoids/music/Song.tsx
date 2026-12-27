@@ -1,11 +1,11 @@
 import { nightdrive as nightdriveRig } from '@heygrady/tone-session/rigs'
 import { Soundtrack } from '@heygrady/tone-session/soundtrack'
-import type { Library } from '@heygrady/tone-song'
-import { library as baseLibrary, sheets } from '@heygrady/tone-song/outrun'
+import type { SongSheet } from '@heygrady/tone-song'
+import { library, sheets } from '@heygrady/tone-song/outrun'
 import { type Component, createMemo } from 'solid-js'
 
 import { GLIDE_TEMPO_BARS, type Moods, type TrackChoice } from './moods'
-import { buildPlacePlaylist, type PlacePlaylist } from './playlist'
+import { buildPlacePlaylist } from './playlist'
 
 export interface SongProps {
   /** Without it, the music fades out and stands still. Then it goes on where it was. */
@@ -26,34 +26,25 @@ const DEFAULT_TRACK: TrackChoice = {
   tempoBars: GLIDE_TEMPO_BARS,
 }
 
-const HUMANIZE = { timing: 0.025, velocity: 0.06 }
-
 /**
  * The live endless generative soundtrack, composed a few bars ahead on its own
- * clock.
+ * clock using `<Soundtrack>`'s default `production="studio"` pipeline.
  *
  * Uses one consistent signature rig (`nightdriveRig`) so `<RigConsole>` never
- * tears down and remounts synths mid-song. For each menu or planet it caches a
- * fresh per-visit playlist of distinct 64-bar songs with bespoke Motif A/B lead
- * melodies via `assembleSongWithMotifs`, enabling automatic `riser-fx`
- * transitions (`effects`) and subtle groove `humanize`.
+ * tears down and remounts synths mid-song, and passes the read-only `outrun`
+ * library because `assembleSongWithMotifs` attaches bespoke Motif A/B, arp
+ * echo, and bass anchor patterns directly onto each self-contained `SongSheet`.
  */
 const Song: Component<SongProps> = (props) => {
   const seed = Math.floor(performance.timeOrigin)
-  const sharedLibrary: Library = {
-    patterns: { ...baseLibrary.patterns },
-    progressions: { ...baseLibrary.progressions },
-  }
-  const cache = new Map<string, PlacePlaylist>()
+  const cache = new Map<string, readonly SongSheet[]>()
 
-  const playlist = createMemo((): PlacePlaylist => {
+  const playlist = createMemo((): readonly SongSheet[] => {
     const track = props.track ?? DEFAULT_TRACK
     const key = `${track.sheet}:${track.style}`
     const cached = cache.get(key)
     if (cached !== undefined) return cached
     const generated = buildPlacePlaylist(track, seed)
-    Object.assign(sharedLibrary.patterns, generated.library.patterns)
-    Object.assign(sharedLibrary.progressions, generated.library.progressions)
     cache.set(key, generated)
     return generated
   })
@@ -61,18 +52,13 @@ const Song: Component<SongProps> = (props) => {
   return (
     <Soundtrack
       rig={nightdriveRig}
-      sheets={playlist().sheets}
-      targetSheet={playlist().sheets[0] ?? sheets[0]}
-      library={sharedLibrary}
+      sheets={playlist()}
+      targetSheet={playlist()[0] ?? sheets[0]}
+      library={library}
       seed={seed}
       playing={props.playing}
       tempoBars={props.track?.tempoBars}
       moods={props.moods}
-      effects={true}
-      breathe={true}
-      interlock={true}
-      timbreDna={true}
-      humanize={HUMANIZE}
       volume={props.volume ?? 0}
       onKeyChange={props.onKeyChange}
     />
