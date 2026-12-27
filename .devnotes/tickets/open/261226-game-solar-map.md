@@ -15,7 +15,7 @@ globe. One step further, all worlds hang on their orbits. [How it works](../../.
 - [x] Left and right go from world to world, thrust goes down to one, and V goes back.
 - [x] Only the world on the screen goes on. The others stand still, and are the same when one comes back.
 - [x] The name of the world is the only word on the screen, in the letters and the light of the game.
-- [x] All eleven can be found, each moon is at its planet, and Saturn has its rings.
+- [x] All eleven can be found, each moon is at its planet, and Halo has its rings.
 - [x] No picture takes longer than a screen with 120 a second allows ([numbers](../../projects/05-solar-system/README.md#what-the-map-costs)).
 - [x] Without the map, the game draws the same as before.
 - [ ] The owner has flown it.

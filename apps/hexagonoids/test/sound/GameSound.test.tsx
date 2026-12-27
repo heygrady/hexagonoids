@@ -1,7 +1,7 @@
 import {
   copyGame,
   createGame,
-  EARTH,
+  HOME,
   defaultPlayerState,
   type EngineHooks,
   type EngineInstance,
@@ -130,7 +130,7 @@ beforeEach(() => {
   mocks.hooks = {}
   mocks.frames.clear()
   mocks.map.isOpen = false
-  Object.assign(mocks.view, createView(EARTH, 1280, 720))
+  Object.assign(mocks.view, createView(HOME, 1280, 720))
   mocks.engine = createGame({ mode: 'single', seed: 'sound' })
   engine().mutate((state) => {
     restartGame(state, DEFAULT_PLAYER_ID, engine().rng)
@@ -169,7 +169,7 @@ describe('events', () => {
     play.mockClear()
     const { state } = engine()
     for (const ship of state.ships.values()) ship.firedAt = state.now + 1
-    state.world = worldOf('mars')
+    state.world = worldOf('rust')
     tick()
     expect(play).not.toHaveBeenCalled()
   })

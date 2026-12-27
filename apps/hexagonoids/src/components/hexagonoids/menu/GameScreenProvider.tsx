@@ -162,9 +162,9 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const result = (): ScreenEvent => {
     const score = pointsOf(engine.state, DEFAULT_PLAYER_ID)
     const { endedAt, now, world } = engine.state
-    // The lists are of Earth.
-    const isEarth = world.id === 'earth'
-    const row = isEarth ? highScores.rowOf(screen().game, score) : null
+    // The lists are of Home.
+    const isHome = world.id === 'home'
+    const row = isHome ? highScores.rowOf(screen().game, score) : null
     const at = performance.now()
     const locked = endedAt === null ? 0 : endedAt + KEY_LOCK_DURATION - now
     // The press that ends the board must not choose a row of the result as well.

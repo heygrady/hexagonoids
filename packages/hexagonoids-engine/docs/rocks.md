@@ -30,7 +30,7 @@ screen.
 [The arena](arena.md) and [the overseer's world](overseer.md) have no waves, and nothing is lost there. Rocks drift all
 over the globe, and the engine keeps the amount. The code is `src/features/engine/rock/globeRocks.ts`.
 
-- **`globeRocks` is that amount** on Earth, counted in large rocks. [Another world](worlds.md) has more or less, by its surface. Two medium ones count as a large one, and four small ones
+- **`globeRocks` is that amount** on Home, counted in large rocks. [Another world](worlds.md) has more or less, by its surface. Two medium ones count as a large one, and four small ones
   too. When a large rock's worth is gone, a new one comes in, off screen and away from the ships. So the world is
   never dry, and it can never fill up.
 - **A new world starts as it will be after an hour:** all over the globe, with as much rock of each size. Only the 20°

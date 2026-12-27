@@ -35,7 +35,7 @@ import type { MapStand, Placement } from '../render/mapScene'
 import {
   orbitOf,
   placeOf,
-  SATURN_RINGS,
+  HALO_RINGS,
   turnOf,
   WORLD_ORDER,
 } from '../worlds/solarSystem'
@@ -60,7 +60,7 @@ const NAME_SIZE = 0.1
 const NAME_GAP = 0.1
 /** An orbit goes so much further towards the camera for each step down on the screen. */
 const DOWN = 1.75
-/** Saturn's rings hang so far down, in its radii. */
+/** Halo's rings hang so far down, in its radii. */
 const RINGS_BELOW = 1.75
 
 /** The cells of the game's world go out much faster than that, and light up again when the camera comes back. */
@@ -188,7 +188,7 @@ const SPOTS = Object.fromEntries(
         focus,
         orbit: orbitOf(id),
         light: lightOf(id),
-        below: WORLDS[id].radius * (id === 'saturn' ? RINGS_BELOW : 1),
+        below: WORLDS[id].radius * (id === 'halo' ? RINGS_BELOW : 1),
       },
     ]
   })
@@ -409,10 +409,10 @@ export function createMap(view: View): WorldMap {
       addInstance(sun, flat, x, y, z, 0, 1)
       sun.colors.set([1, 1, 1, seen])
 
-      const saturn = placement('saturn')
-      for (const radius of SATURN_RINGS) {
-        const light = SPOTS.saturn.light
-        addCircle(circles, saturn.turn, saturn.place, 0, radius, { line }, [
+      const halo = placement('halo')
+      for (const radius of HALO_RINGS) {
+        const light = SPOTS.halo.light
+        addCircle(circles, halo.turn, halo.place, 0, radius, { line }, [
           ...light,
           STRONG * seen,
         ])

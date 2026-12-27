@@ -1128,13 +1128,13 @@ describe('arena', () => {
   })
 
   it('is on the world that the address asks for, and has no list of scores there', async () => {
-    window.history.replaceState({}, '', '/?world=moon')
+    window.history.replaceState({}, '', '/?world=pale')
     onTestFinished(() => window.history.replaceState({}, '', '/'))
     const { state, player } = await start()
     openArena()
     press(' ')
-    expect(state.world).toEqual(worldOf('moon'))
-    // With the player, and half as many opponents as on Earth.
+    expect(state.world).toEqual(worldOf('pale'))
+    // With the player, and half as many opponents as on Home.
     expect(opponentsOn(state.world, 8)).toBe(4)
     expect(state.players.size).toBe(5)
 
@@ -1305,7 +1305,7 @@ describe('overseer', () => {
     it('stops this world while one looks at another, and flies down there', async () => {
       const game = await openMap()
       const { state } = game
-      expect(chosen()).toBe('Earth')
+      expect(chosen()).toBe('Home')
       const { now } = state
       game.frames(5)
       // The world on the screen goes on.
@@ -1314,13 +1314,13 @@ describe('overseer', () => {
       const places = placesIn(game)
       press('ArrowRight', 'ArrowRight')
       game.frames(100)
-      expect(chosen()).toBe('Mars')
+      expect(chosen()).toBe('Rust')
       expect(state.now).toBe(now + 80)
       expect(placesIn(game)).toEqual(places)
-      expect(state.world.id).toBe('earth')
+      expect(state.world.id).toBe('home')
 
       press('ArrowUp')
-      expect(state.world.id).toBe('mars')
+      expect(state.world.id).toBe('rust')
       expect(state.mode).toBe('overseer')
       expect(game.player().alive).toBe(true)
       game.frames(150)
@@ -1335,7 +1335,7 @@ describe('overseer', () => {
       press('v', 'v', 'v', 'ArrowLeft', 'ArrowLeft')
       game.frames(100)
       press('ArrowUp')
-      expect(state.world.id).toBe('earth')
+      expect(state.world.id).toBe('home')
       expect(state.now).toBe(now + 80)
       expect(placesIn(game)).toEqual(places)
     })
@@ -1347,7 +1347,7 @@ describe('overseer', () => {
       game.frames(50)
       press('v')
       game.frames()
-      expect(game.state.world.id).toBe('earth')
+      expect(game.state.world.id).toBe('home')
       expect(placesIn(game).map(({ id }) => id)).toEqual(
         places.map(({ id }) => id)
       )
@@ -1355,16 +1355,16 @@ describe('overseer', () => {
       expect(game.lastCommit()?.[0].stand).toBeUndefined()
     })
 
-    it('leaves the other games on Earth, and brings the overseer back to the last world', async () => {
+    it('leaves the other games on Home, and brings the overseer back to the last world', async () => {
       const game = await openMap()
       press('ArrowRight', 'ArrowUp')
-      expect(game.state.world.id).toBe('moon')
+      expect(game.state.world.id).toBe('pale')
       game.frames(100)
       const { now } = game.state
       press('Escape')
       click('Leave')
       click('Play')
-      expect(game.state.world.id).toBe('earth')
+      expect(game.state.world.id).toBe('home')
       // Only the overseer can go to other worlds.
       press('v', 'v', 'v')
       game.frames(5)
@@ -1373,7 +1373,7 @@ describe('overseer', () => {
       click('End game')
       click('Overseer')
       press('Enter')
-      expect(game.state.world.id).toBe('moon')
+      expect(game.state.world.id).toBe('pale')
       expect(game.state.now).toBe(now)
     })
 
@@ -1386,7 +1386,7 @@ describe('overseer', () => {
       game.frames(200)
       expect(chosen()).toBe('')
       expect(game.lastCommit()?.[0].stand).toBeUndefined()
-      expect(game.state.world.id).toBe('earth')
+      expect(game.state.world.id).toBe('home')
     })
   })
 

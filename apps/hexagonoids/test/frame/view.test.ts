@@ -1,5 +1,5 @@
 import {
-  EARTH,
+  HOME,
   pointAround,
   Quaternion,
   ROCK_LARGE_RADIUS,
@@ -80,20 +80,20 @@ const places = [
   new Vector3(-0.6, -0.8, 0),
   new Vector3(0.48, 0.6, -0.64),
 ]
-const [MOON, JUPITER] = [worldOf('moon'), worldOf('jupiter')]
+const [PALE, MAGNUS] = [worldOf('pale'), worldOf('magnus')]
 const windows: Array<
   [name: string, width: number, height: number, world: World]
 > = [
-  ['a wide window', 1280, 720, EARTH],
-  ['a very wide window', 1720, 720, EARTH],
-  ['a tall window', 390, 844, EARTH],
-  ['a wide window over the Moon', 1280, 720, MOON],
-  ['a tall window over the Moon', 390, 844, MOON],
-  ['a wide window over Jupiter', 1280, 720, JUPITER],
+  ['a wide window', 1280, 720, HOME],
+  ['a very wide window', 1720, 720, HOME],
+  ['a tall window', 390, 844, HOME],
+  ['a wide window over Pale', 1280, 720, PALE],
+  ['a tall window over Pale', 390, 844, PALE],
+  ['a wide window over Magnus', 1280, 720, MAGNUS],
 ]
 
 it('hangs right above the point that it looks at', () => {
-  const view = createView(EARTH, 1280, 720)
+  const view = createView(HOME, 1280, 720)
   for (const place of places) {
     lookAt(view, place)
     // The camera is a hair's breadth off the middle, or it could not tell which way is up.
@@ -224,7 +224,7 @@ describe.each(windows)('in %s', (_name, width, height, world) => {
         expect(isDrawn(at(horizon - 0.01), 0)).toBe(true)
         expect(isDrawn(at(horizon + 0.01), ROCK_LARGE_RADIUS)).toBe(true)
         const behind = [at(horizon + 0.5), ROCK_LARGE_RADIUS] as const
-        // The corners of a normal window are drawn even there. That is so on Earth, and no part of the globe.
+        // The corners of a normal window are drawn even there. That is so on Home, and no part of the globe.
         const inCorner = !view.showsSky && isDrawnNormally(...behind)
         expect(isDrawn(...behind)).toBe(inCorner)
       }
@@ -292,8 +292,8 @@ describe.each(windows)('in %s', (_name, width, height, world) => {
 })
 
 it('sees more after the window gets wider', () => {
-  const view = createView(EARTH, 720, 720)
-  const wide = createView(EARTH, 1440, 720)
+  const view = createView(HOME, 720, 720)
+  const wide = createView(HOME, 1440, 720)
   const right = pointOnScreen(wide, 0.95, 0)
   expect(createDrawnTest(view)(right, 0)).toBe(false)
   resize(view, 1440, 720)
@@ -302,14 +302,14 @@ it('sees more after the window gets wider', () => {
 })
 
 it('looks at another world from its normal distance', () => {
-  const view = createView(EARTH, 1280, 720)
+  const view = createView(HOME, 1280, 720)
   nextZoom(view)
   easeZoom(view, 10_000)
-  moveTo(view, MOON)
-  expect(view).toEqual(createView(MOON, 1280, 720))
+  moveTo(view, PALE)
+  expect(view).toEqual(createView(PALE, 1280, 720))
 })
 
-describe.each([EARTH, MOON, JUPITER])('follow, on $id', (world) => {
+describe.each([HOME, PALE, MAGNUS])('follow, on $id', (world) => {
   /** How far the camera turns for a ship at that place on the screen. */
   const turn = (across: number, upward: number, milliseconds = 1000 / 60) => {
     const view = createView(world, 1280, 720)
@@ -336,8 +336,8 @@ describe.each([EARTH, MOON, JUPITER])('follow, on $id', (world) => {
       [0, -1],
       [0.8, 0.8],
     ] as const) {
-      // The Moon ends before the sides of the screen.
-      const last = world === MOON && x !== 0 ? 0.75 : 0.95
+      // Pale ends before the sides of the screen.
+      const last = world === PALE && x !== 0 ? 0.75 : 0.95
       const near = turn(x * 0.7, y * 0.7)
       const nearest = turn(x * last, y * last)
       expect(near.nearer).toBeGreaterThan(0)
@@ -367,11 +367,11 @@ describe.each([EARTH, MOON, JUPITER])('follow, on $id', (world) => {
 })
 
 it('lets lit cells fade towards the horizon, and not where it looks', () => {
-  const view = createView(EARTH, 1280, 720)
+  const view = createView(HOME, 1280, 720)
   const [place = Vector3.Up()] = places
   lookAt(view, place)
   const fadeAt = createHorizonFade(view)
-  const horizon = Math.acos(EARTH.radius / normalDistance(EARTH))
+  const horizon = Math.acos(HOME.radius / normalDistance(HOME))
   const [corner, near, edge] = [0.55, 0.75, horizon].map((angle) =>
     fadeAt(pointAround(place, 1, angle))
   )
@@ -381,7 +381,7 @@ it('lets lit cells fade towards the horizon, and not where it looks', () => {
   expect(edge).toBeCloseTo(0)
 })
 
-describe.each([EARTH, MOON, JUPITER])('leanAhead, on $id', (world) => {
+describe.each([HOME, PALE, MAGNUS])('leanAhead, on $id', (world) => {
   /** The lean after a while, for a ship at a place on the screen that flies at a share of its top speed. */
   const leanOf = (
     at: [across: number, upward: number],
@@ -408,7 +408,7 @@ describe.each([EARTH, MOON, JUPITER])('leanAhead, on $id', (world) => {
     [1, 0],
     [-1, 0],
   ] as const)('leans to the edge that a ship flies at: %i, %i', (x, y) => {
-    // Further out on the Moon a ship flies away from the camera more than across the screen.
+    // Further out on Pale a ship flies away from the camera more than across the screen.
     const { across, upward } = leanOf([x * 0.6, y * 0.7], [x, y], 1)
     expect(across * x + upward * y).toBeGreaterThan(0.85)
     expect(Math.abs(across * y + upward * x)).toBeLessThan(0.05)
@@ -432,7 +432,7 @@ describe.each([EARTH, MOON, JUPITER])('leanAhead, on $id', (world) => {
   })
 
   it('goes back when the ship is gone, and at once in a new game', () => {
-    const view = createView(EARTH, 1280, 720)
+    const view = createView(HOME, 1280, 720)
     view.lean = { ...NO_LEAN, upward: 1 }
     leanAhead(view, undefined, 1000 / 60)
     expect(view.lean.upward).toBeLessThan(1)

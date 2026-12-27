@@ -1,4 +1,4 @@
-// node fly.mjs <build of the site> <where to put the pictures> [--keys v,v,v,Right,Right,Up] [--every 0] [--frames 192] [--size 1280x720] [--sharp 1] [--world earth]
+// node fly.mjs <build of the site> <where to put the pictures> [--keys v,v,v,Right,Right,Up] [--every 0] [--frames 192] [--size 1280x720] [--sharp 1] [--world home]
 // Flies the map of the worlds, as the overseer. Each key is pressed, then the page draws pictures for 1.6 seconds of its clock (`--frames`), and
 // the last one is kept. `--every 6` keeps every sixth one. It says how long a picture took after each key.
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -15,7 +15,7 @@ const every = Number(option('every', 0))
 const frames = Number(option('frames', 192))
 const deviceScaleFactor = Number(option('sharp', 1))
 const [width, height] = option('size', '1280x720').split('x').map(Number)
-const world = option('world', 'earth')
+const world = option('world', 'home')
 const [site, out] = words
 mkdirSync(out, { recursive: true })
 

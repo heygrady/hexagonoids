@@ -262,14 +262,14 @@ it('has something to say about a session in which nothing happened', () => {
 
 it('lists the sessions, the newest first', () => {
   const [head, ...rows] = list([
-    session(event(gameStarted, { game: 'single', world: 'earth' })),
+    session(event(gameStarted, { game: 'single', world: 'home' })),
     session(
-      event(gameStarted, { game: 'arena', world: 'moon', opponents: 3 }),
+      event(gameStarted, { game: 'arena', world: 'pale', opponents: 3 }),
       lost({})
     ),
   ]).split('\n')
   expect(head).toContain('deaths')
   expect(rows).toHaveLength(2)
-  expect(rows[0]).toMatch(/^ {2}1 .* 1 .* 12 +arena on moon, 3 opponents$/)
+  expect(rows[0]).toMatch(/^ {2}1 .* 1 .* 12 +arena on pale, 3 opponents$/)
   expect(rows[1]).toMatch(/^ {2}2 .* 0 .* 12 +single$/)
 })

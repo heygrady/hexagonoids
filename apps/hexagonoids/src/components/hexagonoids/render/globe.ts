@@ -15,7 +15,7 @@ import qh from 'quickhull3d'
 import { RADIUS } from '../constants'
 import { faceNormal, latLngToPoint, type Point, type Shape } from './shapes'
 
-/** The ball is this much lower than the ground, where things fly. On a small world a gap like Earth's would show at the edge. */
+/** The ball is this much lower than the ground, where things fly. On a small world a gap like Home's would show at the edge. */
 const depthOf = (radius: number) => 0.2 * Math.min(1, radius / RADIUS)
 
 /** The points of the ball, from which its faces are made. */
@@ -44,7 +44,7 @@ const BALLS = [
   },
 ] as const
 
-/** The ball whose faces are most like the 720 of Earth, in size. */
+/** The ball whose faces are most like the 720 of Home, in size. */
 function ballFor(radius: number) {
   const faces = 720 * (radius / RADIUS) ** 2
   const farOff = (ball: { faces: number }) =>
@@ -57,7 +57,7 @@ type Ball = (typeof BALLS)[number]
 /** The corners of each face, for each ball. It takes some milliseconds to find them, and they are the same in every size. */
 const facesOf = new Map<Ball, number[][]>()
 
-const EARTH_BALL = RADIUS - depthOf(RADIUS)
+const HOME_BALL = RADIUS - depthOf(RADIUS)
 
 /** The faceted ball under the game: the hull of the largest H3 cells. `radius` is that of the world. */
 export function globeShape(radius: number): Shape {
@@ -66,7 +66,7 @@ export function globeShape(radius: number): Shape {
   const pointsAt = (size: number) =>
     places.map(([lat, lng]) => latLngToPoint(lat, lng, size))
   const points = pointsAt(radius - depthOf(radius))
-  const faces = facesOf.get(ball) ?? qh(pointsAt(EARTH_BALL))
+  const faces = facesOf.get(ball) ?? qh(pointsAt(HOME_BALL))
   facesOf.set(ball, faces)
 
   const positions: number[] = []

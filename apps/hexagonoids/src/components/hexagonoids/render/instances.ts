@@ -77,16 +77,16 @@ export interface MapLists {
 
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
- * - all rocks of a game, should they have the same shape: on Jupiter with the most rocks about 1000, and 1130 if half of them
+ * - all rocks of a game, should they have the same shape: on Magnus with the most rocks about 1000, and 1130 if half of them
  *   are medium and the other half small;
  * - the bullets of the overseer's world, where 60 pilots shoot at most 7 each, and the 6 sparks of each thing that they
  *   hit;
  * - a flame for each of 61 ships;
  * - a few: the player's ship, 12 other ships that look the same and their wreckage;
- * - 2048 cells: more than the 842 of Earth, and on Saturn and Jupiter, which have 5882, more than are lit at a time;
+ * - 2048 cells: more than the 842 of Home, and on Halo and Magnus, which have 5882, more than are lit at a time;
  * - the triangles of the board of the arena, when it is open and has 10 opponents with many points: 1600;
  * - markers for 50 rocks, the ship and 64 places on the border;
- * - circles: 11 orbits, those round the sun and the rings of Saturn;
+ * - circles: 11 orbits, those round the sun and the rings of Halo;
  * - a name on the map, and a line below it.
  */
 const ROOM = {

@@ -283,11 +283,11 @@ it('has the same colours for a world on the map with the lamps and without', asy
     ] as const)
     return readPicture(page)
   }
-  await world('earth', 'lit')
+  await world('home', 'lit')
   // The shapes of the map take a moment.
   await page.waitForTimeout(500)
   const empty = await show(page)
-  for (const id of ['earth', 'saturn', 'neptune', 'pluto'] as const) {
+  for (const id of ['home', 'halo', 'deep', 'ultima'] as const) {
     const [lit, far] = [await world(id, 'lit'), await world(id, 'far')]
     expect(different(lit, empty)).toBeGreaterThan(1000)
     const steps = lit.pixels.map((value, i) =>
@@ -304,7 +304,7 @@ it('goes on when the graphics device is lost', async () => {
   const { page } = await open()
   await page.evaluate(() => window.tools.start())
   const onMap = async () => {
-    await page.evaluate(() => window.tools.showOnMap('neptune', 'far'))
+    await page.evaluate(() => window.tools.showOnMap('deep', 'far'))
     // The shapes of the map take a moment.
     await page.waitForTimeout(500)
     return readPicture(page)

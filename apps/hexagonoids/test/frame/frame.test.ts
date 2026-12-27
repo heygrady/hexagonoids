@@ -4,7 +4,7 @@ import {
   ARENA_ENTRY_PERIOD,
   ARENA_RETURN_PERIOD,
   createGame,
-  EARTH,
+  HOME,
   headingTowardPoint,
   Quaternion,
   createOpponentPilots,
@@ -61,7 +61,7 @@ const FRAME = 1000 / 60
 const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
 
 /** A game with a frame round it, as the site has it. */
-const start = (opponents = 0, startWith = startArena, world = EARTH) => {
+const start = (opponents = 0, startWith = startArena, world = HOME) => {
   const game = createGame({ seed: 'frame', world })
   const { state, rng, tick } = game
   if (opponents === 0) restartGame(state, DEFAULT_PLAYER_ID, rng)
@@ -206,7 +206,7 @@ it('has room for an arena with 10 opponents', () => {
   // On a busy computer this takes longer than a test may by default.
 }, 30_000)
 
-it.each(['pluto', 'saturn', 'jupiter'] as const)(
+it.each(['ultima', 'halo', 'magnus'] as const)(
   'has room for an arena with the most rocks on %s',
   (id) => {
     const game = start(10, startArena, worldOf(id))
@@ -228,7 +228,7 @@ it('goes to another world when a game starts there', () => {
   const { frame, lists, state, rng, ship, draw } = game
   const { ground } = frame.picture
   expect(ground.radius).toBe(RADIUS)
-  state.world = worldOf('moon')
+  state.world = worldOf('pale')
   restartGame(state, DEFAULT_PLAYER_ID, rng)
   frame.startGame()
   draw()
@@ -247,9 +247,9 @@ it('goes to another world when a game starts there', () => {
     5
   )
   // It is the same ground until the next world.
-  const moon = frame.picture.ground
+  const same = frame.picture.ground
   frame.startGame()
-  expect(frame.picture.ground).toBe(moon)
+  expect(frame.picture.ground).toBe(same)
 })
 
 it('has room for an overseer with 60 pilots, and the whole globe in view', () => {

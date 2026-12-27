@@ -10,7 +10,7 @@ interface Pilot {
 export const gameStarted = defineEvent<{
   /** `single`, `arena` or `overseer`, or the name of a developer tool. */
   game: string
-  /** Which world of the catalogue it is on. The first builds do not say, and they had only Earth. */
+  /** Which world of the catalogue it is on. The first builds do not say, and they had only Home. */
   world?: string
   /** What the player chose. A small world has fewer, and a giant has more. */
   opponents?: number

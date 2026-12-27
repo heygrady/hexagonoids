@@ -1,4 +1,4 @@
-import { EARTH, GLOBE_ROCKS, type World } from '@heygrady/hexagonoids-engine'
+import { HOME, GLOBE_ROCKS, type World } from '@heygrady/hexagonoids-engine'
 
 import { isRecord, readStored, writeStored } from '../utils/storage'
 import type { GameType } from './screenState'
@@ -9,7 +9,7 @@ export const FEWEST_OPPONENTS = 1
 export const MOST_OPPONENTS = 10
 
 /**
- * How many opponents a world has for a number that the player chose. On Earth it is that number.
+ * How many opponents a world has for a number that the player chose. On Home it is that number.
  *
  * Opponents come in around the player, wherever that is. So a world with twice the radius has four times the ground, but only
  * twice as many of them are needed to meet one as often. There are never more than the board has lines.
@@ -17,7 +17,7 @@ export const MOST_OPPONENTS = 10
 export const opponentsOn = ({ radius }: World, chosen: number): number =>
   Math.max(
     FEWEST_OPPONENTS,
-    Math.min(MOST_OPPONENTS, Math.round((chosen * radius) / EARTH.radius))
+    Math.min(MOST_OPPONENTS, Math.round((chosen * radius) / HOME.radius))
   )
 
 /** How many ships the overseer's world can have. With 30, each has about a screen of the globe for itself. */

@@ -106,7 +106,7 @@ describe('addInstance', () => {
 })
 
 describe('cells', () => {
-  it('have room for all of Earth, each with its own opacity', () => {
+  it('have room for all of Home, each with its own opacity', () => {
     const { cells } = createLists()
     const all = getRes0Cells().flatMap((cell) => cellToChildren(cell, 1))
     expect(all).toHaveLength(842)

@@ -11,7 +11,7 @@ import {
 
 import { DIRECTION_COUNT } from './layout.js'
 
-/** The size of a ship in radians of Earth. */
+/** The size of a ship in radians of Home. */
 export const SHIP_ANGLE = SHIP_RADIUS / RADIUS
 
 /** A crash that is further away than this many seconds is no danger yet. */
@@ -25,7 +25,7 @@ const BULLET_SECONDS = BULLET_LIFETIME / 1000
 const clamp = (value: number, low: number, high: number): number =>
   Math.min(Math.max(value, low), high)
 
-/** Where a thing is on the flat sheet under the ship, and how it moves there. All lengths are in radii of Earth. */
+/** Where a thing is on the flat sheet under the ship, and how it moves there. All lengths are in radii of Home. */
 export interface Sighting {
   /** To the right of the ship. */
   right: number
@@ -61,7 +61,7 @@ export function sight(
   radius: number,
   ship: ShipState,
   axes: ShipAxes,
-  /** From a length on this world to one on Earth: 1 divided by the `stretch` of the world. */
+  /** From a length on this world to one on Home: 1 divided by the `stretch` of the world. */
   scale: number,
   out: Sighting
 ): Sighting {

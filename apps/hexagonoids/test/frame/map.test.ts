@@ -1,5 +1,5 @@
 import {
-  EARTH,
+  HOME,
   type Quaternion,
   Vector3,
   type World,
@@ -39,7 +39,7 @@ const inverse = (q: Quaternion) => {
 }
 
 /** The camera over a globe, and the map around it. */
-function start(world: World = EARTH) {
+function start(world: World = HOME) {
   const view = createView(world, WIDTH, HEIGHT)
   const map = createMap(view)
   const lists = createLists()
@@ -86,7 +86,7 @@ describe('without the map', () => {
     expect(map.overGlobe()).toEqual({ rotation, distance })
     expect(map.stand()).toBeUndefined()
     expect(map).toMatchObject({ things: 1, glow: 1, isShown: false })
-    expect(map.lit).toBe(EARTH)
+    expect(map.lit).toBe(HOME)
     const { far, ...others } = fill()
     for (const { count } of [...Object.values(far), ...Object.values(others)]) {
       expect(count).toBe(0)
@@ -96,7 +96,7 @@ describe('without the map', () => {
   it('has no other world to go to', () => {
     const { map } = start()
     map.step(1)
-    expect(map.chosen).toBe(EARTH)
+    expect(map.chosen).toBe(HOME)
   })
 })
 
@@ -125,7 +125,7 @@ describe('the flight', () => {
     nextZoom(view, true)
     expect(map.isOpen).toBe(true)
     watch(3000)
-    expect(map.camera().distance).toBeCloseTo(mapDistance(EARTH), 1)
+    expect(map.camera().distance).toBeCloseTo(mapDistance(HOME), 1)
     nextZoom(view, true)
     expect(map.isOpen).toBe(false)
     watch(3000)
@@ -172,11 +172,11 @@ describe('the flight', () => {
     const { view, map, fly, open } = start()
     open()
     fly(FRAME, false)
-    expect(map.camera().distance).toBeCloseTo(mapDistance(EARTH), 2)
+    expect(map.camera().distance).toBeCloseTo(mapDistance(HOME), 2)
     map.step(1)
     fly(FRAME, false)
-    expect(map.lit).toEqual(worldOf('moon'))
-    expect(map.camera().distance).toBeCloseTo(mapDistance(worldOf('moon')), 2)
+    expect(map.lit).toEqual(worldOf('pale'))
+    expect(map.camera().distance).toBeCloseTo(mapDistance(worldOf('pale')), 2)
     nextZoom(view, true)
     fly(FRAME, false)
     expect(map.isShown).toBe(false)
@@ -202,10 +202,10 @@ describe('from world to world', () => {
         map.step(by)
         return map.chosen.id
       })
-    expect(visit(1).at(-1)).toBe('pluto')
+    expect(visit(1).at(-1)).toBe('ultima')
     const back: WorldId[] = visit(-1)
     expect(back.slice(0, -1)).toEqual(WORLD_ORDER.toReversed().slice(1))
-    expect(back.at(-1)).toBe('mercury')
+    expect(back.at(-1)).toBe('cinder')
   })
 
   it.each(WORLD_ORDER)('shows %s, its name and its neighbours', (id) => {
@@ -240,8 +240,8 @@ describe('from world to world', () => {
     for (const next of [WORLD_ORDER[at - 1], WORLD_ORDER[at + 1]]) {
       if (next === undefined) continue
       const there = placeOf(next)
-        .subtract(placeOf('earth'))
-        .applyRotationQuaternion(inverse(turnOf('earth')))
+        .subtract(placeOf('home'))
+        .applyRotationQuaternion(inverse(turnOf('home')))
       const { isBefore, ...spot } = onScreen(there)
       expect(isBefore).toBe(true)
       expect(Math.abs(spot.x)).toBeLessThan(1.15)
@@ -258,12 +258,12 @@ describe('from world to world', () => {
     fly(3000)
     map.step(1)
     fly(50)
-    expect(map.chosen.id).toBe('moon')
-    expect(map.lit.id).toBe('earth')
+    expect(map.chosen.id).toBe('pale')
+    expect(map.lit.id).toBe('home')
     expect(map.glow).toBeGreaterThan(0.01)
-    expect(fill().far.moon.count).toBe(1)
+    expect(fill().far.pale.count).toBe(1)
     fly(1000)
-    expect(map.lit.id).toBe('moon')
+    expect(map.lit.id).toBe('pale')
     expect(map.glow).toBeLessThan(0.01)
     expect(map.stand()?.brightness).toBeCloseTo(MAP_BRIGHTNESS, 2)
 
@@ -271,7 +271,7 @@ describe('from world to world', () => {
     fly(FRAME)
     // The lamps are back before the cells light up.
     fly(200)
-    expect(map.lit.id).toBe('earth')
+    expect(map.lit.id).toBe('home')
     fly(1000)
     expect(map.glow).toBeCloseTo(1, 2)
   })
@@ -284,7 +284,7 @@ describe('from world to world', () => {
     fly(3000)
     nextZoom(view, true)
     fly(FRAME)
-    expect(map.chosen).toBe(EARTH)
+    expect(map.chosen).toBe(HOME)
     fly(4000)
     expect(map.isShown).toBe(false)
     expect(map.glow).toBeCloseTo(1, 2)
@@ -297,7 +297,7 @@ describe('from world to world', () => {
     fly(3000)
     const seen = () => {
       const { far } = fill()
-      const turned = far.mars.matrices.slice(0, 16)
+      const turned = far.rust.matrices.slice(0, 16)
       return [onScreen(placeIn({ matrices: turned })), map.camera().distance]
     }
     const before = JSON.stringify(seen(), (_, n) =>
@@ -312,6 +312,6 @@ describe('from world to world', () => {
     fly(4000)
     expect(map.isShown).toBe(false)
     expect(map.camera().distance).toBe(view.distance)
-    expect(map.chosen.id).toBe('venus')
+    expect(map.chosen.id).toBe('haze')
   })
 })

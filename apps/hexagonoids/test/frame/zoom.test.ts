@@ -1,4 +1,4 @@
-import { EARTH } from '@heygrady/hexagonoids-engine'
+import { HOME } from '@heygrady/hexagonoids-engine'
 import { expect, it } from 'vite-plus/test'
 
 import {
@@ -17,7 +17,7 @@ const reach = (distance: number) =>
   FIELD_OF_VIEW / 2
 
 it('steps to twice as much, to the whole globe, and back to normal', () => {
-  const view = createView(EARTH, 1280, 720)
+  const view = createView(HOME, 1280, 720)
   const step = () => {
     nextZoom(view)
     easeZoom(view, LONG)
@@ -30,7 +30,7 @@ it('steps to twice as much, to the whole globe, and back to normal', () => {
 })
 
 it('has the map after the globe only where there is one', () => {
-  const view = createView(EARTH, 1280, 720)
+  const view = createView(HOME, 1280, 720)
   const steps = (hasMap: boolean) =>
     Array.from({ length: 4 }, () => {
       nextZoom(view, hasMap)
@@ -46,7 +46,7 @@ it.each([
   [720, 720],
   [390, 844],
 ])('fits the globe in a window of %i by %i', (width, height) => {
-  const view = createView(EARTH, width, height)
+  const view = createView(HOME, width, height)
   nextZoom(view)
   nextZoom(view)
   easeZoom(view, LONG)
@@ -58,8 +58,8 @@ it.each([
 
 it('goes there smoothly, and as fast at any frame rate', () => {
   const [slow, fast] = [
-    createView(EARTH, 1280, 720),
-    createView(EARTH, 1280, 720),
+    createView(HOME, 1280, 720),
+    createView(HOME, 1280, 720),
   ]
   nextZoom(slow)
   nextZoom(fast)

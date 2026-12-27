@@ -195,7 +195,7 @@ export interface GameState {
   rockSupply: boolean
 
   /**
-   * How full of rock the globe of the arena is: so much would be on Earth, counted in large ones. A smaller world has less,
+   * How full of rock the globe of the arena is: so much would be on Home, counted in large ones. A smaller world has less,
    * and a larger one more. See `supplyGlobe`.
    */
   globeRocks: number
@@ -220,7 +220,7 @@ export interface GameState {
 
 export interface EngineOptions {
   mode?: GameMode
-  /** Earth, if nobody says otherwise. */
+  /** Home, if nobody says otherwise. */
   world?: World
   seed?: string
   useFastThrust?: boolean

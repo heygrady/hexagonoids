@@ -1,6 +1,6 @@
 import {
   createGame,
-  EARTH,
+  HOME,
   killPlayer,
   Quaternion,
   startArena,
@@ -25,7 +25,7 @@ function start({ opponents = 10, glides = true, height = 720 } = {}) {
   startArena(state, DEFAULT_PLAYER_ID, opponents, rng)
   const hud = createHudDrawing()
   hud.notes.glides = glides
-  const view = createView(EARTH, (height * 16) / 9, height)
+  const view = createView(HOME, (height * 16) / 9, height)
 
   /** The next picture: where its triangles are on the screen, and how strong they are. */
   const draw = (milliseconds = FRAME) => {

@@ -9,16 +9,16 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   orbitOf,
   placeOf,
-  SATURN_RINGS,
+  HALO_RINGS,
   SUN_RADIUS,
   turnOf,
   WORLD_ORDER,
 } from '../../src/components/hexagonoids/worlds/solarSystem'
 
 const MOONS: Array<[WorldId, WorldId]> = [
-  ['moon', 'earth'],
-  ['io', 'jupiter'],
-  ['titan', 'saturn'],
+  ['pale', 'home'],
+  ['brim', 'magnus'],
+  ['amber', 'halo'],
 ]
 const distance = (a: WorldId, b: WorldId) =>
   placeOf(a).subtract(placeOf(b)).length()
@@ -52,9 +52,9 @@ describe('the solar system', () => {
         expect(distance(a, b)).toBeGreaterThan(both + 1)
       }
     }
-    const widest = Math.max(...SATURN_RINGS)
-    expect(Math.min(...SATURN_RINGS)).toBeGreaterThan(worldOf('saturn').radius)
-    const room = distance('titan', 'saturn') - worldOf('titan').radius
+    const widest = Math.max(...HALO_RINGS)
+    expect(Math.min(...HALO_RINGS)).toBeGreaterThan(worldOf('halo').radius)
+    const room = distance('amber', 'halo') - worldOf('amber').radius
     expect(widest).toBeLessThan(room)
   })
 

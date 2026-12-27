@@ -1,8 +1,8 @@
-// node lives.mjs [--worlds pluto,moon,earth,jupiter] [--ships 8 | 8,26] [--surface] [--rocks 32] [--minutes 20] [--seeds 1,2,3] [champion files ...]
+// node lives.mjs [--worlds ultima,pale,home,magnus] [--ships 8 | 8,26] [--surface] [--rocks 32] [--minutes 20] [--seeds 1,2,3] [champion files ...]
 // The arena on each world, without a page: how long lives last, what is on the player's screen, and how long a step takes.
 // The files are networks as the telemetry keeps them, and they take turns. Without any, rule-based pilots fly.
 // A rule-based pilot sits in the player's seat, in front of the game's own camera, and can crash. `--surface` counts `--ships` on
-// Earth, so that a small world gets fewer and a giant more.
+// Home, so that a small world gets fewer and a giant more.
 import { readFileSync } from 'node:fs'
 
 import { championExecutor } from '@neat-evolution/evolution-session'
@@ -18,7 +18,7 @@ const option = (name, value) => {
 }
 const goesBySurface = words.includes('--surface')
 if (goesBySurface) words.splice(words.indexOf('--surface'), 1)
-const worlds = option('worlds', 'pluto,moon,earth,jupiter').split(',')
+const worlds = option('worlds', 'ultima,pale,home,magnus').split(',')
 const counts = option('ships', '8').split(',').map(Number)
 const rocks = Number(option('rocks', engine.GLOBE_ROCKS))
 const minutes = Number(option('minutes', 20))
@@ -31,7 +31,7 @@ const ME = 'player-1'
 const STEP = 1000 / 60
 /** Steps between two looks: a quarter of a second. */
 const LOOK = 15
-/** Two ships are in company when they are nearer than this, in radians of Earth. */
+/** Two ships are in company when they are nearer than this, in radians of Home. */
 const COMPANY = (14 / 180) * Math.PI
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z
 const now = () => {

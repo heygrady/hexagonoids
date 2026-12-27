@@ -122,7 +122,7 @@ function placeOnScreen(view: View, point: SpatialPoint) {
 const PADDING_X = 150
 const PADDING_Y = 100
 
-/** The furthest that the camera turns in a millisecond, in radians of Earth. It is a little faster than a ship. */
+/** The furthest that the camera turns in a millisecond, in radians of Home. It is a little faster than a ship. */
 const TURN_PER_MS = (MAX_SPEED * 1.25) / 1000
 
 /** On its way to a ship somewhere else, the camera could be there in this many milliseconds, if it did not slow down. */
@@ -327,7 +327,7 @@ export function createSeenTest(view: View): (point: SpatialPoint) => boolean {
   return (point) => isInSight(point, 0)
 }
 
-/** The camera in its own space at its normal distance from Earth, and the way it looks from anywhere. */
+/** The camera in its own space at its normal distance from Home, and the way it looks from anywhere. */
 const EYE = new Vector3(0, CAMERA_RADIUS, NUDGE)
 const AHEAD = EYE.scale(-1 / EYE.length())
 const UPWARD = new Vector3(0, -AHEAD.z, AHEAD.y)

@@ -84,12 +84,12 @@ Two folders have plain functions and no Solid:
 
 **Worlds.** `state.world` says how large the globe is ([worlds](../../../packages/hexagonoids-engine/docs/worlds.md)). `createFrame`
 makes everything that depends on it anew when a game starts on another world: the camera, the cells, the debris and the light. `frame.picture`
-tells the renderer which ball to draw. The camera is as high over the ground everywhere, so a ship is as large on the screen as on Earth.
+tells the renderer which ball to draw. The camera is as high over the ground everywhere, so a ship is as large on the screen as on Home.
 Things behind the horizon are not drawn. On a small world that is much of what is near, and the ball lets light through.
 
 `worlds/worldLights.ts` has the light of each world: a colour over each pole, and how bright it is. Nothing is painted. The address
-`?world=moon` puts the page on another world, and no menu says so. The numbers of opponents and ships in the menu are those of
-Earth, and `menu/settings.ts` makes them fit. Only Earth has high scores.
+`?world=pale` puts the page on another world, and no menu says so. The numbers of opponents and ships in the menu are those of
+Home, and `menu/settings.ts` makes them fit. Only Home has high scores.
 
 **A new game** has to call `frame.startGame()`, right after the engine starts it. That puts the camera over the ship.
 
@@ -117,7 +117,7 @@ place behind the camera, and the score in front of it.
 camera, so the way there is a flight. Left and right go from world to world, thrust goes down to the one on the screen, and V goes back
 to the world of the game. The name of a world is all that the screen says.
 
-- **Where the worlds are** is in `worlds/solarSystem.ts`, with their real order, moons and leaning axes. The distances are pressed together
+- **Where the worlds are** is in `worlds/solarSystem.ts`, with their moons and leaning axes. The distances are pressed together
   much more than the sizes. Nothing moves along its orbit.
 - **The world of the game stays in the middle of the scene,** and the map is laid around it. So nothing that draws the game knows of the
   map. `map.camera()` is between the camera of the game and that of the map, and `map.things` shrinks ships and rocks on the way.
@@ -246,7 +246,7 @@ arena. This is different:
 
 - **Living worlds.** `overseer/livingWorld.ts` keeps a copy of each one while the player is somewhere else, and goes on from there. They
   last until the page closes. While nobody looks, they stand still. The overseer goes from one to the next on the map, and comes back
-  to the last one from the menu. Arena and Play stay on Earth. The same pilots fly on all worlds for now.
+  to the last one from the menu. Arena and Play stay on Home. The same pilots fly on all worlds for now.
 - **Choices** on `menu/OverseerScreen.tsx`: 10, 30 or 60 ships, and rocks from Low to Max. They change the world that is there.
   Its ships leave or come in, and rocks come in or are not replaced. With 60 ships there is more rock for Low and Medium
   (`rocksOfWorld`).
@@ -359,7 +359,7 @@ as empty. When the browser blocks storage, the game keeps both in memory until t
 The hexagons that light up under ships, rocks and bullets are decoration. `frame/cells.ts` finds the H3
 cell under each one, lights it, and fades it over two seconds
 (`CELL_VISITED_DURATION`). H3 has only steps of about 2.6 in size, so each world takes the step that is nearest to the hexagons of
-Earth on the screen (`resolutionOf`): 0.62 to 1.42 times as wide. All cells are copies of one triangle, five or six for each cell, so they are drawn in one
+Home on the screen (`resolutionOf`): 0.62 to 1.42 times as wide. All cells are copies of one triangle, five or six for each cell, so they are drawn in one
 go. They reset when the game's clock goes back to zero.
 
 ## Text

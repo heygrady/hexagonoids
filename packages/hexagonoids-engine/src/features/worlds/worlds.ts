@@ -3,31 +3,29 @@ import { createWorld, type World } from '../engine/world.js'
 
 interface Body {
   name: string
-  /** Its real radius. */
-  kilometres: number
-  /** The radius of its globe in the game. */
+  /** The radius of its globe. */
   radius: number
 }
 
 /**
- * The worlds that one can play on, the smallest first.
+ * The worlds that one can play on, the smallest first. This is the only table of their names and sizes.
  *
- * Jupiter is 59 times as wide as Pluto, and nobody could play on both. So the real sizes are pressed together. What is smaller
- * than Earth has the square root of its real size next to Earth, and what is larger the fourth root. Which one is larger than
- * which stays true.
+ * It is a solar system of our own, with hints of the real one: Ultima is like Pluto, Pale like the Moon, Brim like Io, Cinder like
+ * Mercury, Amber like Titan, Rust like Mars, Haze like Venus, Home like Earth, Deep like Neptune, Halo like Saturn and Magnus
+ * like Jupiter.
  */
 export const WORLDS = {
-  pluto: { name: 'Pluto', kilometres: 1188, radius: 2.2 },
-  moon: { name: 'Moon', kilometres: 1737, radius: 2.6 },
-  io: { name: 'Io', kilometres: 1822, radius: 2.7 },
-  mercury: { name: 'Mercury', kilometres: 2440, radius: 3.1 },
-  titan: { name: 'Titan', kilometres: 2575, radius: 3.2 },
-  mars: { name: 'Mars', kilometres: 3390, radius: 3.6 },
-  venus: { name: 'Venus', kilometres: 6052, radius: 4.9 },
-  earth: { name: 'Earth', kilometres: 6371, radius: RADIUS },
-  neptune: { name: 'Neptune', kilometres: 24_622, radius: 7 },
-  saturn: { name: 'Saturn', kilometres: 58_232, radius: 8.7 },
-  jupiter: { name: 'Jupiter', kilometres: 69_911, radius: 9.1 },
+  ultima: { name: 'Ultima', radius: 2.2 },
+  pale: { name: 'Pale', radius: 2.6 },
+  brim: { name: 'Brim', radius: 2.7 },
+  cinder: { name: 'Cinder', radius: 3.1 },
+  amber: { name: 'Amber', radius: 3.2 },
+  rust: { name: 'Rust', radius: 3.6 },
+  haze: { name: 'Haze', radius: 4.9 },
+  home: { name: 'Home', radius: RADIUS },
+  deep: { name: 'Deep', radius: 7 },
+  halo: { name: 'Halo', radius: 8.7 },
+  magnus: { name: 'Magnus', radius: 9.1 },
 } as const satisfies Record<string, Body>
 
 export type WorldId = keyof typeof WORLDS

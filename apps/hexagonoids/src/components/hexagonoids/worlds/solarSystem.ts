@@ -1,5 +1,5 @@
 /**
- * Where the worlds are on the map. The order and the moons are the real ones. The distances are pressed together, much more than
+ * Where the worlds are on the map. The distances are pressed together, much more than
  * the sizes, so that all of it fits on a screen or two. Nothing moves along its orbit.
  *
  * The orbits lie flat, around the sun in the middle. As in the camera's own space, up is y, right on the screen is -x and
@@ -26,32 +26,32 @@ interface Orbit {
 export const SUN_RADIUS = 7.5
 
 const ORBITS: Record<WorldId, Orbit> = {
-  mercury: { distance: 19, angle: -44, lean: 0 },
-  venus: { distance: 31, angle: 38, lean: 3 },
-  earth: { distance: 46, angle: -20, lean: 23 },
-  moon: { around: 'earth', distance: 10, angle: 28, lean: 7 },
-  mars: { distance: 66, angle: 22, lean: 25 },
-  jupiter: { distance: 88, angle: -15, lean: 3 },
-  io: { around: 'jupiter', distance: 15, angle: 24, lean: 0 },
-  saturn: { distance: 118, angle: 13, lean: 27 },
-  titan: { around: 'saturn', distance: 23, angle: -24, lean: 27 },
-  neptune: { distance: 146, angle: -10, lean: 28 },
-  pluto: { distance: 163, angle: 5, lean: -30 },
+  cinder: { distance: 19, angle: -44, lean: 0 },
+  haze: { distance: 31, angle: 38, lean: 3 },
+  home: { distance: 46, angle: -20, lean: 23 },
+  pale: { around: 'home', distance: 10, angle: 28, lean: 7 },
+  rust: { distance: 66, angle: 22, lean: 25 },
+  magnus: { distance: 88, angle: -15, lean: 3 },
+  brim: { around: 'magnus', distance: 15, angle: 24, lean: 0 },
+  halo: { distance: 118, angle: 13, lean: 27 },
+  amber: { around: 'halo', distance: 23, angle: -24, lean: 27 },
+  deep: { distance: 146, angle: -10, lean: 28 },
+  ultima: { distance: 163, angle: 5, lean: -30 },
 }
 
 /** From the sun outwards, and each moon after its planet. */
 export const WORLD_ORDER: readonly WorldId[] = [
-  'mercury',
-  'venus',
-  'earth',
-  'moon',
-  'mars',
-  'jupiter',
-  'io',
-  'saturn',
-  'titan',
-  'neptune',
-  'pluto',
+  'cinder',
+  'haze',
+  'home',
+  'pale',
+  'rust',
+  'magnus',
+  'brim',
+  'halo',
+  'amber',
+  'deep',
+  'ultima',
 ]
 
 const RAD = Math.PI / 180
@@ -88,9 +88,9 @@ export const orbitOf = (id: WorldId): Circle => ({
 export const isMoon = (id: WorldId): boolean => ORBITS[id].around !== undefined
 
 /**
- * The rings of Saturn, from its middle and in its radii: the edges of the C, the B and the A ring. The gap between the last two is
- * the one that one can see from Earth.
+ * The rings of Halo, from its middle and in its radii: the edges of three bands, with a gap between the last two.
+ * They are those of Saturn.
  */
-export const SATURN_RINGS = [1.24, 1.53, 1.95, 2.03, 2.27].map(
-  (radii) => radii * WORLDS.saturn.radius
+export const HALO_RINGS = [1.24, 1.53, 1.95, 2.03, 2.27].map(
+  (radii) => radii * WORLDS.halo.radius
 )

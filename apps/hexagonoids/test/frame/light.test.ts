@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { colorOfLatitude } from '../../src/components/hexagonoids/render/lamps'
 import { WORLD_LIGHTS } from '../../src/components/hexagonoids/worlds/worldLights'
 
-it('goes from teal to magenta on Earth, and is brightest halfway', () => {
-  const at = (degrees: number) => colorOfLatitude(WORLD_LIGHTS.earth, degrees)
+it('goes from teal to magenta on Home, and is brightest halfway', () => {
+  const at = (degrees: number) => colorOfLatitude(WORLD_LIGHTS.home, degrees)
   expect(at(90)).toEqual({ color: [0, 1, 1], intensity: 0 })
   expect(at(0)).toEqual({ color: [0.5, 0.5, 1], intensity: 3.7 })
   expect(at(-90)).toEqual({ color: [1, 0, 1], intensity: 0 })

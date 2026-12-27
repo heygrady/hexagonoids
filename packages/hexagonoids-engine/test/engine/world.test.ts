@@ -7,7 +7,7 @@ import {
   createGame,
   createRulePilot,
   createWorld,
-  EARTH,
+  HOME,
   type EngineInstance,
   GLOBE_ROCKS,
   MAX_SPEED,
@@ -33,13 +33,13 @@ const TICK = 1000 / 60
 const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
 /** A small rock, a medium one and a large one, counted in large ones. */
 const WORTH = [0.25, 0.5, 1] as const
-const SMALLEST = worldOf('pluto')
-const LARGEST = worldOf('jupiter')
+const SMALLEST = worldOf('ultima')
+const LARGEST = worldOf('magnus')
 const PLACES = [
-  { name: 'Pluto', world: SMALLEST },
-  { name: 'Moon', world: worldOf('moon') },
-  { name: 'Earth', world: EARTH },
-  { name: 'Jupiter', world: LARGEST },
+  { name: 'Ultima', world: SMALLEST },
+  { name: 'Pale', world: worldOf('pale') },
+  { name: 'Home', world: HOME },
+  { name: 'Magnus', world: LARGEST },
 ]
 
 const angle = (a: SpatialPoint, b: SpatialPoint) =>
@@ -65,15 +65,15 @@ beforeEach(() => {
 })
 
 describe('a world', () => {
-  it('is exactly itself on Earth', () => {
-    expect(EARTH).toEqual({
-      id: 'earth',
+  it('is exactly itself on Home', () => {
+    expect(HOME).toEqual({
+      id: 'home',
       radius: RADIUS,
       stretch: 1,
       surface: 1,
     })
-    expect(worldOf('earth')).toEqual(EARTH)
-    expect(createGame({ seed: 'earth' }).state.world).toBe(EARTH)
+    expect(worldOf('home')).toEqual(HOME)
+    expect(createGame({ seed: 'home' }).state.world).toBe(HOME)
   })
 
   it('stays the same in a new game and in a copy', () => {
@@ -100,11 +100,11 @@ describe.each(PLACES)('on $name', ({ world }) => {
     expect(speeds.at(-1)).toBeCloseTo(MAX_SPEED * RADIUS, 4)
 
     // It also gets there in the same time.
-    const { engine: onEarth, ship: earthShip } = fly(EARTH)
+    const { engine: atHome, ship: homeShip } = fly(HOME)
     for (const speed of speeds.slice(0, 120)) {
-      const before = placeOf(earthShip)
-      tick(onEarth, { thrust: true })
-      const there = (angle(before, earthShip) * RADIUS * 1000) / TICK
+      const before = placeOf(homeShip)
+      tick(atHome, { thrust: true })
+      const there = (angle(before, homeShip) * RADIUS * 1000) / TICK
       expect(speed).toBeCloseTo(there, 4)
     }
   })
@@ -113,10 +113,10 @@ describe.each(PLACES)('on $name', ({ world }) => {
     const { engine, ship } = fly(world)
     const { yaw } = ship
     tick(engine, { right: true })
-    const { engine: onEarth, ship: earthShip } = fly(EARTH)
-    const { yaw: earthYaw } = earthShip
-    tick(onEarth, { right: true })
-    expect(ship.yaw - yaw).toBe(earthShip.yaw - earthYaw)
+    const { engine: atHome, ship: homeShip } = fly(HOME)
+    const { yaw: homeYaw } = homeShip
+    tick(atHome, { right: true })
+    expect(ship.yaw - yaw).toBe(homeShip.yaw - homeYaw)
   })
 
   it('a shot flies as far, and never comes round to the ship', () => {
@@ -195,21 +195,19 @@ describe('the catalogue', () => {
     expect(radii).toEqual(radii.toSorted((a, b) => a - b))
     expect(radii.at(0)).toBe(2.2)
     expect(radii.at(-1)).toBe(9.1)
-    const real = worlds.map(({ kilometres }) => kilometres)
-    expect(real).toEqual(real.toSorted((a, b) => a - b))
   })
 
-  it.each(worlds)('presses the size of $name together', (body) => {
-    const real = body.kilometres / WORLDS.earth.kilometres
-    const radius = RADIUS * real ** (real < 1 ? 1 / 2 : 1 / 4)
-    expect(Math.abs(body.radius - radius)).toBeLessThanOrEqual(0.051)
+  it('has a name for each id', () => {
+    for (const [id, { name }] of Object.entries(WORLDS)) {
+      expect(name.toLowerCase()).toBe(id)
+    }
   })
 })
 
 it('a very small world ends on its other side', () => {
   const { state, rng } = createGame({
     seed: 'tiny',
-    world: createWorld('pluto', 0.8),
+    world: createWorld('ultima', 0.8),
   })
   startArena(state, ME, 3, rng)
   expect(state.players.size).toBe(4)

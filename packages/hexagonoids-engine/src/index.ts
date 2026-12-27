@@ -192,7 +192,7 @@ export {
   angleOn,
   closenessOn,
   createWorld,
-  EARTH,
+  HOME,
   perWorld,
 } from './features/engine/world.js'
 // Pilots — who presses the keys of a ship

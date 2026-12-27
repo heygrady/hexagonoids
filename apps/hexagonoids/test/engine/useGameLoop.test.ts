@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vite-plus/test'
 const mocks = vi.hoisted(() => ({
   engine: undefined as unknown,
   /** The world that the camera goes to. */
-  chosen: { id: 'earth' },
+  chosen: { id: 'home' },
   move: (_milliseconds: number) => {},
 }))
 
@@ -38,10 +38,10 @@ it('stands still while the camera is at another world of the map', () => {
   mocks.engine = { ...createGame({ seed: 'loop' }), tick }
   const inputs = { left: false, right: false, thrust: false, fire: false }
   useGameLoop(inputs, 'player-1')
-  mocks.chosen = { id: 'mars' }
+  mocks.chosen = { id: 'rust' }
   mocks.move(16)
   expect(tick).not.toHaveBeenCalled()
-  mocks.chosen = { id: 'earth' }
+  mocks.chosen = { id: 'home' }
   mocks.move(16)
   expect(tick).toHaveBeenCalledOnce()
 })

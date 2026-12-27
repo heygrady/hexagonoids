@@ -13,7 +13,7 @@ import type { GameState, RockState, ShipState } from '../engine/types.js'
 import { closenessOn, perWorld, type World } from '../engine/world.js'
 
 /**
- * Something that a pilot sees, from the pilot's seat. Distances are lengths along the globe, in radians of Earth, and
+ * Something that a pilot sees, from the pilot's seat. Distances are lengths along the globe, in radians of Home, and
  * speeds are in the same per second. So a pilot flies the same way on every world. Speeds are relative: a rock that keeps
  * pace with the ship has none.
  */

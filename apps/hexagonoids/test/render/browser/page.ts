@@ -82,7 +82,7 @@ let renderer: Renderer | undefined
 let shown: Thing[] = []
 let pictures = 0
 const spot: SpotColor = { color: [0.5, 0.5, 1], intensity: 3.7 }
-const earth: Ground = { radius: RADIUS, light: WORLD_LIGHTS.earth }
+const home: Ground = { radius: RADIUS, light: WORLD_LIGHTS.home }
 /** The cell under the camera. */
 const middle = cellMatrices(latLngToCell(90, 0, 1), RADIUS)
 
@@ -103,7 +103,7 @@ function drawOnMap(made: Renderer, id: WorldId, how: 'lit' | 'far') {
   addInstance(made.lists.map.far[id], Quaternion.Identity(), 0, 0, 0, 0, 1)
   // The ground and the lamps are somewhere behind the camera.
   const place = new Vector3(0, 500, 500)
-  made.commit({ camera, spot, ground: earth, stand: { ...stand, place } })
+  made.commit({ camera, spot, ground: home, stand: { ...stand, place } })
 }
 
 function draw(made: Renderer) {
@@ -130,7 +130,7 @@ function draw(made: Renderer) {
   if (has('marker')) addTriangles(lists.markers, middle)
   const [rotation, tilt] = [Quaternion.Identity(), tools.tilt]
   const camera = { rotation, tilt, distance: tools.distance }
-  made.commit({ camera, spot, ground: earth })
+  made.commit({ camera, spot, ground: home })
 }
 
 async function nextPictures() {
