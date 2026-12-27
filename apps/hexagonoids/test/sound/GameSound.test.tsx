@@ -1,6 +1,7 @@
 import {
   copyGame,
   createGame,
+  EARTH,
   defaultPlayerState,
   type EngineHooks,
   type EngineInstance,
@@ -126,7 +127,7 @@ beforeEach(() => {
   flush()
   mocks.hooks = {}
   mocks.frames.clear()
-  Object.assign(mocks.view, createView(1280, 720))
+  Object.assign(mocks.view, createView(EARTH, 1280, 720))
   mocks.engine = createGame({ mode: 'single', seed: 'sound' })
   engine().mutate((state) => {
     restartGame(state, DEFAULT_PLAYER_ID, engine().rng)

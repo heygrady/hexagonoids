@@ -10,9 +10,11 @@ export const TAIL_BLINK_DURATION = 125
 /** Radians to turn per second */
 export const TURN_RATE = 2.2 * Math.PI
 
-/** Radius of the surface sphere */
+/** Radius of Earth's globe. Other worlds have their own: see `World` in the engine. */
 export const RADIUS = 5
+/** Above the ground, on every world. */
 export const CAMERA_HEIGHT = 2.4
+/** How far the camera is from the middle of Earth. */
 export const CAMERA_RADIUS = RADIUS + CAMERA_HEIGHT
 export const SPOTLIGHT_HEIGHT = 4
 
@@ -21,7 +23,7 @@ export const SCREEN_EDGE_BUFFER = 0.35 // 0.2 is too close, 0.4 is too far
 /** Half of the way around the globe, in radians. At top speed a ship flies this far in ten seconds. */
 const MAX_DISTANCE = Math.PI
 
-/** Maximum ship speed in radians per second */
+/** Maximum ship speed in radians per second. Like all speeds here it is that of Earth: multiply it by `World.stretch`. */
 export const MAX_SPEED = MAX_DISTANCE / 10
 
 /** Bullet speed in radians per second */

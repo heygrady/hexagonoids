@@ -5,6 +5,7 @@ import type { EngineHooks } from './hooks.js'
 import { reseedGame } from './player/reseedGame.js'
 import { landShots, step } from './step.js'
 import type { EngineOptions, GameState, PlayerInputs } from './types.js'
+import { EARTH } from './world.js'
 
 export interface EngineInstance {
   state: GameState
@@ -28,6 +29,7 @@ export function createGame(options?: EngineOptions): EngineInstance {
     players: new Map(),
     rounds: [],
     mode: options?.mode ?? 'single',
+    world: options?.world ?? EARTH,
     useFastThrust: options?.useFastThrust ?? true,
   }
 

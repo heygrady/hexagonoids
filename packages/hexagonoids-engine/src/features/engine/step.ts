@@ -4,7 +4,7 @@ import { bringInOpponent, isAfar } from './arena/arenaGame.js'
 import { beginRound } from './arena/rounds.js'
 import { expireBullets } from './bullet/bulletActions.js'
 import { detectCollisions, handleCollisions } from './collision/index.js'
-import { BULLET_LIFETIME, RADIUS } from './constants.js'
+import { BULLET_LIFETIME } from './constants.js'
 import { advanceGameTime } from './gameTime.js'
 import type { EngineHooks } from './hooks.js'
 import { accelerateShip } from './physics/accelerateShip.js'
@@ -44,7 +44,7 @@ function applyInputs(
   rng: RNG
 ): void {
   const now = state.now
-  const useFastThrust = state.useFastThrust
+  const { useFastThrust, world } = state
   for (const playerId in inputs) {
     const input = inputs[playerId]
     if (input == null) continue
@@ -85,7 +85,14 @@ function applyInputs(
       turnShip(ship, 1, dtMs, turnEasingAt(rightDuration, dtMs))
     }
     const thrustDuration = input.thrust ? now - player.thrustPressedAt! : 0
-    accelerateShip(ship, input.thrust, dtMs, thrustDuration, useFastThrust)
+    accelerateShip(
+      ship,
+      input.thrust,
+      dtMs,
+      thrustDuration,
+      useFastThrust,
+      world.stretch
+    )
     if (input.fire) {
       const bullet = fireBullet(state, ship, rng)
       if (bullet !== null) bullet.isFromAfar = isAfar(state, player, ship)
@@ -98,13 +105,13 @@ function applyInputs(
  */
 function moveEntities(state: GameState, dtMs: number): void {
   for (const ship of state.ships.values()) {
-    moveShip(ship, dtMs, RADIUS, state.useFastThrust)
+    moveShip(ship, dtMs, state.useFastThrust)
   }
   for (const rock of state.rocks.values()) {
-    moveRock(rock, dtMs, RADIUS, state.useFastThrust)
+    moveRock(rock, dtMs, state.useFastThrust)
   }
   for (const bullet of state.bullets.values()) {
-    moveBullet(bullet, dtMs, RADIUS, state.useFastThrust)
+    moveBullet(bullet, dtMs, state.useFastThrust)
   }
 }
 

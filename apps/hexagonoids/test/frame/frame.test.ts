@@ -4,6 +4,7 @@ import {
   ARENA_ENTRY_PERIOD,
   ARENA_RETURN_PERIOD,
   createGame,
+  EARTH,
   headingTowardPoint,
   Quaternion,
   createOpponentPilots,
@@ -21,6 +22,7 @@ import {
   startOverseer,
   unitPointToQuaternion,
   Vector3,
+  worldOf,
 } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -59,8 +61,8 @@ const FRAME = 1000 / 60
 const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
 
 /** A game with a frame round it, as the site has it. */
-const start = (opponents = 0, startWith = startArena) => {
-  const game = createGame({ seed: 'frame' })
+const start = (opponents = 0, startWith = startArena, world = EARTH) => {
+  const game = createGame({ seed: 'frame', world })
   const { state, rng, tick } = game
   if (opponents === 0) restartGame(state, DEFAULT_PLAYER_ID, rng)
   else startWith(state, DEFAULT_PLAYER_ID, opponents, rng)
@@ -136,7 +138,9 @@ const play = (game: ReturnType<typeof start>, seconds: number) => {
     if (!used.every(Number.isFinite)) faults.add(`${name} has unsound numbers`)
     for (let i = 0; i < used.length; i += 16) {
       const height = Math.hypot(...used.subarray(i + 12, i + 15))
-      if (height < RADIUS * 0.98 || height > RADIUS * 1.25) {
+      // The words hang in front of the camera, and not over the ground.
+      const share = height / game.state.world.radius
+      if (name !== 'words' && (share < 0.975 || share > 1.02)) {
         faults.add(`${name} is ${height} from the middle of the globe`)
       }
     }
@@ -201,6 +205,52 @@ it('has room for an arena with 10 opponents', () => {
   expect(most.get('bullet')).toBeGreaterThan(40)
   // On a busy computer this takes longer than a test may by default.
 }, 30_000)
+
+it.each(['pluto', 'saturn', 'jupiter'] as const)(
+  'has room for an arena with the most rocks on %s',
+  (id) => {
+    const game = start(10, startArena, worldOf(id))
+    game.state.globeRocks = 128
+    game.player().lives = 10_000
+    game.player().startedAt = null
+    const near = play(game, 5)
+    nextZoom(game.frame.view)
+    nextZoom(game.frame.view)
+    const { most, faults } = play(game, 10)
+    expect([...near.faults, ...faults]).toEqual([])
+    expect(most.get('cells')).toBeGreaterThan(150)
+  },
+  30_000
+)
+
+it('goes to another world when a game starts there', () => {
+  const game = start()
+  const { frame, lists, state, rng, ship, draw } = game
+  const { ground } = frame
+  expect(ground.radius).toBe(RADIUS)
+  state.world = worldOf('moon')
+  restartGame(state, DEFAULT_PLAYER_ID, rng)
+  frame.startGame()
+  draw()
+  draw()
+  expect(frame.ground.radius).toBe(state.world.radius)
+  expect(frame.ground.light).not.toEqual(ground.light)
+  expect(
+    Vector3.Dot(
+      pointUnderCamera(frame.view),
+      new Vector3(ship().x, ship().y, ship().z)
+    )
+  ).toBeGreaterThan(0.999)
+  const { matrices } = lists.ships.player.whole
+  expect(Math.hypot(...matrices.subarray(12, 15))).toBeCloseTo(
+    state.world.radius,
+    5
+  )
+  // It is the same ground until the next world.
+  const moon = frame.ground
+  frame.startGame()
+  expect(frame.ground).toBe(moon)
+})
 
 it('has room for an overseer with 60 pilots, and the whole globe in view', () => {
   const game = start(60, startOverseer)

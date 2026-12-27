@@ -3,7 +3,6 @@ import type { RockState } from '../../../src/index.js'
 import {
   moveRock,
   Quaternion,
-  RADIUS,
   ROCK_LARGE_SIZE,
   Vector3,
 } from '../../../src/index.js'
@@ -26,7 +25,7 @@ describe('moveRock', () => {
     const xBefore = rock.x
     const yBefore = rock.y
     const zBefore = rock.z
-    moveRock(rock, 16, RADIUS)
+    moveRock(rock, 16)
     expect(rock.x).toBe(xBefore)
     expect(rock.y).toBe(yBefore)
     expect(rock.z).toBe(zBefore)
@@ -37,7 +36,7 @@ describe('moveRock', () => {
     const xBefore = rock.x ?? 0
     const yBefore = rock.y ?? 1
     const zBefore = rock.z ?? 0
-    moveRock(rock, 100, RADIUS)
+    moveRock(rock, 100)
     const moved =
       Math.abs((rock.x ?? 0) - xBefore) > 0.001 ||
       Math.abs((rock.y ?? 1) - yBefore) > 0.001 ||

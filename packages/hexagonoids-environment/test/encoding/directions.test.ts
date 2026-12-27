@@ -131,7 +131,7 @@ describe.each(FLIGHTS)('speeds, $when', ({ fly }) => {
     // Where the rock is on the sheet under the ship, before and after a tick in which the ship does not turn.
     const watch = (): Sighting => {
       const ship = getShip(engine)
-      return sight(rock, 0, ship, getShipAxes(ship), createSighting())
+      return sight(rock, 0, ship, getShipAxes(ship), 1, createSighting())
     }
     const before = watch()
     press(engine, {})

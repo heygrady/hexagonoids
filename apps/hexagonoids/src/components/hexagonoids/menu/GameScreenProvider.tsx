@@ -37,7 +37,7 @@ import {
   type ScreenState,
   screenAt,
 } from './screenState'
-import { ROCKS, rocksOfWorld } from './settings'
+import { opponentsOn, ROCKS, rocksOfWorld, shipsOn } from './settings'
 import { useSettings } from './SettingsProvider'
 
 /** The pieces of a ship fly for as long as a bullet, at most. */
@@ -96,13 +96,15 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     if (settings().lastGame !== game) change({ lastGame: game })
     engine.mutate((state) => {
       if (game === 'arena') {
-        const { opponents, rocks } = settings()
+        const { opponents: chosen, rocks } = settings()
+        const opponents = opponentsOn(state.world, chosen)
         const amount = ROCKS[rocks]
         startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
       } else if (game === 'overseer') {
-        const { ships, overseerRocks } = settings()
-        const rocks = rocksOfWorld(ships, overseerRocks)
-        world.enter(state, { ships: Number(ships), rocks }, engine.rng)
+        const { ships: chosen, overseerRocks } = settings()
+        const ships = shipsOn(state.world, chosen)
+        const rocks = rocksOfWorld(chosen, overseerRocks)
+        world.enter(state, { ships, rocks }, engine.rng)
       } else restartGame(state, DEFAULT_PLAYER_ID, engine.rng)
     })
     frame.startGame()
@@ -132,8 +134,10 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
 
   const result = (): ScreenEvent => {
     const score = pointsOf(engine.state, DEFAULT_PLAYER_ID)
-    const row = highScores.rowOf(screen().game, score)
-    const { endedAt, now } = engine.state
+    const { endedAt, now, world } = engine.state
+    // The lists are of Earth.
+    const isEarth = world.id === 'earth'
+    const row = isEarth ? highScores.rowOf(screen().game, score) : null
     const at = performance.now()
     const locked = endedAt === null ? 0 : endedAt + KEY_LOCK_DURATION - now
     // The press that ends the board must not choose a row of the result as well.

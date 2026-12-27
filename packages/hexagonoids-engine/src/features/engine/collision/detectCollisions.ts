@@ -1,7 +1,6 @@
 import { isUnseen } from '../arena/isUnseen.js'
 import {
   BULLET_RADIUS,
-  RADIUS,
   ROCK_LARGE_RADIUS,
   ROCK_MEDIUM_RADIUS,
   ROCK_SMALL_RADIUS,
@@ -18,6 +17,7 @@ import type {
   RockState,
   ShipState,
 } from '../types.js'
+import { perWorld } from '../world.js'
 
 export interface CollisionPair {
   a: EntityRef
@@ -52,19 +52,24 @@ export function greatCircleDistance(
 }
 
 /** From this dot product on, a circle of this size touches a rock: a small, a medium and a large one. */
-const touchesRock = (size: number) =>
+const touchesRock = (size: number, radius: number) =>
   [
-    Math.cos((size + ROCK_SMALL_RADIUS) / RADIUS),
-    Math.cos((size + ROCK_MEDIUM_RADIUS) / RADIUS),
-    Math.cos((size + ROCK_LARGE_RADIUS) / RADIUS),
+    Math.cos((size + ROCK_SMALL_RADIUS) / radius),
+    Math.cos((size + ROCK_MEDIUM_RADIUS) / radius),
+    Math.cos((size + ROCK_LARGE_RADIUS) / radius),
   ] as const
-const BULLET_TOUCHES_ROCK = touchesRock(BULLET_RADIUS)
-const SHIP_TOUCHES_ROCK = touchesRock(SHIP_RADIUS)
 
 /** The same for two things that are so far apart in a straight line. */
-const touchesAt = (distance: number) => 1 - (distance / RADIUS) ** 2 / 2
-const BULLET_TOUCHES_SHIP = touchesAt(BULLET_RADIUS + SHIP_RADIUS)
-const SHIP_TOUCHES_SHIP = touchesAt(SHIP_RADIUS * 2)
+const touchesAt = (distance: number, radius: number) =>
+  1 - (distance / radius) ** 2 / 2
+
+/** From which dot product on two things touch. */
+const touching = perWorld(({ radius }) => ({
+  bulletRock: touchesRock(BULLET_RADIUS, radius),
+  shipRock: touchesRock(SHIP_RADIUS, radius),
+  bulletShip: touchesAt(BULLET_RADIUS + SHIP_RADIUS, radius),
+  shipShip: touchesAt(SHIP_RADIUS * 2, radius),
+}))
 
 /**
  * Whether a ship can be hit. One that has just come back is safe for a moment, and the overseer always is. Pilots do not
@@ -125,9 +130,10 @@ function isOpponentShip(state: GameState, { playerId }: ShipState): boolean {
 
 /** Only with other ships in the game: ships that touch another ship, or a bullet that is not their own. */
 function checkShipCollisions(state: GameState, pairs: CollisionPair[]): void {
+  const { bulletShip, shipShip } = touching(state.world)
   for (const bullet of state.bullets.values()) {
     for (const ship of state.ships.values()) {
-      if (dot(bullet, ship) < BULLET_TOUCHES_SHIP) continue
+      if (dot(bullet, ship) < bulletShip) continue
       if (bullet.playerId === ship.playerId || !canBeHit(state, ship)) continue
       if (bullet.isFromAfar && !isOpponentShip(state, ship)) continue
       pairs.push({
@@ -142,7 +148,7 @@ function checkShipCollisions(state: GameState, pairs: CollisionPair[]): void {
     let isAfter = false
     for (const other of state.ships.values()) {
       if (other === ship) isAfter = true
-      else if (isAfter && dot(ship, other) >= SHIP_TOUCHES_SHIP) {
+      else if (isAfter && dot(ship, other) >= shipShip) {
         if (!canBeHit(state, ship) || !canBeHit(state, other)) continue
         pairs.push({
           a: { id: ship.id, type: 'ship' },
@@ -156,11 +162,12 @@ function checkShipCollisions(state: GameState, pairs: CollisionPair[]): void {
 
 /** All pairs that touch now. A bullet has at most one rock, and a ship has every rock that touches it. */
 export function detectCollisions(state: GameState): CollisionPair[] {
+  const { bulletRock, shipRock } = touching(state.world)
   const pairs: CollisionPair[] = []
   const rocks = [...state.rocks.values()]
   notePlaces(rocks)
   for (const bullet of state.bullets.values()) {
-    const rock = rocks[findRock(rocks, bullet, BULLET_TOUCHES_ROCK)]
+    const rock = rocks[findRock(rocks, bullet, bulletRock)]
     if (rock === undefined) continue
     pairs.push({
       a: { id: bullet.id, type: 'bullet' },
@@ -171,14 +178,14 @@ export function detectCollisions(state: GameState): CollisionPair[] {
   for (const ship of state.ships.values()) {
     if (!canBeHit(state, ship)) continue
     // The caller's `verifyCollision` can turn a rock down, and then the next one still counts.
-    let i = findRock(rocks, ship, SHIP_TOUCHES_ROCK)
+    let i = findRock(rocks, ship, shipRock)
     for (let rock = rocks[i]; rock !== undefined; rock = rocks[i]) {
       pairs.push({
         a: { id: ship.id, type: 'ship' },
         b: { id: rock.id, type: 'rock' },
         type: 'ship-rock',
       })
-      i = findRock(rocks, ship, SHIP_TOUCHES_ROCK, i + 1)
+      i = findRock(rocks, ship, shipRock, i + 1)
     }
   }
   if (state.mode !== 'single') checkShipCollisions(state, pairs)

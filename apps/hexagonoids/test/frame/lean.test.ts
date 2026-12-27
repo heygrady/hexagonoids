@@ -74,14 +74,14 @@ describe('the tilt', () => {
   }
 
   it('is none without a lean', () => {
-    const { x, y, z, w } = tiltOf(NO_LEAN, CAMERA_RADIUS, wide)
+    const { x, y, z, w } = tiltOf(NO_LEAN, HORIZON, wide)
     expect([x, y, z, w]).toEqual([0, 0, 0, 1])
   })
 
   it('goes to the side of the lean, and leaves the horizon at the edge or out', () => {
     for (const way of [1, -1]) {
-      const up = lookOf(lean(0, way), CAMERA_RADIUS, wide)
-      const right = lookOf(lean(way, 0), CAMERA_RADIUS, wide)
+      const up = lookOf(lean(0, way), HORIZON, wide)
+      const right = lookOf(lean(way, 0), HORIZON, wide)
       expect(up.across).toBeCloseTo(0)
       expect(right.upward).toBeCloseTo(0)
       expect(up.upward * way).toBeGreaterThan(0.1)
@@ -94,8 +94,8 @@ describe('the tilt', () => {
   })
 
   it('is none where the horizon is on the screen as it is', () => {
-    const veryWide = lookOf(lean(1, 0), CAMERA_RADIUS, 3)
-    const farAway = lookOf(lean(1, 1), 13.3, wide)
+    const veryWide = lookOf(lean(1, 0), HORIZON, 3)
+    const farAway = lookOf(lean(1, 1), Math.asin(RADIUS / 13.3), wide)
     expect(veryWide.across).toBeCloseTo(0)
     expect(farAway.across).toBeCloseTo(0)
     expect(farAway.upward).toBeCloseTo(0)

@@ -13,10 +13,11 @@ import { restartGame } from '../player/playerActions.js'
 import { fillGlobe } from '../rock/globeRocks.js'
 import { spawnShip } from '../ship/shipActions.js'
 import type { GameState, PlayerState, ShipState } from '../types.js'
+import { angleOn, closenessOn, perWorld } from '../world.js'
 import { findPeople } from './findPeople.js'
 import { findRoom } from './findRoom.js'
 
-const GUN_RANGE_DOT = Math.cos(ARENA_GUN_RANGE)
+const gunRangeDot = perWorld((world) => closenessOn(world, ARENA_GUN_RANGE))
 
 /**
  * Bring an opponent's ship in. It rests, with room around it, and it is safe for a moment, like a person's new ship.
@@ -37,7 +38,10 @@ export function bringInOpponent(
   const centre = people[Math.floor(rng.gen() * people.length)]
   const point = findRoom(game, rng, {
     clearOfRocks: true,
-    near: centre && { centre, distance: ARENA_COMPANY_RANGE },
+    near: centre && {
+      centre,
+      distance: angleOn(game.world, ARENA_COMPANY_RANGE),
+    },
     isRockOnScreen: game.mode === 'overseer' ? undefined : isRockOnScreen,
   })
   const ship = spawnShip(game, player.id, point, rng)
@@ -57,7 +61,8 @@ export function isAfar(
   ship: ShipState
 ): boolean {
   if (!isOpponent(player)) return false
-  return findPeople(game).every((person) => dot(ship, person) < GUN_RANGE_DOT)
+  const range = gunRangeDot(game.world)
+  return findPeople(game).every((person) => dot(ship, person) < range)
 }
 
 /** A world with opponents and rocks all over the globe. */
@@ -78,8 +83,8 @@ function startWorld(
 
 /**
  * Start a game against other ships on the whole globe. The opponents come in one after another, soon after the start, and they
- * always come back. Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there is on the
- * globe, counted in large ones.
+ * always come back. Somebody else presses their keys: see `createOpponentPilots`. `rocks` is how much rock there would be on
+ * Earth, counted in large ones.
  */
 export function startArena(
   game: GameState,

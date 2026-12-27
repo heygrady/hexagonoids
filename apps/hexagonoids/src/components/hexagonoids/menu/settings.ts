@@ -1,4 +1,4 @@
-import { GLOBE_ROCKS } from '@heygrady/hexagonoids-engine'
+import { EARTH, GLOBE_ROCKS, type World } from '@heygrady/hexagonoids-engine'
 
 import { isRecord, readStored, writeStored } from '../utils/storage'
 import type { GameType } from './screenState'
@@ -8,9 +8,26 @@ export const SETTINGS_KEY = 'hexagonoids:settings'
 export const FEWEST_OPPONENTS = 1
 export const MOST_OPPONENTS = 10
 
+/**
+ * How many opponents a world has for a number that the player chose. On Earth it is that number.
+ *
+ * Opponents come in around the player, wherever that is. So a world with twice the radius has four times the ground, but only
+ * twice as many of them are needed to meet one as often. There are never more than the board has lines.
+ */
+export const opponentsOn = ({ radius }: World, chosen: number): number =>
+  Math.max(
+    FEWEST_OPPONENTS,
+    Math.min(MOST_OPPONENTS, Math.round((chosen * radius) / EARTH.radius))
+  )
+
 /** How many ships the overseer's world can have. With 30, each has about a screen of the globe for itself. */
 export const SHIP_COUNTS = ['10', '30', '60'] as const
 export type ShipCount = (typeof SHIP_COUNTS)[number]
+const MOST_SHIPS = 60
+
+/** How many ships that is on a world. They are all over the globe, so a giant would need more than there can be. */
+export const shipsOn = ({ surface }: World, chosen: ShipCount): number =>
+  Math.max(1, Math.min(MOST_SHIPS, Math.round(Number(chosen) * surface)))
 
 /** How much rock there is on the globe, counted in large ones. */
 export const ROCKS = { low: 20, medium: GLOBE_ROCKS, high: 80, max: 128 }

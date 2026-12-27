@@ -75,20 +75,22 @@ function applyThrustAcceleration(
  * @param thrusting - Whether the ship is currently thrusting
  * @param dtMs - Time delta in milliseconds
  * @param duration - Milliseconds of continuous acceleration (for easing). Pass 0 on first frame.
+ * @param stretch - Of the world that it flies on
  */
 export const accelerateShip = (
   ship: ShipState,
   thrusting: boolean,
   dtMs: number,
   duration: number,
-  useFastThrust: boolean = true
+  useFastThrust: boolean = true,
+  stretch: number = 1
 ): void => {
   if (thrusting) {
     // Ease acceleration from 50% to 100% over MAX_DURATION
     const t = Math.min(Math.max(duration / MAX_DURATION, 0), 1)
     const et = easeQuadOut(t)
     const halfRate = ACCELERATION_RATE / 1000 / 2
-    const accelMagnitude = (et * halfRate + halfRate) * dtMs
+    const accelMagnitude = (et * halfRate + halfRate) * dtMs * stretch
 
     if (accelMagnitude > 0) {
       applyThrustAcceleration(ship, accelMagnitude, useFastThrust)
@@ -102,5 +104,8 @@ export const accelerateShip = (
   }
 
   // Clamp to max speed
-  ship.angularVelocity = clampAngularVelocity(ship.angularVelocity, MAX_SPEED)
+  ship.angularVelocity = clampAngularVelocity(
+    ship.angularVelocity,
+    MAX_SPEED * stretch
+  )
 }
