@@ -32,8 +32,9 @@ const sinceEnd = ({ endedAt, now }: Clock) =>
 export function roundStage(state: Clock): RoundStage {
   const { endedAt, nextRoundAt, rounds } = state
   const last = rounds.at(-1)
-  if (endedAt === null || last === undefined) return 'on'
+  // The first round of a campaign's game has one, too.
   if (nextRoundAt !== null) return 'countdown'
+  if (endedAt === null || last === undefined) return 'on'
   if (sinceEnd(state) < CRASH_MS) return 'crash'
   const isAlone = last.length === 1
   return isAlone && rounds.length === ARENA_ROUNDS ? 'globe' : 'board'

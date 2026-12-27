@@ -7,7 +7,9 @@ export { findRoom, type RoomRules } from './features/engine/arena/findRoom.js'
 export {
   hasNextRound,
   pointsOf,
+  startNextGame,
   startNextRound,
+  startWithCountdown,
   winnerOf,
 } from './features/engine/arena/rounds.js'
 // Bullet — actions & setters

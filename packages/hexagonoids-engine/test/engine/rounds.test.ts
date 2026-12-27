@@ -23,7 +23,9 @@ import {
   spawnRock,
   type SpatialPoint,
   startArena,
+  startNextGame,
   startNextRound,
+  startWithCountdown,
   winnerOf,
 } from '../../src/index.js'
 
@@ -250,6 +252,42 @@ describe('the next round', () => {
       endedAt: null,
       nextRoundAt: null,
     })
+  })
+})
+
+describe('a game with a countdown', () => {
+  it('can begin with one: nobody plays before the first round', () => {
+    startArena(state, ME, 2, engine.rng)
+    startWithCountdown(state, ME)
+    const me = shipOf(ME)
+    const thrust = { left: false, right: false, thrust: true, fire: false }
+    engine.tick({ [ME]: thrust }, TICK)
+    expect(me.angularVelocity.length()).toBe(0)
+    expect(state.rounds).toEqual([])
+    pass(ROUND_COUNTDOWN)
+    expect(state).toMatchObject({ endedAt: null, nextRoundAt: null })
+    engine.tick({ [ME]: thrust }, TICK)
+    expect(me.angularVelocity.length()).toBeGreaterThan(0)
+  })
+
+  it('can follow the last round, in the same world', () => {
+    for (let round = 1; round <= ARENA_ROUNDS; round++) {
+      loseRound(100, 1)
+      goOn()
+      pass(ROUND_COUNTDOWN + TICK)
+    }
+    const others = shipOf('opponent-1')
+    startNextGame(state, ME, TOP, engine.rng)
+    expect(state.rounds).toEqual([])
+    expect(pointsOf(state, ME)).toBe(0)
+    expect(shipOf('opponent-1')).toBe(others)
+    pass(ROUND_COUNTDOWN + TICK)
+    expect(state.endedAt).toBeNull()
+
+    // In the middle of a round it does nothing.
+    playerOf(ME).score = 70
+    startNextGame(state, ME, TOP, engine.rng)
+    expect(pointsOf(state, ME)).toBe(70)
   })
 })
 

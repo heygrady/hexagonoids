@@ -20,6 +20,8 @@ import type { View } from './view'
 export interface HudNotes {
   /** One line below the result of a round, such as what the pilots have learned in it. */
   news: string | undefined
+  /** The player is on a campaign, against all pilots of a world together. */
+  isCampaign: boolean
   /** How far the pilots are, for the corner. */
   corner: readonly string[]
   /** Whether things glide to their places and fade. Not for people who want less motion. */
@@ -49,6 +51,7 @@ export function createHudDrawing(): HudDrawing {
   const board = createBoard()
   const notes: HudNotes = {
     news: undefined,
+    isCampaign: false,
     corner: [],
     glides: true,
     isCovered: false,

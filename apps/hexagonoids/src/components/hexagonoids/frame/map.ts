@@ -58,6 +58,9 @@ const ARRIVED = 0.0005
 /** The name of a world: how large, and how far below. Both are shares of half of the screen's height. */
 const NAME_SIZE = 0.1
 const NAME_GAP = 0.1
+/** The words below it: how large next to the name, and how far below, in their own size. */
+const NOTE_SIZE = 0.5
+const NOTE_GAP = 1.9
 /** An orbit goes so much further towards the camera for each step down on the screen. */
 const DOWN = 1.75
 /** Halo's rings hang so far down, in its radii. */
@@ -104,6 +107,10 @@ export interface WorldMap {
   readonly things: number
   /** How much light is left in the cells of the game's world. It stands still while the camera is at another one. */
   readonly glow: number
+  /** Go to this world, wherever it is. */
+  goTo(world: WorldId): void
+  /** A few words below the name of the chosen world. */
+  note: string
   /** Go to the next world: 1 is away from the sun, and -1 towards it. Past the last one there is nothing. */
   step(by: 1 | -1): void
   /** Bring the camera closer to its goal. Without motion it is there at once. */
@@ -207,6 +214,7 @@ const SPOTS = Object.fromEntries(
 
 export function createMap(view: View): WorldMap {
   let chosen = view.world
+  let note = ''
   /** How far the camera is on its way from the game to the map. */
   const share = still()
   /** What it looks at, in the space of the map. */
@@ -297,12 +305,13 @@ export function createMap(view: View): WorldMap {
     const below = SPOTS[chosen.id].below * unit + NAME_GAP * HALF_SCREEN + size
     const bottom = -from.z * unit - below
     const start = list.count
-    createPen(list, hud, view.height, strength).wordsAround(
-      name,
-      -from.x * unit,
-      bottom,
-      { size, opacity: 1 }
-    )
+    const pen = createPen(list, hud, view.height, strength)
+    pen.wordsAround(name, -from.x * unit, bottom, { size, opacity: 1 })
+    if (note !== '') {
+      const small = size * NOTE_SIZE
+      const under = bottom - small * NOTE_GAP
+      pen.wordsAround(note, -from.x * unit, under, { size: small, opacity: 1 })
+    }
     paint(list, start, list.count, SPOTS[chosen.id].light)
   }
 
@@ -329,6 +338,15 @@ export function createMap(view: View): WorldMap {
     },
     get glow() {
       return glow.value
+    },
+    goTo(world) {
+      if (isOpen()) chosen = worldOf(world)
+    },
+    get note() {
+      return note
+    },
+    set note(words) {
+      note = words
     },
     step(by) {
       const next = WORLD_ORDER[WORLD_ORDER.indexOf(chosen.id) + by]

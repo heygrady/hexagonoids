@@ -7,7 +7,7 @@ import type { AfterInitials } from './initials'
 export type Phase = 'title' | 'playing' | 'paused' | 'over' | 'tool'
 
 /** The games that a player can start. Each has a screen of its own, from which it starts. */
-export type GameType = 'arena' | 'overseer'
+export type GameType = 'arena' | 'campaign' | 'overseer'
 
 /** A screen on top of the main menu. It always leads back there. `initials` is the result of a game that made the list. */
 export type SubScreen = GameType | 'high-scores' | 'settings' | 'initials'
@@ -41,7 +41,7 @@ export type ScreenEvent =
   /** `row` is the one that the score gets on the high-score list, or null. */
   | {
       type: 'end'
-      /** The player has lost the last ship. Otherwise the game was ended in a pause. */
+      /** The player has lost the last ship, or has won the last world. Otherwise the game was ended in a pause. */
       isOver: boolean
       score: number
       row: number | null
@@ -68,7 +68,7 @@ export function screenAt(phase: Phase, game: GameType = 'arena'): ScreenState {
 }
 
 export const isStartScreen = (sub: SubScreen | null): sub is GameType =>
-  sub === 'arena' || sub === 'overseer'
+  sub === 'arena' || sub === 'campaign' || sub === 'overseer'
 
 /** Whether a game can start from here: from its own screen, or from its result. */
 function canStart({ phase, game, sub }: ScreenState, next: GameType): boolean {
@@ -102,9 +102,9 @@ export function nextScreen(
       if (phase !== 'playing' && !(atMainMenu && phase === 'paused')) {
         return state
       }
-      // There is no result to look at. The world waits, and any other game is one step away.
-      if (game === 'overseer') {
-        return { ...screenAt('title', game), from: 'overseer' }
+      // There is no result to look at. The world or the campaign waits, and any other game is one step away.
+      if (game === 'overseer' || (game === 'campaign' && !event.isOver)) {
+        return { ...screenAt('title', game), from: game }
       }
       // A game that was ended in a pause has no result to look at, unless it made the list.
       const { isOver } = event

@@ -15,7 +15,7 @@ import {
 } from '../constants.js'
 import type { SpatialPoint } from '../maths/points.js'
 import { spawnShip } from '../ship/shipActions.js'
-import type { GameState, Round, RoundScore } from '../types.js'
+import type { GameState, PlayerState, Round, RoundScore } from '../types.js'
 
 /** The last ship of the person is gone. That is the end of a round, and its points are kept. */
 export function endRound(game: GameState): void {
@@ -71,10 +71,34 @@ export function startNextRound(
     player.score = 0
     player.lives = PLAYER_STARTING_LIVES
   }
-  game.nextRoundAt = game.now + ROUND_COUNTDOWN
   person.shipId = spawnShip(game, playerId, place, rng).id
   person.alive = true
+  countIn(game, person)
+}
+
+function countIn(game: GameState, person: PlayerState): void {
+  game.nextRoundAt = game.now + ROUND_COUNTDOWN
   person.regeneratedAt = game.nextRoundAt
+}
+
+/** Play another game in the same world, once all rounds are over. It begins like any next round, and nothing else changes. */
+export function startNextGame(
+  game: GameState,
+  playerId: string,
+  place: SpatialPoint,
+  rng: RNG
+): void {
+  if (game.endedAt === null || game.nextRoundAt !== null) return
+  game.rounds = []
+  startNextRound(game, playerId, place, rng)
+}
+
+/** Let the first round begin with the countdown, too. Call this right after `startArena`. */
+export function startWithCountdown(game: GameState, playerId: string): void {
+  const person = game.players.get(playerId)
+  if (person === undefined) return
+  game.endedAt = game.now
+  countIn(game, person)
 }
 
 /** Begin the round when the time has come. */

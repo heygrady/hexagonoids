@@ -12,12 +12,13 @@ type Pilot = Population & { generation: number }
 
 /** A game began, or a world of the overseer. */
 export const gameStarted = defineEvent<{
-  /** `arena` or `overseer`, or the name of a developer tool. */
+  /** `arena`, `campaign` or `overseer`, or the name of a developer tool. */
   game: string
   /** Which world of the catalogue it is on. The first builds do not say, and they had only Home. */
   world?: string
   /** What the player chose. A small world has fewer, and a giant has more. */
   opponents?: number
+  /** A word such as `medium`. In a campaign it is the number of large rocks on Home. */
   rocks?: string
   population?: string
   /** The generations that each population has had by then, by the name of its world. Those of Home have the name of a goal. */
@@ -108,6 +109,22 @@ export const roundDone = defineEvent<{
   /** Of each player. */
   points: Record<string, number>
 }>('hexagonoids.round')
+
+/** The three rounds on a world of a campaign are over. */
+export const campaignGameDone = defineEvent<{
+  world: string
+  /** Its place in the order, from 1 on. */
+  place: number
+  /** Which game on this world it was, from 1 on. */
+  tries: number
+  /** Whether the next world is open now. */
+  won: boolean
+  /** How much rock there was, counted in large ones on Home, and how many pilots. */
+  rocks: number
+  opponents: number
+  /** The points of the person in each round, of the best pilot, and of all pilots together. */
+  rounds: Array<{ mine: number; best: number; together: number }>
+}>('hexagonoids.campaign')
 
 /** The envoy of a world has lost its last ship in the arena on Home. These points decide its place in the league. */
 export const turnDone = defineEvent<{

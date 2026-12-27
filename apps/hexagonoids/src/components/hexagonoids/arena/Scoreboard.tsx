@@ -1,6 +1,6 @@
 import './scoreboard.css'
 
-import { ARENA_ROUNDS, pointsOf } from '@heygrady/hexagonoids-engine'
+import { ARENA_ROUNDS, pointsOf, WORLDS } from '@heygrady/hexagonoids-engine'
 import { Portal } from '@solidjs/web'
 import {
   type Component,
@@ -11,6 +11,7 @@ import {
   Show,
 } from 'solid-js'
 
+import { pointsOfRound } from '../campaign/roundPoints'
 import { useCanvasContainer } from '../canvas/GameCanvas'
 import { DEFAULT_PLAYER_ID } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
@@ -30,6 +31,12 @@ const wordsOf = ({ from, isMain, mark, score }: ScoreLine) =>
     .filter((part) => part !== undefined)
     .join(' ')
 
+const versusWords = (
+  round: number,
+  world: string,
+  { mine, theirs, isWon }: ReturnType<typeof pointsOfRound>
+) => `Round ${round} ${isWon ? 'won' : 'lost'}: you ${mine}, ${world} ${theirs}`
+
 /**
  * What the page adds to the board of the arena, which `frame/board.ts` draws: one line of news about the round, the countdown to
  * the next one, and all of the board in words, for screen readers.
@@ -40,7 +47,7 @@ export const Scoreboard: Component = () => {
   const container = useCanvasContainer()
   const engine = useEngine()
   const frame = useFrame()
-  const { screen, paused, highScores } = useGameScreen()
+  const { screen, paused, highScores, outcome } = useGameScreen()
   const { settings } = useSettings()
 
   let shown: readonly ScoreLine[] = []
@@ -50,8 +57,12 @@ export const Scoreboard: Component = () => {
   const [count, setCount] = createSignal<number | null>(null)
 
   frame.hud.glides = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  /** What the pilots have learned in the round. A player who is alone has a total to beat instead. */
+  /**
+   * What the pilots have learned in the round. In a campaign the last board says who won. A player who is alone has a total to beat
+   * instead.
+   */
   const news = createMemo(() => {
+    if (screen().game === 'campaign') return outcome() ?? roundNews()
     if (settings().opponents > 0) return roundNews()
     if (!isResult()) return undefined
     const total = pointsOf(engine.state, DEFAULT_PLAYER_ID)
@@ -60,13 +71,18 @@ export const Scoreboard: Component = () => {
   createEffect(news, (text) => {
     frame.hud.news = text
   })
+  const isCampaign = createMemo(() => screen().game === 'campaign')
+  createEffect(isCampaign, (isIt) => {
+    frame.hud.isCampaign = isIt
+  })
   const lookForNews = watchNews(useProgress())
 
   onPicture(() => {
     const { state } = engine
     const isOpen = roundStage(state) === 'board'
     // The overseer watches over too many for a list.
-    const now = state.mode === 'arena' ? scoreLines(state, isOpen) : []
+    const isRanked = isOpen && !isCampaign()
+    const now = state.mode === 'arena' ? scoreLines(state, isRanked) : []
     if (!areSameLines(shown, now)) {
       shown = now
       setLines(now)
@@ -81,7 +97,7 @@ export const Scoreboard: Component = () => {
   // The board folds up in a pause, and all of it is gone behind the result of the game.
   const isOpen = () => isResult() && screen().phase === 'playing'
   const isThere = () => screen().phase !== 'over'
-  const isAlone = () => settings().opponents === 0
+  const isAlone = () => screen().game === 'arena' && settings().opponents === 0
   const listName = () => {
     if (isAlone()) return 'Your rounds'
     return isOpen() ? `Points of round ${round()}` : 'Opponents'
@@ -103,6 +119,21 @@ export const Scoreboard: Component = () => {
                 {(line) => <li>{wordsOf(line())}</li>}
               </For>
             </ul>
+            <Show when={isOpen() && isCampaign()}>
+              <ul aria-label="Rounds">
+                <For each={engine.state.rounds.slice(0, round())}>
+                  {(each, i) => (
+                    <li>
+                      {versusWords(
+                        i() + 1,
+                        WORLDS[engine.state.world.id].name,
+                        pointsOfRound(each)
+                      )}
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Show>
             <Show when={isOpen()}>
               <p>{news()}</p>
             </Show>

@@ -262,7 +262,7 @@ describe('main menu', () => {
 
   it('opens a screen and comes back to the same row', async () => {
     await start()
-    press('ArrowDown', 'ArrowDown', 'Enter')
+    press('ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
     expect(title()).toBe('High scores')
     expect(row('Back')).toHaveFocus()
 
@@ -303,7 +303,7 @@ describe('main menu', () => {
     expect(state.players.size).toBe(0)
 
     scrollIntoView()
-    expect(row('Overseer')).toHaveFocus()
+    expect(row('Campaign')).toHaveFocus()
   })
 })
 
@@ -367,8 +367,8 @@ describe('pause', () => {
 
   it('is the main menu, with Resume and End game in place of the games', async () => {
     await start()
-    const main = ['Arena', 'Overseer', 'High scores', 'Settings']
-    expect(rows().slice(0, 4)).toEqual(main)
+    const main = ['Arena', 'Campaign', 'Overseer', 'High scores', 'Settings']
+    expect(rows().slice(0, 5)).toEqual(main)
     play()
     press('Escape')
     expect(title()).toBe('Hexagonoids')
@@ -649,7 +649,7 @@ describe('after the last crash', () => {
 
 it('turns sound off in the settings, and remembers it', async () => {
   await start()
-  press('ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
+  press('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
   expect(screen.getByRole('switch', { name: 'Sound' })).toBeChecked()
   press(' ')
   expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
@@ -1305,7 +1305,7 @@ describe('arena', () => {
 })
 
 describe('overseer', () => {
-  const openOverseer = () => press('ArrowDown', 'Enter')
+  const openOverseer = () => press('ArrowDown', 'ArrowDown', 'Enter')
   const word = (name: string) => screen.getByRole('spinbutton', { name })
   /** Everything in the world that has a place, in a form that a test can compare. */
   const placesIn = ({ state }: Game) =>

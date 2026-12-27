@@ -43,6 +43,7 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
   const board = createBoard()
   const notes = {
     news: undefined as string | undefined,
+    isCampaign: false,
     glides,
     isCovered: false,
     isAway: false,
@@ -378,4 +379,56 @@ it('is folded up at the start of the next game', () => {
   expect(draw().words.map(({ bottom }) => bottom)).toEqual(
     before.words.map(({ bottom }) => bottom)
   )
+})
+
+describe('in a campaign', () => {
+  const startCampaign = () => {
+    const game = start({ opponents: 3 })
+    game.notes.isCampaign = true
+    return game
+  }
+
+  it('has the points of all pilots together below the list, in thicker lines', () => {
+    const { score, draw } = startCampaign()
+    score(9000, 50, 1200, 3000)
+    const { words } = draw()
+    expect(whats(words)).toEqual(['50', '1200', '3000', '4250'])
+    const [last, sum] = words.slice(-2)
+    expect(sum?.x).toBe(last?.x)
+    expect(sum?.bottom).toBeLessThan(last?.bottom ?? 0)
+    expect(sum?.bold).toBeGreaterThan(1)
+  })
+
+  it('then has the player next to the world, for each round, and whoever has more stands out', () => {
+    const { score, endRound, state, wait, notes } = startCampaign()
+    notes.news = 'You won 1 of 3. Again!'
+    score(9000, 50, 1200, 3000)
+    endRound()
+    // The one before it.
+    state.rounds.unshift([
+      { playerId: DEFAULT_PLAYER_ID, score: 700 },
+      { playerId: 'opponent-1', score: 400 },
+      { playerId: 'opponent-2', score: 300 },
+    ])
+    const { words, labels, ships } = wait(CRASH_MS + 2000)
+    const shown = words.filter(({ opacity }) => opacity > 0)
+    expect(whats(shown)).toEqual([
+      'Round 2 of 3',
+      ...['You', 'Home'],
+      ...['700', '700'],
+      ...['9000', '4250'],
+      'You won 1 of 3. Again!',
+    ])
+    expect(whats(labels)).toEqual(['Round 1', 'Round 2'])
+    expect(ships.filter(({ opacity }) => opacity > 0)).toEqual([])
+    // With as many points as all of them the player has not won.
+    const bold = shown.filter((each) => (each.bold ?? 1) > 1)
+    expect(bold.map(({ what, x }) => [what, x === shown[2]?.x])).toEqual([
+      ['700', true],
+      ['9000', false],
+    ])
+    // Everything has its own line, and the news is the last.
+    const bottoms = shown.map(({ bottom }) => bottom)
+    expect(bottoms.toSorted((a, b) => b - a)).toEqual(bottoms)
+  })
 })

@@ -12,6 +12,7 @@ here. All names begin with `hexagonoids.`.
 | `champion`   | every 50 generations; the network is the attachment           | what does such a pilot do in a test?                            |
 | `death`      | a ship is lost                                                | what do they die of, what did they do before, and did the player see it? |
 | `round`      | a round of the arena is over                                  | how long does it last, and who has the most points?             |
+| `campaign`   | the three rounds on a world of a campaign are over            | is it too easy or too hard there, and how many tries does it take? |
 | `turn`       | the envoy of a world has lost its last ship in the arena on Home | are the worlds balanced?                                    |
 | `world`      | every ten seconds of play                                     | too many rocks or too few, and is anybody there?                |
 | `frames`     | every ten seconds of play                                     | does it run smoothly?                                           |

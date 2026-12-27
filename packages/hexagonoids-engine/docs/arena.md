@@ -60,6 +60,8 @@ world never stops for it: rocks and opponents fly on, and opponents who are lost
 - **`findFreePlace(state, near, milliseconds)`** finds a place for it, as near as can be, where no rock comes close
   in that time.
 - **`pointsOf(state, playerId)`** adds up all rounds and the one that is on.
+- **`startNextGame(state, playerId, place, rng)`** plays three more rounds in the same world, once the last one is over.
+- **`startWithCountdown(state, playerId)`**, right after `startArena`, counts down to the first round as well.
 
 Whoever shows the game decides when to go on. `hasNextRound(state)` says whether there is anything to go on to. Training never
 goes on: there a flight ends with its first crash.

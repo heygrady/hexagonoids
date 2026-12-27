@@ -44,10 +44,13 @@ export function useProgress(): () => Progress | undefined {
     if (game === null) return []
     const world = worldOfGame(game)
     if (!isStartScreen(screen().sub)) return crewsIn(state)
+    // On any other world they are all from there.
+    if (game === 'campaign')
+      return crewsOf({ game: 'arena', world, population: 'current' })
     const { opponents, population, ships } = settings()
-    return game === 'arena'
-      ? nextCrews({ game, world, population }, opponents)
-      : nextCrews({ game, world, population: 'current' }, Number(ships))
+    return game === 'overseer'
+      ? nextCrews({ game, world, population: 'current' }, Number(ships))
+      : nextCrews({ game: 'arena', world, population }, opponents)
   }
   return () => together(fleetProgress(), crews())
 }
@@ -79,10 +82,10 @@ export function useArenaPilots(): (
   }
 
   const game = createMemo(() => (clearing() ? null : gameWithPilots(screen())))
-  /** Nobody for a player who is alone. The overseer always watches over the populations that go on from visit to visit. */
+  /** Nobody for a player who is alone. The overseer and the campaign always have the populations that go on from visit to visit. */
   const population = createMemo(() => {
     if (game() === null) return undefined
-    if (game() === 'overseer') return 'current'
+    if (game() !== 'arena') return 'current'
     const { opponents, population } = settings()
     return opponents === 0 ? undefined : population
   })
@@ -97,11 +100,12 @@ export function useArenaPilots(): (
       }
     }
   )
-  /** The overseer can fly to another world, and the workers go along. */
+  /** The player can fly to another world, and the workers go along. */
   const plan = (): GamePlan | undefined => {
     const [now, choice] = [game(), population()]
     if (now === null || choice === undefined) return undefined
-    return { game: now, world: worldOfGame(now), population: choice }
+    const mode = now === 'overseer' ? now : 'arena'
+    return { game: mode, world: worldOfGame(now), population: choice }
   }
   createEffect(plan, (next) => {
     if (next === undefined) return

@@ -95,7 +95,7 @@ const isShipCount = (value: unknown): value is ShipCount =>
   SHIP_COUNTS.some((count) => count === value)
 
 const isGame = (value: unknown): value is GameType =>
-  value === 'arena' || value === 'overseer'
+  value === 'arena' || value === 'campaign' || value === 'overseer'
 
 /** What was saved. Anything that makes no sense is as it was at first. */
 export function loadSettings(): GameSettings {

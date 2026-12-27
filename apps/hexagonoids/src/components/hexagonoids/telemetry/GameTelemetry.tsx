@@ -1,8 +1,10 @@
 import type { Component } from 'solid-js'
 
+import { stageOf } from '../campaign/stages'
 import { useEngine, useEngineEvent } from '../engine/EngineProvider'
 import { onPicture, onTick, useFrame } from '../engine/FrameProvider'
 import { createSeenTest } from '../frame/view'
+import { useGameScreen } from '../menu/GameScreenProvider'
 import { useSettings } from '../menu/SettingsProvider'
 import { useAppMode } from '../modes/AppModeProvider'
 import { normalDistance } from '../render/camera'
@@ -16,6 +18,7 @@ const Watcher: Component = () => {
   const { view } = useFrame()
   const { settings } = useSettings()
   const { appMode } = useAppMode()
+  const { screen, campaign } = useGameScreen()
 
   const { hooks: listeners, look } = watchGame({
     state,
@@ -36,10 +39,17 @@ const Watcher: Component = () => {
       const world = state.world.id
       if (appMode() !== 'play') return { game, world }
       const { opponents, rocks, population, ships, overseerRocks } = settings()
-      if (game === 'arena' && opponents === 0) {
+      const isCampaign = screen().game === 'campaign'
+      if (game === 'arena' && opponents === 0 && !isCampaign) {
         return { game, world, opponents, rocks }
       }
       const generations = generationsByCrew()
+      if (isCampaign) {
+        const stage = stageOf(state.world, campaign().won.length)
+        const { opponents } = stage
+        const rocks = String(stage.rocks)
+        return { game: 'campaign', world, opponents, rocks, generations }
+      }
       return game === 'arena'
         ? { game, world, opponents, rocks, population, generations }
         : {

@@ -3,15 +3,21 @@
  * After a round the board opens up into the result of all, and then it folds up again. See `arena/roundFlow.ts` for when.
  */
 
-import { ARENA_ROUNDS, type GameState } from '@heygrady/hexagonoids-engine'
+import {
+  ARENA_ROUNDS,
+  type GameState,
+  WORLDS,
+} from '@heygrady/hexagonoids-engine'
 
 import { roundStage } from '../arena/roundFlow'
 import { scoreLines } from '../arena/scoreLines'
+import { pointsNow } from '../campaign/roundPoints'
 import type { HudNotes } from './drawHud'
 import { HALF_SCREEN } from './hud'
 import type { Pen } from './lines'
 import { after, APPEAR_MS, GLIDE_MS } from './motion'
 import { SCORE } from './score'
+import { drawVersus, versusHeight } from './versus'
 
 /** As far from the right as the player's score is from the left, and as high. */
 const RIGHT = -SCORE.left
@@ -48,6 +54,8 @@ const OPACITY = 1
 const AWAY = 0.75
 /** The player's line in a result has thicker lines than the others. */
 const BOLD = 1.6
+/** The points of all pilots together have so much room above them, in the height of the digits. */
+const SUM_GAP = 0.4
 
 const mix = (from: number, to: number, share: number) =>
   from + (to - from) * share
@@ -81,9 +89,10 @@ export function createBoard() {
     clear,
     fill(pen: Pen, state: GameState, picture: BoardPicture): void {
       const { glides, height, isAway, isCovered, milliseconds, news } = picture
+      const { isCampaign } = picture
       const isDue = roundStage(state) === 'board'
       const isResult = isDue && !isCovered && !isAway
-      const lines = scoreLines(state, isResult)
+      const lines = scoreLines(state, isResult && !isCampaign)
       if (isResult !== isOpen) {
         isOpen = isResult
         // In a pause no time passes, so nothing can glide.
@@ -97,16 +106,19 @@ export function createBoard() {
       const smallest = SMALLEST * pixel
       const newsSize = Math.max(NEWS_SIZE, SMALLEST_NEWS * pixel)
       const room = TOP - TITLE_ROOM - NEWS_GAP - newsSize - BOTTOM
+      // In a campaign the list does not open. It fades, and something else comes in its place.
+      const grown = isCampaign ? 0 : open
+      const left = isCampaign ? 1 - open : 1
       const size = mix(
         Math.max(SIZE, smallest),
         Math.min(Math.max(OPEN_SIZE, smallest), room / (lines.length * PITCH)),
-        open
+        grown
       )
-      const top = TOP - TITLE_ROOM * open
+      const top = TOP - TITLE_ROOM * grown
       const appeared = after(since, APPEAR_MS)
 
       const hasNames = lines.some(({ from }) => from !== undefined)
-      const width = mix(WIDTH, hasNames ? WIDTH_WITH_NAME : WIDTH, open)
+      const width = mix(WIDTH, hasNames ? WIDTH_WITH_NAME : WIDTH, grown)
 
       for (const [i, line] of lines.entries()) {
         const { from, id, isAway, isMain, mark, score } = line
@@ -117,7 +129,7 @@ export function createBoard() {
           size,
           opacity: isMain
             ? appeared
-            : mix(isAway ? AWAY : OPACITY, OPACITY, open),
+            : left * mix(isAway ? AWAY : OPACITY, OPACITY, open),
           bold: isMain ? BOLD : 1,
         }
         pen.words(String(score), RIGHT, bottom, { ...style, tabular: true })
@@ -135,18 +147,31 @@ export function createBoard() {
         pen.ship(mark.ship, x, bottom + size / 2, ship)
         const label = isMain && hasNames ? 'You' : from
         if (label === undefined || open === 0) continue
-        const left = RIGHT - (width - NAME.left) * size
+        const start = RIGHT - (width - NAME.left) * size
         const middle = bottom + (size * (1 - NAME.size)) / 2
         const name = { ...style, size: size * NAME.size, opacity: open }
-        pen.wordsFrom(label, left, middle, name)
+        pen.wordsFrom(label, start, middle, name)
+      }
+      const listed = lines.length * size * PITCH
+      if (isCampaign && left > 0 && lines.length > 0) {
+        const sum = { size, opacity: left, bold: BOLD, tabular: true }
+        const below = top - listed - size * (1 + SUM_GAP)
+        pen.words(String(pointsNow(state).theirs), RIGHT, below, sum)
       }
       if (!isOpen) return
 
       const title = `Round ${state.rounds.length} of ${ARENA_ROUNDS}`
       const opacity = appeared
       pen.words(title, RIGHT, TOP - TITLE_SIZE, { size: TITLE_SIZE, opacity })
+      let end = top - listed
+      if (isCampaign) {
+        const { name } = WORLDS[state.world.id]
+        const size = Math.max(OPEN_SIZE, smallest)
+        const table = { right: RIGHT, top: TOP - TITLE_ROOM, size, opacity }
+        drawVersus(pen, state.rounds, name, table)
+        end = table.top - versusHeight(state.rounds.length, size)
+      }
       if (news === undefined) return
-      const end = top - lines.length * size * PITCH
       const below = end - NEWS_GAP - newsSize
       pen.words(news, RIGHT, below, { size: newsSize, opacity })
     },
