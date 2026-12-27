@@ -115,16 +115,16 @@ it('picks one steady sheet, style, and grid rig for each menu, setup, map, and w
   }
   for (const id of ['pale', 'haze', 'amber'] as const) {
     expect(aimTrack('playing', id)).toEqual({
-      sheet: 'mist-1',
-      style: 'dreamwave',
+      sheet: 'midnight-1',
+      style: 'nightdrive',
       rig: 'grid',
       tempoBars: GLIDE_TEMPO_BARS,
     })
   }
   for (const id of ['home', 'rust'] as const) {
     expect(aimTrack('playing', id)).toEqual({
-      sheet: 'circuit-1',
-      style: 'grid',
+      sheet: 'nightdrive-1',
+      style: 'nightdrive',
       rig: 'grid',
       tempoBars: GLIDE_TEMPO_BARS,
     })
@@ -139,7 +139,7 @@ it('picks one steady sheet, style, and grid rig for each menu, setup, map, and w
   }
   expect(aimTrack('playing', 'magnus')).toEqual({
     sheet: 'pulse-song-1',
-    style: 'outrun',
+    style: 'nightdrive',
     rig: 'grid',
     tempoBars: GLIDE_TEMPO_BARS,
   })

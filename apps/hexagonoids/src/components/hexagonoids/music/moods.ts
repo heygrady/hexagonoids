@@ -62,6 +62,8 @@ export type TrackSheetName =
   | 'circuit-1'
   | 'abyss-1'
   | 'crown-1'
+  | 'nightdrive-1'
+  | 'midnight-1'
 
 /** Style preset names in `@heygrady/tone-song`. */
 export type TrackStyleName =
@@ -71,6 +73,7 @@ export type TrackStyleName =
   | 'darksynth'
   | 'starlight'
   | 'grid'
+  | 'nightdrive'
 
 /** Studio rig names in `@heygrady/tone-session/rigs`. */
 export type TrackRigName = 'grid' | 'outrun'
@@ -97,14 +100,14 @@ type BaseTrack = Omit<TrackChoice, 'tempoBars'>
 const WORLD_TRACKS: Record<WorldId, BaseTrack> = {
   ultima: { sheet: 'abyss-1', style: 'grid', rig: 'grid' },
   deep: { sheet: 'abyss-1', style: 'grid', rig: 'grid' },
-  pale: { sheet: 'mist-1', style: 'dreamwave', rig: 'grid' },
-  haze: { sheet: 'mist-1', style: 'dreamwave', rig: 'grid' },
-  amber: { sheet: 'mist-1', style: 'dreamwave', rig: 'grid' },
-  home: { sheet: 'circuit-1', style: 'grid', rig: 'grid' },
-  rust: { sheet: 'circuit-1', style: 'grid', rig: 'grid' },
+  pale: { sheet: 'midnight-1', style: 'nightdrive', rig: 'grid' },
+  haze: { sheet: 'midnight-1', style: 'nightdrive', rig: 'grid' },
+  amber: { sheet: 'midnight-1', style: 'nightdrive', rig: 'grid' },
+  home: { sheet: 'nightdrive-1', style: 'nightdrive', rig: 'grid' },
+  rust: { sheet: 'nightdrive-1', style: 'nightdrive', rig: 'grid' },
   cinder: { sheet: 'crown-1', style: 'starlight', rig: 'grid' },
   halo: { sheet: 'crown-1', style: 'starlight', rig: 'grid' },
-  magnus: { sheet: 'pulse-song-1', style: 'outrun', rig: 'grid' },
+  magnus: { sheet: 'pulse-song-1', style: 'nightdrive', rig: 'grid' },
   brim: { sheet: 'forge-1', style: 'darksynth', rig: 'grid' },
 }
 
