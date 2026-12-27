@@ -5,9 +5,9 @@ import { DEFAULT_PLAYER_ID } from '../constants'
 /** The points of a round in a campaign: the player against a whole world. */
 export interface RoundPoints {
   readonly mine: number
-  /** Of all pilots together. */
+  /** What all pilots together have made in this round. It never drops, also not when the points of one start again. */
   readonly theirs: number
-  /** The best pilot has so many. */
+  /** The best pilot has so many on the board. */
   readonly best: number
   readonly isWon: boolean
 }
@@ -19,10 +19,10 @@ export interface RoundPoints {
  */
 export function pointsOfRound(round: Round): RoundPoints {
   let [mine, theirs, best] = [0, 0, 0]
-  for (const { playerId, score } of round) {
+  for (const { playerId, score, made } of round) {
     if (playerId === DEFAULT_PLAYER_ID) mine = score
     else {
-      theirs += score
+      theirs += made
       best = Math.max(best, score)
     }
   }
@@ -32,5 +32,9 @@ export function pointsOfRound(round: Round): RoundPoints {
 /** The same for the round that is on. */
 export const pointsNow = ({ players }: Pick<GameState, 'players'>) =>
   pointsOfRound(
-    [...players.values()].map(({ id, score }) => ({ playerId: id, score }))
+    [...players.values()].map(({ id, score, roundPoints }) => ({
+      playerId: id,
+      score,
+      made: roundPoints,
+    }))
   )

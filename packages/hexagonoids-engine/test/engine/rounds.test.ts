@@ -18,6 +18,7 @@ import {
   ROCK_LARGE_RADIUS,
   ROCK_LARGE_SIZE,
   ROUND_COUNTDOWN,
+  scorePlayer,
   SHIP_REGENERATION_GRACE_PERIOD,
   type ShipState,
   spawnRock,
@@ -59,6 +60,7 @@ const pass = (milliseconds: number) => {
 const loseRound = (...scores: number[]) => {
   for (const [i, player] of [...state.players.values()].entries()) {
     player.score = scores[i] ?? 0
+    player.roundPoints = player.score
   }
   playerOf(ME).lives = 0
   killPlayer(state, ME)
@@ -108,9 +110,9 @@ describe('the end of a round', () => {
     expect(state.endedAt).toBe(state.now)
     expect(state.rounds).toEqual([
       [
-        { playerId: ME, score: 300 },
-        { playerId: 'opponent-1', score: 1200 },
-        { playerId: 'opponent-2', score: 50 },
+        { playerId: ME, score: 300, made: 300 },
+        { playerId: 'opponent-1', score: 1200, made: 1200 },
+        { playerId: 'opponent-2', score: 50, made: 50 },
       ],
     ])
   })
@@ -119,7 +121,7 @@ describe('the end of a round', () => {
     startArena(state, ME, 0, engine.rng)
     loseRound(300)
     expect(state.endedAt).toBe(state.now)
-    expect(state.rounds).toEqual([[{ playerId: ME, score: 300 }]])
+    expect(state.rounds).toEqual([[{ playerId: ME, score: 300, made: 300 }]])
     expect(hasNextRound(state)).toBe(true)
     expect(pointsOf(state, ME)).toBe(300)
   })
@@ -148,7 +150,7 @@ describe('the end of a round', () => {
 
   it('belongs to whoever has the most points, and to the person if two have as many', () => {
     const round = (...scores: number[]) =>
-      scores.map((score, i) => ({ playerId: String(i), score }))
+      scores.map((score, i) => ({ playerId: String(i), score, made: score }))
     expect(winnerOf(round(10, 30, 20))?.playerId).toBe('1')
     expect(winnerOf(round(30, 30, 20))?.playerId).toBe('0')
     expect(winnerOf(round(0, 0))?.playerId).toBe('0')
@@ -157,18 +159,57 @@ describe('the end of a round', () => {
 })
 
 describe('the next round', () => {
-  it('starts with no points and all lives for everybody, in the same world', () => {
+  it('starts with no points and all lives for the person, in the same world', () => {
+    playerOf('opponent-1').lives = 1
     loseRound(300, 1200, 50)
     pass(2000)
     const rock = spawnRock(state, shipOf('opponent-1'), 2, engine.rng)
     const others = [shipOf('opponent-1'), shipOf('opponent-2')]
     goOn()
-    for (const player of state.players.values()) {
-      expect(player).toMatchObject({ score: 0, lives: PLAYER_STARTING_LIVES })
+    expect(playerOf(ME)).toMatchObject({
+      score: 0,
+      lives: PLAYER_STARTING_LIVES,
+    })
+    expect(playerOf('opponent-1')).toMatchObject({ score: 1200, lives: 1 })
+    expect(playerOf('opponent-2')).toMatchObject({
+      score: 50,
+      lives: PLAYER_STARTING_LIVES,
+    })
+    for (const { roundPoints } of state.players.values()) {
+      expect(roundPoints).toBe(0)
     }
     expect([shipOf('opponent-1'), shipOf('opponent-2')]).toEqual(others)
     expect(state.rocks.get(rock.id)).toBe(rock)
     expect(angle(shipOf(ME), TOP)).toBeCloseTo(0)
+  })
+
+  it('takes the points of an opponent with its fourth lost ship, but not what it has made in the round', () => {
+    const pilot = playerOf('opponent-1')
+    const lose = () => {
+      killPlayer(state, pilot.id)
+      pass(ARENA_RETURN_PERIOD + 100)
+    }
+    scorePlayer(state, pilot.id, 500)
+    lose()
+    lose()
+    loseRound(300, 500, 0)
+    goOn()
+    pass(ROUND_COUNTDOWN + TICK)
+    scorePlayer(state, pilot.id, 200)
+    expect(pilot).toMatchObject({ score: 700, roundPoints: 200 })
+    lose()
+    expect(pilot).toMatchObject({ score: 700, roundPoints: 200, lives: 0 })
+    lose()
+    expect(pilot).toMatchObject({
+      score: 0,
+      roundPoints: 200,
+      lives: PLAYER_STARTING_LIVES,
+    })
+    scorePlayer(state, pilot.id, 50)
+    killPlayer(state, ME)
+    playerOf(ME).lives = 0
+    pass(TICK)
+    expect(pilot).toMatchObject({ score: 50, roundPoints: 250 })
   })
 
   it('counts down first: the ship takes no keys, nothing hits it, and nobody scores', () => {
@@ -277,10 +318,15 @@ describe('a game with a countdown', () => {
       pass(ROUND_COUNTDOWN + TICK)
     }
     const others = shipOf('opponent-1')
+    playerOf('opponent-1').lives = 1
     startNextGame(state, ME, TOP, engine.rng)
     expect(state.rounds).toEqual([])
     expect(pointsOf(state, ME)).toBe(0)
     expect(shipOf('opponent-1')).toBe(others)
+    expect(playerOf('opponent-1')).toMatchObject({
+      score: 0,
+      lives: PLAYER_STARTING_LIVES,
+    })
     pass(ROUND_COUNTDOWN + TICK)
     expect(state.endedAt).toBeNull()
 

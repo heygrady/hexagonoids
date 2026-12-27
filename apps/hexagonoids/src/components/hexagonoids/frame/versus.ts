@@ -1,6 +1,6 @@
 /**
- * What the board shows in a campaign: the player against the pilots of a world. While they play, the points of all pilots together are
- * below the list. After a round there is a line for each round so far, with both numbers, and who has more stands out.
+ * What the board shows in a campaign: the player against the pilots of a world. While they play, what all pilots together have
+ * made in this round is below the list. After a round there is a line for each round so far, with both numbers, and who has more stands out.
  */
 
 import type { Round } from '@heygrady/hexagonoids-engine'

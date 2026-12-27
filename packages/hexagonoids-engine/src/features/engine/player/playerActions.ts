@@ -30,6 +30,7 @@ export function startPlayer(game: GameState, playerId: string, rng: RNG): void {
     alive: true,
     lives: PLAYER_STARTING_LIVES,
     score: 0,
+    roundPoints: 0,
     startedAt: game.now,
   }
   game.players.set(id, player)
@@ -134,6 +135,7 @@ export function scorePlayer(
   const player = game.players.get(playerId)
   if (player == null) return
   incrementScore(player, points)
+  player.roundPoints += points
 }
 
 /** Whether it is time for a new ship. */

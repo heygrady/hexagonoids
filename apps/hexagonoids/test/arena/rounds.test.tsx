@@ -93,6 +93,7 @@ async function startArena() {
   const loseRound = (...scores: number[]) => {
     for (const [i, each] of [...state.players.values()].entries()) {
       each.score = scores[i] ?? 0
+      each.roundPoints = each.score
     }
     player().lives = 0
     act(() => killPlayer(state, DEFAULT_PLAYER_ID))
@@ -190,7 +191,7 @@ it('plays three rounds without a key in between, and the camera never jumps', as
 })
 
 it('opens the scoreboard into the result, the best first, and folds it up again', async () => {
-  const { state, frames, framesFor, loseRound } = await startArena()
+  const { state, player, frames, framesFor, loseRound } = await startArena()
   loseRound(300, 100, 2000, 300, 0)
   framesFor(CRASH_MS - 100)
   expect(boardTitle()).toBeNull()
@@ -218,11 +219,13 @@ it('opens the scoreboard into the result, the best first, and folds it up again'
   framesFor(BOARD_MS)
   expect(boardTitle()).toBeNull()
   expect(listed('Opponents').map((line) => line.textContent)).toEqual([
-    'Pale 0',
-    'Rust 0',
-    'Haze 0',
+    // The pilots go on with the points that they had. Only the player starts again.
+    'Pale 100',
+    'Rust 2000',
+    'Haze 300',
     'Cinder 0',
   ])
+  expect(player().score).toBe(0)
 })
 
 describe('a player who is alone', () => {

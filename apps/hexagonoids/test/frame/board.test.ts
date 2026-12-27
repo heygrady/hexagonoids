@@ -82,7 +82,10 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
     wait,
     /** Give points to the player and then to the opponents. */
     score: (...points: number[]) => {
-      for (const [i, player] of players.entries()) player.score = points[i] ?? 0
+      for (const [i, player] of players.entries()) {
+        player.score = points[i] ?? 0
+        player.roundPoints = player.score
+      }
     },
     away: (index: number) => {
       const player = players[index]
@@ -315,7 +318,7 @@ describe('for a player who is alone', () => {
   const startAlone = (...rounds: number[]) => {
     const game = start({ opponents: 0 })
     game.state.rounds = rounds.map((score) => [
-      { playerId: DEFAULT_PLAYER_ID, score },
+      { playerId: DEFAULT_PLAYER_ID, score, made: score },
     ])
     return game
   }
@@ -392,11 +395,21 @@ describe('in a campaign', () => {
     const { score, draw } = startCampaign()
     score(9000, 50, 1200, 3000)
     const { words } = draw()
-    expect(whats(words)).toEqual(['50', '1200', '3000', '4250'])
-    const [last, sum] = words.slice(-2)
+    expect(whats(words)).toEqual(['50', '1200', '3000', '4250', 'Home'])
+    const [last, sum, name] = words.slice(-3)
+    expect(name?.bottom).toBe(sum?.bottom)
     expect(sum?.x).toBe(last?.x)
     expect(sum?.bottom).toBeLessThan(last?.bottom ?? 0)
     expect(sum?.bold).toBeGreaterThan(1)
+  })
+
+  it('counts only this round there, while the pilots keep their points', () => {
+    const { score, state, draw } = startCampaign()
+    score(0, 50, 1200, 3000)
+    for (const player of state.players.values()) player.roundPoints = 0
+    const pilot = state.players.get('opponent-1')
+    if (pilot !== undefined) pilot.roundPoints = 20
+    expect(whats(draw().words)).toEqual(['50', '1200', '3000', '20', 'Home'])
   })
 
   it('then has the player next to the world, for each round, and whoever has more stands out', () => {
@@ -406,9 +419,10 @@ describe('in a campaign', () => {
     endRound()
     // The one before it.
     state.rounds.unshift([
-      { playerId: DEFAULT_PLAYER_ID, score: 700 },
-      { playerId: 'opponent-1', score: 400 },
-      { playerId: 'opponent-2', score: 300 },
+      { playerId: DEFAULT_PLAYER_ID, score: 700, made: 700 },
+      // It lost its fourth ship in this round, and with it 100 points.
+      { playerId: 'opponent-1', score: 300, made: 400 },
+      { playerId: 'opponent-2', score: 300, made: 300 },
     ])
     const { words, labels, ships } = wait(CRASH_MS + 2000)
     const shown = words.filter(({ opacity }) => opacity > 0)

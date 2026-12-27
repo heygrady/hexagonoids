@@ -88,6 +88,7 @@ async function openCampaign() {
   const loseRound = (mine: number, theirs: number) => {
     for (const each of state.players.values()) {
       each.score = each.opponent ? theirs : mine
+      each.roundPoints = each.score
     }
     player().lives = 0
     act(() => killPlayer(state, DEFAULT_PLAYER_ID))

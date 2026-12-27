@@ -122,7 +122,10 @@ export interface PlayerState {
   /** The world that it comes from. It is the one that the game is on, until somebody says otherwise. The engine does not care. */
   from: WorldId
   alive: boolean
+  /** An opponent's points start again after its fourth lost ship, and not with a round. Those of a person start with each round. */
   score: number
+  /** What it has made since the round began. That stays when its points start again. */
+  roundPoints: number
   /** How many ships are left after the one that flies, or after the next one while an opponent is away. */
   lives: number
 
@@ -163,10 +166,12 @@ export interface PlayerInputs {
 
 // ── Rounds ───────────────────────────────────────────────────────────────────
 
-/** The points that a player had when a round ended. */
+/** The points of a player when a round ended. */
 export interface RoundScore {
   playerId: string
   score: number
+  /** How many of them it made in this round. With a fourth lost ship in between, that is more than the score. */
+  made: number
 }
 
 /** A finished round: the points of everybody, the person first. */

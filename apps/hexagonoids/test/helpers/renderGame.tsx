@@ -130,7 +130,7 @@ export async function renderGame(
         player().score = score
         player().lives = 0
         draft.rounds = Array.from({ length: ARENA_ROUNDS - 1 }, () => [
-          { playerId: DEFAULT_PLAYER_ID, score: 0 },
+          { playerId: DEFAULT_PLAYER_ID, score: 0, made: 0 },
         ])
       })
       // New ships cannot be hit for the first few seconds.

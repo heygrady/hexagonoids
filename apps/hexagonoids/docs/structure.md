@@ -277,11 +277,12 @@ The arena, from world to world. `campaign/campaign.ts` has the rules and what is
 
 - **The order** comes from the league of the arena when a campaign begins, the weakest world first (`orderByLeague`).
 - **How hard it is** goes by the place in the order: `campaign/stages.ts` has the rocks and the pilots of all ten.
-- **Who wins a round** is in `campaign/roundPoints.ts`: the player, with more points than all pilots of the world together. Two of three rounds
-  open the next world. Fewer, and the next three rounds begin at once on the same one.
+- **Who wins a round** is in `campaign/roundPoints.ts`: the player, with more points than all pilots of the world together have made in this round.
+  Two of three rounds open the next world. Fewer, and the next three rounds begin at once on the same one.
 - **The flight** (`campaign/crossing.ts`) goes up to the map, over to the next world and down with 3, 2, 1. It uses the overseer's map,
   but no key does anything there. The first world begins with it as well.
-- **The board** has the sum of all pilots below the list. After a round it does not open into a list of all: `frame/versus.ts` draws
+- **The board** has that sum below the list, with the name of the world. The lines above it have what each pilot has made with
+  its four ships, also in earlier rounds. After a round it does not open into a list of all: `frame/versus.ts` draws
   the player next to the world, one line for each round so far.
 - **It counts as soon as the third round is over,** so nobody loses a world by leaving early.
 - **The pilots** are always those of the world that the player is on, and learn there as in the arena.

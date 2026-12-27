@@ -54,7 +54,7 @@ const OPACITY = 1
 const AWAY = 0.75
 /** The player's line in a result has thicker lines than the others. */
 const BOLD = 1.6
-/** The points of all pilots together have so much room above them, in the height of the digits. */
+/** What all pilots together have made in this round has so much room above it, in the height of the digits. */
 const SUM_GAP = 0.4
 
 const mix = (from: number, to: number, share: number) =>
@@ -156,7 +156,12 @@ export function createBoard() {
       if (isCampaign && left > 0 && lines.length > 0) {
         const sum = { size, opacity: left, bold: BOLD, tabular: true }
         const below = top - listed - size * (1 + SUM_GAP)
-        pen.words(String(pointsNow(state).theirs), RIGHT, below, sum)
+        const { theirs } = pointsNow(state)
+        pen.words(String(theirs), RIGHT, below, sum)
+        // It counts this round only, and the list does not. So it has a name, or it would look like a wrong sum.
+        const { name } = WORLDS[state.world.id]
+        const nameAt = RIGHT - (WIDTH - SHIP.size) * size
+        pen.words(name, nameAt, below, { size, opacity: left })
       }
       if (!isOpen) return
 

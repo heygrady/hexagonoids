@@ -16,7 +16,7 @@ What it does, and the numbers that tune it, are in
 Choices made here, for the owner to confirm by playing:
 
 - Ships can shoot each other and crash into each other. All have the same number of ships. Opponents always come
-  back, but after the last one they start again at 0 points.
+  back, but after the last one they start again at 0 points. A new round changes neither their points nor their lost ships.
 - A kill is worth 1000 points.
 - After a game of three rounds its result has a row to play again, so that takes one key
   ([261226-game-arena-options](261226-game-arena-options.md)).

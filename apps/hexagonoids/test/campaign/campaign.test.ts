@@ -21,6 +21,7 @@ const round = (...scores: number[]): Round =>
   scores.map((score, i) => ({
     playerId: i === 0 ? 'player-1' : `opponent-${i}`,
     score,
+    made: score,
   }))
 const WON = round(3000, 1000, 1950)
 /** More than each pilot, but not more than all of them. */
