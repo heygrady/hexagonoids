@@ -61,6 +61,7 @@ export const defaultBulletState: Omit<
 
 export const defaultPlayerState: Omit<PlayerState, 'id'> = {
   opponent: false,
+  home: EARTH.id,
   alive: true,
   score: 0,
   lives: PLAYER_STARTING_LIVES,

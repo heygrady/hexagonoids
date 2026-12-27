@@ -1,3 +1,4 @@
+import type { WorldId } from '../worlds/worlds.js'
 import type { EngineHooks } from './hooks.js'
 import type { Quaternion, Vector3 } from './maths/vectors.js'
 import type { World } from './world.js'
@@ -118,6 +119,8 @@ export interface PlayerState {
   id: string
   /** Whether it is an opponent in the arena, and not a person. Somebody else presses its keys. */
   opponent: boolean
+  /** The world that it comes from. It is the one that the game is on, until somebody says otherwise. The engine does not care. */
+  home: WorldId
   alive: boolean
   score: number
   /** How many ships are left after the one that flies, or after the next one while an opponent is away. */

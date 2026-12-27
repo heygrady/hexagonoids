@@ -165,6 +165,20 @@ describe.each(PLACES)('on $name', ({ world }) => {
     ).toBeCloseTo(MAX_SPEED * Math.cos(1 / world.radius), 6)
   })
 
+  it('everybody comes from there, until somebody says otherwise', () => {
+    const { state, rng } = createGame({ seed: 'home', world })
+    startArena(state, ME, 2, rng)
+    const homes = () => [...state.players.values()].map(({ home }) => home)
+    expect(homes()).toEqual([world.id, world.id, world.id])
+
+    const envoy = state.players.get('opponent-1')
+    if (envoy === undefined) throw new Error('No opponent')
+    envoy.home = 'io'
+    const other = createGame({ seed: 'other' })
+    startFromCopy(other.state, copyGame(state))
+    expect(other.state.players.get('opponent-1')?.home).toBe('io')
+  })
+
   it('is as full of rock for its size', () => {
     const { state, rng } = createGame({ seed: 'full', world })
     startArena(state, ME, 1, rng, GLOBE_ROCKS)
