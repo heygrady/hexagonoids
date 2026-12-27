@@ -123,7 +123,6 @@ Packages. Any package that trains or runs a network may use it.
   ([how it works](apps/hexagonoids/docs/structure.md#training-in-the-browser)).
 - **Runs repeat from a seed.** Take the RNG as an argument; do not call `Math.random()` in the
   engine, the environments or `hexagonoids-demo`.
-- **Page paths are public.** `/mode/*` serves the game through the rewrite in `vercel.json`.
 
 ## Solid 2
 

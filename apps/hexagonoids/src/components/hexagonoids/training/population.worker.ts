@@ -4,7 +4,6 @@ import {
   type OptimizerState,
   polishChampionAsync,
   pruneChampionLinks,
-  SUPPORTED_ALGORITHMS,
 } from '@heygrady/hexagonoids-demo'
 import {
   createWasmRunner,
@@ -270,12 +269,6 @@ async function pilotTraining(id: PopulationId): Promise<EvolutionSession> {
   return session
 }
 
-/** A population for observe mode. It always starts from nothing. */
-const observedTraining = (method: AlgorithmName) => {
-  const seed = rng.derive(`observe:${method}`).toSeed()
-  return createTraining({ goal: 'miner', alone: true, method, seed, workers })
-}
-
 type Served = Pick<EvolutionSession, 'evolve' | 'stop' | 'onGeneration'>
 
 /** A population that is made, or read from the storage, when it evolves for the first time. Most of them never do on a visit. */
@@ -319,10 +312,6 @@ for (const id of [...GOAL_NAMES, ...COLONY_IDS]) {
     return session
   }
   sessions.set(id, whenNeeded(create))
-}
-for (const method of SUPPORTED_ALGORITHMS) {
-  const create = () => observedTraining(method)
-  sessions.set(`observe:${method}`, whenNeeded(create))
 }
 
 // Load Rust/WASM before calling servePopulations (which signals handler.ready()); fail loudly on error.

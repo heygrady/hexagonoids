@@ -1,4 +1,4 @@
-import { type Component, Match, omit, Switch } from 'solid-js'
+import { type Component, omit } from 'solid-js'
 
 import { resolveFeatureFlags } from '../../features'
 import { Scoreboard } from './arena/Scoreboard'
@@ -13,22 +13,16 @@ import { useLeague } from './league/useLeague'
 import { GameMenu } from './menu/GameMenu'
 import { GameScreenProvider } from './menu/GameScreenProvider'
 import { SettingsProvider } from './menu/SettingsProvider'
-import { AppModeProvider, useAppMode } from './modes/AppModeProvider'
-import { ObserveController } from './modes/ObserveController'
-import { ObserveOverlay } from './modes/ObserveOverlay'
-import { SpawnDebugController } from './modes/SpawnDebugController'
 import { MapName } from './overseer/MapName'
 import { GameSound } from './sound'
 import { GameTelemetry } from './telemetry/GameTelemetry'
 import { ArenaProgress } from './training/ArenaProgress'
 import { useArenaPilots } from './training/useArenaPilots'
-import type { AppMode } from './types'
 
 export interface HexagonoidsCanvasProps extends Omit<
   GameCanvasProps,
   'children'
 > {
-  initialAppMode?: AppMode
   /** Optional preview feature name from `src/features.ts` (used by `/feature/<name>/`). */
   feature?: string
 }
@@ -40,49 +34,27 @@ function PlayModeGameLoop() {
   return null
 }
 
-/** Moves the game on, one way for each mode. */
-function ModeGameLoop() {
-  const { appMode } = useAppMode()
-
-  return (
-    <Switch>
-      <Match when={appMode() === 'play'}>
-        <PlayModeGameLoop />
-      </Match>
-      <Match when={appMode() === 'observe'}>
-        <ObserveController />
-      </Match>
-      <Match when={appMode() === 'spawn-debug'}>
-        <SpawnDebugController />
-      </Match>
-    </Switch>
-  )
-}
-
 export const HexagonoidsCanvas: Component<HexagonoidsCanvasProps> = (props) => {
-  const attributes = omit(props, 'initialAppMode', 'feature')
+  const attributes = omit(props, 'feature')
   return (
     <FeatureFlagsProvider flags={resolveFeatureFlags(props.feature)}>
       <EngineProvider>
         <FrameProvider>
-          <AppModeProvider initialAppMode={props.initialAppMode}>
-            <InputBridgeProvider>
-              <SettingsProvider>
-                <GameScreenProvider>
-                  <GameCanvas {...attributes}>
-                    <ModeGameLoop />
-                    <GameSound />
-                    <ObserveOverlay />
-                    <Scoreboard />
-                    <ArenaProgress />
-                    <MapName />
-                    <GameMenu />
-                    <GameTelemetry />
-                  </GameCanvas>
-                </GameScreenProvider>
-              </SettingsProvider>
-            </InputBridgeProvider>
-          </AppModeProvider>
+          <InputBridgeProvider>
+            <SettingsProvider>
+              <GameScreenProvider>
+                <GameCanvas {...attributes}>
+                  <PlayModeGameLoop />
+                  <GameSound />
+                  <Scoreboard />
+                  <ArenaProgress />
+                  <MapName />
+                  <GameMenu />
+                  <GameTelemetry />
+                </GameCanvas>
+              </GameScreenProvider>
+            </SettingsProvider>
+          </InputBridgeProvider>
         </FrameProvider>
       </EngineProvider>
     </FeatureFlagsProvider>

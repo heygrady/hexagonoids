@@ -29,7 +29,7 @@ it('moves everything before anybody looks, and only what is still there', () => 
     return null
   }
   const Play = modeThatMoves('play')
-  const Observe = modeThatMoves('observe')
+  const Late = modeThatMoves('late')
   function Canvas() {
     tick = useTick()
     hooks = useEngineHooks()
@@ -44,8 +44,8 @@ it('moves everything before anybody looks, and only what is still there', () => 
             <Play />
           </Show>
           <Sound />
-          <Show when={mode() === 'observe'}>
-            <Observe />
+          <Show when={mode() === 'late'}>
+            <Late />
           </Show>
         </FrameProvider>
       </EngineProvider>
@@ -62,12 +62,12 @@ it('moves everything before anybody looks, and only what is still there', () => 
     'verifyCollision',
   ])
 
-  // A mode that comes later still moves before the sound looks.
+  // A listener that comes later still moves before the sound looks.
   calls.length = 0
-  setMode('observe')
+  setMode('late')
   flush()
   tick(5)
-  expect(calls).toEqual(['observe 5', 'look'])
+  expect(calls).toEqual(['late 5', 'look'])
   dispose()
   calls.length = 0
   tick(5)

@@ -1,4 +1,3 @@
-import type { AppMode } from '../types'
 import type { GameType, ScreenEvent } from './screenState'
 
 export interface MainMenuEntry {
@@ -40,14 +39,3 @@ export function mainMenuEntries(
     { label: 'Settings', event: { type: 'open', sub: 'settings' } },
   ]
 }
-
-export interface DeveloperTool {
-  label: string
-  mode: Exclude<AppMode, 'play'>
-}
-
-/** Listed in development builds only. The pages also open by their address. */
-export const DEVELOPER_TOOLS: readonly DeveloperTool[] = [
-  { label: 'Observe', mode: 'observe' },
-  { label: 'Spawn debug', mode: 'spawn-debug' },
-]

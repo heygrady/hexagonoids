@@ -3,13 +3,11 @@ import {
   type Generation,
   PopulationWorker,
 } from '@neat-evolution/evolution-session'
-import type { AlgorithmName } from '@neat-evolution/evolution-session/algorithms'
 
 import type { PopulationId } from './populations'
 import type { Origin } from './savedPopulations'
 
-/** The populations of observe mode start from nothing on each visit. They have no pilots for a game. */
-export type PopulationName = PopulationId | `observe:${AlgorithmName}`
+export type PopulationName = PopulationId
 
 /** What the page hears of a new generation. */
 export interface GenerationReport extends Generation {

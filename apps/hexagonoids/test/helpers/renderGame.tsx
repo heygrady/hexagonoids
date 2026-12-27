@@ -12,7 +12,6 @@ import { flush } from 'solid-js'
 import { vi } from 'vite-plus/test'
 
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
-import type { AppMode } from '../../src/components/hexagonoids/types'
 import { createFakeRenderer, type FakeRenderer } from './fakeRenderer'
 import { stubLayout } from './layout'
 
@@ -36,7 +35,7 @@ export function act<Result>(action: () => Result): Result {
  *
  * Every game gets modules of its own, so that nothing is left from the last one.
  */
-export async function mountGame(fake: FakeRenderer, initialAppMode?: AppMode) {
+export async function mountGame(fake: FakeRenderer) {
   const layout = stubLayout()
   // The shapes of the rocks and the sparks. A crash depends on the shape.
   const shapes = createRNG('shapes')
@@ -51,10 +50,7 @@ export async function mountGame(fake: FakeRenderer, initialAppMode?: AppMode) {
   const { HexagonoidsCanvas } =
     await import('../../src/components/hexagonoids/HexagonoidsCanvas')
   const container = document.body.appendChild(document.createElement('div'))
-  const dispose = render(
-    () => <HexagonoidsCanvas initialAppMode={initialAppMode} />,
-    container
-  )
+  const dispose = render(() => <HexagonoidsCanvas />, container)
   cleanUp = () => {
     dispose()
     container.remove()
@@ -66,12 +62,9 @@ export async function mountGame(fake: FakeRenderer, initialAppMode?: AppMode) {
  * The whole game, ready to be played. Frames are drawn by hand. The test file must pass on the engine that the
  * game makes. Give that engine a seed, so that every run plays the same game.
  */
-export async function renderGame(
-  getEngine: () => EngineInstance | undefined,
-  initialAppMode?: AppMode
-) {
+export async function renderGame(getEngine: () => EngineInstance | undefined) {
   const fake = createFakeRenderer()
-  const layout = await mountGame(fake, initialAppMode)
+  const layout = await mountGame(fake)
   act(() => layout.setInView(true))
   await waitFor(() => {
     if (!fake.isRunning()) throw new Error('The game is not ready')
