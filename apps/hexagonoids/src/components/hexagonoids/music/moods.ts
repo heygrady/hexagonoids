@@ -64,6 +64,10 @@ export type TrackSheetName =
   | 'crown-1'
   | 'nightdrive-1'
   | 'midnight-1'
+  | 'neon-rain-1'
+  | 'starway-1'
+  | 'horizon-song-1'
+  | 'velvet-1'
 
 /** Style preset names in `@heygrady/tone-song`. */
 export type TrackStyleName =
@@ -76,7 +80,7 @@ export type TrackStyleName =
   | 'nightdrive'
 
 /** Studio rig names in `@heygrady/tone-session/rigs`. */
-export type TrackRigName = 'grid' | 'outrun'
+export type TrackRigName = 'nightdrive' | 'grid' | 'outrun'
 
 /** The sheet, style, rig, and tempo-glide bars for the current screen, world, and intensity. */
 export interface TrackChoice {
@@ -98,28 +102,28 @@ export const START_TEMPO_BARS = 2
 type BaseTrack = Omit<TrackChoice, 'tempoBars'>
 
 const WORLD_TRACKS: Record<WorldId, BaseTrack> = {
-  ultima: { sheet: 'abyss-1', style: 'grid', rig: 'grid' },
-  deep: { sheet: 'abyss-1', style: 'grid', rig: 'grid' },
-  pale: { sheet: 'midnight-1', style: 'nightdrive', rig: 'grid' },
-  haze: { sheet: 'midnight-1', style: 'nightdrive', rig: 'grid' },
-  amber: { sheet: 'midnight-1', style: 'nightdrive', rig: 'grid' },
-  home: { sheet: 'nightdrive-1', style: 'nightdrive', rig: 'grid' },
-  rust: { sheet: 'nightdrive-1', style: 'nightdrive', rig: 'grid' },
-  cinder: { sheet: 'crown-1', style: 'starlight', rig: 'grid' },
-  halo: { sheet: 'crown-1', style: 'starlight', rig: 'grid' },
-  magnus: { sheet: 'pulse-song-1', style: 'nightdrive', rig: 'grid' },
-  brim: { sheet: 'forge-1', style: 'darksynth', rig: 'grid' },
+  home: { sheet: 'nightdrive-1', style: 'nightdrive', rig: 'nightdrive' },
+  rust: { sheet: 'horizon-song-1', style: 'nightdrive', rig: 'nightdrive' },
+  pale: { sheet: 'midnight-1', style: 'nightdrive', rig: 'nightdrive' },
+  amber: { sheet: 'midnight-1', style: 'nightdrive', rig: 'nightdrive' },
+  haze: { sheet: 'neon-rain-1', style: 'nightdrive', rig: 'nightdrive' },
+  ultima: { sheet: 'abyss-1', style: 'grid', rig: 'nightdrive' },
+  deep: { sheet: 'abyss-1', style: 'grid', rig: 'nightdrive' },
+  cinder: { sheet: 'starway-1', style: 'starlight', rig: 'nightdrive' },
+  halo: { sheet: 'starway-1', style: 'starlight', rig: 'nightdrive' },
+  magnus: { sheet: 'pulse-song-1', style: 'nightdrive', rig: 'nightdrive' },
+  brim: { sheet: 'forge-1', style: 'darksynth', rig: 'nightdrive' },
 }
 
 const MENU_TRACK: BaseTrack = {
-  sheet: 'drift-1',
+  sheet: 'velvet-1',
   style: 'ambient',
-  rig: 'grid',
+  rig: 'nightdrive',
 }
 const MAP_TRACK: BaseTrack = {
   sheet: 'orbit-1',
   style: 'starlight',
-  rig: 'grid',
+  rig: 'nightdrive',
 }
 
 export interface AimTrackOptions {

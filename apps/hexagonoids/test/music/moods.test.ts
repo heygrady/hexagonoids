@@ -86,67 +86,77 @@ it('never jumps, and takes longer to calm down', () => {
   )
 })
 
-it('picks one steady sheet, style, and grid rig for each menu, setup, map, and world', () => {
+it('picks one steady sheet, style, and nightdrive rig for each menu, setup, map, and world', () => {
   expect(aimTrack('menu', 'home')).toEqual({
-    sheet: 'drift-1',
+    sheet: 'velvet-1',
     style: 'ambient',
-    rig: 'grid',
+    rig: 'nightdrive',
     tempoBars: GLIDE_TEMPO_BARS,
   })
   expect(aimTrack('setup', 'home')).toEqual({
     sheet: 'orbit-1',
     style: 'starlight',
-    rig: 'grid',
+    rig: 'nightdrive',
     tempoBars: GLIDE_TEMPO_BARS,
   })
   expect(aimTrack('map', 'brim')).toEqual({
     sheet: 'orbit-1',
     style: 'starlight',
-    rig: 'grid',
+    rig: 'nightdrive',
+    tempoBars: GLIDE_TEMPO_BARS,
+  })
+  expect(aimTrack('playing', 'home')).toEqual({
+    sheet: 'nightdrive-1',
+    style: 'nightdrive',
+    rig: 'nightdrive',
+    tempoBars: GLIDE_TEMPO_BARS,
+  })
+  expect(aimTrack('playing', 'rust')).toEqual({
+    sheet: 'horizon-song-1',
+    style: 'nightdrive',
+    rig: 'nightdrive',
+    tempoBars: GLIDE_TEMPO_BARS,
+  })
+  for (const id of ['pale', 'amber'] as const) {
+    expect(aimTrack('playing', id)).toEqual({
+      sheet: 'midnight-1',
+      style: 'nightdrive',
+      rig: 'nightdrive',
+      tempoBars: GLIDE_TEMPO_BARS,
+    })
+  }
+  expect(aimTrack('playing', 'haze')).toEqual({
+    sheet: 'neon-rain-1',
+    style: 'nightdrive',
+    rig: 'nightdrive',
     tempoBars: GLIDE_TEMPO_BARS,
   })
   for (const id of ['ultima', 'deep'] as const) {
     expect(aimTrack('playing', id)).toEqual({
       sheet: 'abyss-1',
       style: 'grid',
-      rig: 'grid',
-      tempoBars: GLIDE_TEMPO_BARS,
-    })
-  }
-  for (const id of ['pale', 'haze', 'amber'] as const) {
-    expect(aimTrack('playing', id)).toEqual({
-      sheet: 'midnight-1',
-      style: 'nightdrive',
-      rig: 'grid',
-      tempoBars: GLIDE_TEMPO_BARS,
-    })
-  }
-  for (const id of ['home', 'rust'] as const) {
-    expect(aimTrack('playing', id)).toEqual({
-      sheet: 'nightdrive-1',
-      style: 'nightdrive',
-      rig: 'grid',
+      rig: 'nightdrive',
       tempoBars: GLIDE_TEMPO_BARS,
     })
   }
   for (const id of ['cinder', 'halo'] as const) {
     expect(aimTrack('playing', id)).toEqual({
-      sheet: 'crown-1',
+      sheet: 'starway-1',
       style: 'starlight',
-      rig: 'grid',
+      rig: 'nightdrive',
       tempoBars: GLIDE_TEMPO_BARS,
     })
   }
   expect(aimTrack('playing', 'magnus')).toEqual({
     sheet: 'pulse-song-1',
     style: 'nightdrive',
-    rig: 'grid',
+    rig: 'nightdrive',
     tempoBars: GLIDE_TEMPO_BARS,
   })
   expect(aimTrack('playing', 'brim')).toEqual({
     sheet: 'forge-1',
     style: 'darksynth',
-    rig: 'grid',
+    rig: 'nightdrive',
     tempoBars: GLIDE_TEMPO_BARS,
   })
   // Punchy 2-bar glide when starting from menu/setup/map.
