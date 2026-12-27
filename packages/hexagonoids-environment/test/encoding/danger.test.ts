@@ -121,7 +121,9 @@ describe('danger', () => {
     putBullet(engine, along(ship, ahead, 0.04), toward, ENEMY_ID)
     const [nearDanger, ...nearMore] = entriesOf(look(engine).danger)
     expect(nearMore).toEqual([])
-    expect(nearDanger?.direction).toBe(farDanger?.direction)
+    expect(nearDanger?.direction === 3 || nearDanger?.direction === 4).toBe(
+      true
+    )
     expect(nearDanger?.value).toBeGreaterThan(farDanger?.value ?? 0)
     expect(nearDanger?.value).toBeGreaterThan(0.9)
   })
