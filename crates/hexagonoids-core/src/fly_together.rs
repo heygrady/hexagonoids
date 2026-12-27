@@ -11,7 +11,7 @@ use crate::vm::{OwnedPackedPhenotype, PlayerInputState, VmScratch};
 use crate::world::World;
 
 const PERSON_ID: u32 = 0;
-const CLOSE_CALLS_MAX: usize = 4;
+const CLOSE_CALLS_MAX: usize = 8;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {

@@ -39,15 +39,15 @@ export interface TrainingOptions extends Pick<
   alone?: boolean | undefined
 }
 
-/** How a generation shares the arena. */
-const WORLDS = { rounds: 2, networks: 20 }
+/** How a generation shares the arena: 4 independent worlds cut luck and opponent-pairing noise. */
+const WORLDS = { rounds: 4, networks: 20 }
 
 /** Creates a session that evolves agents for the asteroid game. */
 export function createTraining({
   method = DEFAULT_TRAINING_METHOD,
   populationSize = 100,
   goal,
-  games = 8,
+  games = 40,
   maxTicks,
   world,
   alone = false,
