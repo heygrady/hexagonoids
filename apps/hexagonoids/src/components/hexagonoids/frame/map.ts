@@ -76,7 +76,7 @@ import { tiltAt, type View } from './view'
 
 /** The camera looks a little past the chosen world, towards the middle of the map. This is the share of the way there. */
 const PULL = 0.12
-const MIDDLE = new Vector3(-85, 0, 0)
+const MIDDLE = new Vector3(-122, 0, 0)
 
 /** How stiff the springs are that carry the camera. It is there in about a second. */
 const STIFFNESS = 5

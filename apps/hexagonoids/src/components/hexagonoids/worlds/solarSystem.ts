@@ -120,7 +120,7 @@ const ORBITS: Record<BodyId, Orbit> = {
   ...BARE,
   cinder: { distance: 19, angle: -44, lean: 0, round: 48, spin: 30 },
   haze: { distance: 31, angle: 38, lean: 3, round: 75, spin: 40 },
-  home: { distance: 46, angle: -20, lean: 23, round: 120, spin: 20 },
+  home: { distance: 52, angle: -20, lean: 23, round: 120, spin: 20 },
   pale: {
     around: 'home',
     distance: 10,
@@ -130,8 +130,8 @@ const ORBITS: Record<BodyId, Orbit> = {
     spin: 36,
     tidallyLocked: true,
   },
-  rust: { distance: 66, angle: 22, lean: 25, round: 180, spin: 22 },
-  magnus: { distance: 88, angle: -8, lean: 3, round: 420, spin: 12 },
+  rust: { distance: 79, angle: 22, lean: 25, round: 180, spin: 22 },
+  magnus: { distance: 116, angle: -8, lean: 3, round: 420, spin: 12 },
   brim: {
     around: 'magnus',
     distance: 15,
@@ -142,7 +142,7 @@ const ORBITS: Record<BodyId, Orbit> = {
     tidallyLocked: true,
     rise: 20,
   },
-  halo: { distance: 118, angle: 13, lean: 27, round: 540, spin: 14 },
+  halo: { distance: 170, angle: 6, lean: 27, round: 540, spin: 14 },
   amber: {
     around: 'halo',
     distance: 23,
@@ -153,8 +153,8 @@ const ORBITS: Record<BodyId, Orbit> = {
     tidallyLocked: true,
     rise: 10,
   },
-  deep: { distance: 146, angle: -10, lean: 28, round: 660, spin: 16 },
-  ultima: { distance: 163, angle: 5, lean: -30, round: 780, spin: 32 },
+  deep: { distance: 216, angle: -4, lean: 28, round: 660, spin: 16 },
+  ultima: { distance: 244, angle: 5, lean: -30, round: 780, spin: 32 },
 }
 
 /** The worlds from the sun outwards, and each moon after its planet. */

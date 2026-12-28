@@ -268,8 +268,8 @@ describe('the flight', () => {
     watch(3000)
     expect(map.isShown).toBe(false)
     expect(map.camera().distance).toBe(view.distance)
-    // It goes about 80 units each way.
-    expect(Math.max(...steps)).toBeLessThan(3)
+    // It goes about 95 units each way.
+    expect(Math.max(...steps)).toBeLessThan(4)
   })
 
   it.each(['rust', 'brim', 'amber'] as const)(
