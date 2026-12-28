@@ -29,6 +29,7 @@ import {
 } from '../render/camera'
 import {
   addCircle,
+  addInstanceAt,
   type ColoredInstances,
   type Lists,
 } from '../render/instances'
@@ -37,6 +38,7 @@ import type { MapStand } from '../render/mapScene'
 import {
   ALL_BODIES,
   type BodyId,
+  clockNow,
   goesRound,
   HALO_RINGS,
   isBare,
@@ -120,6 +122,13 @@ const RING_BANDS = [
 
 /** Ships and rocks shrink away in the first part of the flight. From further away they would only flicker. */
 const THINGS_UNTIL = 0.3
+
+/** Ambient distant rocks and ships orbiting every playable world on the map. */
+const AMBIENT_ROCK_SCALE = 0.3
+const AMBIENT_SHIP_SCALE = 0.36
+const AMBIENT_ROCK_SPEED = 0.22
+const AMBIENT_SHIP_SPEED = 0.45
+const GOLDEN_ANGLE = 2.399963229728653
 
 /** How strong the lines are, and that of the chosen world. */
 const FAINT = 0.55
@@ -265,6 +274,8 @@ export function createMap(view: View): WorldMap {
   const glow = still(1)
   /** The world of the game, and where it was in the last picture. */
   let last = { id: view.world.id, place: placeOf(view.world.id) }
+  /** The chosen world on the map, so the camera rides smoothly along with its orbit. */
+  let lastChosen: { id: WorldId; focus: Vector3 } | undefined
 
   const isOpen = () => view.zoom === 'map'
   const isShown = () => share.value > 0
@@ -444,9 +455,20 @@ export function createMap(view: View): WorldMap {
       const { id } = view.world
       const home = placeOf(id)
       // A moon goes on round its planet meanwhile, and takes the camera along. Else that would always be a little behind.
-      if (last.id === id) {
-        for (const axis of ['x', 'y', 'z'] as const) {
-          focus[axis].value += home[axis] - last.place[axis]
+      if (isOpen()) {
+        const target = spotOf(chosen.id).focus
+        if (lastChosen?.id === chosen.id) {
+          for (const axis of ['x', 'y', 'z'] as const) {
+            focus[axis].value += target[axis] - lastChosen.focus[axis]
+          }
+        }
+        lastChosen = { id: chosen.id, focus: target }
+      } else {
+        lastChosen = undefined
+        if (last.id === id) {
+          for (const axis of ['x', 'y', 'z'] as const) {
+            focus[axis].value += home[axis] - last.place[axis]
+          }
         }
       }
       last = { id, place: home }
@@ -484,7 +506,7 @@ export function createMap(view: View): WorldMap {
         distance: far,
       }
     },
-    fill({ map: { far, sun, circles, signs, ground } }) {
+    fill({ rocks, ships, map: { far, sun, circles, signs, ground } }) {
       const seen = clamp((share.value - 0.1) / 0.5)
       const left = sky()
       /** From how it is in the sky to how it is on the map. */
@@ -574,6 +596,84 @@ export function createMap(view: View): WorldMap {
         for (const radius of HALO_RINGS) add(radius, { line }, 1)
       }
       if (!isShown()) return
+
+      const ambient = 1 - clamp(1 - share.value / THINGS_UNTIL)
+      if (ambient > 0) {
+        const seconds = clockNow() / 1000
+        const shipLooks = Object.values(ships)
+        for (const [worldIndex, id] of WORLD_ORDER.entries()) {
+          const at = placement(id)
+          const radius = radiusOf(id)
+          const rockCount = Math.min(16, Math.max(6, Math.round(radius * 1.8)))
+          const shipCount = Math.min(5, Math.max(2, Math.round(radius * 0.55)))
+          const sizeBoost = 1 + Math.min(0.6, radius * 0.05)
+
+          for (let i = 0; i < rockCount; i++) {
+            const list = rocks[(worldIndex + i) % rocks.length]
+            if (list === undefined) continue
+            const seed = worldIndex * 31 + i * 7 + 1
+            const inc = ((seed * 0.6180339) % 1) * Math.PI - Math.PI / 2
+            const asc = seed * GOLDEN_ANGLE
+            const speed = AMBIENT_ROCK_SPEED * (0.7 + ((seed * 0.37) % 1) * 0.6)
+            const phase = seed * 1.3 + seconds * speed
+            const lane = ((i % 3) - 1) * 0.015
+            const orbitRadius = radius * (1.06 + lane) * at.scale
+            const scale =
+              AMBIENT_ROCK_SCALE *
+              sizeBoost *
+              (0.7 + (i % 3) * 0.25) *
+              at.scale *
+              ambient
+            const plane = Quaternion.RotationAxis(
+              new Vector3(0, 0, 1),
+              inc
+            ).multiply(Quaternion.RotationAxis(new Vector3(0, 1, 0), asc))
+            const orbitQ = at.turn
+              .multiply(plane)
+              .multiply(Quaternion.RotationAxis(new Vector3(1, 0, 0), phase))
+            addInstanceAt(
+              list,
+              orbitQ,
+              at.place,
+              0,
+              orbitRadius,
+              0,
+              phase * 0.5,
+              scale
+            )
+          }
+
+          for (let i = 0; i < shipCount; i++) {
+            const look = shipLooks[(worldIndex + i) % shipLooks.length]
+            if (look === undefined) continue
+            const seed = worldIndex * 43 + i * 13 + 5
+            const inc = ((seed * 0.4142135) % 1) * Math.PI - Math.PI / 2
+            const asc = seed * GOLDEN_ANGLE + 1.1
+            const speed = AMBIENT_SHIP_SPEED * (0.8 + ((seed * 0.29) % 1) * 0.4)
+            const phase = seed * 0.9 + seconds * speed
+            const orbitRadius = radius * (1.08 + (i % 2) * 0.025) * at.scale
+            const scale = AMBIENT_SHIP_SCALE * sizeBoost * at.scale * ambient
+            const plane = Quaternion.RotationAxis(
+              new Vector3(0, 0, 1),
+              inc
+            ).multiply(Quaternion.RotationAxis(new Vector3(0, 1, 0), asc))
+            const orbitQ = at.turn
+              .multiply(plane)
+              .multiply(Quaternion.RotationAxis(new Vector3(1, 0, 0), phase))
+            // Ship shapes point along +X; local +Z is forward along the X-axis great circle.
+            addInstanceAt(
+              look.whole,
+              orbitQ,
+              at.place,
+              0,
+              orbitRadius,
+              0,
+              -Math.PI / 2,
+              scale
+            )
+          }
+        }
+      }
 
       for (const id of ALL_BODIES) {
         const { orbit, light, below } = spotOf(id)

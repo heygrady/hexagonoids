@@ -126,15 +126,15 @@ describe('the solar system', () => {
       const far = placeOf(id).subtract(centre).length()
       expect(far).toBeCloseTo(orbitOf(id).radius)
     }
-    // Brim (150s) and Amber (210s) have both been round a whole number of times after 1050 seconds.
-    setClock(1_050_000)
+    // Brim (75s) and Amber (105s) have both been round a whole number of times after 525 seconds.
+    setClock(525_000)
     for (const id of ['brim', 'amber'] as const) {
       const planet = aroundOf(id)
       if (planet === undefined) throw new Error('No planet')
       const { x, y, z } = placeOf(id).subtract(placeOf(planet))
       setClock(0)
       const start = placeOf(id).subtract(placeOf(planet))
-      setClock(1_050_000)
+      setClock(525_000)
       expect(x).toBeCloseTo(start.x)
       expect(y).toBeCloseTo(start.y)
       expect(z).toBeCloseTo(start.z)

@@ -33,8 +33,8 @@ interface Orbit {
 }
 
 /**
- * The time in the solar system, in milliseconds. It goes on with the game, whichever world that is on. It stands still in a pause and
- * while one looks at another world on the map. A new game does not set it back, so nothing in the sky ever jumps.
+ * The time in the solar system, in milliseconds. It runs continuously with the game and on the map, whichever world that is on.
+ * It stands still only in a pause. A new game does not set it back, so nothing in the sky ever jumps.
  */
 let clock = 0
 /** For tests and pictures. */
@@ -62,8 +62,8 @@ const BARE = {
     distance: 7.5,
     angle: 155,
     lean: 40,
-    round: 75,
-    spin: 75,
+    round: 30,
+    spin: 30,
   },
   grit: {
     around: 'rust',
@@ -71,8 +71,8 @@ const BARE = {
     distance: 10,
     angle: 48,
     lean: -25,
-    round: 110,
-    spin: 110,
+    round: 45,
+    spin: 45,
   },
   /** A moon of ice. */
   rime: {
@@ -81,8 +81,8 @@ const BARE = {
     distance: 20,
     angle: 105,
     lean: 10,
-    round: 240,
-    spin: 240,
+    round: 110,
+    spin: 110,
     tidallyLocked: true,
   },
   shoal: {
@@ -91,8 +91,8 @@ const BARE = {
     distance: 13,
     angle: 128,
     lean: 20,
-    round: 140,
-    spin: 140,
+    round: 65,
+    spin: 65,
     tidallyLocked: true,
   },
   /** Nearly as large as Ultima itself. */
@@ -102,8 +102,8 @@ const BARE = {
     distance: 6.5,
     angle: 62,
     lean: 15,
-    round: 100,
-    spin: 100,
+    round: 48,
+    spin: 48,
     tidallyLocked: true,
   },
 } as const satisfies Record<string, BareBody>
@@ -118,43 +118,43 @@ export const isBare = (id: BodyId): id is BareId => Object.hasOwn(BARE, id)
 
 const ORBITS: Record<BodyId, Orbit> = {
   ...BARE,
-  cinder: { distance: 19, angle: -44, lean: 0, round: 120, spin: 75 },
-  haze: { distance: 31, angle: 38, lean: 3, round: 180, spin: 100 },
-  home: { distance: 46, angle: -20, lean: 23, round: 300, spin: 45 },
+  cinder: { distance: 19, angle: -44, lean: 0, round: 48, spin: 30 },
+  haze: { distance: 31, angle: 38, lean: 3, round: 75, spin: 40 },
+  home: { distance: 46, angle: -20, lean: 23, round: 120, spin: 20 },
   pale: {
     around: 'home',
     distance: 10,
     angle: 28,
     lean: 7,
-    round: 90,
-    spin: 90,
+    round: 36,
+    spin: 36,
     tidallyLocked: true,
   },
-  rust: { distance: 66, angle: 22, lean: 25, round: 450, spin: 48 },
-  magnus: { distance: 88, angle: -8, lean: 3, round: 1080, spin: 22 },
+  rust: { distance: 66, angle: 22, lean: 25, round: 180, spin: 22 },
+  magnus: { distance: 88, angle: -8, lean: 3, round: 420, spin: 12 },
   brim: {
     around: 'magnus',
     distance: 15,
     angle: 24,
     lean: 0,
-    round: 150,
-    spin: 150,
+    round: 75,
+    spin: 75,
     tidallyLocked: true,
     rise: 20,
   },
-  halo: { distance: 118, angle: 13, lean: 27, round: 1440, spin: 25 },
+  halo: { distance: 118, angle: 13, lean: 27, round: 540, spin: 14 },
   amber: {
     around: 'halo',
     distance: 23,
     angle: -24,
     lean: 27,
-    round: 210,
-    spin: 210,
+    round: 105,
+    spin: 105,
     tidallyLocked: true,
     rise: 10,
   },
-  deep: { distance: 146, angle: -10, lean: 28, round: 1800, spin: 30 },
-  ultima: { distance: 163, angle: 5, lean: -30, round: 2160, spin: 70 },
+  deep: { distance: 146, angle: -10, lean: 28, round: 660, spin: 16 },
+  ultima: { distance: 163, angle: 5, lean: -30, round: 780, spin: 32 },
 }
 
 /** The worlds from the sun outwards, and each moon after its planet. */

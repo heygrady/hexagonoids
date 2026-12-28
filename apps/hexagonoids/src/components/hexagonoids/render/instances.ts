@@ -220,6 +220,28 @@ export function addCircle(
 }
 
 /**
+ * Like `addInstance`, shifted by `at` in scene space. Used for ambient objects orbiting distant worlds on the map.
+ */
+export function addInstanceAt(
+  list: Instances,
+  q: Rotation,
+  at: SpatialPoint,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  scale: number
+): void {
+  const i = list.count
+  addInstance(list, q, x, y, z, yaw, scale)
+  if (list.count === i) return
+  const o = i * 16
+  list.matrices[o + 12] = (list.matrices[o + 12] ?? 0) + at.x
+  list.matrices[o + 13] = (list.matrices[o + 13] ?? 0) + at.y
+  list.matrices[o + 14] = (list.matrices[o + 14] ?? 0) + at.z
+}
+
+/**
  * Add one thing to a list: turned by `yaw`, sized by `scale`, moved to `(x, y, z)`, and then carried
  * round the globe by `q`. A thing on the ground is at `(0, radius, 0)`, with the radius of the world.
  */

@@ -134,8 +134,11 @@ export interface GameFrame {
   startGame(): void
   /** Mark cells in red until the next call. */
   mark(cells: Float32Array[]): void
-  /** Work out the next picture. Call it once for each, after the engine's tick. */
-  fill(lists: Lists): void
+  /**
+   * Work out the next picture. Call it once for each, after the engine's tick.
+   * When the map is open the game clock pauses, so `elapsedMs` keeps the solar system orbiting and spinning.
+   */
+  fill(lists: Lists, elapsedMs?: number): void
 }
 
 /** Things that blink are there for the first half of each period. */
@@ -391,7 +394,7 @@ export function createFrame(
     mark(triangles) {
       marked = triangles
     },
-    fill(lists) {
+    fill(lists, elapsedMs) {
       const { bullets, now, ships } = engine.state
       const before = lastNow ?? now
       // The overseer's world goes on where it stood still, so a clock that moves backwards resets what was seen.
@@ -400,8 +403,12 @@ export function createFrame(
         scenery.debris.resetClock(before, now)
       }
       const milliseconds = Math.max(0, now - before)
+      // On the map the game clock stops stepping, so real frame elapsed time keeps the solar system orbiting and spinning.
       // Another game can have a clock that is far ahead. The moons do not jump then.
-      passTime(Math.min(milliseconds, MAX_DELTA))
+      const solarStep = map.isOpen
+        ? Math.max(0, elapsedMs ?? milliseconds)
+        : milliseconds
+      passTime(Math.min(solarStep, MAX_DELTA))
       lastNow = now
       arrivals.look(engine.state.rocks, now)
       const rocks = new Map([...engine.state.rocks, ...arrivals.leaving])

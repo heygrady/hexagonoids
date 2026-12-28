@@ -475,8 +475,8 @@ describe('from world to world', () => {
   )
 
   it('fades the name of a moon below it when that comes out from behind its planet', () => {
-    // Four seconds later it is at the left of its planet.
-    setClock(63_000)
+    // At 31.5s on a 75s orbit, Brim is just behind Magnus (175.2 deg) and crosses to the left shortly after.
+    setClock(31_500)
     const { map, fly, open, onScreen, fill } = start(worldOf('brim'))
     open()
     fly(5000)
@@ -543,6 +543,47 @@ describe('from world to world', () => {
     fly(4000)
     expect(map.isShown).toBe(false)
     expect(map.glow).toBeCloseTo(1, 2)
+  })
+
+  it('populates every playable world with ambient rocks and ships on the map', () => {
+    const view = createView(HOME, WIDTH, HEIGHT)
+    const map = createMap(view)
+    const lists = createLists()
+    const totalRocks = () => lists.rocks.reduce((sum, l) => sum + l.count, 0)
+    const totalShips = () =>
+      Object.values(lists.ships).reduce((sum, s) => sum + s.whole.count, 0)
+
+    // In normal play no ambient objects are added.
+    emptyLists(lists)
+    map.fill(lists)
+    expect(totalRocks()).toBe(0)
+    expect(totalShips()).toBe(0)
+
+    // Open the map completely.
+    for (let i = 0; i < 3; i++) nextZoom(view, true)
+    for (let i = 0; i < 600; i++) {
+      easeZoom(view, FRAME)
+      map.move(FRAME, true)
+    }
+    expect(map.things).toBe(0)
+    setClock(0)
+    emptyLists(lists)
+    map.fill(lists)
+    const rocksAtStart = totalRocks()
+    const shipsAtStart = totalShips()
+    expect(rocksAtStart).toBeGreaterThanOrEqual(WORLD_ORDER.length * 6)
+    expect(shipsAtStart).toBeGreaterThanOrEqual(WORLD_ORDER.length * 2)
+    const firstRock = lists.rocks[0]?.matrices.slice(12, 15)
+
+    // Advancing the solar system clock moves the ambient swarm.
+    passTime(2000)
+    emptyLists(lists)
+    map.fill(lists)
+    expect(totalRocks()).toBe(rocksAtStart)
+    expect(totalShips()).toBe(shipsAtStart)
+    const laterRock = lists.rocks[0]?.matrices.slice(12, 15)
+    expect(laterRock).not.toEqual(firstRock)
+    setClock(0)
   })
 
   it('goes on without a jump when the game moves to the chosen world', () => {

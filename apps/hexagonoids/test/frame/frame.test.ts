@@ -762,21 +762,27 @@ describe('a ship', () => {
 })
 
 it('moves the moons with the time of the game, and never at a stroke', () => {
-  const { state, frame, next, draw } = start()
+  const { state, frame, lists, next, draw } = start()
   setClock(100_000)
   for (let i = 0; i < 60; i++) next()
   expect(clockNow()).toBeCloseTo(101_000)
-  // In a pause, and on the map.
+  // In a pause, and when no elapsedMs is supplied.
   for (let i = 0; i < 60; i++) draw()
   expect(clockNow()).toBeCloseTo(101_000)
+  // On the map, real elapsedMs keeps the solar system orbiting and spinning even while engine.state.now is frozen.
+  for (let i = 0; i < 3; i++) nextZoom(frame.view, true)
+  const frozenNow = state.now
+  for (let i = 0; i < 60; i++) frame.fill(lists, FRAME)
+  expect(state.now).toBe(frozenNow)
+  expect(clockNow()).toBeCloseTo(102_000)
   // The next game has a clock of its own, and so has the world that an overseer comes back to.
   for (const now of [0, 600_000, 20_000]) {
     state.now = now
     frame.startGame()
     draw()
   }
-  expect(clockNow()).toBeGreaterThan(100_999)
-  expect(clockNow()).toBeLessThan(101_050)
+  expect(clockNow()).toBeGreaterThan(101_999)
+  expect(clockNow()).toBeLessThan(102_050)
   setClock(0)
 })
 

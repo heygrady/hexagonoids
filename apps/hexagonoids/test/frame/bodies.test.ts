@@ -75,8 +75,8 @@ describe('an eclipse', () => {
     Number(rigAt(id, seconds).light)
 
   it.each([
-    ['brim', 150, 1080],
-    ['amber', 210, 1440],
+    ['brim', 75, 420],
+    ['amber', 105, 540],
   ] as const)(
     'comes over %s once per synodic orbit (%d s sidereal)',
     (id, round, planetRound) => {
@@ -86,10 +86,12 @@ describe('an eclipse', () => {
       expect(Math.min(...light)).toBeCloseTo(eclipse ?? NaN)
       expect(Math.max(...light)).toBe(1)
       const dark = light.filter((left) => left < 1).length
-      expect(dark).toBeGreaterThan(12)
-      expect(dark).toBeLessThan(40)
+      expect(dark).toBeGreaterThan(6)
+      expect(dark).toBeLessThan(25)
       // It gets dark and light again, once, and not at a stroke.
-      const starts = light.filter((left, i) => left < 1 && light.at(i - 1) === 1)
+      const starts = light.filter(
+        (left, i) => left < 1 && light.at(i - 1) === 1
+      )
       expect(starts).toHaveLength(1)
       expect(starts[0]).toBeGreaterThan(0.5)
     }
@@ -157,8 +159,8 @@ describe('the shadow of a moon', () => {
   }
 
   it.each([
-    ['magnus', 'brim', 150],
-    ['halo', 'amber', 210],
+    ['magnus', 'brim', 75],
+    ['halo', 'amber', 105],
   ] as const)(
     'wanders over %s when %s is before the sun',
     (planet, moon, round) => {
@@ -171,8 +173,8 @@ describe('the shadow of a moon', () => {
         return isBefore && off < 1
       })
       // Slow enough to fly into it and out again, and gone for most of the time.
-      expect(times.length).toBeGreaterThan(10)
-      expect(times.length).toBeLessThan(round / 4)
+      expect(times.length).toBeGreaterThan(5)
+      expect(times.length).toBeLessThan(round / 3)
       expect((times.at(-1) ?? 0) - (times[0] ?? 0)).toBe(times.length - 1)
       // It is there when the moon is on the side of the sun, and the moon has its eclipse on the other one.
       const middle = times[Math.floor(times.length / 2)] ?? 0
