@@ -18,6 +18,7 @@ import {
   ROCK_SMALL_SIZE,
   SHIP_RADIUS,
   type ShipState,
+  SMALL_WORLD_RADIUS,
   type SpatialPoint,
   type World,
 } from '@heygrady/hexagonoids-engine'
@@ -278,7 +279,10 @@ export function createFrame(
     // A new ship starts where the player looks. Opponents come in from further away.
     getRegenerationPosition: (playerId) =>
       playerId === DEFAULT_PLAYER_ID ? pointUnderCamera(view) : undefined,
-    isRockOnScreen: (point) => wouldSeeRock(view, point),
+    isRockOnScreen: (point) =>
+      view.world.radius >= SMALL_WORLD_RADIUS && view.zoom === 'normal'
+        ? wouldSeeRock(view, point)
+        : false,
     verifyCollision(a, b, type) {
       if (type === 'bullet-rock') return true
       const target = place(b.id)

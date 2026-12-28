@@ -119,6 +119,15 @@ export const ARENA_ENTRY_PERIOD = 1000 * 5
 /** A new opponent's ship comes in this close to a person, in radians: on the same side of the globe. */
 export const ARENA_COMPANY_RANGE = 60 * DEG_TO_RAD
 
+/** Worlds smaller than this radius show a large share of the globe, so spawning keeps safe clearance instead of forcing off-screen placement. */
+export const SMALL_WORLD_RADIUS = 4.5
+
+/** On small worlds, new opponents stay within this angle of a person (radians) so they do not cluster on the far side. */
+export const SMALL_WORLD_COMPANY_ANGLE = 80 * DEG_TO_RAD
+
+/** Minimum safe clearance between a newly spawned rock or opponent ship and any existing ship, in radians of Home. */
+export const SAFE_SPAWN_ROOM = 10 * DEG_TO_RAD
+
 /**
  * What an opponent fires does people harm only when it was this close to one of them, in radians. It is a little less than
  * what a wide window shows up and down, so a person sees who shoots.

@@ -1,5 +1,4 @@
 import {
-  GLOBE_ROCKS,
   isWorldId,
   type World,
   type WorldId,
@@ -36,7 +35,7 @@ export const shipsOn = ({ surface }: World, level: ShipLevel): number =>
   )
 
 /** How much rock there is on the globe, counted in large ones. */
-export const ROCKS = { low: 20, medium: GLOBE_ROCKS, high: 80, max: 128 }
+export const ROCKS = { low: 24, medium: 42, high: 96, max: 144 }
 export type RockLevel = keyof typeof ROCKS
 export const ROCK_LEVELS = Object.keys(ROCKS) as RockLevel[]
 

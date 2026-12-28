@@ -84,8 +84,8 @@ export interface MapLists {
 
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
- * - all rocks of a game, should they have the same shape: on Magnus with the most rocks about 1000, and 1130 if half of them
- *   are medium and the other half small;
+ * - all rocks of a game, should they have the same shape: on Magnus with `max` (144) rocks about 477 large-rock worth,
+ *   up to ~1431 if half are medium and half small;
  * - the bullets of the overseer's world, where 60 pilots shoot at most 7 each, and the 6 sparks of each thing that they
  *   hit;
  * - a flame for each of 61 ships;
@@ -97,7 +97,7 @@ export interface MapLists {
  * - a name on the map, and a line below it.
  */
 const ROOM = {
-  rocks: 1152,
+  rocks: 1536,
   bullets: 1536,
   flames: 128,
   few: 128,

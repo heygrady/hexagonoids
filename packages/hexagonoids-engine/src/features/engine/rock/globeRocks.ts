@@ -38,12 +38,19 @@ function amountOnEarth(game: GameState): number {
 }
 
 /**
+ * Effective surface area for rock counts. Worlds as large as Home or larger scale linearly with `surface`; smaller
+ * worlds use a gentler sub-linear curve so Ultima and Pale keep rich rock presence without becoming empty.
+ */
+export const rockSurface = (surface: number): number =>
+  surface >= 1 ? surface : surface ** 0.72
+
+/**
  * How much rock there should be on the globe now, counted in large ones. For a person who is alone it grows from the start of
  * a round to its end, and never beyond `ALONE_MOST_ROCKS`. For the next round it is back at the start, already while that
- * counts down. All of that goes with the surface, so every world is as full, and gets full as fast.
+ * counts down. Large worlds scale linearly with `surface`; smaller worlds use `rockSurface`.
  */
 export const rockAmount = (game: GameState): number =>
-  amountOnEarth(game) * game.world.surface
+  amountOnEarth(game) * rockSurface(game.world.surface)
 
 /** Take rocks away, the first ones first and none that somebody looks at. Returns how much rock that was. */
 function takeAway(
@@ -64,7 +71,7 @@ function takeAway(
 
 /** Fill a new world with rocks of all sizes, all over the globe. */
 export function fillGlobe(game: GameState, rng: RNG): void {
-  const rocks = game.globeRocks * game.world.surface
+  const rocks = game.globeRocks * rockSurface(game.world.surface)
   const startRoom = closenessOn(game.world, START_ROOM)
   const ships = [...game.ships.values()]
   const isFree = (point: SpatialPoint) =>

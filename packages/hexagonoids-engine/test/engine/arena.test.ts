@@ -5,12 +5,14 @@ import {
   ARENA_GUN_RANGE,
   ARENA_KILL_VALUE,
   ARENA_RETURN_PERIOD,
+  angleOn,
   createGame,
   createOpponentPilots,
   createRulePilot,
   destroyShip,
   type EngineHooks,
   type EngineInstance,
+  findRoom,
   fireBullet,
   type GameState,
   isOpponent,
@@ -20,13 +22,16 @@ import {
   pointAround,
   resetIdCounter,
   ROCK_LARGE_SIZE,
+  SAFE_SPAWN_ROOM,
   SHIP_REGENERATION_GRACE_PERIOD,
+  SMALL_WORLD_COMPANY_ANGLE,
   spawnRock,
   type ShipState,
   type SpatialPoint,
   startArena,
   unitPointToQuaternion,
   Vector3,
+  worldOf,
 } from '../../src/index.js'
 
 const ME = 'player-1'
@@ -383,4 +388,62 @@ it('moves nothing that lives, however far away it is', () => {
   expect(farthest).toBeGreaterThan(0)
   expect(farthest).toBeLessThan(most)
   expect(gone).toBeGreaterThan(0)
+})
+
+describe('small world spawning', () => {
+  it.each(['ultima', 'pale'] as const)(
+    'keeps opponents in the player hemisphere with safe clearance on %s',
+    (id) => {
+      const world = worldOf(id)
+      const local = createGame({ seed: `small-${id}`, world })
+      local.state.rockSupply = true
+      startArena(local.state, ME, 10, local.rng, 42)
+      const me = local.state.ships.get(
+        local.state.players.get(ME)?.shipId ?? ''
+      )
+      if (me === undefined) throw new Error('No player ship')
+      const safeAngle = angleOn(world, SAFE_SPAWN_ROOM)
+      const angles: number[] = []
+      for (let ms = 0; ms < ARENA_ENTRY_PERIOD + TICK; ms += TICK) {
+        local.tick({}, TICK, {
+          verifyCollision: () => false,
+          onPlayerRegenerated: (playerId) => {
+            const ship = local.state.ships.get(
+              local.state.players.get(playerId)?.shipId ?? ''
+            )
+            if (ship === undefined) throw new Error('No opponent ship')
+            const dist = angleBetween(ship, me)
+            angles.push(dist)
+            expect(dist).toBeGreaterThan(safeAngle - 0.01)
+            expect(dist).toBeLessThan(SMALL_WORLD_COMPANY_ANGLE + 0.01)
+          },
+        })
+      }
+      expect(angles).toHaveLength(10)
+    }
+  )
+
+  it.each(['ultima', 'pale'] as const)(
+    'does not banish spawned rocks to the antipode on %s while keeping safe clearance',
+    (id) => {
+      const world = worldOf(id)
+      const local = createGame({ seed: `rocks-${id}`, world })
+      local.state.rockSupply = false
+      startArena(local.state, ME, 0, local.rng, 0)
+      const me = local.state.ships.get(
+        local.state.players.get(ME)?.shipId ?? ''
+      )
+      if (me === undefined) throw new Error('No player ship')
+      const safeAngle = angleOn(world, SAFE_SPAWN_ROOM)
+      const angles = Array.from({ length: 120 }, () =>
+        angleBetween(findRoom(local.state, local.rng, {}), me)
+      )
+      for (const dist of angles) {
+        expect(dist).toBeGreaterThan(safeAngle - 0.01)
+      }
+      const mean = angles.reduce((sum, a) => sum + a, 0) / angles.length
+      // With antipode bias (12 tries maximizing distance), mean is ~148° (~2.58 rad).
+      expect(mean).toBeLessThan((115 * Math.PI) / 180)
+    }
+  )
 })
