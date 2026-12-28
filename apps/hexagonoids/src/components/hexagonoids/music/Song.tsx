@@ -1,3 +1,8 @@
+import {
+  prepareWasmSynthEngine,
+  type WasmSynthFactory,
+} from '@heygrady/tone-rack-wasm'
+import wasmUrl from '@heygrady/tone-rack-wasm/wasm/tone_synth.wasm?url'
 import type { MusicCue, Rig } from '@heygrady/tone-session'
 import {
   createDj,
@@ -24,6 +29,7 @@ import {
   createSignal,
   untrack,
 } from 'solid-js'
+import workletUrl from './tone-synth.worklet.ts?worker&url'
 
 import {
   GLIDE_TEMPO_BARS,
@@ -114,8 +120,33 @@ const Song: Component<SongProps> = (props) => {
   const [playingRigId, setPlayingRigId] = createSignal<DjRigId>(
     dj.snapshot().current.rigId
   )
+  const [synthFactory, setSynthFactory] = createSignal<
+    WasmSynthFactory | undefined
+  >(undefined)
+  let wasmBooted = false
   let activeStation: DjStationId = initialStation
   let lastHandledBar = -1
+
+  createEffect(
+    () => props.playing,
+    (isPlaying) => {
+      if (!isPlaying || wasmBooted) return
+      if (
+        typeof window === 'undefined' ||
+        typeof AudioWorkletNode === 'undefined'
+      ) {
+        return
+      }
+      wasmBooted = true
+      void prepareWasmSynthEngine({ workletUrl, wasmUrl })
+        .then((factory) => {
+          if (factory !== undefined) setSynthFactory(() => factory)
+        })
+        .catch((error: unknown) => {
+          console.warn('WASM synth unavailable, using Web Audio:', error)
+        })
+    }
+  )
 
   createEffect(
     () => stationForTrack(props.track ?? DEFAULT_TRACK),
@@ -166,6 +197,7 @@ const Song: Component<SongProps> = (props) => {
       onStatus={handleStatus}
       onHealthEvent={handleHealthEvent}
       onKeyChange={props.onKeyChange}
+      synthFactory={synthFactory()}
     />
   )
 }
