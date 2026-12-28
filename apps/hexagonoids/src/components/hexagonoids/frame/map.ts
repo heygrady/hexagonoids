@@ -34,12 +34,12 @@ import {
 } from '../render/camera'
 import {
   addCircle,
-  addInstanceAt,
+  addColoredInstanceAt,
   type ColoredInstances,
   createColoredInstances,
   type Lists,
 } from '../render/instances'
-import { BALL_OPACITY } from '../render/lamps'
+import { BALL_OPACITY, colorOfLatitude, forThings } from '../render/lamps'
 import type { MapStand } from '../render/mapScene'
 import {
   ALL_BODIES,
@@ -140,7 +140,16 @@ const GOLDEN_ANGLE = 2.399963229728653
 /** Lift distant map cell triangles slightly above each globe surface to prevent z-fighting. */
 const AMBIENT_CELL_LIFT = 1.003
 /** Scratch capacity for collecting one world's ambient lit cell triangles before transforming. */
-const AMBIENT_CELL_SCRATCH = 1024
+const AMBIENT_CELL_SCRATCH = 4096
+/** Opacity of lit cells under ambient rocks and ships on the map so every world stays clearly readable. */
+const AMBIENT_CELL_OPACITY = Math.min(1, CELL_VISITED_OPACITY * 1.6)
+const DEGREES = 180 / Math.PI
+
+/** Per-planet and per-latitude readable colour for ambient map rocks and ships. */
+function thingColorAt(id: WorldId, localY: number): LightColor {
+  const degrees = Math.asin(Math.max(-1, Math.min(1, localY))) * DEGREES
+  return forThings(colorOfLatitude(WORLD_LIGHTS[id], degrees)).color
+}
 
 const ALWAYS_DRAWN = () => true
 const FULL_STRENGTH = () => 1
@@ -591,9 +600,16 @@ export function createMap(view: View): WorldMap {
       }
     },
     fill({
-      rocks,
-      ships,
-      map: { far, sun, circles, cells: mapCells, signs, ground },
+      map: {
+        far,
+        sun,
+        circles,
+        cells: mapCells,
+        rocks: mapRocks,
+        ships: mapShips,
+        signs,
+        ground,
+      },
     }) {
       const seen = clamp((share.value - 0.1) / 0.5)
       const left = sky()
@@ -689,7 +705,7 @@ export function createMap(view: View): WorldMap {
       if (ambient > 0) {
         const now = clockNow()
         const seconds = now / 1000
-        const shipLooks = Object.values(ships)
+        const shipLooks = Object.values(mapShips)
         for (const [worldIndex, id] of WORLD_ORDER.entries()) {
           const at = placement(id)
           const radius = radiusOf(id)
@@ -699,7 +715,7 @@ export function createMap(view: View): WorldMap {
           const worldCells = cellsOf(id)
 
           for (let i = 0; i < rockCount; i++) {
-            const list = rocks[(worldIndex + i) % rocks.length]
+            const list = mapRocks[(worldIndex + i) % mapRocks.length]
             if (list === undefined) continue
             const seed = worldIndex * 31 + i * 7 + 1
             const inc = ((seed * 0.6180339) % 1) * Math.PI - Math.PI / 2
@@ -721,9 +737,10 @@ export function createMap(view: View): WorldMap {
             const localOrbitQ = plane.multiply(
               Quaternion.RotationAxis(new Vector3(1, 0, 0), phase)
             )
-            worldCells.visit(localUpOf(localOrbitQ), now)
+            const localUp = localUpOf(localOrbitQ)
+            worldCells.visit(localUp, now)
             const orbitQ = at.turn.multiply(localOrbitQ)
-            addInstanceAt(
+            addColoredInstanceAt(
               list,
               orbitQ,
               at.place,
@@ -731,7 +748,8 @@ export function createMap(view: View): WorldMap {
               orbitRadius,
               0,
               phase * 0.5,
-              scale
+              scale,
+              thingColorAt(id, localUp.y)
             )
           }
 
@@ -752,18 +770,20 @@ export function createMap(view: View): WorldMap {
             const localOrbitQ = plane.multiply(
               Quaternion.RotationAxis(new Vector3(1, 0, 0), phase)
             )
-            worldCells.visit(localUpOf(localOrbitQ), now)
+            const localUp = localUpOf(localOrbitQ)
+            worldCells.visit(localUp, now)
             const orbitQ = at.turn.multiply(localOrbitQ)
             // Ship shapes point along +X; local +Z is forward along the X-axis great circle.
-            addInstanceAt(
-              look.whole,
+            addColoredInstanceAt(
+              look,
               orbitQ,
               at.place,
               0,
               orbitRadius,
               0,
               -Math.PI / 2,
-              scale
+              scale,
+              thingColorAt(id, localUp.y)
             )
           }
 
@@ -774,7 +794,7 @@ export function createMap(view: View): WorldMap {
             ambientScratch,
             at,
             spotOf(id).light,
-            CELL_VISITED_OPACITY * ambient
+            AMBIENT_CELL_OPACITY * ambient
           )
         }
       }

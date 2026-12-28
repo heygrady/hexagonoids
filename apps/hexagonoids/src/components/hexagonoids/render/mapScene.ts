@@ -44,6 +44,7 @@ import {
   SHADE_VERTEX,
   SIGN_VERTEX,
   SUN_FRAGMENT,
+  THING_VERTEX,
 } from './mapShaders'
 import { cellMatrices, type Point, type Shape, triangleShape } from './shapes'
 
@@ -106,6 +107,7 @@ export const ORDER = {
   shade: 180,
   far: 190,
   cells: 201,
+  things: 202,
   circles: 211,
   signs: 212,
   words: 213,
@@ -246,6 +248,14 @@ export function createMapScene(
 
   const mapCells = material('mapCells', SIGN_VERTEX)
   add('mapCells', triangleShape(), mapCells, lists.cells, ORDER.cells)
+  const mapThing = material('mapThing', THING_VERTEX, [], {
+    attributes: ['position', 'normal'],
+    needAlphaBlending: false,
+    depthWrite: true,
+  })
+  for (const list of lists.things) {
+    add(list.name, list.shape, mapThing, list, ORDER.things)
+  }
   const thin = material('circles', CIRCLE_VERTEX, [number('aspect')], {
     backFaceCulling: false,
   })

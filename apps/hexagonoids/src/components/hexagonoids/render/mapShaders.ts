@@ -28,6 +28,18 @@ export const SIGN_VERTEX = `${OUTPUT}
   return out;
 }`
 
+/** An ambient map rock or ship coloured per planet and latitude with gentle 3D shading. */
+export const THING_VERTEX = `${OUTPUT}
+@vertex fn mainVertex(input: VertexInput) -> VertexOutput {
+  var out: VertexOutput;
+  let instance = mat4x4<f32>(input.world0, input.world1, input.world2, input.world3);
+  out.position = shaderSystem.viewProjection * shaderSystem.world * instance * vec4<f32>(input.position, 1.0);
+  let normal = normalize((instance * vec4<f32>(input.normal, 0.0)).xyz);
+  let shade = 0.65 + 0.35 * abs(normal.y);
+  out.color = vec4<f32>(input.instanceColor.rgb * shade, input.instanceColor.a);
+  return out;
+}`
+
 /** Nobody sees it. It only hides what is behind it. */
 export const SHADE_VERTEX = `${OUTPUT}
 @vertex fn mainVertex(input: VertexInput) -> VertexOutput {

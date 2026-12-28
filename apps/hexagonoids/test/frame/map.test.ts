@@ -97,8 +97,14 @@ describe('without the map', () => {
     expect(fill().signs.count).toBe(0)
     // Over the poles the ground is all that one sees of Home, and no list has anything.
     lookAt(view, { x: 0, y: 1, z: 0 })
-    const { far, ...others } = fill()
-    for (const { count } of [...Object.values(far), ...Object.values(others)]) {
+    const { far, rocks, ships, things, ...others } = fill()
+    for (const { count } of [
+      ...Object.values(far),
+      ...rocks,
+      ...Object.values(ships),
+      ...things,
+      ...Object.values(others),
+    ]) {
       expect(count).toBe(0)
     }
   })
@@ -549,9 +555,10 @@ describe('from world to world', () => {
     const view = createView(HOME, WIDTH, HEIGHT)
     const map = createMap(view)
     const lists = createLists()
-    const totalRocks = () => lists.rocks.reduce((sum, l) => sum + l.count, 0)
+    const totalRocks = () =>
+      lists.map.rocks.reduce((sum, l) => sum + l.count, 0)
     const totalShips = () =>
-      Object.values(lists.ships).reduce((sum, s) => sum + s.whole.count, 0)
+      Object.values(lists.map.ships).reduce((sum, s) => sum + s.count, 0)
 
     // In normal play no ambient objects are added.
     emptyLists(lists)
@@ -573,7 +580,32 @@ describe('from world to world', () => {
     const shipsAtStart = totalShips()
     expect(rocksAtStart).toBeGreaterThanOrEqual(WORLD_ORDER.length * 6)
     expect(shipsAtStart).toBeGreaterThanOrEqual(WORLD_ORDER.length * 2)
-    const firstRock = lists.rocks[0]?.matrices.slice(12, 15)
+    // Active world white lists remain untouched by map ambient objects.
+    expect(lists.rocks.reduce((sum, l) => sum + l.count, 0)).toBe(0)
+    expect(
+      Object.values(lists.ships).reduce((sum, s) => sum + s.whole.count, 0)
+    ).toBe(0)
+    const firstRock = lists.map.rocks[0]?.matrices.slice(12, 15)
+
+    // Ambient rocks and ships receive distinct per-planet RGB colors.
+    const distinctColors = new Set<string>()
+    for (const list of lists.map.things) {
+      for (let i = 0; i < list.count; i++) {
+        const [r = 0, g = 0, b = 0, a = 0] = list.colors.subarray(
+          i * 4,
+          i * 4 + 4
+        )
+        expect(a).toBe(1)
+        expect(r).toBeGreaterThanOrEqual(0)
+        expect(r).toBeLessThanOrEqual(1)
+        expect(g).toBeGreaterThanOrEqual(0)
+        expect(g).toBeLessThanOrEqual(1)
+        expect(b).toBeGreaterThanOrEqual(0)
+        expect(b).toBeLessThanOrEqual(1)
+        distinctColors.add(`${r.toFixed(2)},${g.toFixed(2)},${b.toFixed(2)}`)
+      }
+    }
+    expect(distinctColors.size).toBeGreaterThanOrEqual(WORLD_ORDER.length)
 
     // Advancing the solar system clock moves the ambient swarm.
     passTime(2000)
@@ -581,12 +613,12 @@ describe('from world to world', () => {
     map.fill(lists)
     expect(totalRocks()).toBe(rocksAtStart)
     expect(totalShips()).toBe(shipsAtStart)
-    const laterRock = lists.rocks[0]?.matrices.slice(12, 15)
+    const laterRock = lists.map.rocks[0]?.matrices.slice(12, 15)
     expect(laterRock).not.toEqual(firstRock)
     setClock(0)
   })
 
-  it('highlights hexagonal cells on playable worlds under ambient rocks and ships', () => {
+  it('highlights hexagonal cells on every playable world under both ambient rocks and ships without hitting the cap', () => {
     const view = createView(HOME, WIDTH, HEIGHT)
     const map = createMap(view)
     const lists = createLists()
@@ -610,9 +642,31 @@ describe('from world to world', () => {
     expect(firstCount).toBeGreaterThan(WORLD_ORDER.length * 5)
     expect(firstCount).toBeLessThan(lists.map.cells.matrices.length / 16)
 
-    // Verify lit cell alpha is positive and bounded by 1, and triangles exist away from origin.
-    let maxDist = 0
-    for (let i = 0; i < firstCount; i++) {
+    // Advance over a full trail lifetime so every world builds up rock + ship trails.
+    for (let step = 0; step < 8; step++) {
+      passTime(250)
+      emptyLists(lists)
+      map.fill(lists)
+    }
+    const fullCount = lists.map.cells.count
+    const capacity = lists.map.cells.matrices.length / 16
+    expect(fullCount).toBeGreaterThan(firstCount)
+    expect(fullCount).toBeLessThan(capacity)
+
+    // Check that lit cell triangles exist near every playable world (not just Home).
+    const homePlace = placeOf('home')
+    const homeTurn = turnOf('home')
+    const countsByWorld = new Map<WorldId, number>(
+      WORLD_ORDER.map((id) => [id, 0])
+    )
+    const worldCenters = WORLD_ORDER.map((id) => ({
+      id,
+      center: placeOf(id)
+        .subtract(homePlace)
+        .applyRotationQuaternion(inverse(homeTurn)),
+      maxDist: radiusOf(id) * 1.5,
+    }))
+    for (let i = 0; i < fullCount; i++) {
       const alpha = lists.map.cells.colors[i * 4 + 3] ?? 0
       expect(alpha).toBeGreaterThan(0)
       expect(alpha).toBeLessThanOrEqual(1)
@@ -620,15 +674,17 @@ describe('from world to world', () => {
         i * 16 + 12,
         i * 16 + 15
       )
-      maxDist = Math.max(maxDist, Math.hypot(x, y, z))
+      for (const { id, center, maxDist } of worldCenters) {
+        if (Math.hypot(x - center.x, y - center.y, z - center.z) <= maxDist) {
+          countsByWorld.set(id, (countsByWorld.get(id) ?? 0) + 1)
+          break
+        }
+      }
     }
-    expect(maxDist).toBeGreaterThan(radiusOf('home') * 2)
-
-    // Advancing the clock lights additional cells as ambient objects orbit.
-    passTime(1500)
-    emptyLists(lists)
-    map.fill(lists)
-    expect(lists.map.cells.count).toBeGreaterThanOrEqual(firstCount)
+    for (const id of WORLD_ORDER) {
+      // Every world has at least 6 rocks + 2 ships => well over 30 lit cell triangles.
+      expect(countsByWorld.get(id) ?? 0).toBeGreaterThanOrEqual(30)
+    }
     setClock(0)
   })
 
