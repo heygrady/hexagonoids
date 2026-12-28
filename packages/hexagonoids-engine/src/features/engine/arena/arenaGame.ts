@@ -5,6 +5,8 @@ import {
   ARENA_COMPANY_RANGE,
   ARENA_GUN_RANGE,
   GLOBE_ROCKS,
+  SMALL_WORLD_COMPANY_ANGLE,
+  SMALL_WORLD_RADIUS,
 } from '../constants.js'
 import type { EngineHooks } from '../hooks.js'
 import { dot } from '../maths/points.js'
@@ -37,12 +39,16 @@ export function bringInOpponent(
 ): void {
   const people = game.mode === 'arena' ? findPeople(game) : []
   const centre = people[Math.floor(rng.gen() * people.length)]
+  const distance =
+    game.world.radius < SMALL_WORLD_RADIUS
+      ? Math.min(
+          angleOn(game.world, ARENA_COMPANY_RANGE),
+          SMALL_WORLD_COMPANY_ANGLE
+        )
+      : angleOn(game.world, ARENA_COMPANY_RANGE)
   const point = findRoom(game, rng, {
     clearOfRocks: true,
-    near: centre && {
-      centre,
-      distance: angleOn(game.world, ARENA_COMPANY_RANGE),
-    },
+    near: centre && { centre, distance },
     isRockOnScreen: game.mode === 'overseer' ? undefined : isRockOnScreen,
   })
   const ship = spawnShip(game, player.id, point, rng)

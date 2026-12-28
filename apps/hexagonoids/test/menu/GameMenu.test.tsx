@@ -705,10 +705,10 @@ describe('arena', () => {
   })
 
   it.each([
-    [0, 32],
-    [1, 80],
-    [2, 128],
-    [3, 20],
+    [0, 42],
+    [1, 96],
+    [2, 144],
+    [3, 24],
   ])('begins with the rocks of the %ith word', async (steps, rocks) => {
     const { state } = await start()
     openArena()
@@ -1146,7 +1146,7 @@ describe('overseer', () => {
     expect(game.state.players.size).toBe(25)
     expect(game.player().alive).toBe(false)
     expect(game.player().shipId).toBeNull()
-    expect(game.state.globeRocks).toBe(80)
+    expect(game.state.globeRocks).toBe(96)
     game.frames(400)
     expect(game.state.ships.size).toBeGreaterThan(15)
     expect(game.player().shipId).toBeNull()
@@ -1166,7 +1166,7 @@ describe('overseer', () => {
     press('Enter')
     // 1 viewer slot + 36 pilots on Home at Max.
     expect(state.players.size).toBe(37)
-    expect(state.globeRocks).toBe(128)
+    expect(state.globeRocks).toBe(144)
     press('Escape')
     click('Leave')
     click('Arena')

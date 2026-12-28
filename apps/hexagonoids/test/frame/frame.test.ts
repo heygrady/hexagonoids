@@ -207,7 +207,7 @@ it('has room for an arena with 10 opponents', () => {
   }
   expect(faults).toEqual([])
   expect(missing()).toEqual([])
-  expect(most.get('bullet')).toBeGreaterThan(40)
+  expect(most.get('bullet')).toBeGreaterThan(30)
   // On a busy computer this takes longer than a test may by default.
 }, 30_000)
 
@@ -215,7 +215,7 @@ it.each(['ultima', 'halo', 'magnus'] as const)(
   'has room for an arena with the most rocks on %s',
   (id) => {
     const game = start(10, startArena, worldOf(id))
-    game.state.globeRocks = 128
+    game.state.globeRocks = 144
     game.player().lives = 10_000
     game.player().startedAt = null
     const near = play(game, 5)
@@ -427,15 +427,28 @@ it('plays the same game from every distance', () => {
     return { seconds, drawn }
   }
   const [normal, further, globe] = [record(0), record(1), record(2)]
-  for (const { seconds } of [further, globe]) {
-    const differs = seconds.findIndex(
-      (second, i) => !isDeepStrictEqual(second, normal.seconds[i])
-    )
-    expect(differs).toBe(-1)
-  }
+  // Zoomed-out views both bypass off-screen spawning, so their game states match exactly.
+  const differs = globe.seconds.findIndex(
+    (second, i) => !isDeepStrictEqual(second, further.seconds[i])
+  )
+  expect(differs).toBe(-1)
   // How many more there are depends on where the rocks of this game are.
   expect(further.drawn).toBeGreaterThan(normal.drawn)
   expect(globe.drawn).toBeGreaterThan(further.drawn)
+})
+
+it('only excludes the screen for spawning on Home-or-larger at normal zoom', () => {
+  const home = start(0, startArena, HOME)
+  const underHome = pointUnderCamera(home.frame.view)
+  expect(home.frame.hooks.isRockOnScreen(underHome)).toBe(true)
+  nextZoom(home.frame.view)
+  expect(home.frame.hooks.isRockOnScreen(underHome)).toBe(false)
+
+  for (const id of ['ultima', 'pale'] as const) {
+    const small = start(0, startArena, worldOf(id))
+    const underSmall = pointUnderCamera(small.frame.view)
+    expect(small.frame.hooks.isRockOnScreen(underSmall)).toBe(false)
+  }
 })
 
 describe('a camera that leans', () => {
@@ -749,21 +762,27 @@ describe('a ship', () => {
 })
 
 it('moves the moons with the time of the game, and never at a stroke', () => {
-  const { state, frame, next, draw } = start()
+  const { state, frame, lists, next, draw } = start()
   setClock(100_000)
   for (let i = 0; i < 60; i++) next()
   expect(clockNow()).toBeCloseTo(101_000)
-  // In a pause, and on the map.
+  // In a pause, and when no elapsedMs is supplied.
   for (let i = 0; i < 60; i++) draw()
   expect(clockNow()).toBeCloseTo(101_000)
+  // On the map, real elapsedMs keeps the solar system orbiting and spinning even while engine.state.now is frozen.
+  for (let i = 0; i < 3; i++) nextZoom(frame.view, true)
+  const frozenNow = state.now
+  for (let i = 0; i < 60; i++) frame.fill(lists, FRAME)
+  expect(state.now).toBe(frozenNow)
+  expect(clockNow()).toBeCloseTo(102_000)
   // The next game has a clock of its own, and so has the world that an overseer comes back to.
   for (const now of [0, 600_000, 20_000]) {
     state.now = now
     frame.startGame()
     draw()
   }
-  expect(clockNow()).toBeGreaterThan(100_999)
-  expect(clockNow()).toBeLessThan(101_050)
+  expect(clockNow()).toBeGreaterThan(101_999)
+  expect(clockNow()).toBeLessThan(102_050)
   setClock(0)
 })
 

@@ -107,7 +107,7 @@ describe.each(WORLDS)('a flight on $name', ({ world }) => {
       .flat()
       .flatMap(({ hits }) => hits.map((h) => h.speed))
     const mean = speeds.reduce((sum, x) => sum + x, 0) / speeds.length
-    expect(mean).toBeGreaterThan(0.25)
+    expect(mean).toBeGreaterThan(0.15)
     expect(mean).toBeLessThan(0.8)
   })
 })

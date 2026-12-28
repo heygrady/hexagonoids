@@ -46,6 +46,12 @@ export interface ShapeInstances extends Instances {
   readonly shape: Shape
 }
 
+/** A shape drawn with a per-instance RGBA colour (used for ambient rocks and ships on the map). */
+export interface ColoredShapeInstances extends ColoredInstances {
+  readonly name: string
+  readonly shape: Shape
+}
+
 /** Everything that changes from one frame to the next, apart from the camera and the light. */
 export interface Lists {
   /** One for each shape that a rock can have. */
@@ -78,14 +84,22 @@ export interface MapLists {
   readonly sun: BallInstances
   /** Circles in thin lines, flat on the ground. See `addCircle`. */
   readonly circles: ColoredInstances
+  /** Lit H3 cells under ambient orbiting rocks and ships on playable worlds. */
+  readonly cells: ColoredInstances
+  /** Ambient rocks orbiting each playable world on the map, coloured per planet and latitude. */
+  readonly rocks: ColoredShapeInstances[]
+  /** Ambient ships orbiting each playable world on the map, coloured per planet and latitude. */
+  readonly ships: Record<ShipLook, ColoredShapeInstances>
+  /** All ambient rock and ship lists above, in one row. */
+  readonly things: ColoredShapeInstances[]
   /** The triangles of words. */
   readonly signs: ColoredInstances
 }
 
 /**
  * Room for each list. A thing that does not fit is left out, so these are more than there can be:
- * - all rocks of a game, should they have the same shape: on Magnus with the most rocks about 1000, and 1130 if half of them
- *   are medium and the other half small;
+ * - all rocks of a game, should they have the same shape: on Magnus with `max` (144) rocks about 477 large-rock worth,
+ *   up to ~1431 if half are medium and half small;
  * - the bullets of the overseer's world, where 60 pilots shoot at most 7 each, and the 6 sparks of each thing that they
  *   hit;
  * - a flame for each of 61 ships;
@@ -97,7 +111,7 @@ export interface MapLists {
  * - a name on the map, and a line below it.
  */
 const ROOM = {
-  rocks: 1152,
+  rocks: 1536,
   bullets: 1536,
   flames: 128,
   few: 128,
@@ -105,6 +119,9 @@ const ROOM = {
   words: 3072,
   markers: 1024,
   circles: 32,
+  mapCells: 24_576,
+  mapRocks: 256,
+  mapShips: 64,
   signs: 1024,
 }
 
@@ -112,7 +129,7 @@ export function createInstances(room: number): Instances {
   return { matrices: new Float32Array(room * 16), count: 0 }
 }
 
-const createColoredInstances = (room: number): ColoredInstances => ({
+export const createColoredInstances = (room: number): ColoredInstances => ({
   ...createInstances(room),
   colors: new Float32Array(room * 4).fill(1),
 })
@@ -133,6 +150,16 @@ export function createLists(): Lists {
     whole: add(look, whole, ROOM.few),
     pieces: pieces.map((piece, i) => add(`${look}-${i}`, piece, ROOM.few)),
   })
+  const mapThings: ColoredShapeInstances[] = []
+  const addMapThing = (name: string, shape: Shape, room: number) => {
+    const list: ColoredShapeInstances = {
+      ...createColoredInstances(room),
+      name,
+      shape,
+    }
+    mapThings.push(list)
+    return list
+  }
 
   return {
     rocks: ROCKS.map((rock, i) => add(`rock-${i}`, rock, ROOM.rocks)),
@@ -152,14 +179,27 @@ export function createLists(): Lists {
       sun: createBall(),
       ground: createBall(),
       circles: createColoredInstances(ROOM.circles),
+      cells: createColoredInstances(ROOM.mapCells),
+      rocks: ROCKS.map((rock, i) =>
+        addMapThing(`map-rock-${i}`, rock, ROOM.mapRocks)
+      ),
+      ships: Object.fromEntries(
+        Object.entries(SHIPS).map(([look, { whole }]) => [
+          look,
+          addMapThing(`map-ship-${look}`, whole, ROOM.mapShips),
+        ])
+      ) as MapLists['ships'],
+      things: mapThings,
       signs: createColoredInstances(ROOM.signs),
     },
   }
 }
 
 export function emptyLists({ white, cells, words, markers, map }: Lists): void {
-  for (const list of [...white, ...Object.values(map.far)]) list.count = 0
-  for (const list of [map.ground, map.sun, map.circles, map.signs])
+  for (const list of [...white, ...Object.values(map.far), ...map.things]) {
+    list.count = 0
+  }
+  for (const list of [map.ground, map.sun, map.circles, map.cells, map.signs])
     list.count = 0
   cells.count = 0
   words.count = 0
@@ -216,6 +256,48 @@ export function addCircle(
   list.matrices.set([front, after, before, line, fade], i * 16 + 3)
   list.matrices[i * 16 + 11] = band
   list.matrices.set([x, y, z], i * 16 + 12)
+  list.colors.set([red, green, blue, opacity], i * 4)
+}
+
+/**
+ * Like `addInstance`, shifted by `at` in scene space. Used for ambient objects orbiting distant worlds on the map.
+ */
+export function addInstanceAt(
+  list: Instances,
+  q: Rotation,
+  at: SpatialPoint,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  scale: number
+): void {
+  const i = list.count
+  addInstance(list, q, x, y, z, yaw, scale)
+  if (list.count === i) return
+  const o = i * 16
+  list.matrices[o + 12] = (list.matrices[o + 12] ?? 0) + at.x
+  list.matrices[o + 13] = (list.matrices[o + 13] ?? 0) + at.y
+  list.matrices[o + 14] = (list.matrices[o + 14] ?? 0) + at.z
+}
+
+/**
+ * Like `addInstanceAt`, also writing per-instance RGBA color for map ambient rocks and ships.
+ */
+export function addColoredInstanceAt(
+  list: ColoredInstances,
+  q: Rotation,
+  at: SpatialPoint,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  scale: number,
+  [red, green, blue, opacity = 1]: readonly [number, number, number, number?]
+): void {
+  const i = list.count
+  addInstanceAt(list, q, at, x, y, z, yaw, scale)
+  if (list.count === i) return
   list.colors.set([red, green, blue, opacity], i * 4)
 }
 
