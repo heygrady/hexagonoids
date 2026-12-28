@@ -233,4 +233,19 @@ describe('the light on the ground', () => {
     // A bare moon has the light of its planet, but would look like a small copy of it with those.
     expect(having('bands')).toEqual(['magnus'])
   })
+
+  it('keeps active-planet lighting geostationary as the planet orbits and spins', () => {
+    for (const id of ['cinder', 'rust', 'magnus', 'halo'] as const) {
+      const start = rigAt(id, 0)
+      const later = rigAt(id, 90)
+      expect(later.spot).toEqual(start.spot)
+      expect(later.power).toBe(start.power)
+      expect(later.strength).toBe(start.strength)
+      expect(later.axis).toEqual(start.axis)
+      expect(later.north).toEqual(start.north)
+      expect(later.south).toEqual(start.south)
+      expect(later.middle).toEqual(start.middle)
+      expect(later.light).toBe(1)
+    }
+  })
 })

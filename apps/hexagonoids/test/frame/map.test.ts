@@ -272,8 +272,8 @@ describe('the flight', () => {
     expect(Math.max(...steps)).toBeLessThan(3)
   })
 
-  it.each(['brim', 'amber'] as const)(
-    'comes down to %s without a jump, while that goes round its planet',
+  it.each(['rust', 'brim', 'amber'] as const)(
+    'comes down to %s without a jump, while it moves along its orbit',
     (id) => {
       const { view, map, fly, open } = start()
       const goOn = (milliseconds: number) => {
@@ -458,7 +458,6 @@ describe('from world to world', () => {
         }
         const here = map.stand()?.place ?? Vector3.Zero()
         const fromPlanet = beside(placeIn(far[planet]), radiusOf(planet))
-        const fromHalo = beside(placeIn(far.halo), radiusOf('halo'))
         const fromMoon = beside(here, radiusOf(moon))
         const size = -fromMoon(onScreen(here))
         expect(fromPlanet(onScreen(here))).toBeGreaterThan(size * 0.9)
@@ -467,7 +466,6 @@ describe('from world to world', () => {
           const matrices = signs.matrices.subarray(i * 16)
           const letter = onScreen(placeIn({ matrices }))
           expect(fromPlanet(letter)).toBeGreaterThan(0)
-          expect(fromHalo(letter)).toBeGreaterThan(0)
           expect(fromMoon(letter)).toBeGreaterThan(0)
           expect(Math.abs(letter.x)).toBeLessThan(0.95)
         }

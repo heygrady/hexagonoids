@@ -106,7 +106,7 @@ describe('the solar system', () => {
     expect(z).toBeCloseTo(-Math.sin(angle) * radius)
   })
 
-  it('moves two moons with the time, and nothing else', () => {
+  it('moves every planet and moon along its orbit with time', () => {
     const before = new Map(BODIES.map((id) => [id, placeOf(id)]))
     const moved = () =>
       BODIES.filter((id) => {
@@ -118,17 +118,100 @@ describe('the solar system', () => {
     passTime(10_000)
     passTime(10_000)
     expect(clockNow()).toBe(20_000)
-    expect(moved()).toEqual(['brim', 'amber'])
+    expect(moved()).toEqual(BODIES)
     expect(BODIES.filter(goesRound)).toEqual(['brim', 'amber'])
-    for (const id of moved()) {
+    for (const id of BODIES) {
       const planet = aroundOf(id)
-      if (planet === undefined) throw new Error('No planet')
-      const far = placeOf(id).subtract(placeOf(planet)).length()
+      const centre = planet === undefined ? Vector3.Zero() : placeOf(planet)
+      const far = placeOf(id).subtract(centre).length()
       expect(far).toBeCloseTo(orbitOf(id).radius)
     }
-    // Both have been round after 20 minutes, a whole number of times.
+    // Brim and Amber have both been round a whole number of times after 20 minutes.
     setClock(1_200_000)
-    expect(moved()).toEqual([])
+    for (const id of ['brim', 'amber'] as const) {
+      const planet = aroundOf(id)
+      if (planet === undefined) throw new Error('No planet')
+      const { x, y, z } = placeOf(id).subtract(placeOf(planet))
+      setClock(0)
+      const start = placeOf(id).subtract(placeOf(planet))
+      setClock(1_200_000)
+      expect(x).toBeCloseTo(start.x)
+      expect(y).toBeCloseTo(start.y)
+      expect(z).toBeCloseTo(start.z)
+    }
+  })
+
+  it('spins every body around its leaned axis without wobbling', () => {
+    const poles = new Map(
+      BODIES.map((id) => [id, Vector3.Up().applyRotationQuaternion(turnOf(id))])
+    )
+    const equators = new Map(
+      BODIES.map((id) => [
+        id,
+        new Vector3(1, 0, 0).applyRotationQuaternion(turnOf(id)),
+      ])
+    )
+    passTime(25_000)
+    for (const id of BODIES) {
+      const poleNow = Vector3.Up().applyRotationQuaternion(turnOf(id))
+      const poleBefore = poles.get(id)
+      expect(poleNow.x).toBeCloseTo(poleBefore?.x ?? NaN)
+      expect(poleNow.y).toBeCloseTo(poleBefore?.y ?? NaN)
+      expect(poleNow.z).toBeCloseTo(poleBefore?.z ?? NaN)
+
+      const eqNow = new Vector3(1, 0, 0).applyRotationQuaternion(turnOf(id))
+      const eqBefore = equators.get(id)
+      expect(
+        eqNow.subtract(eqBefore ?? Vector3.Zero()).length()
+      ).toBeGreaterThan(0.05)
+      // Equatorial point stays orthogonal to the tilted pole.
+      expect(Vector3.Dot(eqNow, poleNow)).toBeCloseTo(0)
+    }
+  })
+
+  it('orders planet orbital periods from fastest inside to slowest outside', () => {
+    const isMoon = (id: WorldId) => MOONS.some(([moon]) => moon === id)
+    const planets = WORLD_ORDER.filter((id) => !isMoon(id))
+    const speeds = planets.map((id) => {
+      setClock(0)
+      const a = orbitOf(id).angle
+      setClock(10_000)
+      return orbitOf(id).angle - a
+    })
+    for (let i = 1; i < speeds.length; i++) {
+      expect(speeds[i]).toBeLessThan(speeds[i - 1] ?? 0)
+    }
+  })
+
+  it('keeps tidally locked moons facing their parent planet throughout their orbit', () => {
+    for (const id of [
+      'pale',
+      'brim',
+      'amber',
+      'rime',
+      'shoal',
+      'thule',
+    ] as const) {
+      const planet = aroundOf(id)
+      if (planet === undefined) throw new Error('No planet')
+      const toPlanetFlat = () => {
+        const toPlanet = placeOf(planet).subtract(placeOf(id))
+        return new Vector3(toPlanet.x, 0, toPlanet.z).normalize()
+      }
+      // Remove the fixed Z tilt to isolate the moon's Y-axis spin quaternion.
+      setClock(0)
+      const tilt = turnOf(id)
+      const tiltBack = new Quaternion(-tilt.x, -tilt.y, -tilt.z, tilt.w)
+      const localFace = toPlanetFlat()
+      for (const seconds of [0, 30, 75, 120, 180, 240, 300]) {
+        setClock(seconds * 1000)
+        const spinOnly = tiltBack.multiply(turnOf(id))
+        const facing = localFace.applyRotationQuaternion(spinOnly)
+        // Inclined orbits (brim/amber) exhibit small optical libration in longitude.
+        const minDot = id === 'brim' || id === 'amber' ? 0.99 : 0.99999
+        expect(Vector3.Dot(facing, toPlanetFlat())).toBeGreaterThan(minDot)
+      }
+    }
   })
 
   it('has nothing that lies on its side', () => {
