@@ -4,6 +4,7 @@ import {
   killPlayer,
   startArena,
   startNextRound,
+  startOverseer,
 } from '@heygrady/hexagonoids-engine'
 import { expect, it } from 'vite-plus/test'
 
@@ -59,4 +60,38 @@ it('watches the best pilot until that one is lost too, and then the next', () =>
 
   startNextRound(state, ME, { x: 0, y: 1, z: 0 }, engine.rng)
   expect(watched()).toBeUndefined()
+})
+
+it('in Watch mode immediately follows the highest-scoring pilot and switches after crash delay', () => {
+  const engine = createGame({ seed: 'watch-overseer' })
+  const { state } = engine
+  startOverseer(state, ME, 3, engine.rng)
+  for (let ms = 0; ms < 6000; ms += 16) {
+    engine.tick({}, 16, { verifyCollision: () => false })
+  }
+  const player = (id: string) => {
+    const found = state.players.get(id)
+    if (found === undefined) throw new Error(`No ${id}`)
+    return found
+  }
+  player('opponent-1').score = 400
+  player('opponent-2').score = 1200
+  player('opponent-3').score = 800
+
+  const watch = createWatch()
+  const watched = () => watch(state)?.playerId
+  expect(watched()).toBe('opponent-2')
+
+  // Stays on the same pilot even when another overtakes it.
+  player('opponent-1').score = 3000
+  state.now += 5000
+  expect(watched()).toBe('opponent-2')
+
+  // After crash, waits CRASH_MS on the wreck before switching to the new leader.
+  destroyShip(state, player('opponent-2').shipId ?? '')
+  player('opponent-2').alive = false
+  state.now += CRASH_MS - 1
+  expect(watched()).toBeUndefined()
+  state.now += 1
+  expect(watched()).toBe('opponent-1')
 })

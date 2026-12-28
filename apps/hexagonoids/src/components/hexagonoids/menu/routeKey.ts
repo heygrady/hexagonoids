@@ -112,6 +112,8 @@ export function routeKey(
       if (press.repeat || control === 'fire') return { to: 'nobody' }
       return { to: 'map', go: control === 'thrust' ? 'down' : control }
     }
+    // Watch mode has no player ship to fly.
+    if (screen.game === 'overseer') return { to: 'nobody' }
     // A key that was already down when a menu closed must be pressed again.
     return { to: press.repeat ? 'nobody' : 'ship' }
   }

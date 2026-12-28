@@ -170,7 +170,13 @@ export function step(
   }
 
   // 8. Bring in rocks
-  if (state.rockSupply) supplyGlobe(state, rng, hooks?.isRockOnScreen)
+  if (state.rockSupply) {
+    supplyGlobe(
+      state,
+      rng,
+      state.mode === 'overseer' ? undefined : hooks?.isRockOnScreen
+    )
+  }
 }
 
 /**

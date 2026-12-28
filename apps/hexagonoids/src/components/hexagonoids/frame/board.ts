@@ -87,9 +87,10 @@ export function createBoard() {
     fill(pen: Pen, state: GameState, picture: BoardPicture): void {
       const { glides, height, isAway, isCovered, milliseconds, news } = picture
       const { isCampaign } = picture
-      const isDue = roundStage(state) === 'board'
+      const isWatch = state.mode === 'overseer'
+      const isDue = !isWatch && roundStage(state) === 'board'
       const isResult = isDue && !isCovered && !isAway
-      const lines = scoreLines(state, isResult && !isCampaign)
+      const lines = scoreLines(state, isWatch || (isResult && !isCampaign))
       if (isResult !== isOpen) {
         isOpen = isResult
         // In a pause no time passes, so nothing can glide.
@@ -115,18 +116,20 @@ export function createBoard() {
       const appeared = after(since, APPEAR_MS)
 
       const hasNames = lines.some(({ from }) => from !== undefined)
-      const width = mix(WIDTH, hasNames ? WIDTH_WITH_NAME : WIDTH, grown)
+      const namesShown = isWatch && hasNames ? 1 : open
+      const width = mix(WIDTH, hasNames ? WIDTH_WITH_NAME : WIDTH, namesShown)
 
       for (const [i, line] of lines.entries()) {
         const { from, id, isAway, isMain, mark, score } = line
         const rank = ranks.get(id) ?? i
-        const above = isMain ? rank : mix(i, rank, open)
+        const above = isWatch ? line.place : isMain ? rank : mix(i, rank, open)
         const bottom = top - size - above * size * PITCH
         const style = {
           size,
-          opacity: isMain
-            ? appeared
-            : left * mix(isAway ? AWAY : OPACITY, OPACITY, open),
+          opacity:
+            isMain && !isWatch
+              ? appeared
+              : left * mix(isAway ? AWAY : OPACITY, OPACITY, open),
           bold: isMain ? BOLD : 1,
         }
         pen.words(String(score), RIGHT, bottom, { ...style, tabular: true })
@@ -142,11 +145,11 @@ export function createBoard() {
         const x = RIGHT - (width - SHIP.half) * size
         const ship = { ...style, size: size * SHIP.size }
         pen.ship(mark.ship, x, bottom + size / 2, ship)
-        const label = isMain && hasNames ? 'You' : from
-        if (label === undefined || open === 0) continue
+        const label = isMain && !isWatch && hasNames ? 'You' : from
+        if (label === undefined || namesShown === 0) continue
         const start = RIGHT - (width - NAME.left) * size
         const middle = bottom + (size * (1 - NAME.size)) / 2
-        const name = { ...style, size: size * NAME.size, opacity: open }
+        const name = { ...style, size: size * NAME.size, opacity: namesShown }
         pen.wordsFrom(label, start, middle, name)
       }
       const listed = lines.length * size * PITCH

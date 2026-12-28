@@ -98,9 +98,9 @@ export interface MapLists {
  */
 const ROOM = {
   rocks: 1152,
-  bullets: 1024,
-  flames: 64,
-  few: 32,
+  bullets: 1536,
+  flames: 128,
+  few: 128,
   cells: 12_288,
   words: 3072,
   markers: 1024,

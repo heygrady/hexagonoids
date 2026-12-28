@@ -74,12 +74,18 @@ export const nextEnvoys = (count: number): ColonyId[] =>
 export function sendEnvoys({ players }: Pick<GameState, 'players'>): void {
   const seats = [...players.values()].filter(({ opponent }) => opponent)
   const { line } = current()
-  const going = line.splice(0, seats.length)
-  for (const [i, world] of going.entries()) {
-    const seat = seats[i]
-    if (seat !== undefined) seat.from = world
+  if (seats.length <= line.length) {
+    const going = line.splice(0, seats.length)
+    for (const [i, world] of going.entries()) {
+      const seat = seats[i]
+      if (seat !== undefined) seat.from = world
+    }
+    line.push(...going)
+  } else {
+    for (const [i, seat] of seats.entries()) {
+      seat.from = line[i % line.length] ?? 'home'
+    }
   }
-  line.push(...going)
   save()
 }
 

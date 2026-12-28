@@ -1,5 +1,6 @@
 import {
   copyGame,
+  destroyShip,
   type EngineInstance,
   type GameCopy,
   type GameState,
@@ -42,6 +43,17 @@ export function createLivingWorlds(first: World) {
       const copy = copies.get(last.id)
       if (copy === undefined) {
         startOverseer(state, DEFAULT_PLAYER_ID, ships, rng, rocks)
+        // Watch mode has no player ship: the viewer follows the top pilot.
+        const viewer = state.players.get(DEFAULT_PLAYER_ID)
+        if (viewer !== undefined) {
+          if (viewer.shipId !== null) {
+            destroyShip(state, viewer.shipId)
+            viewer.shipId = null
+          }
+          viewer.alive = false
+          viewer.lives = 0
+          viewer.startedAt = null
+        }
         return
       }
       startFromCopy(state, copy)

@@ -26,8 +26,8 @@ import { countdownOf, roundStage } from './roundFlow'
 import { areSameLines, type ScoreLine, scoreLines } from './scoreLines'
 
 /** A round has a name, and so has the world of an envoy. Another opponent is only one line in a list of them. */
-const wordsOf = ({ from, isMain, mark, score }: ScoreLine) =>
-  ['words' in mark ? mark.words : isMain ? 'You' : from, score]
+const wordsOf = ({ from, isMain, mark, score }: ScoreLine, isWatch: boolean) =>
+  ['words' in mark ? mark.words : isMain && !isWatch ? 'You' : from, score]
     .filter((part) => part !== undefined)
     .join(' ')
 
@@ -79,10 +79,11 @@ export const Scoreboard: Component = () => {
 
   onPicture(() => {
     const { state } = engine
-    const isOpen = roundStage(state) === 'board'
-    // The overseer watches over too many for a list.
-    const isRanked = isOpen && !isCampaign()
-    const now = state.mode === 'arena' ? scoreLines(state, isRanked) : []
+    const isWatch = state.mode === 'overseer'
+    const isOpen = !isWatch && roundStage(state) === 'board'
+    const isRanked = isWatch || (isOpen && !isCampaign())
+    const now =
+      state.mode === 'arena' || isWatch ? scoreLines(state, isRanked) : []
     if (!areSameLines(shown, now)) {
       shown = now
       setLines(now)
@@ -116,7 +117,9 @@ export const Scoreboard: Component = () => {
                 each={lines().toSorted((a, b) => a.place - b.place)}
                 keyed={false}
               >
-                {(line) => <li>{wordsOf(line())}</li>}
+                {(line) => (
+                  <li>{wordsOf(line(), engine.state.mode === 'overseer')}</li>
+                )}
               </For>
             </ul>
             <Show when={isOpen() && isCampaign()}>

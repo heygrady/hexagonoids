@@ -68,6 +68,15 @@ describe('during a game', () => {
     expect(route(screenAt('paused'), key)).toEqual({ to: 'page' })
   })
 
+  it('ignores flight keys in Watch mode when not on the map, while keeping V and Escape', () => {
+    const watching = screenAt('playing', 'overseer')
+    for (const key of ['ArrowLeft', 'd', 'W', ' ']) {
+      expect(route(watching, key)).toEqual({ to: 'nobody' })
+    }
+    expect(route(watching, 'v')).toEqual({ to: 'view' })
+    expect(route(watching, 'Escape')).toEqual({ to: 'back' })
+  })
+
   it('flies from world to world on the map', () => {
     const go = (key: string, press: Partial<KeyPress> = {}) =>
       route(screenAt('playing', 'overseer'), key, { onMap: true, ...press })

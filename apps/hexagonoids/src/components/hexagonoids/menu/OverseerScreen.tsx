@@ -4,24 +4,24 @@ import { BackRow } from './BackRow'
 import { useGameScreen } from './GameScreenProvider'
 import { MenuRow, MenuWord } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
-import { ROCK_LEVELS, SHIP_COUNTS } from './settings'
+import { ROCK_LEVELS, SHIP_LEVELS } from './settings'
 import { useSettings } from './SettingsProvider'
 
-/** Before the player goes to the overseer's world. Another choice changes the world that is there, and starts no new one. */
+/** Before the player goes to watch a world. Another choice changes the world that is there, and starts no new one. */
 export const OverseerScreen: Component = () => {
   const { send } = useGameScreen()
   const { settings, change } = useSettings()
 
   return (
-    <MenuScreen title="Overseer">
+    <MenuScreen title="Watch">
       <div class="game-menu-rows">
         <MenuRow
-          label="Play"
+          label="Begin"
           onChoose={() => send({ type: 'start', game: 'overseer' })}
         />
         <MenuWord
           label="Ships"
-          words={SHIP_COUNTS}
+          words={SHIP_LEVELS}
           value={settings().ships}
           onChange={(ships) => change({ ships })}
         />

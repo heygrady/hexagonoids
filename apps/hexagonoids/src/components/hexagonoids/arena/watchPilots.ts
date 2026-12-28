@@ -30,7 +30,18 @@ export function createWatch(): (state: GameState) => ShipState | undefined {
   let lostAt = 0
 
   return (state) => {
-    const { endedAt, nextRoundAt, now } = state
+    const { endedAt, mode, nextRoundAt, now } = state
+    if (mode === 'overseer') {
+      const ship = shipOf(state, watched)
+      if (ship !== undefined) {
+        lostAt = now
+        return ship
+      }
+      if (watched !== undefined && now - lostAt < CRASH_MS) return undefined
+      watched = findBest(state)
+      if (watched !== undefined) lostAt = now
+      return shipOf(state, watched)
+    }
     if (endedAt === null || state.rounds.length === 0 || nextRoundAt !== null) {
       watched = undefined
       return undefined

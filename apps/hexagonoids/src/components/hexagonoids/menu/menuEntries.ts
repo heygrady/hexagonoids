@@ -31,7 +31,7 @@ export function mainMenuEntries(
             event: { type: 'open', sub: 'campaign' } as const,
           },
           {
-            label: 'Overseer',
+            label: 'Watch',
             event: { type: 'open', sub: 'overseer' } as const,
           },
         ]),

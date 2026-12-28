@@ -50,9 +50,9 @@ describe('who can fly', () => {
     }
   })
 
-  it('is the population of the world for its overseer, and in a campaign', () => {
-    expect(crewsOf('overseer', 'home')).toEqual(GOALS)
-    expect(nextCrews('overseer', 'home', 30)).toEqual(GOALS)
+  it('uses colony envoys on Home in Watch mode, and the local population on colonies and campaigns', () => {
+    expect(crewsOf('overseer', 'home')).toEqual(COLONY_IDS)
+    expect(nextCrews('overseer', 'home', 24)).toEqual(COLONY_IDS)
     expect(crewsOf('overseer', 'magnus')).toEqual(['magnus'])
     expect(nextCrews('overseer', 'magnus', 30)).toEqual(['magnus'])
     expect(crewsOf('campaign', 'pale')).toEqual(['pale'])
