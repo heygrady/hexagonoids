@@ -157,7 +157,11 @@ export function aimTrack(
   return { ...WORLD_TRACKS[worldId], tempoBars }
 }
 
-/** Map a Hexagonoids menu or planet track choice onto an infinite DJ station. */
+/**
+ * Map a Hexagonoids menu or planet track choice onto an infinite DJ station.
+ * TODO: switch `cinder`/`halo` -> `'solar-flare'` and `brim`/`rust` -> `'forge-dark'`
+ * once the next `@heygrady/tone-session` release publishes them.
+ */
 export function stationForTrack(track: TrackChoice): DjStationId {
   switch (track.sheet) {
     case 'velvet-1':
@@ -196,18 +200,39 @@ export function crowdAround(state: GameState, place: SpatialPoint): number {
   return rocks + SHIP * Math.max(0, ships - 1)
 }
 
+/** Intentional DJ transition style when switching between game contexts. */
+export function transitionStyleForContext(
+  prevContext: TrackContext | undefined,
+  nextContext: TrackContext
+): 'riser-drop' | 'ambient-bridge' | 'filter-wash' | undefined {
+  if (prevContext === undefined || prevContext === nextContext) return undefined
+  if (nextContext === 'playing') return 'riser-drop'
+  if (nextContext === 'map') return 'filter-wash'
+  return 'ambient-bridge'
+}
+
 /**
  * Selects a semantic `MusicCue` for the Music Director (`@heygrady/tone-session`).
- * Subtle and music-first: menus stay calm, pauses breathe, and gameplay moves
- * smoothly between cruise, build, and peak based on nearby crowd.
+ * Subtle and music-first with gentle hysteresis so waves breathe without chattering:
+ * - Enter `build` at crowd >= 6, drop back to `cruise` at <= 4.
+ * - Enter `peak` at crowd >= 14, drop back to `build` at <= 11.
  */
 export function aimCue(
   isPlaying: boolean,
   paused: boolean,
-  crowd: number
+  crowd: number,
+  prevCue?: MusicCue
 ): MusicCue {
   if (paused) return 'breather'
   if (!isPlaying) return 'calm'
+  if (prevCue === 'peak') {
+    if (crowd > 11) return 'peak'
+    return crowd > 4 ? 'build' : 'cruise'
+  }
+  if (prevCue === 'build') {
+    if (crowd >= 14) return 'peak'
+    return crowd > 4 ? 'build' : 'cruise'
+  }
   if (crowd >= 14) return 'peak'
   if (crowd >= 6) return 'build'
   return 'cruise'
