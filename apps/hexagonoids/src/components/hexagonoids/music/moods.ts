@@ -6,6 +6,7 @@ import {
   type WorldId,
 } from '@heygrady/hexagonoids-engine'
 import type { MusicCue } from '@heygrady/tone-session'
+import type { DjStationId } from '@heygrady/tone-session/dj'
 
 /** What the music can feel, each from 0 to 1. */
 export interface Moods {
@@ -154,6 +155,33 @@ export function aimTrack(
     return { ...MAP_TRACK, tempoBars }
   }
   return { ...WORLD_TRACKS[worldId], tempoBars }
+}
+
+/** Map a Hexagonoids menu or planet track choice onto an infinite DJ station. */
+export function stationForTrack(track: TrackChoice): DjStationId {
+  switch (track.sheet) {
+    case 'velvet-1':
+    case 'orbit-1':
+    case 'drift-1':
+    case 'abyss-1':
+      return 'deep-space'
+    case 'midnight-1':
+    case 'neon-rain-1':
+    case 'mist-1':
+      return 'nightdrive-radio'
+    case 'pulse-song-1':
+      return 'outrun-arcade'
+    case 'nightdrive-1':
+    case 'horizon-song-1':
+    case 'starway-1':
+    case 'crown-1':
+    case 'circuit-1':
+    case 'forge-1':
+    case 'ember-1':
+      return 'tron-grid'
+    default:
+      return 'synthwave-fm'
+  }
 }
 
 /** How much is going on around a place. The ship right there is the player's, and does not count. */
