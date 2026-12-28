@@ -13,6 +13,7 @@ import {
 } from '@heygrady/tone-session/rigs'
 import {
   Soundtrack,
+  type SoundtrackProps,
   type SoundtrackStatus,
 } from '@heygrady/tone-session/soundtrack'
 import { nightdrivePack } from '@heygrady/tone-song/packs'
@@ -55,6 +56,31 @@ const DEFAULT_TRACK: TrackChoice = {
 }
 
 const BARS_PER_TRACK = 48
+
+type AudioHealthHandler = NonNullable<SoundtrackProps['onHealthEvent']>
+
+const MAX_HEALTH_LOG = 50
+
+const handleHealthEvent: AudioHealthHandler = (event) => {
+  if (typeof window !== 'undefined') {
+    const win = window as Window & {
+      __hexagonoidsAudioHealth?: unknown[]
+    }
+    const log = win.__hexagonoidsAudioHealth ?? []
+    log.unshift(event)
+    if (log.length > MAX_HEALTH_LOG) log.length = MAX_HEALTH_LOG
+    win.__hexagonoidsAudioHealth = log
+  }
+  if (
+    event.kind === 'nan-poison' ||
+    event.kind === 'silent-dropout' ||
+    event.kind === 'audio-error'
+  ) {
+    console.error('[audio-monitor]', event.kind, event)
+  } else if (event.kind !== 'recovered') {
+    console.warn('[audio-monitor]', event.kind, event)
+  }
+}
 
 const RIG_BY_ID: Readonly<Record<DjRigId, Rig>> = {
   nightdrive,
@@ -137,6 +163,7 @@ const Song: Component<SongProps> = (props) => {
       moods={props.moods}
       volume={props.volume ?? 0}
       onStatus={handleStatus}
+      onHealthEvent={handleHealthEvent}
       onKeyChange={props.onKeyChange}
     />
   )

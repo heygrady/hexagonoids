@@ -82,6 +82,20 @@ export function useGameSounds(
   const lastShots = new WeakMap<ShipState, number>()
   let lastNow = 0
   let lastWorld = engine.state.world
+  let wasThrusting = false
+  let wasOtherThrusting = false
+
+  const stopEngines = () => {
+    if (wasThrusting) {
+      wasThrusting = false
+      release('thruster')
+    }
+    if (wasOtherThrusting) {
+      wasOtherThrusting = false
+      release('other-thruster')
+    }
+    releaseEngines()
+  }
   onPicture(() => {
     const { endedAt, mode, now, players, ships, world } = engine.state
     // The clock goes back when the overseer returns to a world, or comes to another one. The shots in the air are old then.
@@ -112,10 +126,18 @@ export function useGameSounds(
       }
     }
 
-    if (isThrusting && isOn()) hold('thruster')
-    else release('thruster')
-    if (isOtherThrusting && isOn()) hold('other-thruster')
-    else release('other-thruster')
+    const wantThrust = isThrusting && isOn()
+    if (wantThrust !== wasThrusting) {
+      wasThrusting = wantThrust
+      if (wantThrust) hold('thruster')
+      else release('thruster')
+    }
+    const wantOtherThrust = isOtherThrusting && isOn()
+    if (wantOtherThrust !== wasOtherThrusting) {
+      wasOtherThrusting = wantOtherThrust
+      if (wantOtherThrust) hold('other-thruster')
+      else release('other-thruster')
+    }
   })
 
   // There are no pictures in a pause or out of view, so nothing above lets go of the engines then.
@@ -123,8 +145,8 @@ export function useGameSounds(
   createEffect(
     () => paused() || !inView() || !isOn(),
     (isSilent) => {
-      if (isSilent) releaseEngines()
+      if (isSilent) stopEngines()
     }
   )
-  onCleanup(releaseEngines)
+  onCleanup(stopEngines)
 }

@@ -56,15 +56,17 @@ export class MusicRoomNode extends ToneAudioNode {
     this.loudness = new Follower({ context, smoothing: DIP_GLIDE })
     this.dip = new WaveShaper({
       context,
-      mapping: (level: number) =>
-        Math.min(1, Math.max(0, level) / LOUD) * DEEPEST_DIP,
+      mapping: (level: number) => {
+        const safe = Number.isFinite(level) ? level : 0
+        return Math.min(1, Math.max(0, safe) / LOUD) * DEEPEST_DIP
+      },
       length: 1025,
     })
     // Its gain is added to the one of the output, which stays 1.
     this.down = new Gain({ context, gain: -1 })
     this.loudness.chain(this.dip, this.down)
     this.down.connect(this.output.gain)
-    this.input.gain.rampTo(1, FADE_IN)
+    safeRamp(this.input.gain, 1, FADE_IN)
   }
 
   /** Make room for what comes out of a node. Returns what ends that. */
@@ -88,7 +90,14 @@ export class MusicRoomNode extends ToneAudioNode {
 
   override dispose(): this {
     super.dispose()
-    for (const node of [this.filter, this.loudness, this.dip, this.down]) {
+    for (const node of [
+      this.input,
+      this.output,
+      this.filter,
+      this.loudness,
+      this.dip,
+      this.down,
+    ]) {
       node.dispose()
     }
     return this
