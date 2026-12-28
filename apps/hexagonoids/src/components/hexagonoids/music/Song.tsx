@@ -84,7 +84,11 @@ const Song: Component<SongProps> = (props) => {
     barsPerTrack: BARS_PER_TRACK,
   })
   const [djSnap, setDjSnap] = createSignal(dj.snapshot())
+  const [playingRigId, setPlayingRigId] = createSignal<DjRigId>(
+    dj.snapshot().current.rigId
+  )
   let activeStation: DjStationId = initialStation
+  let lastHandledBar = -1
 
   createEffect(
     () => stationForTrack(props.track ?? DEFAULT_TRACK),
@@ -97,7 +101,7 @@ const Song: Component<SongProps> = (props) => {
   )
 
   const activeRig = createMemo<Rig>(
-    () => RIG_BY_ID[djSnap().current.rigId] ?? nightdrive
+    () => RIG_BY_ID[playingRigId()] ?? nightdrive
   )
   const playlist = createMemo(() => [
     djSnap().current.sheet,
@@ -105,6 +109,14 @@ const Song: Component<SongProps> = (props) => {
   ])
 
   const handleStatus = (status: SoundtrackStatus) => {
+    const snap = djSnap()
+    if (status.activeSheet === snap.current.sheet.name) {
+      setPlayingRigId((prev) =>
+        prev === snap.current.rigId ? prev : snap.current.rigId
+      )
+    }
+    if (status.bar === lastHandledBar) return
+    lastHandledBar = status.bar
     if (dj.onBar(status.bar)) {
       setDjSnap(dj.snapshot())
     }
@@ -119,6 +131,7 @@ const Song: Component<SongProps> = (props) => {
       transitionStyle={djSnap().current.transitionStyle}
       seed={djSnap().current.seed}
       playing={props.playing}
+      fade={1.5}
       tempoBars={props.track?.tempoBars}
       cue={props.cue}
       moods={props.moods}
