@@ -15,7 +15,11 @@ import {
   worldOf,
 } from '@heygrady/hexagonoids-engine'
 
-import { SPOTLIGHT_HEIGHT } from '../constants'
+import {
+  ROCK_LARGE_SCALE,
+  SHIP_SCALE,
+  SPOTLIGHT_HEIGHT,
+} from '../constants'
 import {
   type CameraPlace,
   FIELD_OF_VIEW,
@@ -124,8 +128,9 @@ const RING_BANDS = [
 const THINGS_UNTIL = 0.3
 
 /** Ambient distant rocks and ships orbiting every playable world on the map. */
-const AMBIENT_ROCK_SCALE = 0.3
-const AMBIENT_SHIP_SCALE = 0.36
+/** Ambient rock and ship scales on the solar-system map, anchored to real engine shape scales. */
+const AMBIENT_ROCK_SCALE = ROCK_LARGE_SCALE * 1.6
+const AMBIENT_SHIP_SCALE = SHIP_SCALE * 2.2
 const AMBIENT_ROCK_SPEED = 0.22
 const AMBIENT_SHIP_SPEED = 0.45
 const GOLDEN_ANGLE = 2.399963229728653
