@@ -15,6 +15,7 @@ import {
   Loading,
   onCleanup,
   Show,
+  untrack,
 } from 'solid-js'
 
 import { useEngine } from '../engine/EngineProvider'
@@ -59,7 +60,10 @@ const GameStingers: Component<{
   let nextId = 0
 
   const fire = (kind: StingerKind) => {
-    if (!props.playing || !Number.isFinite(props.volume)) return
+    const canPlay = untrack(
+      () => props.playing && Number.isFinite(props.volume)
+    )
+    if (!canPlay) return
     nextId += 1
     setTrigger({ kind, id: nextId })
   }
