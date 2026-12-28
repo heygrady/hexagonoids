@@ -85,8 +85,8 @@ describe('the corner', () => {
     }
   )
 
-  it('is there for the overseer too, who has no score and no board', () => {
-    const { state, hud, draw } = start()
+  it('is there in Watch mode too, which has no player score and shows the opponent board', () => {
+    const { state, hud, draw } = start({ opponents: 0 })
     state.mode = 'overseer'
     expect(draw()).toEqual([])
     hud.notes.corner = ['7 generations']

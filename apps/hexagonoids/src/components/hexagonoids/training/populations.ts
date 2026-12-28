@@ -46,6 +46,7 @@ export function crewsOf(
   world: WorldId
 ): readonly PopulationId[] {
   if (game === 'arena') return COLONY_IDS
+  if (game === 'overseer' && world === 'home') return COLONY_IDS
   return isColony(world) ? [world] : GOAL_NAMES
 }
 

@@ -3,6 +3,7 @@ import {
   type GameState,
   hasNextRound,
   HOME,
+  isOpponent,
   pointsOf,
   ROUND_COUNTDOWN,
   startArena,
@@ -48,6 +49,7 @@ import { pointUnderCamera } from '../frame/view'
 import { rowOf, sendEnvoys } from '../league/league'
 import { createLivingWorlds } from '../overseer/livingWorld'
 import { recordCampaignGame } from '../telemetry/recordCampaignGame'
+import { isColony } from '../worlds/colonies'
 import { createHighScores, type HighScores, type ScoreList } from './highScores'
 import {
   type GameType,
@@ -155,12 +157,20 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     sendEnvoys(state)
   }
 
-  /** The overseer's world. */
+  /** The watched world. On Home, envoys of all colonies compete in a never-ending tournament. */
   const enterWorld = (state: GameState) => {
     const { ships: chosen, overseerRocks } = settings()
     const ships = shipsOn(state.world, chosen)
     const rocks = rocksOfWorld(chosen, overseerRocks)
     worlds.enter(state, { ships, rocks }, engine.rng)
+    if (
+      state.world.id === HOME.id &&
+      [...state.players.values()].some(
+        (player) => isOpponent(player) && !isColony(player.from)
+      )
+    ) {
+      sendEnvoys(state)
+    }
     setOverseen(state.world.id)
   }
 

@@ -8,6 +8,9 @@ import { lookOf } from '../ship/lookOf'
 import type { ShipLook } from '../ship/shipShapes'
 import { roundStage } from './roundFlow'
 
+/** Maximum number of pilots shown on the Watch mode leaderboard. */
+export const MAX_WATCH_BOARD = 10
+
 /** One line on the scoreboard: a player, or a round of a player who is alone. */
 export interface ScoreLine {
   id: string
@@ -52,6 +55,22 @@ function roundLines(state: GameState): ScoreLine[] {
  */
 export function scoreLines(state: GameState, ranked = false): ScoreLine[] {
   const players = [...state.players.values()]
+  if (state.mode === 'overseer') {
+    const opponents = players
+      .filter(isOpponent)
+      .toSorted((a, b) => b.score - a.score)
+      .slice(0, MAX_WATCH_BOARD)
+    const haveEnvoys = opponents.some(({ from }) => from !== state.world.id)
+    return opponents.map((player, i) => ({
+      id: player.id,
+      mark: { ship: lookOf(player) },
+      ...(haveEnvoys && { from: WORLDS[player.from].name }),
+      score: player.score,
+      isAway: !player.alive,
+      isMain: i === 0,
+      place: i,
+    }))
+  }
   if (!players.some(isOpponent)) return roundLines(state)
   const shown = [
     ...players.filter(isOpponent),

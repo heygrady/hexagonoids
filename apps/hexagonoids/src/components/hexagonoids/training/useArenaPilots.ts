@@ -1,3 +1,4 @@
+import { worldOf } from '@heygrady/hexagonoids-engine'
 import type { StaticExecutor } from '@neat-evolution/executor'
 import { createEffect, createMemo, createSignal, flush } from 'solid-js'
 
@@ -6,6 +7,7 @@ import { onTick } from '../engine/FrameProvider'
 import { clearLeague } from '../league/league'
 import { useGameScreen } from '../menu/GameScreenProvider'
 import { gameWithPilots, isStartScreen } from '../menu/screenState'
+import { shipsOn } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { type ArenaPilots, createArenaPilots } from './arenaPilots'
 import { type FleetProgress, type Progress, together } from './fleet'
@@ -39,7 +41,7 @@ export function useProgress(): () => Progress | undefined {
     const world = worldOfGame(game)
     if (game === 'campaign') return crewsOf(game, world)
     const { opponents, ships } = settings()
-    const others = game === 'arena' ? opponents : Number(ships)
+    const others = game === 'arena' ? opponents : shipsOn(worldOf(world), ships)
     return nextCrews(game, world, others)
   }
   return () => together(fleetProgress(), crews())

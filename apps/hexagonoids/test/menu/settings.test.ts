@@ -20,8 +20,8 @@ const FIRST: GameSettings = {
   arenaWorld: 'home',
   opponents: 8,
   rocks: 'medium',
-  ships: '30',
-  overseerRocks: 'medium',
+  ships: 'high',
+  overseerRocks: 'high',
   campaignRocks: 'high',
   lastGame: 'arena',
 }
@@ -39,7 +39,7 @@ it('remembers what the player changes', () => {
     arenaWorld: 'rust',
     opponents: 0,
     rocks: 'high',
-    ships: '10',
+    ships: 'low',
     overseerRocks: 'low',
     campaignRocks: 'max',
     lastGame: 'overseer',
@@ -74,20 +74,26 @@ it.each([
   expect(loadSettings()).toEqual(FIRST)
 })
 
-it('keeps what is good', () => {
+it('keeps what is good and migrates legacy ship counts', () => {
   const text = '{"sound":false,"rocks":12,"ships":"10"}'
   stubStorage(new Map([[SETTINGS_KEY, text]]))
-  expect(loadSettings()).toEqual({ ...FIRST, sound: false, ships: '10' })
+  expect(loadSettings()).toEqual({ ...FIRST, sound: false, ships: 'low' })
+
+  stubStorage(new Map([[SETTINGS_KEY, '{"ships":"30"}']]))
+  expect(loadSettings().ships).toBe('med')
+
+  stubStorage(new Map([[SETTINGS_KEY, '{"ships":"60"}']]))
+  expect(loadSettings().ships).toBe('max')
 })
 
-it('has more rock for a crowd of ships, but no swarm', () => {
+it('has more rock for a max crowd of ships, but no swarm', () => {
   const levels = ['low', 'medium', 'high', 'max'] as const
-  for (const ships of ['10', '30'] as const) {
+  for (const ships of ['low', 'med', 'high'] as const) {
     expect(levels.map((level) => rocksOfWorld(ships, level))).toEqual([
       20, 32, 80, 128,
     ])
   }
-  expect(levels.map((level) => rocksOfWorld('60', level))).toEqual([
+  expect(levels.map((level) => rocksOfWorld('max', level))).toEqual([
     28, 45, 80, 128,
   ])
 })
@@ -98,14 +104,19 @@ it('works when storage is blocked', () => {
   expect(loadSettings()).toEqual(FIRST)
 })
 
-it('takes the ships of the overseer as they are on Home, and fewer on a small world', () => {
-  const [pale, magnus] = [worldOf('pale'), worldOf('magnus')]
-  const ships = (['10', '30', '60'] as const).map((chosen) =>
-    [HOME, pale, magnus].map((world) => shipsOn(world, chosen))
+it('balances ships by territory per ship across Ultima, Pale, Home, and Magnus', () => {
+  const [ultima, pale, magnus] = [
+    worldOf('ultima'),
+    worldOf('pale'),
+    worldOf('magnus'),
+  ]
+  const ships = (['low', 'med', 'high', 'max'] as const).map((level) =>
+    [ultima, pale, HOME, magnus].map((world) => shipsOn(world, level))
   )
   expect(ships).toEqual([
-    [10, 3, 33],
-    [30, 8, 60],
-    [60, 16, 60],
+    [2, 2, 8, 26],
+    [3, 4, 16, 53],
+    [5, 6, 24, 79],
+    [7, 10, 36, 96],
   ])
 })

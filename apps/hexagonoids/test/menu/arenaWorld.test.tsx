@@ -128,8 +128,8 @@ it('has the chosen world behind the menu, with its light and as much rock as fit
   // It also changes when the player comes back to this screen from a game somewhere else.
   click('Next World')
   click('Back')
-  click('Overseer')
-  click('Play')
+  click('Watch')
+  click('Begin')
   press('Escape')
   click('Leave')
   expect(state.world.id).toBe('home')

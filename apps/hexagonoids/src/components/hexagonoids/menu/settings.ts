@@ -14,14 +14,26 @@ export const SETTINGS_KEY = 'hexagonoids:settings'
 export const FEWEST_OPPONENTS = 0
 export const MOST_OPPONENTS = 10
 
-/** How many ships the overseer's world can have. With 30, each has about a screen of the globe for itself. */
-export const SHIP_COUNTS = ['10', '30', '60'] as const
-export type ShipCount = (typeof SHIP_COUNTS)[number]
-const MOST_SHIPS = 60
+/** Density levels for ships in Watch mode, balanced by territory per ship across planet sizes. */
+export const SHIP_LEVELS = ['low', 'med', 'high', 'max'] as const
+export type ShipLevel = (typeof SHIP_LEVELS)[number]
+const MIN_WATCH_SHIPS = 2
+const MOST_SHIPS = 96
 
-/** How many ships that is on a world. They are all over the globe, so a giant would need more than there can be. */
-export const shipsOn = ({ surface }: World, chosen: ShipCount): number =>
-  Math.max(1, Math.min(MOST_SHIPS, Math.round(Number(chosen) * surface)))
+/** Minimum territory per ship in Home-globe surface units. */
+export const TERRITORY_PER_SHIP: Record<ShipLevel, number> = {
+  low: 1 / 8,
+  med: 1 / 16,
+  high: 1 / 24,
+  max: 1 / 36,
+}
+
+/** How many ships that is on a world, preserving leopard-territory balance across sizes. */
+export const shipsOn = ({ surface }: World, level: ShipLevel): number =>
+  Math.max(
+    MIN_WATCH_SHIPS,
+    Math.min(MOST_SHIPS, Math.round(surface / TERRITORY_PER_SHIP[level]))
+  )
 
 /** How much rock there is on the globe, counted in large ones. */
 export const ROCKS = { low: 20, medium: GLOBE_ROCKS, high: 80, max: 128 }
@@ -29,11 +41,11 @@ export type RockLevel = keyof typeof ROCKS
 export const ROCK_LEVELS = Object.keys(ROCKS) as RockLevel[]
 
 /**
- * How much rock there is in the overseer's world. A crowd of 60 ships gets more with Low and Medium, so that the globe looks as
+ * How much rock there is in Watch mode. A max crowd of ships gets more with Low and Medium, so that the globe looks as
  * full of rocks as of ships. It does not get twice as much, and High and Max stay as they are: more would be a swarm.
  */
-export const rocksOfWorld = (ships: ShipCount, level: RockLevel): number =>
-  ships === '60' && ROCKS[level] < ROCKS.high
+export const rocksOfWorld = (ships: ShipLevel, level: RockLevel): number =>
+  ships === 'max' && ROCKS[level] < ROCKS.high
     ? Math.round(ROCKS[level] * 1.4)
     : ROCKS[level]
 
@@ -90,8 +102,8 @@ export interface GameSettings {
   opponents: number
   /** How full of rocks the arena is. A player who is alone starts with so many, and more and more come. */
   rocks: RockLevel
-  /** How many ships live in the overseer's world. */
-  ships: ShipCount
+  /** How many ships live in Watch mode. */
+  ships: ShipLevel
   /** How full of rocks that world is. */
   overseerRocks: RockLevel
   /** How full of rocks every world of the campaign is. */
@@ -108,8 +120,8 @@ const DEFAULT_SETTINGS: GameSettings = {
   arenaWorld: 'home',
   opponents: 8,
   rocks: 'medium',
-  ships: '30',
-  overseerRocks: 'medium',
+  ships: 'high',
+  overseerRocks: 'high',
   campaignRocks: 'high',
   lastGame: 'arena',
 }
@@ -129,8 +141,20 @@ const isNumberOfOpponents = (value: unknown): value is number =>
 const isRockLevel = (value: unknown): value is RockLevel =>
   typeof value === 'string' && Object.hasOwn(ROCKS, value)
 
-const isShipCount = (value: unknown): value is ShipCount =>
-  SHIP_COUNTS.some((count) => count === value)
+const LEGACY_SHIP_COUNTS: Record<string, ShipLevel> = {
+  '10': 'low',
+  '30': 'med',
+  '60': 'max',
+}
+
+const isShipLevel = (value: unknown): value is ShipLevel =>
+  SHIP_LEVELS.some((level) => level === value)
+
+const readShipLevel = (value: unknown): ShipLevel | undefined => {
+  if (isShipLevel(value)) return value
+  if (typeof value === 'string') return LEGACY_SHIP_COUNTS[value]
+  return undefined
+}
 
 const isGame = (value: unknown): value is GameType =>
   value === 'arena' || value === 'campaign' || value === 'overseer'
@@ -158,7 +182,7 @@ export function loadSettings(): GameSettings {
     arenaWorld: isWorldId(arenaWorld) ? arenaWorld : other.arenaWorld,
     opponents: isNumberOfOpponents(opponents) ? opponents : other.opponents,
     rocks: isRockLevel(rocks) ? rocks : other.rocks,
-    ships: isShipCount(ships) ? ships : other.ships,
+    ships: readShipLevel(ships) ?? other.ships,
     overseerRocks: isRockLevel(overseerRocks)
       ? overseerRocks
       : other.overseerRocks,

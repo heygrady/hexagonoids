@@ -82,8 +82,7 @@ export function createHudDrawing(): HudDrawing {
       if (player?.startedAt != null && mode !== 'overseer') {
         drawScore(pen, player)
       }
-      // The overseer watches over too many for a board.
-      if (mode === 'arena') {
+      if (mode === 'arena' || mode === 'overseer') {
         board.fill(pen, state, { ...notes, height, milliseconds })
       }
       drawCorner(pen, corner, height)

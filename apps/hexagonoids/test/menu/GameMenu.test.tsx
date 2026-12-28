@@ -337,7 +337,7 @@ describe('pause', () => {
 
   it('is the main menu, with Resume and End game in place of the games', async () => {
     await start()
-    const main = ['Arena', 'Campaign', 'Overseer', 'High scores', 'Settings']
+    const main = ['Arena', 'Campaign', 'Watch', 'High scores', 'Settings']
     expect(rows().slice(0, 5)).toEqual(main)
     play()
     press('Escape')
@@ -734,14 +734,14 @@ describe('arena', () => {
     expect(row('Arena')).toHaveFocus()
   })
 
-  it('is where the menu starts, unless the overseer was there last', async () => {
+  it('is where the menu starts, unless Watch was there last', async () => {
     await start()
     expect(row('Arena')).toHaveFocus()
-    click('Overseer')
-    click('Play')
+    click('Watch')
+    click('Begin')
     cleanUpGame()
     await start()
-    expect(row('Overseer')).toHaveFocus()
+    expect(row('Watch')).toHaveFocus()
 
     click('Arena')
     click('Play')
@@ -1134,44 +1134,46 @@ describe('overseer', () => {
   it('has a short screen, where one key starts the game', async () => {
     const game = await start()
     openOverseer()
-    expect(title()).toBe('Overseer')
-    expect(row('Play')).toHaveFocus()
-    expect(word('Ships')).toHaveAttribute('aria-valuetext', '30')
-    expect(word('Rocks')).toHaveAttribute('aria-valuetext', 'Medium')
+    expect(title()).toBe('Watch')
+    expect(row('Begin')).toHaveFocus()
+    expect(word('Ships')).toHaveAttribute('aria-valuetext', 'High')
+    expect(word('Rocks')).toHaveAttribute('aria-valuetext', 'High')
 
     press(' ')
     expect(menuIsOpen()).toBe(false)
     expect(game.state.mode).toBe('overseer')
-    expect(game.state.players.size).toBe(31)
-    expect(game.state.globeRocks).toBe(32)
+    // 1 viewer slot (no ship) + 24 pilots on Home at High.
+    expect(game.state.players.size).toBe(25)
+    expect(game.player().alive).toBe(false)
+    expect(game.player().shipId).toBeNull()
+    expect(game.state.globeRocks).toBe(80)
     game.frames(400)
-    // Some are lost by now, and nothing has happened to the overseer.
-    expect(game.state.ships.size).toBeGreaterThan(20)
-    expect(game.player().alive).toBe(true)
+    expect(game.state.ships.size).toBeGreaterThan(15)
+    expect(game.player().shipId).toBeNull()
   })
 
   it('remembers the ships and the rocks, and leaves those of the arena alone', async () => {
     await start()
     openOverseer()
     click('Next Ships')
-    click('Previous Rocks')
+    click('Next Rocks')
 
     cleanUpGame()
     const { state } = await start()
     openOverseer()
-    expect(word('Ships')).toHaveAttribute('aria-valuetext', '60')
-    expect(word('Rocks')).toHaveAttribute('aria-valuetext', 'Low')
+    expect(word('Ships')).toHaveAttribute('aria-valuetext', 'Max')
+    expect(word('Rocks')).toHaveAttribute('aria-valuetext', 'Max')
     press('Enter')
-    expect(state.players.size).toBe(61)
-    // Low is 20, and a crowd has more.
-    expect(state.globeRocks).toBe(28)
+    // 1 viewer slot + 36 pilots on Home at Max.
+    expect(state.players.size).toBe(37)
+    expect(state.globeRocks).toBe(128)
     press('Escape')
     click('Leave')
     click('Arena')
     expect(word('Rocks')).toHaveAttribute('aria-valuetext', 'Medium')
   })
 
-  it('shows no score and no lives', async () => {
+  it('shows no player score or lives, and shows the top-10 opponent scoreboard', async () => {
     const game = await start()
     play()
     game.frames()
@@ -1180,21 +1182,21 @@ describe('overseer', () => {
     click('End game')
     press('Escape')
 
-    click('Overseer')
+    click('Watch')
     press('Enter')
-    // The first picture is still where the title was.
     game.frames(2)
-    expect(game.lists.words.count).toBe(0)
-    expect(screen.queryByRole('list', { name: 'Opponents' })).toBeNull()
+    expect(screen.getByRole('list', { name: 'Opponents' })).toBeInTheDocument()
+    const items = within(
+      screen.getByRole('list', { name: 'Opponents' })
+    ).getAllByRole('listitem')
+    expect(items).toHaveLength(10)
   })
 
   it('goes on in the same world after another game', async () => {
     const game = await start()
     openOverseer()
     press(' ')
-    down('ArrowUp')
     game.frames(400)
-    up('ArrowUp')
     const { now } = game.state
     const places = placesIn(game)
 
@@ -1203,7 +1205,7 @@ describe('overseer', () => {
     click('Leave')
     // No result, and the menu is on the row where the world is.
     expect(title()).toBe('Hexagonoids')
-    expect(row('Overseer')).toHaveFocus()
+    expect(row('Watch')).toHaveFocus()
     expect(screen.queryByText(/^Score/)).toBeNull()
     expect(game.state.players.size).toBe(0)
     game.frames(50)
@@ -1214,7 +1216,7 @@ describe('overseer', () => {
     press('Escape')
     click('End game')
     press('Escape')
-    click('Overseer')
+    click('Watch')
     press('Enter')
     expect(game.state.now).toBe(now)
     expect(placesIn(game)).toEqual(places)
@@ -1231,11 +1233,12 @@ describe('overseer', () => {
     press('Escape')
     click('Leave')
 
-    click('Overseer')
+    click('Watch')
     click('Previous Ships')
     click('Next Rocks')
-    click('Play')
-    expect(game.state.players.size).toBe(11)
+    click('Begin')
+    // 1 viewer slot + 16 pilots on Home at Med.
+    expect(game.state.players.size).toBe(17)
     const after = placesIn(game).map(({ id }) => id)
     expect(after.length).toBeGreaterThan(20)
     expect(after.filter((id) => !before.has(id))).toEqual([])
@@ -1276,7 +1279,8 @@ describe('overseer', () => {
       press('ArrowUp')
       expect(state.world.id).toBe('rust')
       expect(state.mode).toBe('overseer')
-      expect(game.player().alive).toBe(true)
+      expect(game.player().alive).toBe(false)
+      expect(game.player().shipId).toBeNull()
       game.frames(150)
       expect(chosen()).toBe('')
       const camera = game.lastCommit()?.[0].camera
@@ -1311,14 +1315,12 @@ describe('overseer', () => {
 
     it('has the pilots of each world on it, with the same workers', async () => {
       const game = await openMap()
-      expect(mocks.newest.mock.calls.flat().sort()).toEqual([
-        'generalist',
-        'hunter',
-        'miner',
-      ])
+      expect(mocks.newest.mock.calls.flat().sort()).toEqual(
+        [...COLONY_IDS].sort()
+      )
       press('ArrowRight', 'ArrowUp')
       expect(game.state.world.id).toBe('pale')
-      expect(mocks.newest).toHaveBeenLastCalledWith('pale')
+      expect(mocks.newest).toHaveBeenCalledWith('pale')
       await vi.waitFor(() => {
         game.frames(1)
         expect([...mocks.evolving.keys()]).toEqual(['pale'])
@@ -1352,7 +1354,7 @@ describe('overseer', () => {
       press('Escape')
       click('End game')
       press('Escape')
-      click('Overseer')
+      click('Watch')
       press('Enter')
       expect(game.state.world.id).toBe('pale')
       expect(game.state.now).toBe(now)
@@ -1375,24 +1377,20 @@ describe('overseer', () => {
     const { startPopulations, closePopulations } = mocks
     stubStorage()
     const { frames } = await start()
-    click('Overseer')
+    click('Watch')
     expect(startPopulations).toHaveBeenCalledOnce()
     press('Enter')
     frames()
-    expect([...mocks.evolving.keys()].sort()).toEqual([
-      'generalist',
-      'hunter',
-      'miner',
-    ])
+    expect([...mocks.evolving.keys()].sort()).toEqual([...COLONY_IDS].sort())
     act(() => {
-      for (const goal of ['generalist', 'hunter', 'miner']) {
-        mocks.reportGeneration(goal, {
+      for (const colony of COLONY_IDS) {
+        mocks.reportGeneration(colony, {
           champion: { generation: 5, fitness: 0 },
           elapsedMs: 100,
         })
       }
     })
-    expect(screen.getByText('15 generations')).toBeInTheDocument()
+    expect(screen.getByText('50 generations')).toBeInTheDocument()
 
     press('Escape')
     expect(mocks.evolving.size).toBe(0)

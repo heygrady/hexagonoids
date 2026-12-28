@@ -378,7 +378,10 @@ export function createFrame(
         moveTo(view, world)
         scenery = createScenery(world)
       }
-      const ship = ownShip()
+      const ship =
+        ownShip() ??
+        watch(engine.state) ??
+        engine.state.ships.values().next().value
       if (ship !== undefined) lookAt(view, ship)
     },
     mark(triangles) {
