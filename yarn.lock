@@ -1229,7 +1229,8 @@ __metadata:
     "@heygrady/telemetry": "workspace:^"
     "@heygrady/tictactoe-demo": "workspace:^"
     "@heygrady/tictactoe-environment": "workspace:^"
-    "@heygrady/tone-session": "npm:^1.1.6"
+    "@heygrady/tone-rack-wasm": "npm:^0.2.0"
+    "@heygrady/tone-session": "npm:^1.2.0"
     "@heygrady/tone-song": "npm:^1.1.2"
     "@neat-evolution/core": "npm:^0.9.0"
     "@neat-evolution/evolution-session": "npm:^0.8.0"
@@ -1461,6 +1462,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@heygrady/tone-rack-wasm@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "@heygrady/tone-rack-wasm@npm:0.2.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-rack-wasm%2F0.2.0%2F5218f2a07e3ea7592f4872f9cbf073884c4b2bb3"
+  peerDependencies:
+    tone: ^15.0.0
+  checksum: 10/0a97c91418651bb30c52286315624323e11fcb7ff6d8f0f5dd01c7d6e81534cbab408822b6fe5bd19ca3d73bd002b07b6e274556ec73149bd44953b1afb6f370
+  languageName: node
+  linkType: hard
+
 "@heygrady/tone-rack@npm:^1.1.0":
   version: 1.1.0
   resolution: "@heygrady/tone-rack@npm:1.1.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-rack%2F1.1.0%2Ff7643e745924460541f31f24f044a756a1da4083"
@@ -1501,9 +1511,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/tone-session@npm:^1.1.6":
-  version: 1.1.6
-  resolution: "@heygrady/tone-session@npm:1.1.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-session%2F1.1.6%2F2d37918db1f32d03fbc19035b2638338bc02d64c"
+"@heygrady/tone-session@npm:^1.2.0":
+  version: 1.2.0
+  resolution: "@heygrady/tone-session@npm:1.2.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-session%2F1.2.0%2Fb23bcbbab00a2150f5e72f499f730ccea77779e7"
   dependencies:
     "@heygrady/solid-tone": "npm:^3.0.1"
     "@heygrady/tone-core": "npm:^1.4.0"
@@ -1518,7 +1528,7 @@ __metadata:
   peerDependencies:
     "@solidjs/web": ^2.0.0
     solid-js: ^2.0.0
-  checksum: 10/79eb642da54b4ee5b1d1a626eb39525d893952ebe7742b1a379571e585517cbad6777f15deb78dafb422cfa661223c63a6bb4341fe6de2f9f51f6a9b98959382
+  checksum: 10/e0501bde167e00dc6cf07b7f50f8126c1b12187228f3edab620800a0088b3c4842e524f35528e0cefa7333025315498477079d6ed8dbfe830b4770c1b93e9b7e
   languageName: node
   linkType: hard
 
