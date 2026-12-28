@@ -1,13 +1,35 @@
-import type { MusicCue } from '@heygrady/tone-session'
-import { nightdrive as nightdriveRig } from '@heygrady/tone-session/rigs'
-import { Soundtrack } from '@heygrady/tone-session/soundtrack'
-import type { SongSheet } from '@heygrady/tone-song'
-import { sheets } from '@heygrady/tone-song/outrun'
+import type { MusicCue, Rig } from '@heygrady/tone-session'
+import {
+  createDj,
+  type DjRigId,
+  type DjStationId,
+} from '@heygrady/tone-session/dj'
+import {
+  dreamwave,
+  grid,
+  nightdrive,
+  outrun,
+  tron,
+} from '@heygrady/tone-session/rigs'
+import {
+  Soundtrack,
+  type SoundtrackStatus,
+} from '@heygrady/tone-session/soundtrack'
 import { nightdrivePack } from '@heygrady/tone-song/packs'
-import { type Component, createMemo } from 'solid-js'
+import {
+  type Component,
+  createEffect,
+  createMemo,
+  createSignal,
+  untrack,
+} from 'solid-js'
 
-import { GLIDE_TEMPO_BARS, type Moods, type TrackChoice } from './moods'
-import { buildPlacePlaylist } from './playlist'
+import {
+  GLIDE_TEMPO_BARS,
+  type Moods,
+  stationForTrack,
+  type TrackChoice,
+} from './moods'
 
 export interface SongProps {
   /** Without it, the music fades out and stands still. Then it goes on where it was. */
@@ -32,42 +54,76 @@ const DEFAULT_TRACK: TrackChoice = {
   tempoBars: GLIDE_TEMPO_BARS,
 }
 
+const BARS_PER_TRACK = 48
+
+const RIG_BY_ID: Readonly<Record<DjRigId, Rig>> = {
+  nightdrive,
+  tron,
+  dreamwave,
+  grid,
+  outrun,
+}
+
 /**
- * The live endless generative soundtrack, composed a few bars ahead on its own
- * clock using `<Soundtrack>`'s default `production="studio"` pipeline and
- * `nightdrivePack` fallback library.
- *
- * Uses one consistent signature rig (`nightdriveRig`) so `<RigConsole>` never
- * tears down and remounts synths mid-song.
+ * Live infinite evolving soundtrack powered by `@heygrady/tone-session/dj`.
+ * Each menu and planet maps to a DJ station with a 6-step Journey Arc,
+ * Camelot harmonic key transitions, varied studio rigs, and DJ transitions
+ * (`riser-drop`, `bass-swap`, `filter-wash`, `ambient-bridge`).
  */
 const Song: Component<SongProps> = (props) => {
-  const defaultSeed = Math.floor(performance.timeOrigin)
-  const seed = () => props.seed ?? defaultSeed
-  const cache = new Map<string, readonly SongSheet[]>()
+  const initialStation = untrack(() =>
+    stationForTrack(props.track ?? DEFAULT_TRACK)
+  )
+  const initialSeed = untrack(
+    () => props.seed ?? Math.floor(performance.timeOrigin)
+  )
 
-  const playlist = createMemo((): readonly SongSheet[] => {
-    const track = props.track ?? DEFAULT_TRACK
-    const currentSeed = seed()
-    const key = `${currentSeed}:${track.sheet}:${track.style}`
-    const cached = cache.get(key)
-    if (cached !== undefined) return cached
-    const generated = buildPlacePlaylist(track, currentSeed)
-    cache.set(key, generated)
-    return generated
+  const dj = createDj({
+    station: initialStation,
+    seed: initialSeed,
+    barsPerTrack: BARS_PER_TRACK,
   })
+  const [djSnap, setDjSnap] = createSignal(dj.snapshot())
+  let activeStation: DjStationId = initialStation
+
+  createEffect(
+    () => stationForTrack(props.track ?? DEFAULT_TRACK),
+    (nextStation) => {
+      if (nextStation === activeStation) return
+      activeStation = nextStation
+      dj.setStation(nextStation)
+      setDjSnap(dj.skipNext())
+    }
+  )
+
+  const activeRig = createMemo<Rig>(
+    () => RIG_BY_ID[djSnap().current.rigId] ?? nightdrive
+  )
+  const playlist = createMemo(() => [
+    djSnap().current.sheet,
+    djSnap().next.sheet,
+  ])
+
+  const handleStatus = (status: SoundtrackStatus) => {
+    if (dj.onBar(status.bar)) {
+      setDjSnap(dj.snapshot())
+    }
+  }
 
   return (
     <Soundtrack
-      rig={nightdriveRig}
+      rig={activeRig()}
       pack={nightdrivePack}
       sheets={playlist()}
-      targetSheet={playlist()[0] ?? sheets[0]}
-      seed={seed()}
+      targetSheet={djSnap().current.sheet}
+      transitionStyle={djSnap().current.transitionStyle}
+      seed={djSnap().current.seed}
       playing={props.playing}
       tempoBars={props.track?.tempoBars}
       cue={props.cue}
       moods={props.moods}
       volume={props.volume ?? 0}
+      onStatus={handleStatus}
       onKeyChange={props.onKeyChange}
     />
   )
