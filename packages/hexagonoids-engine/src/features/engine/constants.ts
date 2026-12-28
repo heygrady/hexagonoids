@@ -41,11 +41,11 @@ export const FRICTION_COEFFICIENT = 0.35
 /** Time in milliseconds to wait between shots */
 export const FIRE_COOLDOWN = 1000 * 0.15
 
-/** Burst reserve drained per fired shot (100% = 12 rapid shots, each 25% tier = 3 shots). */
-export const BURST_SHOT_COST = 1 / 12
+/** Burst reserve drained per fired shot (100% = 20 rapid shots). */
+export const BURST_SHOT_COST = 1 / 20
 
-/** Burst reserve replenished when destroying a small rock (4 small rocks = 100% recharge). */
-export const BURST_SMALL_ROCK_GAIN = 0.25
+/** Burst reserve replenished when destroying a small rock (+30% = 6 shots per small rock). */
+export const BURST_SMALL_ROCK_GAIN = 0.3
 
 /** Fire cooldown tiers (ms) by remaining burst reserve. */
 export const BURST_COOLDOWN_EMPTY = 750
