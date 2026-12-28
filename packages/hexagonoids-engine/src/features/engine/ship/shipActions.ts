@@ -1,6 +1,14 @@
 import type { RNG } from '@neat-evolution/utils'
 import { spawnBullet } from '../bullet/bulletActions.js'
-import { FIRE_COOLDOWN } from '../constants.js'
+import {
+  BURST_COOLDOWN_EMPTY,
+  BURST_COOLDOWN_FULL,
+  BURST_COOLDOWN_Q1,
+  BURST_COOLDOWN_Q2,
+  BURST_COOLDOWN_Q3,
+  BURST_SHOT_COST,
+  FIRE_COOLDOWN,
+} from '../constants.js'
 import { defaultShipState } from '../defaults.js'
 import { elapsed } from '../gameTime.js'
 import { generateId } from '../generateId.js'
@@ -42,6 +50,17 @@ export function destroyShip(game: GameState, shipId: string): void {
 }
 
 /**
+ * Tiered fire cooldown (ms) for a player's remaining burst reserve (0..1).
+ */
+export function burstCooldownMs(burst: number): number {
+  if (burst <= 0) return BURST_COOLDOWN_EMPTY
+  if (burst <= 0.25) return BURST_COOLDOWN_Q1
+  if (burst <= 0.5) return BURST_COOLDOWN_Q2
+  if (burst <= 0.75) return BURST_COOLDOWN_Q3
+  return BURST_COOLDOWN_FULL
+}
+
+/**
  * Fire a bullet from a ship (checks cooldown via game.now).
  * Returns the bullet if fired, null if on cooldown.
  */
@@ -50,10 +69,17 @@ export function fireBullet(
   ship: ShipState,
   rng: RNG
 ): BulletState | null {
-  if (elapsed(game, ship.firedAt) < FIRE_COOLDOWN) {
+  const player = game.players.get(ship.playerId)
+  const cooldown =
+    player != null ? burstCooldownMs(player.burst) : FIRE_COOLDOWN
+  if (elapsed(game, ship.firedAt) < cooldown) {
     return null
   }
   const bullet = spawnBullet(game, ship, rng)
   ship.firedAt = game.now
+  if (player != null && player.burst > 0) {
+    const remaining = player.burst - BURST_SHOT_COST
+    player.burst = remaining < 1e-9 ? 0 : remaining
+  }
   return bullet
 }

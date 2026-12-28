@@ -1,7 +1,11 @@
 import type { RNG } from '@neat-evolution/utils'
 
 import { destroyBullet } from '../bullet/bulletActions.js'
-import { ARENA_KILL_VALUE } from '../constants.js'
+import {
+  ARENA_KILL_VALUE,
+  BURST_SMALL_ROCK_GAIN,
+  ROCK_SMALL_SIZE,
+} from '../constants.js'
 import type { EngineHooks } from '../hooks.js'
 import { killPlayer, scorePlayer } from '../player/playerActions.js'
 import { splitRock } from '../rock/rockActions.js'
@@ -71,6 +75,12 @@ export function handleCollisions(
         if (bullet == null || rock == null) break
 
         scoreForBullet(state, bullet, rock.value, hooks)
+        if (rock.size === ROCK_SMALL_SIZE && state.endedAt === null) {
+          const player = state.players.get(bullet.playerId)
+          if (player != null) {
+            player.burst = Math.min(1, player.burst + BURST_SMALL_ROCK_GAIN)
+          }
+        }
         hooks?.onCollision?.(pair.a, pair.b, pair.type)
 
         // Destroy bullet and split rock
