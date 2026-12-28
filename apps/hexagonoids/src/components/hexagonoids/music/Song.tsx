@@ -29,6 +29,7 @@ import {
   createSignal,
   untrack,
 } from 'solid-js'
+import workletUrl from './tone-synth.worklet.ts?worker&url'
 
 import {
   GLIDE_TEMPO_BARS,
@@ -137,7 +138,6 @@ const Song: Component<SongProps> = (props) => {
         return
       }
       wasmBooted = true
-      const workletUrl = new URL('./tone-synth.worklet.ts', import.meta.url)
       void prepareWasmSynthEngine({ workletUrl, wasmUrl })
         .then((factory) => {
           if (factory !== undefined) setSynthFactory(() => factory)

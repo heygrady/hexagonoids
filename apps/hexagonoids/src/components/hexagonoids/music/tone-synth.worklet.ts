@@ -1,7 +1,7 @@
 import {
   createToneSynthWorkletClass,
   type WorkletProcessorLike,
-} from '@heygrady/tone-rack-wasm'
+} from '@heygrady/tone-rack-wasm/worklet'
 
 declare class AudioWorkletProcessor implements WorkletProcessorLike {
   readonly port: WorkletProcessorLike['port']
