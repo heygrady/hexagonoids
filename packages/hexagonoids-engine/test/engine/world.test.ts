@@ -18,6 +18,7 @@ import {
   RADIUS,
   resetIdCounter,
   rockAmount,
+  rockSurface,
   ROCK_LARGE_SIZE,
   type SpatialPoint,
   spawnRock,
@@ -182,7 +183,7 @@ describe.each(PLACES)('on $name', ({ world }) => {
   it('is as full of rock for its size', () => {
     const { state, rng } = createGame({ seed: 'full', world })
     startArena(state, ME, 1, rng, GLOBE_ROCKS)
-    const wanted = GLOBE_ROCKS * world.surface
+    const wanted = GLOBE_ROCKS * rockSurface(world.surface)
     let amount = 0
     for (const { size } of state.rocks.values()) amount += WORTH[size]
     expect(amount).toBeGreaterThan(wanted - 1)
@@ -194,7 +195,7 @@ describe.each(PLACES)('on $name', ({ world }) => {
     startArena(state, ME, 0, rng, GLOBE_ROCKS)
     const atMinute = (minute: number) => {
       state.now = minute * 60_000
-      return rockAmount(state) / world.surface
+      return rockAmount(state) / rockSurface(world.surface)
     }
     expect(atMinute(0)).toBeCloseTo(GLOBE_ROCKS)
     expect(atMinute(2)).toBeCloseTo(GLOBE_ROCKS * (1 + 2 * ALONE_ROCK_GROWTH))
@@ -233,6 +234,17 @@ describe('the catalogue', () => {
       expect(name.toLowerCase()).toBe(id)
     }
   })
+})
+
+it('uses a gentle sub-linear surface curve on small worlds and exact surface on large worlds', () => {
+  const ultima = worldOf('ultima')
+  const pale = worldOf('pale')
+  const deep = worldOf('deep')
+  expect(rockSurface(ultima.surface)).toBeGreaterThan(ultima.surface * 1.5)
+  expect(rockSurface(pale.surface)).toBeGreaterThan(pale.surface * 1.35)
+  expect(rockSurface(HOME.surface)).toBe(1)
+  expect(rockSurface(deep.surface)).toBe(deep.surface)
+  expect(rockSurface(LARGEST.surface)).toBe(LARGEST.surface)
 })
 
 it('a very small world ends on its other side', () => {

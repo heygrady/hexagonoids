@@ -68,9 +68,12 @@ export {
   ROCK_SMALL_VALUE,
   ROCK_TOTAL_VALUE,
   ROUND_COUNTDOWN,
+  SAFE_SPAWN_ROOM,
   SHIP_RADIUS,
   SHIP_REGENERATION_GRACE_PERIOD,
   SHIP_REGENERATION_WAIT_PERIOD,
+  SMALL_WORLD_COMPANY_ANGLE,
+  SMALL_WORLD_RADIUS,
   SPLIT_BASE_SPEED_WEIGHT,
   SPLIT_HEADING_OFFSET,
   SPLIT_PARENT_INHERITANCE,
@@ -148,7 +151,11 @@ export {
   setLocation as setRockLocation,
   setSize as setRockSize,
 } from './features/engine/rock/rockSetters.js'
-export { fillGlobe, rockAmount } from './features/engine/rock/globeRocks.js'
+export {
+  fillGlobe,
+  rockAmount,
+  rockSurface,
+} from './features/engine/rock/globeRocks.js'
 // Ship — actions & setters
 export {
   destroyShip,

@@ -1,6 +1,7 @@
 import {
   type EngineInstance,
   type PlayerState,
+  rockSurface,
   worldOf,
 } from '@heygrady/hexagonoids-engine'
 import { fireEvent, screen } from '@testing-library/dom'
@@ -113,8 +114,8 @@ it('has the chosen world behind the menu, with its light and as much rock as fit
     frames()
     return lastCommit()?.[0].ground
   }
-  /** Large rocks for each part of the ground that is as large as Home. */
-  const density = () => state.rocks.size / state.world.surface
+  /** Large rocks for each effective unit of ground, accounting for small-world rockSurface scaling. */
+  const density = () => state.rocks.size / rockSurface(state.world.surface)
   const atHome = density()
   for (const id of ['pale', 'magnus', 'cinder', 'home'] as const) {
     click('Next World')

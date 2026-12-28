@@ -73,10 +73,10 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
   let canvas: HTMLCanvasElement | undefined
   let renderer: Renderer | undefined
 
-  const draw = () => {
+  const draw = (elapsedMs?: number) => {
     if (canvas === undefined || renderer === undefined) return
     resize(frame.view, canvas.clientWidth, canvas.clientHeight)
-    frame.fill(renderer.lists)
+    frame.fill(renderer.lists, elapsedMs)
     renderer.commit(frame.picture)
   }
   const play = (milliseconds: number) => {
@@ -86,7 +86,7 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
     easeZoom(frame.view, milliseconds)
     frame.map.move(milliseconds, frame.hud.glides)
     tick(milliseconds)
-    draw()
+    draw(milliseconds)
   }
 
   onSettled(() => {

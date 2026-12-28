@@ -90,11 +90,11 @@ it('has more rock for a max crowd of ships, but no swarm', () => {
   const levels = ['low', 'medium', 'high', 'max'] as const
   for (const ships of ['low', 'med', 'high'] as const) {
     expect(levels.map((level) => rocksOfWorld(ships, level))).toEqual([
-      20, 32, 80, 128,
+      24, 42, 96, 144,
     ])
   }
   expect(levels.map((level) => rocksOfWorld('max', level))).toEqual([
-    28, 45, 80, 128,
+    34, 59, 96, 144,
   ])
 })
 

@@ -78,4 +78,4 @@ export const MAP_BRIGHTNESS = 2.4
 
 /** How far the camera is there from the world that it goes to. It comes nearer to a small one. */
 export const mapDistance = ({ radius }: Pick<World, 'radius'>): number =>
-  78 + 3 * radius
+  94 + 3.2 * radius

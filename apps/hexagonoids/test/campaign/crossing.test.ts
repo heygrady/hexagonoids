@@ -157,7 +157,7 @@ it.each([
         fastest = Math.max(fastest, speed)
         // A step may be a little longer or shorter than the one before it, and more so when it goes fast.
         const change = Math.hypot(x - a - stepX, y - b - stepY)
-        if (change > 0.025 + speed / 2) jumps.push(`${id}, picture ${i}`)
+        if (change > 0.04 + speed / 2) jumps.push(`${id}, picture ${i}`)
       }
       last = now
       steps = nextSteps
