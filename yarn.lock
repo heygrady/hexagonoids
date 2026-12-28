@@ -1229,8 +1229,8 @@ __metadata:
     "@heygrady/telemetry": "workspace:^"
     "@heygrady/tictactoe-demo": "workspace:^"
     "@heygrady/tictactoe-environment": "workspace:^"
-    "@heygrady/tone-rack-wasm": "npm:^0.2.3"
-    "@heygrady/tone-session": "npm:^1.2.0"
+    "@heygrady/tone-rack-wasm": "npm:^0.3.1"
+    "@heygrady/tone-session": "npm:^1.3.0"
     "@heygrady/tone-song": "npm:^1.1.2"
     "@neat-evolution/core": "npm:^0.9.0"
     "@neat-evolution/evolution-session": "npm:^0.8.0"
@@ -1462,12 +1462,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/tone-rack-wasm@npm:^0.2.3":
-  version: 0.2.3
-  resolution: "@heygrady/tone-rack-wasm@npm:0.2.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-rack-wasm%2F0.2.3%2F62cb8d1efe07b9715d3bf6a36f36e3bf46c5d427"
+"@heygrady/tone-rack-wasm@npm:^0.3.1":
+  version: 0.3.1
+  resolution: "@heygrady/tone-rack-wasm@npm:0.3.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-rack-wasm%2F0.3.1%2F99e33774ab1d1389c68ff5a5bf25717ad9a4db81"
   peerDependencies:
     tone: ^15.0.0
-  checksum: 10/da87941c6369eb3f69140fa532c929d6cba0a768da5e0717505a73880a33ba8faaebc310e3d519549de2b67bb9ae72f176b4360f1aeae3f908028e3c7078e0b3
+  checksum: 10/6c0fdc13c2844f591326470bf63c730f11b6ede8224146a63a105082d455ea97dfc895054dd863a1170695df1191ad08b0ed82f7fc2cdee6a17e4fd0feee9803
   languageName: node
   linkType: hard
 
@@ -1511,9 +1511,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/tone-session@npm:^1.2.0":
-  version: 1.2.0
-  resolution: "@heygrady/tone-session@npm:1.2.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-session%2F1.2.0%2Fb23bcbbab00a2150f5e72f499f730ccea77779e7"
+"@heygrady/tone-session@npm:^1.3.0":
+  version: 1.3.0
+  resolution: "@heygrady/tone-session@npm:1.3.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-session%2F1.3.0%2F955721bb35a9b39d3d686c3db1710410f37c9688"
   dependencies:
     "@heygrady/solid-tone": "npm:^3.0.1"
     "@heygrady/tone-core": "npm:^1.4.0"
@@ -1528,7 +1528,7 @@ __metadata:
   peerDependencies:
     "@solidjs/web": ^2.0.0
     solid-js: ^2.0.0
-  checksum: 10/e0501bde167e00dc6cf07b7f50f8126c1b12187228f3edab620800a0088b3c4842e524f35528e0cefa7333025315498477079d6ed8dbfe830b4770c1b93e9b7e
+  checksum: 10/fb0455da81791381fbb6226e8981f60377dccb6ffa888a599431d282878a197639c5a603827033ed128b82d81ff4809c8881e7fa1414485688dee1f93a1a8e9f
   languageName: node
   linkType: hard
 

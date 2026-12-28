@@ -5,6 +5,7 @@ import { type Component, createEffect, Show } from 'solid-js'
 
 import { CampaignScreen } from '../campaign/CampaignScreen'
 import { useCanvasContainer, useInView } from '../canvas/GameCanvas'
+import { playMenuTick } from '../sound/menuSounds'
 import { ArenaScreen } from './ArenaScreen'
 import { GameResult } from './GameResult'
 import { useGameScreen } from './GameScreenProvider'
@@ -14,6 +15,7 @@ import { focusFirstRow, pressRowKey } from './menuFocus'
 import { OverseerScreen } from './OverseerScreen'
 import type { MenuKey } from './routeKey'
 import { isFlying } from './screenState'
+import { useSettings } from './SettingsProvider'
 import { SettingsScreen } from './SettingsScreen'
 import { useGameKeys } from './useGameKeys'
 import { usePauseWhenAway } from './usePauseWhenAway'
@@ -21,6 +23,7 @@ import { usePauseWhenAway } from './usePauseWhenAway'
 /** Every menu, as HTML over the canvas, and the keyboard for the whole game. */
 export const GameMenu: Component = () => {
   const { screen } = useGameScreen()
+  const { settings } = useSettings()
   const container = useCanvasContainer()
 
   let menu: HTMLElement | undefined
@@ -31,6 +34,9 @@ export const GameMenu: Component = () => {
   }
 
   useGameKeys(container, (key) => {
+    if (key === 'up' || key === 'down') {
+      playMenuTick(settings().sound ? settings().soundVolume : 0)
+    }
     if (screen().sub === 'initials') handleInitials(key)
     else if (menu !== undefined) pressRowKey(menu, key, lastRow)
   })

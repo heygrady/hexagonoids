@@ -2,6 +2,8 @@ import type { Component } from 'solid-js'
 
 import { TEXT_HEIGHT } from '../hud/glyphs'
 import { textToPath } from '../hud/textPath'
+import { playMenuBack, playMenuSelect, playMenuTick } from '../sound/menuSounds'
+import { useSettings } from './SettingsProvider'
 import { ShipMarker } from './ShipMarker'
 import { VectorText } from './VectorText'
 
@@ -11,6 +13,8 @@ export interface MenuRowProps {
   /** Gets the focus when the screen opens, instead of the first row. */
   focusFirst?: boolean
   onFocus?: () => void
+  /** UI click sound variant. Default `'select'`. */
+  sound?: 'select' | 'back'
 }
 
 /** Pointing at a row focuses it, so there is only ever one lit row. */
@@ -18,19 +22,28 @@ const focusThis = (event: { currentTarget: HTMLElement }) => {
   event.currentTarget.focus({ preventScroll: true })
 }
 
-export const MenuRow: Component<MenuRowProps> = (props) => (
-  <button
-    type="button"
-    class="game-menu-row"
-    data-focus-first={props.focusFirst === true ? '' : undefined}
-    onClick={() => props.onChoose()}
-    onFocus={() => props.onFocus?.()}
-    onPointerMove={focusThis}
-  >
-    <ShipMarker />
-    <VectorText text={props.label} />
-  </button>
-)
+export const MenuRow: Component<MenuRowProps> = (props) => {
+  const { settings } = useSettings()
+  const choose = () => {
+    const vol = settings().sound ? settings().soundVolume : 0
+    if (props.sound === 'back') playMenuBack(vol)
+    else playMenuSelect(vol)
+    props.onChoose()
+  }
+  return (
+    <button
+      type="button"
+      class="game-menu-row"
+      data-focus-first={props.focusFirst === true ? '' : undefined}
+      onClick={choose}
+      onFocus={() => props.onFocus?.()}
+      onPointerMove={focusThis}
+    >
+      <ShipMarker />
+      <VectorText text={props.label} />
+    </button>
+  )
+}
 
 /** How wide drawn words are, in heights of a capital letter: see `.vector-text` in the styles. */
 const widthOf = (text: string) => (1.333 * textToPath(text).width) / TEXT_HEIGHT
@@ -55,8 +68,10 @@ interface StepperProps {
 
 /** A row that steps through something. After the last comes the first again, so one key can reach them all. */
 const Stepper: Component<StepperProps> = (props) => {
+  const { settings } = useSettings()
   const step = (by: 1 | -1) => {
     if (props.isOff === true) return
+    playMenuTick(settings().sound ? settings().soundVolume : 0)
     const count = props.highest - props.lowest + 1
     const place = (props.place - props.lowest + by + count) % count
     props.onPlace(props.lowest + place)

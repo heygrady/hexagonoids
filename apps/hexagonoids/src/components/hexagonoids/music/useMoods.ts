@@ -70,6 +70,7 @@ export function useMusicDirector(): MusicDirectorState {
   const seed = resolveMusicSeed()
 
   let prevContext: TrackContext | undefined
+  let prevCue: MusicCue | undefined
 
   const sampleMoods = () => {
     const { phase } = screen()
@@ -85,7 +86,9 @@ export function useMusicDirector(): MusicDirectorState {
     const crowd = isPlaying
       ? crowdAround(state, pointUnderCamera(frame.view))
       : 0
-    return aimCue(isPlaying, paused(), crowd)
+    const next = aimCue(isPlaying, paused(), crowd, prevCue)
+    prevCue = next
+    return next
   }
 
   const sampleTrack = (): TrackChoice => {
