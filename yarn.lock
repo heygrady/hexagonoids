@@ -1229,7 +1229,7 @@ __metadata:
     "@heygrady/telemetry": "workspace:^"
     "@heygrady/tictactoe-demo": "workspace:^"
     "@heygrady/tictactoe-environment": "workspace:^"
-    "@heygrady/tone-rack-wasm": "npm:^0.2.1"
+    "@heygrady/tone-rack-wasm": "npm:^0.2.2"
     "@heygrady/tone-session": "npm:^1.2.0"
     "@heygrady/tone-song": "npm:^1.1.2"
     "@neat-evolution/core": "npm:^0.9.0"
@@ -1462,12 +1462,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/tone-rack-wasm@npm:^0.2.1":
-  version: 0.2.1
-  resolution: "@heygrady/tone-rack-wasm@npm:0.2.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-rack-wasm%2F0.2.1%2F8d797b99134f298c6b8ed637524ad3333e19d902"
+"@heygrady/tone-rack-wasm@npm:^0.2.2":
+  version: 0.2.2
+  resolution: "@heygrady/tone-rack-wasm@npm:0.2.2::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-rack-wasm%2F0.2.2%2Fd4d8a2a0d0610a69ecf832bb2ef7437dae6bb315"
   peerDependencies:
     tone: ^15.0.0
-  checksum: 10/a6ec43f2ebfea64a60821552a0ec2bc4a796b54c6d9a8db8d1780b60bd36173f69b0979c5087ad2e2674743cdfb6121b8ae967ed4496de533aa5f310636df8f1
+  checksum: 10/e50933c15b560b68b3116060baa6f2329b34f5c7ac59f4592cd2f2dbea674b33e8b1986e320ec74b06a6591c24358d237ca814d7366a03afa9180d8f36f75f1f
   languageName: node
   linkType: hard
 
