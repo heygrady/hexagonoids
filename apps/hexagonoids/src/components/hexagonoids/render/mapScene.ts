@@ -105,6 +105,7 @@ export const createShade = (): ShaderMaterial => {
 export const ORDER = {
   shade: 180,
   far: 190,
+  cells: 201,
   circles: 211,
   signs: 212,
   words: 213,
@@ -243,6 +244,8 @@ export function createMapScene(
     color('spot'),
   ])
 
+  const mapCells = material('mapCells', SIGN_VERTEX)
+  add('mapCells', triangleShape(), mapCells, lists.cells, ORDER.cells)
   const thin = material('circles', CIRCLE_VERTEX, [number('aspect')], {
     backFaceCulling: false,
   })

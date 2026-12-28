@@ -78,6 +78,8 @@ export interface MapLists {
   readonly sun: BallInstances
   /** Circles in thin lines, flat on the ground. See `addCircle`. */
   readonly circles: ColoredInstances
+  /** Lit H3 cells under ambient orbiting rocks and ships on playable worlds. */
+  readonly cells: ColoredInstances
   /** The triangles of words. */
   readonly signs: ColoredInstances
 }
@@ -105,6 +107,7 @@ const ROOM = {
   words: 3072,
   markers: 1024,
   circles: 32,
+  mapCells: 4096,
   signs: 1024,
 }
 
@@ -112,7 +115,7 @@ export function createInstances(room: number): Instances {
   return { matrices: new Float32Array(room * 16), count: 0 }
 }
 
-const createColoredInstances = (room: number): ColoredInstances => ({
+export const createColoredInstances = (room: number): ColoredInstances => ({
   ...createInstances(room),
   colors: new Float32Array(room * 4).fill(1),
 })
@@ -152,6 +155,7 @@ export function createLists(): Lists {
       sun: createBall(),
       ground: createBall(),
       circles: createColoredInstances(ROOM.circles),
+      cells: createColoredInstances(ROOM.mapCells),
       signs: createColoredInstances(ROOM.signs),
     },
   }
@@ -159,7 +163,7 @@ export function createLists(): Lists {
 
 export function emptyLists({ white, cells, words, markers, map }: Lists): void {
   for (const list of [...white, ...Object.values(map.far)]) list.count = 0
-  for (const list of [map.ground, map.sun, map.circles, map.signs])
+  for (const list of [map.ground, map.sun, map.circles, map.cells, map.signs])
     list.count = 0
   cells.count = 0
   words.count = 0

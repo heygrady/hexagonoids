@@ -586,6 +586,52 @@ describe('from world to world', () => {
     setClock(0)
   })
 
+  it('highlights hexagonal cells on playable worlds under ambient rocks and ships', () => {
+    const view = createView(HOME, WIDTH, HEIGHT)
+    const map = createMap(view)
+    const lists = createLists()
+
+    // In normal play no ambient map cells are added.
+    emptyLists(lists)
+    map.fill(lists)
+    expect(lists.map.cells.count).toBe(0)
+
+    // Open the map completely.
+    for (let i = 0; i < 3; i++) nextZoom(view, true)
+    for (let i = 0; i < 600; i++) {
+      easeZoom(view, FRAME)
+      map.move(FRAME, true)
+    }
+    setClock(0)
+    emptyLists(lists)
+    map.fill(lists)
+    const firstCount = lists.map.cells.count
+    // At least a few triangles per playable world (5 or 6 per cell).
+    expect(firstCount).toBeGreaterThan(WORLD_ORDER.length * 5)
+    expect(firstCount).toBeLessThan(lists.map.cells.matrices.length / 16)
+
+    // Verify lit cell alpha is positive and bounded by 1, and triangles exist away from origin.
+    let maxDist = 0
+    for (let i = 0; i < firstCount; i++) {
+      const alpha = lists.map.cells.colors[i * 4 + 3] ?? 0
+      expect(alpha).toBeGreaterThan(0)
+      expect(alpha).toBeLessThanOrEqual(1)
+      const [x = 0, y = 0, z = 0] = lists.map.cells.matrices.subarray(
+        i * 16 + 12,
+        i * 16 + 15
+      )
+      maxDist = Math.max(maxDist, Math.hypot(x, y, z))
+    }
+    expect(maxDist).toBeGreaterThan(radiusOf('home') * 2)
+
+    // Advancing the clock lights additional cells as ambient objects orbit.
+    passTime(1500)
+    emptyLists(lists)
+    map.fill(lists)
+    expect(lists.map.cells.count).toBeGreaterThanOrEqual(firstCount)
+    setClock(0)
+  })
+
   it('goes on without a jump when the game moves to the chosen world', () => {
     const { view, map, fly, open, onScreen, fill } = start()
     open()
