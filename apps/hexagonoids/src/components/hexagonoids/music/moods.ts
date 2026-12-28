@@ -157,11 +157,7 @@ export function aimTrack(
   return { ...WORLD_TRACKS[worldId], tempoBars }
 }
 
-/**
- * Map a Hexagonoids menu or planet track choice onto an infinite DJ station.
- * TODO: switch `cinder`/`halo` -> `'solar-flare'` and `brim`/`rust` -> `'forge-dark'`
- * once the next `@heygrady/tone-session` release publishes them.
- */
+/** Map a Hexagonoids menu or planet track choice onto an infinite DJ station. */
 export function stationForTrack(track: TrackChoice): DjStationId {
   switch (track.sheet) {
     case 'velvet-1':
@@ -175,13 +171,15 @@ export function stationForTrack(track: TrackChoice): DjStationId {
       return 'nightdrive-radio'
     case 'pulse-song-1':
       return 'outrun-arcade'
-    case 'nightdrive-1':
-    case 'horizon-song-1':
     case 'starway-1':
     case 'crown-1':
-    case 'circuit-1':
+      return 'solar-flare'
     case 'forge-1':
     case 'ember-1':
+    case 'horizon-song-1':
+      return 'forge-dark'
+    case 'nightdrive-1':
+    case 'circuit-1':
       return 'tron-grid'
     default:
       return 'synthwave-fm'

@@ -18,7 +18,10 @@ describe('planet DJ playlists', () => {
       'nightdrive-radio'
     )
     expect(stationForTrack(aimTrack('playing', 'home'))).toBe('tron-grid')
-    expect(stationForTrack(aimTrack('playing', 'brim'))).toBe('tron-grid')
+    expect(stationForTrack(aimTrack('playing', 'cinder'))).toBe('solar-flare')
+    expect(stationForTrack(aimTrack('playing', 'halo'))).toBe('solar-flare')
+    expect(stationForTrack(aimTrack('playing', 'brim'))).toBe('forge-dark')
+    expect(stationForTrack(aimTrack('playing', 'rust'))).toBe('forge-dark')
     expect(stationForTrack(aimTrack('playing', 'magnus'))).toBe('outrun-arcade')
   })
 
