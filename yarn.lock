@@ -1413,11 +1413,11 @@ __metadata:
   linkType: soft
 
 "@heygrady/tone-core@npm:^1.2.0, @heygrady/tone-core@npm:^1.3.0":
-  version: 1.3.0
-  resolution: "@heygrady/tone-core@npm:1.3.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-core%2F1.3.0%2F7c9bcd764ebd77a874728d792fbccd56d186cb2e"
+  version: 1.3.1
+  resolution: "@heygrady/tone-core@npm:1.3.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-core%2F1.3.1%2F075593f1f2c63339101d5af0c624af14e22550da"
   dependencies:
     tone: "npm:15.4.3"
-  checksum: 10/fd4e45c772d7db591ec3b776b0682766fd143ae0bdb6f2bc7077f488aa9d269834bf74795d5fd72aaa7c40909f2104a678ca60bbf0004267ff49b2b63635b43c
+  checksum: 10/d92c6dea10c0884af211ed31b814799ff4397faf82350398e4564a77407e1d6e4afaa0b6ceca8ad69f102a1dcf07f060895115e521a62bdff029c86ce151a85a
   languageName: node
   linkType: hard
 
