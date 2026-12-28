@@ -74,6 +74,7 @@ const handleHealthEvent: AudioHealthHandler = (event) => {
   if (
     event.kind === 'nan-poison' ||
     event.kind === 'silent-dropout' ||
+    event.kind === 'clock-frozen' ||
     event.kind === 'audio-error'
   ) {
     console.error('[audio-monitor]', event.kind, event)
@@ -135,7 +136,7 @@ const Song: Component<SongProps> = (props) => {
   ])
 
   const handleStatus = (status: SoundtrackStatus) => {
-    const snap = djSnap()
+    const snap = untrack(djSnap)
     if (status.activeSheet === snap.current.sheet.name) {
       setPlayingRigId((prev) =>
         prev === snap.current.rigId ? prev : snap.current.rigId
