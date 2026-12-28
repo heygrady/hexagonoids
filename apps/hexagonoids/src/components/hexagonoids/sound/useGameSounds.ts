@@ -106,7 +106,9 @@ export function useGameSounds(
     const ownShip = shipId == null ? undefined : ships.get(shipId)
     if (map.isOpen) ear = undefined
     else if (ownShip !== undefined) ear = { ...ownShip }
-    else if (endedAt !== null && mode === 'arena') ear = pointUnderCamera(view)
+    else if (mode === 'overseer' || (endedAt !== null && mode === 'arena')) {
+      ear = pointUnderCamera(view)
+    }
 
     let isThrusting = false
     let isOtherThrusting = false
