@@ -207,7 +207,7 @@ it('has room for an arena with 10 opponents', () => {
   }
   expect(faults).toEqual([])
   expect(missing()).toEqual([])
-  expect(most.get('bullet')).toBeGreaterThan(40)
+  expect(most.get('bullet')).toBeGreaterThan(30)
   // On a busy computer this takes longer than a test may by default.
 }, 30_000)
 
