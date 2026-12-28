@@ -1229,7 +1229,7 @@ __metadata:
     "@heygrady/telemetry": "workspace:^"
     "@heygrady/tictactoe-demo": "workspace:^"
     "@heygrady/tictactoe-environment": "workspace:^"
-    "@heygrady/tone-session": "npm:^1.1.3"
+    "@heygrady/tone-session": "npm:^1.1.4"
     "@heygrady/tone-song": "npm:^1.1.1"
     "@neat-evolution/core": "npm:^0.9.0"
     "@neat-evolution/evolution-session": "npm:^0.8.0"
@@ -1412,7 +1412,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@heygrady/tone-core@npm:^1.2.0, @heygrady/tone-core@npm:^1.3.0":
+"@heygrady/tone-core@npm:^1.2.0, @heygrady/tone-core@npm:^1.3.0, @heygrady/tone-core@npm:^1.3.1":
   version: 1.3.1
   resolution: "@heygrady/tone-core@npm:1.3.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-core%2F1.3.1%2F075593f1f2c63339101d5af0c624af14e22550da"
   dependencies:
@@ -1501,12 +1501,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/tone-session@npm:^1.1.3":
-  version: 1.1.3
-  resolution: "@heygrady/tone-session@npm:1.1.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-session%2F1.1.3%2F579c60ed50c68c65e72de06aa6c7dc02907ce94f"
+"@heygrady/tone-session@npm:^1.1.4":
+  version: 1.1.4
+  resolution: "@heygrady/tone-session@npm:1.1.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Ftone-session%2F1.1.4%2F8364f46a8f205f64f20cc4a974e30639d2ced6e9"
   dependencies:
     "@heygrady/solid-tone": "npm:^3.0.1"
-    "@heygrady/tone-core": "npm:^1.3.0"
+    "@heygrady/tone-core": "npm:^1.3.1"
     "@heygrady/tone-math": "npm:^0.3.0"
     "@heygrady/tone-midi": "npm:^0.2.0"
     "@heygrady/tone-mixer": "npm:^1.0.0"
@@ -1518,7 +1518,7 @@ __metadata:
   peerDependencies:
     "@solidjs/web": ^2.0.0
     solid-js: ^2.0.0
-  checksum: 10/8a9e1bb8bb6b6b58678b02859395a09861100a31e2ac74abf4f496910e7be32229db16fee6ac7ce19175e475a847c479cae01785bb72de9c2f82e907f0e79e81
+  checksum: 10/d501fa964d37676eeae4c09459b2d4fdb24a4c7a22b731a3c69546bd97d84318240bc8c03bc8d9314d57352f412904f0f51fa2fccfcf435d40474b22dff224ed
   languageName: node
   linkType: hard
 
