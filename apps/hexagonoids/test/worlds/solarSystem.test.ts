@@ -126,15 +126,15 @@ describe('the solar system', () => {
       const far = placeOf(id).subtract(centre).length()
       expect(far).toBeCloseTo(orbitOf(id).radius)
     }
-    // Brim and Amber have both been round a whole number of times after 20 minutes.
-    setClock(1_200_000)
+    // Brim (150s) and Amber (210s) have both been round a whole number of times after 1050 seconds.
+    setClock(1_050_000)
     for (const id of ['brim', 'amber'] as const) {
       const planet = aroundOf(id)
       if (planet === undefined) throw new Error('No planet')
       const { x, y, z } = placeOf(id).subtract(placeOf(planet))
       setClock(0)
       const start = placeOf(id).subtract(placeOf(planet))
-      setClock(1_200_000)
+      setClock(1_050_000)
       expect(x).toBeCloseTo(start.x)
       expect(y).toBeCloseTo(start.y)
       expect(z).toBeCloseTo(start.z)
@@ -151,7 +151,7 @@ describe('the solar system', () => {
         new Vector3(1, 0, 0).applyRotationQuaternion(turnOf(id)),
       ])
     )
-    passTime(25_000)
+    passTime(13_000)
     for (const id of BODIES) {
       const poleNow = Vector3.Up().applyRotationQuaternion(turnOf(id))
       const poleBefore = poles.get(id)

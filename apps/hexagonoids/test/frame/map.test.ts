@@ -476,7 +476,7 @@ describe('from world to world', () => {
 
   it('fades the name of a moon below it when that comes out from behind its planet', () => {
     // Four seconds later it is at the left of its planet.
-    setClock(126_000)
+    setClock(63_000)
     const { map, fly, open, onScreen, fill } = start(worldOf('brim'))
     open()
     fly(5000)
