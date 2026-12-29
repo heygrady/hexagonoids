@@ -90,4 +90,13 @@ describe('pickChampion', () => {
     expect(pickChampion(results)).toBe(2)
     expect(pickChampion([])).toBe(-1)
   })
+
+  test('breaks exact ties with the optional tiebreaker', () => {
+    const results = [
+      [1, 0.5],
+      [0.5, 1],
+    ]
+    expect(pickChampion(results, [0.8, 1.4])).toBe(1)
+    expect(pickChampion(results, [1.4, 0.8])).toBe(0)
+  })
 })

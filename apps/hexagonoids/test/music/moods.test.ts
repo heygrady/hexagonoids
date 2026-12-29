@@ -1,21 +1,30 @@
 import {
   createGame,
   isWorldId,
+  spawnBullet,
   spawnRock,
+  spawnShip,
   WORLDS,
   worldOf,
 } from '@heygrady/hexagonoids-engine'
-import { expect, it } from 'vite-plus/test'
+import { createMusicDirector } from '@heygrady/tone-session'
+import { describe, expect, it } from 'vite-plus/test'
 
 import {
-  aimCue,
+  AIRS,
   aimMoods,
   aimTrack,
   GLIDE_TEMPO_BARS,
   type Moods,
   moveMoods,
+  perilAround,
+  planetSeedSalt,
   START_TEMPO_BARS,
+  stationForTrack,
+  SYNTHWAVE_STATIONS,
+  transitionStyleForContext,
 } from '../../src/components/hexagonoids/music/moods'
+import { crowdToIntensity } from '../../src/components/hexagonoids/music/useMoods'
 
 const HERE = { x: 0, y: 1, z: 0 }
 const FAR = { x: 0, y: -1, z: 0 }
@@ -24,157 +33,245 @@ function world() {
   const { state, rng } = createGame({ seed: 'moods' })
   state.rocks.clear()
   state.ships.clear()
+  state.bullets.clear()
+  state.players.clear()
   return {
     state,
+    rng,
     addRocks: (count: number, place = HERE) => {
       for (let i = 0; i < count; i++) spawnRock(state, place, 2, rng)
+    },
+    addPlayer: (
+      id: string,
+      opts: { opponent?: boolean; lives?: number; alive?: boolean } = {}
+    ) => {
+      const opponent = opts.opponent ?? false
+      const lives = opts.lives ?? 3
+      const alive = opts.alive ?? true
+      state.players.set(id, {
+        id,
+        opponent,
+        from: state.world.id,
+        alive,
+        score: 0,
+        roundPoints: 0,
+        lives,
+        burst: 1,
+        burstShots: 0,
+        fireWait: 150,
+        burstFuel: 'both',
+        shipId: null,
+        startedAt: 0,
+        diedAt: alive ? null : 100,
+        regeneratedAt: null,
+        leftPressedAt: null,
+        rightPressedAt: null,
+        thrustPressedAt: null,
+      })
     },
   }
 }
 
-it('gets busier with what is near, and not with what is far away', () => {
-  const { state, addRocks } = world()
-  const alone = aimMoods(state, HERE).energy
-  addRocks(20, FAR)
-  expect(aimMoods(state, HERE).energy).toBe(alone)
-  addRocks(3)
-  const some = aimMoods(state, HERE).energy
-  addRocks(12)
-  const many = aimMoods(state, HERE).energy
-  expect(some).toBeGreaterThan(alone + 0.1)
-  expect(many).toBeGreaterThan(some + 0.1)
-  addRocks(200)
-  expect(aimMoods(state, HERE).energy).toBeLessThanOrEqual(1)
-})
+describe('moods and planet atmosphere', () => {
+  it('gets busier with what is near, gently lifts brightness, and ignores what is far away', () => {
+    const { state, addRocks } = world()
+    const baseAir = AIRS[state.world.id]
+    const alone = aimMoods(state, HERE)
+    addRocks(20, FAR)
+    expect(aimMoods(state, HERE).energy).toBe(alone.energy)
+    expect(aimMoods(state, HERE).brightness).toBe(alone.brightness)
 
-it('is calmest while nobody plays', () => {
-  const { state, addRocks } = world()
-  const alone = aimMoods(state, HERE).energy
-  addRocks(20)
-  expect(aimMoods(state, undefined).energy).toBeLessThan(alone)
-})
+    addRocks(3)
+    const some = aimMoods(state, HERE)
+    addRocks(12)
+    const many = aimMoods(state, HERE)
 
-it('has an air of its own on each world', () => {
-  const { state } = world()
-  const airs = Object.keys(WORLDS)
-    .filter(isWorldId)
-    .map((id) => {
+    expect(some.energy).toBeGreaterThan(alone.energy + 0.1)
+    expect(many.energy).toBeGreaterThan(some.energy + 0.1)
+    expect(some.brightness).toBeGreaterThan(baseAir.brightness)
+    expect(many.brightness).toBeGreaterThan(some.brightness)
+    expect(many.space).toBe(baseAir.space)
+
+    addRocks(200)
+    const maxed = aimMoods(state, HERE)
+    expect(maxed.energy).toBeLessThanOrEqual(1)
+    expect(maxed.brightness).toBeLessThanOrEqual(1)
+  })
+
+  it('is calmest with exact planet AIRS while nobody plays', () => {
+    const { state, addRocks } = world()
+    const alone = aimMoods(state, HERE).energy
+    addRocks(20)
+    const idle = aimMoods(state, undefined)
+    expect(idle.energy).toBeLessThan(alone)
+    expect(idle.brightness).toBe(AIRS[state.world.id].brightness)
+    expect(idle.space).toBe(AIRS[state.world.id].space)
+  })
+
+  it('gives all 11 planets strictly synthwave stations and unique musical fingerprints', () => {
+    const { state } = world()
+    const allowedStations = new Set<string>(SYNTHWAVE_STATIONS)
+    const allWorldIds = Object.keys(WORLDS).filter(isWorldId)
+    expect(allWorldIds).toHaveLength(11)
+
+    const fingerprints = new Set<string>()
+    const airs = new Set<string>()
+    const salts = new Set<number>()
+
+    for (const id of allWorldIds) {
       Object.assign(state, { world: worldOf(id) })
+      const track = aimTrack('playing', id)
+      const station = stationForTrack(track)
       const { brightness, space } = aimMoods(state, undefined)
-      return `${brightness} ${space}`
-    })
-  expect(new Set(airs).size).toBe(airs.length)
-})
+      const salt = planetSeedSalt(id)
 
-it('never jumps, and takes longer to calm down', () => {
-  const calm: Moods = { energy: 0.2, brightness: 0.3, space: 1 }
-  const wild: Moods = { energy: 1, brightness: 0.9, space: 0 }
-  let [up, down] = [calm, wild]
-  let biggest = 0
-  for (let second = 0; second < 10; second++) {
-    const next = moveMoods(up, wild, 1)
-    for (const mood of ['energy', 'brightness', 'space'] as const) {
-      biggest = Math.max(biggest, Math.abs(next[mood] - up[mood]))
+      expect(allowedStations.has(station)).toBe(true)
+      expect(station).not.toBe('french-disco')
+      expect(station).not.toBe('space-prog')
+      expect(track.seedSalt).toBe(salt)
+
+      airs.add(`${brightness}:${space}`)
+      salts.add(salt)
+      fingerprints.add(`${station}|${brightness}|${space}|${salt}`)
     }
-    up = next
-    down = moveMoods(down, calm, 1)
-  }
-  expect(biggest).toBeLessThan(0.15)
-  expect(up.energy - calm.energy).toBeGreaterThan(wild.energy - down.energy)
-  // Steps of another length lead to the same place.
-  expect(moveMoods(moveMoods(calm, wild, 1), wild, 1).energy).toBeCloseTo(
-    moveMoods(calm, wild, 2).energy
-  )
+
+    expect(airs.size).toBe(11)
+    expect(salts.size).toBe(11)
+    expect(fingerprints.size).toBe(11)
+  })
+
+  it('maps menu, map/setup, and all 11 planets to their calibrated synthwave stations and AIRS', () => {
+    expect(stationForTrack(aimTrack('menu', 'home'))).toBe('deep-space')
+    expect(stationForTrack(aimTrack('map', 'home'))).toBe('synthwave-fm')
+    expect(stationForTrack(aimTrack('setup', 'brim'))).toBe('synthwave-fm')
+
+    const expected: Readonly<
+      Record<
+        keyof typeof WORLDS,
+        { station: string; brightness: number; space: number }
+      >
+    > = {
+      home: { station: 'synthwave-fm', brightness: 0.62, space: 0.52 },
+      pale: { station: 'nightdrive-radio', brightness: 0.5, space: 0.84 },
+      amber: { station: 'nightdrive-radio', brightness: 0.68, space: 0.6 },
+      haze: { station: 'tron-grid', brightness: 0.6, space: 0.72 },
+      rust: { station: 'outrun-arcade', brightness: 0.64, space: 0.36 },
+      magnus: { station: 'outrun-arcade', brightness: 0.76, space: 0.88 },
+      cinder: { station: 'solar-flare', brightness: 0.88, space: 0.28 },
+      halo: { station: 'solar-flare', brightness: 0.74, space: 0.86 },
+      ultima: { station: 'deep-space', brightness: 0.3, space: 1 },
+      deep: { station: 'tron-grid', brightness: 0.32, space: 0.88 },
+      brim: { station: 'forge-dark', brightness: 0.28, space: 0.44 },
+    }
+
+    for (const [id, spec] of Object.entries(expected)) {
+      if (!isWorldId(id)) continue
+      expect(stationForTrack(aimTrack('playing', id))).toBe(spec.station)
+      expect(AIRS[id]).toEqual({
+        brightness: spec.brightness,
+        space: spec.space,
+      })
+    }
+  })
+
+  it('uses punchy riser-drop on game launch and smooth filter-wash on planet travel', () => {
+    expect(aimTrack('playing', 'home', { prevContext: 'menu' }).tempoBars).toBe(
+      START_TEMPO_BARS
+    )
+    expect(aimTrack('playing', 'home', { prevContext: 'map' }).tempoBars).toBe(
+      START_TEMPO_BARS
+    )
+    expect(
+      aimTrack('playing', 'amber', { prevContext: 'playing' }).tempoBars
+    ).toBe(GLIDE_TEMPO_BARS)
+
+    expect(transitionStyleForContext('menu', 'playing')).toBe('riser-drop')
+    expect(transitionStyleForContext('map', 'playing')).toBe('riser-drop')
+    expect(transitionStyleForContext('setup', 'playing')).toBe('riser-drop')
+    expect(transitionStyleForContext('playing', 'map')).toBe('filter-wash')
+    expect(transitionStyleForContext('playing', 'menu')).toBe('ambient-bridge')
+    expect(transitionStyleForContext('playing', 'playing', true)).toBe(
+      'filter-wash'
+    )
+    expect(
+      transitionStyleForContext('playing', 'playing', false)
+    ).toBeUndefined()
+  })
+
+  it('never jumps, and takes longer to calm down', () => {
+    const calm: Moods = { energy: 0.2, brightness: 0.3, space: 1 }
+    const wild: Moods = { energy: 1, brightness: 0.9, space: 0 }
+    let [up, down] = [calm, wild]
+    let biggest = 0
+    for (let second = 0; second < 10; second++) {
+      const next = moveMoods(up, wild, 1)
+      for (const mood of ['energy', 'brightness', 'space'] as const) {
+        biggest = Math.max(biggest, Math.abs(next[mood] - up[mood]))
+      }
+      up = next
+      down = moveMoods(down, calm, 1)
+    }
+    expect(biggest).toBeLessThan(0.15)
+    expect(up.energy - calm.energy).toBeGreaterThan(wild.energy - down.energy)
+    expect(moveMoods(moveMoods(calm, wild, 1), wild, 1).energy).toBeCloseTo(
+      moveMoods(calm, wild, 2).energy
+    )
+  })
 })
 
-it('picks one steady sheet, style, and nightdrive rig for each menu, setup, map, and world', () => {
-  expect(aimTrack('menu', 'home')).toEqual({
-    sheet: 'velvet-1',
-    style: 'ambient',
-    rig: 'nightdrive',
-    tempoBars: GLIDE_TEMPO_BARS,
-  })
-  expect(aimTrack('setup', 'home')).toEqual({
-    sheet: 'orbit-1',
-    style: 'starlight',
-    rig: 'nightdrive',
-    tempoBars: GLIDE_TEMPO_BARS,
-  })
-  expect(aimTrack('map', 'brim')).toEqual({
-    sheet: 'orbit-1',
-    style: 'starlight',
-    rig: 'nightdrive',
-    tempoBars: GLIDE_TEMPO_BARS,
-  })
-  expect(aimTrack('playing', 'home')).toEqual({
-    sheet: 'nightdrive-1',
-    style: 'nightdrive',
-    rig: 'nightdrive',
-    tempoBars: GLIDE_TEMPO_BARS,
-  })
-  expect(aimTrack('playing', 'rust')).toEqual({
-    sheet: 'horizon-song-1',
-    style: 'nightdrive',
-    rig: 'nightdrive',
-    tempoBars: GLIDE_TEMPO_BARS,
-  })
-  for (const id of ['pale', 'amber'] as const) {
-    expect(aimTrack('playing', id)).toEqual({
-      sheet: 'midnight-1',
-      style: 'nightdrive',
-      rig: 'nightdrive',
-      tempoBars: GLIDE_TEMPO_BARS,
-    })
-  }
-  expect(aimTrack('playing', 'haze')).toEqual({
-    sheet: 'neon-rain-1',
-    style: 'nightdrive',
-    rig: 'nightdrive',
-    tempoBars: GLIDE_TEMPO_BARS,
-  })
-  for (const id of ['ultima', 'deep'] as const) {
-    expect(aimTrack('playing', id)).toEqual({
-      sheet: 'abyss-1',
-      style: 'grid',
-      rig: 'nightdrive',
-      tempoBars: GLIDE_TEMPO_BARS,
-    })
-  }
-  for (const id of ['cinder', 'halo'] as const) {
-    expect(aimTrack('playing', id)).toEqual({
-      sheet: 'starway-1',
-      style: 'starlight',
-      rig: 'nightdrive',
-      tempoBars: GLIDE_TEMPO_BARS,
-    })
-  }
-  expect(aimTrack('playing', 'magnus')).toEqual({
-    sheet: 'pulse-song-1',
-    style: 'nightdrive',
-    rig: 'nightdrive',
-    tempoBars: GLIDE_TEMPO_BARS,
-  })
-  expect(aimTrack('playing', 'brim')).toEqual({
-    sheet: 'forge-1',
-    style: 'darksynth',
-    rig: 'nightdrive',
-    tempoBars: GLIDE_TEMPO_BARS,
-  })
-  // Punchy 2-bar glide when starting from menu/setup/map.
-  expect(aimTrack('playing', 'home', { prevContext: 'menu' }).tempoBars).toBe(
-    START_TEMPO_BARS
-  )
-  expect(aimTrack('playing', 'home', { prevContext: 'map' }).tempoBars).toBe(
-    START_TEMPO_BARS
-  )
-})
+describe('gameplay peril and Music Director cues', () => {
+  it('computes real gameplay peril from last-life state, opponent pursuit, and hostile fire', () => {
+    const { state, rng, addPlayer } = world()
+    addPlayer('human', { opponent: false, lives: 3 })
+    expect(perilAround(state, HERE)).toBe(0)
 
-it('derives semantic MusicCue values from play state, pause, and crowd', () => {
-  expect(aimCue(false, false, 20)).toBe('calm')
-  expect(aimCue(true, true, 20)).toBe('breather')
-  expect(aimCue(true, false, 0)).toBe('cruise')
-  expect(aimCue(true, false, 5)).toBe('cruise')
-  expect(aimCue(true, false, 6)).toBe('build')
-  expect(aimCue(true, false, 13)).toBe('build')
-  expect(aimCue(true, false, 14)).toBe('peak')
+    // Opponent ship nearby adds pursuit peril
+    addPlayer('bot-1', { opponent: true, lives: 3 })
+    const bot1 = spawnShip(state, 'bot-1', HERE, rng)
+    expect(perilAround(state, HERE)).toBeCloseTo(0.25, 2)
+
+    // Last life + nearby opponent ship pushes peril into critical tension (>= 0.76)
+    const human = state.players.get('human')
+    if (human !== undefined) human.lives = 0
+    expect(perilAround(state, HERE)).toBeGreaterThanOrEqual(0.8)
+
+    // Incoming hostile bullet adds additional pressure (capped at 1)
+    spawnBullet(state, bot1, rng)
+    expect(perilAround(state, HERE)).toBeGreaterThan(0.8)
+    expect(perilAround(state, HERE)).toBeLessThanOrEqual(1)
+  })
+
+  it('transitions cleanly across calm, breather, cruise, build, tension, and peak', () => {
+    let clock = 0
+    const director = createMusicDirector({
+      initialCue: 'calm',
+      dwellMs: 1500,
+      hysteresis: 0.08,
+      now: () => clock,
+    })
+
+    expect(director.cue()).toBe('calm')
+
+    // Start playing with light crowd -> cruise
+    clock += 2000
+    expect(director.update(crowdToIntensity(1), 0)).toBe('cruise')
+
+    // Moderate crowd -> build
+    clock += 2000
+    expect(director.update(crowdToIntensity(9), 0.2)).toBe('build')
+
+    // Critical peril (e.g. last life + opponent pursuit) while below peak crowd -> tension
+    clock += 2000
+    expect(director.update(crowdToIntensity(6), 0.82)).toBe('tension')
+
+    // Full combat swarm -> peak
+    clock += 2000
+    expect(director.update(crowdToIntensity(16), 0.85)).toBe('peak')
+
+    // Pause -> breather immediately
+    expect(director.request('breather', { force: true })).toBe('breather')
+
+    // Return to menu -> calm immediately
+    expect(director.request('calm', { force: true })).toBe('calm')
+  })
 })

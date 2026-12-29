@@ -22,12 +22,22 @@ export default defineConfig({
   }),
   vite: {
     plugins: [tailwindcss()],
+    resolve: {
+      dedupe: [
+        'tone',
+        'solid-js',
+        '@solidjs/web',
+        'standardized-audio-context',
+      ],
+    },
     optimizeDeps: {
-      // Imported only by population.worker.ts; pre-bundle up front so a cold dev server
-      // does not re-optimize and reload the page when the player first opens Arena.
+      // Imported only by worker/worklet files (population.worker.ts &
+      // tone-synth.worklet.ts); pre-bundle up front so a cold dev server
+      // does not re-optimize and reload the page when Arena or music starts.
       include: [
         '@neat-evolution/evaluation-schedule',
         '@neat-evolution/evolution-optimizer',
+        '@heygrady/tone-rack-wasm/worklet',
       ],
     },
     build: {

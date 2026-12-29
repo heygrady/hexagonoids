@@ -6,5 +6,11 @@ import { MenuRow } from './MenuRow'
 export const BackRow: Component = () => {
   const { send } = useGameScreen()
 
-  return <MenuRow label="Back" onChoose={() => send({ type: 'back' })} />
+  return (
+    <MenuRow
+      label="Back"
+      sound="back"
+      onChoose={() => send({ type: 'back' })}
+    />
+  )
 }

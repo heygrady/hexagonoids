@@ -48,9 +48,16 @@ export function useGameSounds(
   const playOwn = (id: SoundId) => {
     if (isOn()) play(id)
   }
+  const FROM_COOLDOWN_MS = 35
+  const lastFromAt = new Map<SoundId, number>()
   const playFrom = (id: SoundId, place: SpatialPoint) => {
     const loudness = ear === undefined ? 0 : loudnessAt(ear, place)
-    if (isOn() && loudness > 0) playSoftly(id, loudness)
+    if (!isOn() || loudness <= 0) return
+    const now = performance.now()
+    const prev = lastFromAt.get(id) ?? -Infinity
+    if (now - prev < FROM_COOLDOWN_MS) return
+    lastFromAt.set(id, now)
+    playSoftly(id, loudness)
   }
 
   useEngineEvent('onCollision', (a, b, type) => {

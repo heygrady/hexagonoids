@@ -326,8 +326,8 @@ describe('.setKey() with active subscriber vs without', () => {
     )
   })
 
-  void unsub
-  void subCount
+  unsub
+  subCount
 })
 
 // ---------------------------------------------------------------------------
