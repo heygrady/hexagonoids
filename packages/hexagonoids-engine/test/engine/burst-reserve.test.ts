@@ -63,7 +63,7 @@ describe('burst reserve', () => {
     expect(burstCooldownMs(1)).toBe(BURST_COOLDOWN_FULL)
   })
 
-  it('drains 1/20 per shot, hits zero cleanly on shot 20, and still fires slowly when empty', () => {
+  it('drains 1/18 per shot, hits zero cleanly on shot 18, and still fires slowly when empty', () => {
     const engine = createGame({ seed: 'burst-drain' })
     const rng = createTestRng()
     startPlayer(engine.state, 'p1', rng)
@@ -78,8 +78,8 @@ describe('burst reserve', () => {
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
     expect(player.burst).toBeCloseTo(1 - BURST_SHOT_COST, 6)
 
-    // Shots 2..20 respecting tiered cooldown
-    for (let i = 2; i <= 20; i++) {
+    // Shots 2..18 respecting tiered cooldown
+    for (let i = 2; i <= 18; i++) {
       const cd = burstCooldownMs(player.burst)
       advanceGameTime(engine.state, cd - 1)
       expect(fireBullet(engine.state, ship, rng)).toBeNull()
@@ -96,7 +96,7 @@ describe('burst reserve', () => {
     expect(player.burst).toBe(0)
   })
 
-  it('refills 0.30 on small rock kill (capped at 1) and ignores large/medium rocks', () => {
+  it('refills 0.25 on small rock kill (capped at 1) and ignores large/medium rocks', () => {
     const engine = createGame({ seed: 'burst-refill' })
     const rng = createTestRng()
     startPlayer(engine.state, 'p1', rng)
