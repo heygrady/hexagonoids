@@ -37,8 +37,8 @@ describe('examine', () => {
   })
 
   it('can play in the arena, where every ship counts', () => {
-    const result = examine(pressing({ fire: true, left: true }), examSeeds(4), {
-      others: 3,
+    const result = examine(pressing({ fire: true, left: true }), examSeeds(8), {
+      others: 5,
     })
 
     expect(result.crashes).toBe(4)
