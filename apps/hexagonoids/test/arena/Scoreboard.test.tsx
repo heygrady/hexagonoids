@@ -89,10 +89,14 @@ it('shows the points of all opponents, in the same order for the whole game', as
     const { colors, count } = lists.words
     return new Set(Array.from({ length: count }, (_, i) => colors[i * 4 + 3]))
   }
-  expect(opacities().size).toBe(1)
+  const before = opacities()
+  // All opponents are alive (only full opacity plus the burst reserve bar border/track).
+  expect(before.has(0.75)).toBe(false)
   act(() => killPlayer(state, third.id))
   frames()
-  expect(opacities().size).toBe(2)
+  const after = opacities()
+  expect(after.size).toBe(before.size + 1)
+  expect(after.has(0.75)).toBe(true)
   expect(points()).toEqual(pointsOf(50, 0, 1200, 0))
   for (let i = 0; i < PLAYER_STARTING_LIVES; i++) killPlayer(state, third.id)
   frames()
