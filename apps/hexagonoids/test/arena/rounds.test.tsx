@@ -46,9 +46,9 @@ import {
   DEFAULT_PLAYER_ID,
   KEY_LOCK_DURATION,
 } from '../../src/components/hexagonoids/constants'
+import { TITLE_OPPONENTS } from '../../src/components/hexagonoids/engine/titleWorld'
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
 import { SETTINGS_KEY } from '../../src/components/hexagonoids/menu/settings'
-import { TITLE_OPPONENTS } from '../../src/components/hexagonoids/engine/titleWorld'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 import { stubStorage } from '../helpers/storage'
 
