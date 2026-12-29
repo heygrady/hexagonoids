@@ -25,9 +25,9 @@ export type PilotSource = (typeof PILOT_SOURCES)[number]
 export const DIFFICULTY_LEVELS = ['normal', 'med', 'hard', 'max'] as const
 export type Difficulty = (typeof DIFFICULTY_LEVELS)[number]
 export const DIFFICULTY_LIVES: Record<Difficulty, number> = {
-  normal: 1,
-  med: 2,
-  hard: 3,
+  normal: 4,
+  med: 4,
+  hard: 4,
   max: 4,
 }
 /** AI decision period (ms) for each Difficulty level in Arena and Campaign (Watch/Title stay at 30 ms). */
