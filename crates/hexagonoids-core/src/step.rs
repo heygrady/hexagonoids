@@ -11,11 +11,118 @@ const SMALL_WORLD_TRIES: usize = 24;
 
 #[derive(Clone, Copy, Debug)]
 pub enum StepEvent {
-    ScoreChanged { player_id: u32, points: u32 },
-    PlayerDied { player_id: u32 },
-    PlayerRegenerated { player_id: u32 },
-    ShipRockCollision { ship_id: u32 },
-    ShipBulletCollision { ship_id: u32 },
+    ScoreChanged {
+        player_id: u32,
+        points: u32,
+    },
+    PlayerDied {
+        player_id: u32,
+    },
+    PlayerRegenerated {
+        player_id: u32,
+    },
+    ShipRockCollision {
+        ship_id: u32,
+    },
+    ShipBulletCollision {
+        ship_id: u32,
+    },
+    // Live-game detail events (emitted only when `StepCallbacks::emit_detail_events()` is true)
+    BulletRockCollision {
+        bullet_id: u32,
+        rock_id: u32,
+        rock_size: u8,
+        bullet_x: f64,
+        bullet_y: f64,
+        bullet_z: f64,
+        rock_x: f64,
+        rock_y: f64,
+        rock_z: f64,
+        rock_orientation: Quat,
+    },
+    ShipRockCollisionDetail {
+        ship_id: u32,
+        rock_id: u32,
+        rock_size: u8,
+        ship_x: f64,
+        ship_y: f64,
+        ship_z: f64,
+        ship_orientation: Quat,
+        ship_yaw: f64,
+        rock_x: f64,
+        rock_y: f64,
+        rock_z: f64,
+        rock_orientation: Quat,
+    },
+    BulletShipCollisionDetail {
+        bullet_id: u32,
+        ship_id: u32,
+        bullet_x: f64,
+        bullet_y: f64,
+        bullet_z: f64,
+        ship_x: f64,
+        ship_y: f64,
+        ship_z: f64,
+        ship_orientation: Quat,
+        ship_yaw: f64,
+    },
+    ShipShipCollision {
+        ship_a_id: u32,
+        ship_b_id: u32,
+        ship_a_x: f64,
+        ship_a_y: f64,
+        ship_a_z: f64,
+        ship_a_orientation: Quat,
+        ship_a_yaw: f64,
+        ship_b_x: f64,
+        ship_b_y: f64,
+        ship_b_z: f64,
+        ship_b_orientation: Quat,
+        ship_b_yaw: f64,
+    },
+    GameOver {
+        player_id: u32,
+    },
+}
+
+/// Optional mid-step hooks for live-game rendering / narrow-phase verification.
+/// Headless training uses `NoopCallbacks` so every hook compiles away to zero overhead.
+pub trait StepCallbacks {
+    #[inline]
+    fn is_rock_on_screen(&mut self, _x: f64, _y: f64, _z: f64) -> bool {
+        false
+    }
+    #[inline]
+    fn get_regeneration_position(&mut self, _player_id: u32) -> Option<Vec3> {
+        None
+    }
+    /// `kind`: 0 = bullet-rock, 1 = ship-rock, 2 = bullet-ship, 3 = ship-ship.
+    #[inline]
+    fn verify_collision(&mut self, _kind: u8, _a_id: u32, _b_id: u32) -> bool {
+        true
+    }
+    #[inline]
+    fn emit_detail_events(&self) -> bool {
+        false
+    }
+    #[inline]
+    fn on_regenerated(&mut self, _state: &mut GameState, _player_id: u32, _rng: &mut Rng) {}
+}
+
+pub struct NoopCallbacks;
+impl StepCallbacks for NoopCallbacks {}
+
+struct RegenCallbacks<F> {
+    on_regen: F,
+}
+impl<F> StepCallbacks for RegenCallbacks<F>
+where
+    F: FnMut(&mut GameState, u32, &mut Rng),
+{
+    #[inline]
+    fn on_regenerated(&mut self, state: &mut GameState, player_id: u32, rng: &mut Rng) {
+        (self.on_regen)(state, player_id, rng);
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -297,6 +404,150 @@ fn is_afar(state: &GameState, player_is_opponent: bool, ship: &Ship) -> bool {
     true
 }
 
+pub fn destroy_ship(state: &mut GameState, ship_id: u32) -> bool {
+    if let Some(pos) = state.ships.iter().position(|s| s.id == ship_id) {
+        state.ships.remove(pos);
+        true
+    } else {
+        false
+    }
+}
+
+pub fn start_player(state: &mut GameState, player_id: u32, rng: &mut Rng) {
+    if state.find_player(player_id).is_some() {
+        return;
+    }
+    let mut player = Player::new(player_id, false);
+    player.started_at = Some(state.now);
+    state.players.push(player);
+    let pt = random_unit_point(rng);
+    let sid = spawn_ship(state, player_id, pt);
+    if let Some(p) = state.find_player_mut(player_id) {
+        p.ship_id = Some(sid);
+    }
+}
+
+pub fn add_opponents(state: &mut GameState, count: usize) {
+    let spare_lives = state.opponent_lives.saturating_sub(1) as i64;
+    for i in 0..count {
+        let pid = (i + 1) as u32;
+        if state.find_player(pid).is_some() {
+            continue;
+        }
+        let wait = ((i + 1) as f64 / count as f64) * ARENA_ENTRY_PERIOD;
+        let mut opp = Player::new(pid, true);
+        opp.alive = false;
+        opp.lives = spare_lives;
+        opp.started_at = Some(state.now);
+        opp.died_at = Some(state.now + wait - ARENA_RETURN_PERIOD);
+        state.players.push(opp);
+    }
+}
+
+pub fn set_opponents(state: &mut GameState, count: usize) {
+    let mut opp_ids: Vec<(u32, Option<u32>)> = state
+        .players
+        .iter()
+        .filter(|p| p.is_opponent)
+        .map(|p| (p.id, p.ship_id))
+        .collect();
+    if opp_ids.len() > count {
+        for (pid, sid) in opp_ids.drain(count..) {
+            if let Some(ship_id) = sid {
+                destroy_ship(state, ship_id);
+            }
+            if let Some(pos) = state.players.iter().position(|p| p.id == pid) {
+                state.players.remove(pos);
+            }
+        }
+    }
+    add_opponents(state, count);
+}
+
+pub fn end_round(state: &mut GameState) {
+    state.ended_at = Some(state.now);
+    let scores: Vec<RoundScore> = state
+        .players
+        .iter()
+        .map(|p| RoundScore {
+            player_id: p.id,
+            score: p.score,
+            made: p.round_points,
+        })
+        .collect();
+    state.rounds.push(scores);
+}
+
+pub fn has_next_round(state: &GameState) -> bool {
+    state.ended_at.is_some()
+        && state.next_round_at.is_none()
+        && state.rounds.len() < ARENA_ROUNDS as usize
+}
+
+pub fn points_of(state: &GameState, player_id: u32) -> u32 {
+    let mut points = 0u32;
+    for round in &state.rounds {
+        if let Some(entry) = round.iter().find(|r| r.player_id == player_id) {
+            points += entry.score;
+        }
+    }
+    if state.ended_at.is_some() {
+        return points;
+    }
+    points + state.find_player(player_id).map(|p| p.score).unwrap_or(0)
+}
+
+fn count_in(state: &mut GameState, player_id: u32) {
+    let next_at = state.now + ROUND_COUNTDOWN;
+    state.next_round_at = Some(next_at);
+    if let Some(p) = state.find_player_mut(player_id) {
+        p.regenerated_at = Some(next_at);
+    }
+}
+
+pub fn start_next_round(state: &mut GameState, player_id: u32, place: Vec3) {
+    if state.find_player(player_id).is_none() || !has_next_round(state) {
+        return;
+    }
+    for p in &mut state.players {
+        p.round_points = 0;
+    }
+    let sid = spawn_ship(state, player_id, place);
+    if let Some(person) = state.find_player_mut(player_id) {
+        person.score = 0;
+        person.lives = PLAYER_STARTING_LIVES as i64;
+        person.ship_id = Some(sid);
+        person.alive = true;
+    }
+    count_in(state, player_id);
+}
+
+pub fn start_next_game(state: &mut GameState, player_id: u32, place: Vec3) {
+    if state.ended_at.is_none() || state.next_round_at.is_some() {
+        return;
+    }
+    state.rounds.clear();
+    for p in &mut state.players {
+        p.score = 0;
+        p.lives = PLAYER_STARTING_LIVES as i64;
+    }
+    start_next_round(state, player_id, place);
+}
+
+pub fn start_with_countdown(state: &mut GameState, player_id: u32) {
+    if state.find_player(player_id).is_none() {
+        return;
+    }
+    state.ended_at = Some(state.now);
+    count_in(state, player_id);
+}
+
+pub fn reseed(state: &mut GameState, rng: &mut Rng) {
+    state.now = 0.0;
+    state.next_id = 0;
+    start_arena(state, 0, rng, GLOBE_ROCKS);
+}
+
 pub fn kill_player(state: &mut GameState, player_id: u32) {
     let p_idx = match state.players.iter().position(|p| p.id == player_id) {
         Some(i) => i,
@@ -311,9 +562,7 @@ pub fn kill_player(state: &mut GameState, player_id: u32) {
     state.players[p_idx].ship_id = None;
 
     if let Some(sid) = ship_id {
-        if let Some(pos) = state.ships.iter().position(|s| s.id == sid) {
-            state.ships.remove(pos);
-        }
+        destroy_ship(state, sid);
     }
     if state.ended_at.is_some() {
         return;
@@ -323,18 +572,20 @@ pub fn kill_player(state: &mut GameState, player_id: u32) {
             state.players[p_idx].lives -= 1;
         } else {
             state.players[p_idx].score = 0;
-            state.players[p_idx].lives = PLAYER_STARTING_LIVES as i64;
+            state.players[p_idx].lives = state.opponent_lives.saturating_sub(1) as i64;
         }
     } else if state.players[p_idx].lives <= 0 {
-        state.ended_at = Some(state.now);
+        end_round(state);
     }
 }
 
-fn find_room(
+fn find_room<C: StepCallbacks>(
     state: &GameState,
     rng: &mut Rng,
     clear_of_rocks: bool,
     near: Option<(Vec3, f64)>,
+    check_screen: bool,
+    callbacks: &mut C,
 ) -> Vec3 {
     let rock_room = state.thresh.rock_room;
     let safe_spawn_room = state.thresh.safe_spawn_room;
@@ -384,6 +635,9 @@ fn find_room(
                 }
             }
         }
+        if check_screen && callbacks.is_rock_on_screen(pt.x, pt.y, pt.z) {
+            badness += 4.0;
+        }
         if !has_best || badness < lowest {
             lowest = badness;
             best = pt;
@@ -396,7 +650,12 @@ fn find_room(
     best
 }
 
-fn bring_in_opponent(state: &mut GameState, player_idx: usize, rng: &mut Rng) {
+fn bring_in_opponent<C: StepCallbacks>(
+    state: &mut GameState,
+    player_idx: usize,
+    rng: &mut Rng,
+    callbacks: &mut C,
+) {
     let near = if state.mode == GameMode::Arena {
         let mut people_ships: [Vec3; 4] = [Vec3::ZERO; 4];
         let mut n = 0usize;
@@ -428,7 +687,8 @@ fn bring_in_opponent(state: &mut GameState, player_idx: usize, rng: &mut Rng) {
         None
     };
 
-    let pt = find_room(state, rng, true, near);
+    let check_screen = state.mode != GameMode::Overseer;
+    let pt = find_room(state, rng, true, near, check_screen, callbacks);
     let pid = state.players[player_idx].id;
     let sid = spawn_ship(state, pid, pt);
     let yaw = rng.gen() * TWO_PI;
@@ -487,7 +747,8 @@ fn rock_amount(state: &GameState) -> f64 {
     on_earth * rock_surface(state.world.surface)
 }
 
-fn supply_globe(state: &mut GameState, rng: &mut Rng) {
+fn supply_globe<C: StepCallbacks>(state: &mut GameState, rng: &mut Rng, callbacks: &mut C) {
+    let check_screen = state.mode != GameMode::Overseer;
     let mut all = 0.0;
     let mut small = 0.0;
     for r in &state.rocks {
@@ -505,6 +766,16 @@ fn supply_globe(state: &mut GameState, rng: &mut Rng) {
         let mut i = 0;
         while i < state.rocks.len() && taken < surplus_small {
             if state.rocks[i].size == ROCK_SMALL_SIZE {
+                if check_screen
+                    && callbacks.is_rock_on_screen(
+                        state.rock_x[i],
+                        state.rock_y[i],
+                        state.rock_z[i],
+                    )
+                {
+                    i += 1;
+                    continue;
+                }
                 taken += rock_worth_for_size(ROCK_SMALL_SIZE);
                 state.remove_rock(i);
             } else {
@@ -518,62 +789,71 @@ fn supply_globe(state: &mut GameState, rng: &mut Rng) {
     if all > amount + large {
         let surplus = all - amount;
         let mut taken = 0.0;
-        while !state.rocks.is_empty() && taken < surplus {
-            if let Some(r) = state.pop_rock() {
-                taken += rock_worth_for_size(r.size);
+        let mut i = state.rocks.len();
+        while i > 0 && taken < surplus {
+            i -= 1;
+            if check_screen
+                && callbacks.is_rock_on_screen(state.rock_x[i], state.rock_y[i], state.rock_z[i])
+            {
+                continue;
             }
+            let r = state.remove_rock(i);
+            taken += rock_worth_for_size(r.size);
         }
         return;
     }
 
     while all <= amount - large {
-        let pt = find_room(state, rng, false, None);
+        let pt = find_room(state, rng, false, None, check_screen, callbacks);
         spawn_rock(state, pt, ROCK_LARGE_SIZE, rng, None);
         all += 1.0;
     }
 }
 
-/// Matches `startArena(game, 'player-1', opponents, rng, rocks)`.
-/// Person gets `player_id = 0`, opponents get `player_id = 1..=opponents`.
-pub fn start_arena(state: &mut GameState, opponents: usize, rng: &mut Rng, rocks: f64) {
+fn start_world(
+    state: &mut GameState,
+    mode: GameMode,
+    opponents: usize,
+    rng: &mut Rng,
+    rocks: f64,
+) {
     state.ships.clear();
     state.clear_rocks();
     state.bullets.clear();
     state.players.clear();
+    state.rounds.clear();
     state.ended_at = None;
     state.next_round_at = None;
     state.started_at = Some(state.now);
     state.round_started_at = Some(state.now);
-    state.mode = GameMode::Arena;
+    state.mode = mode;
     state.globe_rocks = rocks;
-    state.rock_growth = if opponents == 0 {
+    state.rock_growth = if mode == GameMode::Arena && opponents == 0 {
         rocks * ALONE_ROCK_GROWTH
     } else {
         0.0
     };
 
     // Start person (player_id = 0)
-    let mut person = Player::new(0, false);
-    person.started_at = Some(state.now);
-    let pt = random_unit_point(rng);
-    let sid = spawn_ship(state, 0, pt);
-    person.ship_id = Some(sid);
-    state.players.push(person);
+    start_player(state, 0, rng);
 
     if state.rock_supply {
         fill_globe(state, rng);
     }
 
     // Add opponents (player_id = 1..=opponents)
-    for i in 0..opponents {
-        let pid = (i + 1) as u32;
-        let wait = ((i + 1) as f64 / opponents as f64) * ARENA_ENTRY_PERIOD;
-        let mut opp = Player::new(pid, true);
-        opp.alive = false;
-        opp.started_at = Some(state.now);
-        opp.died_at = Some(state.now + wait - ARENA_RETURN_PERIOD);
-        state.players.push(opp);
-    }
+    add_opponents(state, opponents);
+}
+
+/// Matches `startArena(game, 'player-1', opponents, rng, rocks)`.
+/// Person gets `player_id = 0`, opponents get `player_id = 1..=opponents`.
+pub fn start_arena(state: &mut GameState, opponents: usize, rng: &mut Rng, rocks: f64) {
+    start_world(state, GameMode::Arena, opponents, rng, rocks);
+}
+
+/// Matches `startOverseer(game, 'player-1', opponents, rng, rocks)`.
+pub fn start_overseer(state: &mut GameState, opponents: usize, rng: &mut Rng, rocks: f64) {
+    start_world(state, GameMode::Overseer, opponents, rng, rocks);
 }
 
 #[inline]
@@ -683,12 +963,13 @@ fn find_first_rock_linear(
     None
 }
 
-fn detect_and_handle_collisions(
+fn detect_and_handle_collisions<C: StepCallbacks>(
     state: &mut GameState,
     rng: &mut Rng,
     events: &mut Vec<StepEvent>,
     scratch: &mut StepScratch,
     only_bullet_rock: bool,
+    callbacks: &mut C,
 ) {
     let t = state.thresh;
     let pairs = &mut scratch.pairs;
@@ -858,6 +1139,7 @@ fn detect_and_handle_collisions(
     proc_rocks.clear();
     proc_ships.clear();
 
+    let emit_detail = callbacks.emit_detail_events();
     for i in 0..pairs.len() {
         let pair = pairs[i];
         match pair {
@@ -875,6 +1157,9 @@ fn detect_and_handle_collisions(
                     Some(p) => p,
                     None => continue,
                 };
+                let rx_pre = state.rock_x[r_pos];
+                let ry_pre = state.rock_y[r_pos];
+                let rz_pre = state.rock_z[r_pos];
                 let bullet = state.bullets.remove(b_pos);
                 let rock = state.remove_rock(r_pos);
                 scratch.bands_valid = false;
@@ -883,14 +1168,12 @@ fn detect_and_handle_collisions(
                     if let Some(p) = state.find_player_mut(bullet.player_id) {
                         p.score += rock.value;
                         p.round_points += rock.value;
-                        if rock.size == ROCK_SMALL_SIZE {
-                        if p.burst_fuel != BurstFuel::Ships {
+                        if rock.size == ROCK_SMALL_SIZE && p.burst_fuel != BurstFuel::Ships {
                             p.burst = (p.burst + BURST_SMALL_ROCK_GAIN).min(1.0);
                             if !p.is_opponent {
                                 p.burst_shots = 0;
                                 p.fire_wait = FIRE_COOLDOWN;
                             }
-                        }
                         }
                         events.push(StepEvent::ScoreChanged {
                             player_id: bullet.player_id,
@@ -898,20 +1181,61 @@ fn detect_and_handle_collisions(
                         });
                     }
                 }
+                if emit_detail {
+                    events.push(StepEvent::BulletRockCollision {
+                        bullet_id: bid,
+                        rock_id: rid,
+                        rock_size: rock.size,
+                        bullet_x: bullet.x,
+                        bullet_y: bullet.y,
+                        bullet_z: bullet.z,
+                        rock_x: rx_pre,
+                        rock_y: ry_pre,
+                        rock_z: rz_pre,
+                        rock_orientation: rock.orientation,
+                    });
+                }
                 split_rock(state, rock, rng);
             }
             ColPair::ShipRock(sid, rid) => {
                 if proc_ships.contains(&sid) || proc_rocks.contains(&rid) {
                     continue;
                 }
+                if !callbacks.verify_collision(1, sid, rid) {
+                    continue;
+                }
                 proc_ships.push(sid);
-                let pid = match state.find_ship(sid) {
-                    Some(s) => s.player_id,
+                let ship = match state.find_ship(sid) {
+                    Some(s) => *s,
                     None => continue,
                 };
+                let pid = ship.player_id;
                 events.push(StepEvent::ShipRockCollision { ship_id: sid });
+                if emit_detail {
+                    if let Some(r_pos) = state.rocks.iter().position(|r| r.id == rid) {
+                        let rock = state.rocks[r_pos];
+                        events.push(StepEvent::ShipRockCollisionDetail {
+                            ship_id: sid,
+                            rock_id: rid,
+                            rock_size: rock.size,
+                            ship_x: ship.x,
+                            ship_y: ship.y,
+                            ship_z: ship.z,
+                            ship_orientation: ship.orientation,
+                            ship_yaw: ship.yaw,
+                            rock_x: state.rock_x[r_pos],
+                            rock_y: state.rock_y[r_pos],
+                            rock_z: state.rock_z[r_pos],
+                            rock_orientation: rock.orientation,
+                        });
+                    }
+                }
+                let was_over = state.ended_at.is_some();
                 kill_player(state, pid);
                 events.push(StepEvent::PlayerDied { player_id: pid });
+                if emit_detail && state.ended_at.is_some() && !was_over {
+                    events.push(StepEvent::GameOver { player_id: pid });
+                }
             }
             ColPair::BulletShip(bid, sid) => {
                 if proc_bullets.contains(&bid) || proc_ships.contains(&sid) {
@@ -921,10 +1245,14 @@ fn detect_and_handle_collisions(
                     Some(p) => p,
                     None => continue,
                 };
-                let target_pid = match state.find_ship(sid) {
-                    Some(s) => s.player_id,
+                let ship = match state.find_ship(sid) {
+                    Some(s) => *s,
                     None => continue,
                 };
+                if !callbacks.verify_collision(2, bid, sid) {
+                    continue;
+                }
+                let target_pid = ship.player_id;
                 proc_bullets.push(bid);
                 proc_ships.push(sid);
                 let bullet = state.bullets.remove(b_pos);
@@ -946,48 +1274,93 @@ fn detect_and_handle_collisions(
                     }
                 }
                 events.push(StepEvent::ShipBulletCollision { ship_id: sid });
+                if emit_detail {
+                    events.push(StepEvent::BulletShipCollisionDetail {
+                        bullet_id: bid,
+                        ship_id: sid,
+                        bullet_x: bullet.x,
+                        bullet_y: bullet.y,
+                        bullet_z: bullet.z,
+                        ship_x: ship.x,
+                        ship_y: ship.y,
+                        ship_z: ship.z,
+                        ship_orientation: ship.orientation,
+                        ship_yaw: ship.yaw,
+                    });
+                }
+                let was_over = state.ended_at.is_some();
                 kill_player(state, target_pid);
                 events.push(StepEvent::PlayerDied {
                     player_id: target_pid,
                 });
+                if emit_detail && state.ended_at.is_some() && !was_over {
+                    events.push(StepEvent::GameOver {
+                        player_id: target_pid,
+                    });
+                }
             }
             ColPair::ShipShip(sid1, sid2) => {
                 if proc_ships.contains(&sid1) || proc_ships.contains(&sid2) {
                     continue;
                 }
-                let pid1 = match state.find_ship(sid1) {
-                    Some(s) => s.player_id,
+                let ship1 = match state.find_ship(sid1) {
+                    Some(s) => *s,
                     None => continue,
                 };
-                let pid2 = match state.find_ship(sid2) {
-                    Some(s) => s.player_id,
+                let ship2 = match state.find_ship(sid2) {
+                    Some(s) => *s,
                     None => continue,
                 };
+                if !callbacks.verify_collision(3, sid1, sid2) {
+                    continue;
+                }
+                let pid1 = ship1.player_id;
+                let pid2 = ship2.player_id;
                 proc_ships.push(sid1);
                 proc_ships.push(sid2);
+                if emit_detail {
+                    events.push(StepEvent::ShipShipCollision {
+                        ship_a_id: sid1,
+                        ship_b_id: sid2,
+                        ship_a_x: ship1.x,
+                        ship_a_y: ship1.y,
+                        ship_a_z: ship1.z,
+                        ship_a_orientation: ship1.orientation,
+                        ship_a_yaw: ship1.yaw,
+                        ship_b_x: ship2.x,
+                        ship_b_y: ship2.y,
+                        ship_b_z: ship2.z,
+                        ship_b_orientation: ship2.orientation,
+                        ship_b_yaw: ship2.yaw,
+                    });
+                }
+                let was_over1 = state.ended_at.is_some();
                 kill_player(state, pid1);
                 events.push(StepEvent::PlayerDied { player_id: pid1 });
+                if emit_detail && state.ended_at.is_some() && !was_over1 {
+                    events.push(StepEvent::GameOver { player_id: pid1 });
+                }
+                let was_over2 = state.ended_at.is_some();
                 kill_player(state, pid2);
                 events.push(StepEvent::PlayerDied { player_id: pid2 });
+                if emit_detail && state.ended_at.is_some() && !was_over2 {
+                    events.push(StepEvent::GameOver { player_id: pid2 });
+                }
             }
         }
     }
 }
 
-/// Advance the game by one tick using reusable scratch buffers, invoking `on_regenerated`
-/// synchronously during Step 7 (matching TypeScript `hooks.onPlayerRegenerated` RNG ordering
-/// when multiple players regenerate on the same tick or before `supply_globe`).
-pub fn step_with_scratch_and_regen<F>(
+/// Advance the game by one tick using reusable scratch buffers and optional `StepCallbacks`.
+pub fn step_with_callbacks<C: StepCallbacks>(
     state: &mut GameState,
     inputs: &[(u32, PlayerInputState)],
     dt_ms: f64,
     rng: &mut Rng,
     events: &mut Vec<StepEvent>,
     scratch: &mut StepScratch,
-    mut on_regenerated: F,
-) where
-    F: FnMut(&mut GameState, u32, &mut Rng),
-{
+    callbacks: &mut C,
+) {
     events.clear();
 
     // 1. Advance game time + beginRound
@@ -1003,6 +1376,7 @@ pub fn step_with_scratch_and_regen<F>(
     // 2. Apply inputs
     let now = state.now;
     let stretch = state.world.stretch;
+    let metered_fire = state.metered_fire;
     for &(pid, input) in inputs {
         let p_idx = match state.players.iter().position(|p| p.id == pid) {
             Some(i) => i,
@@ -1068,47 +1442,54 @@ pub fn step_with_scratch_and_regen<F>(
         accelerate_ship(&mut state.ships[s_idx], input.thrust, dt_ms, thrust_dur, stretch);
 
         if input.fire {
+            let is_metered = is_opp || metered_fire;
             let fired_at = state.ships[s_idx].fired_at;
             let gap = state.elapsed(fired_at);
-            let wait = state.players[p_idx].fire_wait;
+            let wait = if is_metered {
+                state.players[p_idx].fire_wait
+            } else {
+                FIRE_COOLDOWN
+            };
             if gap >= wait {
                 let ship_copy = state.ships[s_idx];
                 let afar = is_afar(state, is_opp, &ship_copy);
                 spawn_bullet(state, s_idx, afar);
                 state.ships[s_idx].fired_at = Some(state.now);
-                let player = &mut state.players[p_idx];
-                let reset_gap = if is_opp {
-                    BOT_BURST_PAUSE_Q4
-                } else {
-                    BURST_PAUSE_Q3
-                };
-                let empty_pause = if is_opp {
-                    BOT_BURST_PAUSE_EMPTY
-                } else {
-                    BURST_PAUSE_EMPTY
-                };
-                if gap >= reset_gap {
-                    player.burst_shots = 0;
-                }
-                if player.burst > 0.0 {
-                    let remaining = player.burst - BURST_SHOT_COST;
-                    player.burst = if remaining < 1e-9 { 0.0 } else { remaining };
-                }
-                let burst = player.burst;
-                if !is_opp && burst > 0.6 {
-                    player.burst_shots = 0;
-                    player.fire_wait = FIRE_COOLDOWN;
-                } else if burst <= 0.0 {
-                    player.burst_shots = 0;
-                    player.fire_wait = empty_pause;
-                } else {
-                    player.burst_shots += 1;
-                    let limit = burst_shot_limit(burst, is_opp);
-                    if player.burst_shots >= limit {
-                        player.burst_shots = 0;
-                        player.fire_wait = burst_pause_ms(burst, is_opp);
+                if is_metered {
+                    let player = &mut state.players[p_idx];
+                    let reset_gap = if is_opp {
+                        BOT_BURST_PAUSE_Q4
                     } else {
+                        BURST_PAUSE_Q3
+                    };
+                    let empty_pause = if is_opp {
+                        BOT_BURST_PAUSE_EMPTY
+                    } else {
+                        BURST_PAUSE_EMPTY
+                    };
+                    if gap >= reset_gap {
+                        player.burst_shots = 0;
+                    }
+                    if player.burst > 0.0 {
+                        let remaining = player.burst - BURST_SHOT_COST;
+                        player.burst = if remaining < 1e-9 { 0.0 } else { remaining };
+                    }
+                    let burst = player.burst;
+                    if !is_opp && burst > 0.6 {
+                        player.burst_shots = 0;
                         player.fire_wait = FIRE_COOLDOWN;
+                    } else if burst <= 0.0 {
+                        player.burst_shots = 0;
+                        player.fire_wait = empty_pause;
+                    } else {
+                        player.burst_shots += 1;
+                        let limit = burst_shot_limit(burst, is_opp);
+                        if player.burst_shots >= limit {
+                            player.burst_shots = 0;
+                            player.fire_wait = burst_pause_ms(burst, is_opp);
+                        } else {
+                            player.fire_wait = FIRE_COOLDOWN;
+                        }
                     }
                 }
             }
@@ -1119,7 +1500,8 @@ pub fn step_with_scratch_and_regen<F>(
     move_entities(state, dt_ms);
     if scratch.bands_valid {
         // Upper bound on |Δy| of any rock in one tick: max_speed * stretch * dt_s * split_max_factor.
-        let max_step = ROCK_SMALL_SPEED * SPLIT_SPEED_MAX_FACTOR * state.world.stretch * (dt_ms / 1000.0);
+        let max_step =
+            ROCK_SMALL_SPEED * SPLIT_SPEED_MAX_FACTOR * state.world.stretch * (dt_ms / 1000.0);
         scratch.rock_bands.drift += max_step;
     }
 
@@ -1131,7 +1513,7 @@ pub fn step_with_scratch_and_regen<F>(
     });
 
     // 5-6. Detect and handle collisions
-    detect_and_handle_collisions(state, rng, events, scratch, false);
+    detect_and_handle_collisions(state, rng, events, scratch, false, callbacks);
 
     // 7. Regenerate dead players
     let mut p_idx = 0;
@@ -1151,18 +1533,20 @@ pub fn step_with_scratch_and_regen<F>(
             continue;
         }
         if p.is_opponent {
-            bring_in_opponent(state, p_idx, rng);
+            bring_in_opponent(state, p_idx, rng, callbacks);
         } else {
             state.players[p_idx].alive = true;
             state.players[p_idx].regenerated_at = Some(state.now);
             state.players[p_idx].lives -= 1;
-            let pt = random_unit_point(rng);
+            let pt = callbacks
+                .get_regeneration_position(p.id)
+                .unwrap_or_else(|| random_unit_point(rng));
             let sid = spawn_ship(state, p.id, pt);
             state.players[p_idx].ship_id = Some(sid);
         }
         if state.players[p_idx].alive {
             events.push(StepEvent::PlayerRegenerated { player_id: p.id });
-            on_regenerated(state, p.id, rng);
+            callbacks.on_regenerated(state, p.id, rng);
         }
         if state.players.get(p_idx).map(|x| x.id) == Some(p.id) {
             p_idx += 1;
@@ -1172,12 +1556,32 @@ pub fn step_with_scratch_and_regen<F>(
     // 8. Supply globe rocks
     if state.rock_supply && (scratch.supply_dirty || state.rock_growth > 0.0) {
         let prev_len = state.rocks.len();
-        supply_globe(state, rng);
+        supply_globe(state, rng, callbacks);
         if state.rocks.len() != prev_len {
             scratch.bands_valid = false;
         }
         scratch.supply_dirty = false;
     }
+}
+
+/// Advance the game by one tick using reusable scratch buffers, invoking `on_regenerated`
+/// synchronously during Step 7 (matching TypeScript `hooks.onPlayerRegenerated` RNG ordering
+/// when multiple players regenerate on the same tick or before `supply_globe`).
+pub fn step_with_scratch_and_regen<F>(
+    state: &mut GameState,
+    inputs: &[(u32, PlayerInputState)],
+    dt_ms: f64,
+    rng: &mut Rng,
+    events: &mut Vec<StepEvent>,
+    scratch: &mut StepScratch,
+    on_regenerated: F,
+) where
+    F: FnMut(&mut GameState, u32, &mut Rng),
+{
+    let mut cb = RegenCallbacks {
+        on_regen: on_regenerated,
+    };
+    step_with_callbacks(state, inputs, dt_ms, rng, events, scratch, &mut cb);
 }
 
 /// Advance the game by one tick using a reusable `StepScratch` (zero per-tick heap allocations).
@@ -1189,7 +1593,8 @@ pub fn step_with_scratch(
     events: &mut Vec<StepEvent>,
     scratch: &mut StepScratch,
 ) {
-    step_with_scratch_and_regen(state, inputs, dt_ms, rng, events, scratch, |_, _, _| {});
+    let mut cb = NoopCallbacks;
+    step_with_callbacks(state, inputs, dt_ms, rng, events, scratch, &mut cb);
 }
 
 /// Advance the game by one tick for any set of `(player_id, input)` pairs.
@@ -1247,7 +1652,8 @@ mod tests {
         });
         let mut events = Vec::new();
         let mut scratch = StepScratch::new();
-        detect_and_handle_collisions(&mut state, &mut rng, &mut events, &mut scratch, false);
+        let mut cb = NoopCallbacks;
+        detect_and_handle_collisions(&mut state, &mut rng, &mut events, &mut scratch, false, &mut cb);
         assert!(events.iter().any(|ev| matches!(
             ev,
             StepEvent::ShipBulletCollision { ship_id } if *ship_id == target_ship.id

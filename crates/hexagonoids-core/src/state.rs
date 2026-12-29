@@ -8,6 +8,13 @@ pub enum GameMode {
     Overseer,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RoundScore {
+    pub player_id: u32,
+    pub score: u32,
+    pub made: u32,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Ship {
     pub id: u32,
@@ -130,6 +137,9 @@ pub struct GameState {
     pub globe_rocks: f64,
     pub rock_growth: f64,
     pub rock_supply: bool,
+    pub metered_fire: bool,
+    pub opponent_lives: u32,
+    pub rounds: Vec<Vec<RoundScore>>,
     pub started_at: Option<f64>,
     pub round_started_at: Option<f64>,
     pub ended_at: Option<f64>,
@@ -154,6 +164,9 @@ impl GameState {
             globe_rocks: GLOBE_ROCKS,
             rock_growth: 0.0,
             rock_supply: true,
+            metered_fire: false,
+            opponent_lives: (PLAYER_STARTING_LIVES + 1) as u32,
+            rounds: Vec::new(),
             started_at: None,
             round_started_at: None,
             ended_at: None,
@@ -186,6 +199,12 @@ impl GameState {
         self.globe_rocks = src.globe_rocks;
         self.rock_growth = src.rock_growth;
         self.rock_supply = src.rock_supply;
+        self.metered_fire = src.metered_fire;
+        self.opponent_lives = src.opponent_lives;
+        self.rounds.clear();
+        for round in &src.rounds {
+            self.rounds.push(round.clone());
+        }
         self.started_at = src.started_at;
         self.round_started_at = src.round_started_at;
         self.ended_at = src.ended_at;
