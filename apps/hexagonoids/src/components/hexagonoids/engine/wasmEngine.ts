@@ -38,8 +38,31 @@ export const DEFAULT_WASM_URL = '/wasm/hexagonoids_wasm.wasm'
 
 const BURST_FUELS: readonly BurstFuel[] = ['both', 'rocks', 'ships']
 
+const GLOBAL_RUNTIME_KEY = Symbol.for(
+  '@heygrady/hexagonoids-app/wasmGameRuntime'
+)
 let cachedRuntime: WasmGameRuntime | null = null
 let pendingRuntime: Promise<WasmGameRuntime> | null = null
+
+function getCachedRuntime(): WasmGameRuntime | null {
+  if (cachedRuntime !== null) return cachedRuntime
+  const shared = (globalThis as Record<symbol, WasmGameRuntime | undefined>)[
+    GLOBAL_RUNTIME_KEY
+  ]
+  if (shared !== undefined) {
+    cachedRuntime = shared
+    return shared
+  }
+  return null
+}
+
+function setCachedRuntime(runtime: WasmGameRuntime): WasmGameRuntime {
+  cachedRuntime = runtime
+  ;(globalThis as Record<symbol, WasmGameRuntime | undefined>)[
+    GLOBAL_RUNTIME_KEY
+  ] = runtime
+  return runtime
+}
 
 function getNodeBuiltin(id: string): unknown {
   if (
@@ -113,11 +136,11 @@ function tryLoadWasmBytesInNode(): Uint8Array | null {
 
 /** Synchronously return the cached runtime, or load it synchronously in Node/Vitest. */
 export function getWasmGameRuntimeSync(): WasmGameRuntime | null {
-  if (cachedRuntime !== null) return cachedRuntime
+  const existing = getCachedRuntime()
+  if (existing !== null) return existing
   const bytes = tryLoadWasmBytesInNode()
   if (bytes !== null) {
-    cachedRuntime = WasmGameRuntime.createSync(bytes)
-    return cachedRuntime
+    return setCachedRuntime(WasmGameRuntime.createSync(bytes))
   }
   return null
 }
@@ -126,14 +149,15 @@ export function getWasmGameRuntimeSync(): WasmGameRuntime | null {
 export function preloadWasmGameRuntime(
   url: string = DEFAULT_WASM_URL
 ): Promise<WasmGameRuntime> {
-  if (cachedRuntime !== null) return Promise.resolve(cachedRuntime)
+  const existing = getCachedRuntime()
+  if (existing !== null) return Promise.resolve(existing)
   if (pendingRuntime !== null) return pendingRuntime
 
   const bytes = tryLoadWasmBytesInNode()
   if (bytes !== null) {
-    cachedRuntime = WasmGameRuntime.createSync(bytes)
-    setWasmSimulationRuntime(cachedRuntime)
-    return Promise.resolve(cachedRuntime)
+    const runtime = setCachedRuntime(WasmGameRuntime.createSync(bytes))
+    setWasmSimulationRuntime(runtime)
+    return Promise.resolve(runtime)
   }
 
   pendingRuntime = fetch(url)
