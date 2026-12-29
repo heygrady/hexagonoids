@@ -35,15 +35,21 @@ const mocks = vi.hoisted(() => ({
   mountAudio: false,
 }))
 
-vi.mock('@heygrady/hexagonoids-engine', async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import('@heygrady/hexagonoids-engine')>()
-  const createGame: typeof original.createGame = (options) => {
-    mocks.engine = original.createGame({ ...options, seed: 'menu' })
-    return mocks.engine
+vi.mock(
+  '../../src/components/hexagonoids/engine/wasmEngine',
+  async (importOriginal) => {
+    const original =
+      await importOriginal<
+        typeof import('../../src/components/hexagonoids/engine/wasmEngine')
+      >()
+    const { createGame } = await import('@heygrady/hexagonoids-engine')
+    const createWasmEngine = (options?: Parameters<typeof createGame>[0]) => {
+      mocks.engine = createGame({ ...options, seed: 'menu' })
+      return mocks.engine
+    }
+    return { ...original, createWasmEngine }
   }
-  return { ...original, createGame }
-})
+)
 vi.mock('@heygrady/solid-tone', async (importOriginal) => {
   const { LazyAudio } =
     await importOriginal<typeof import('@heygrady/solid-tone')>()
