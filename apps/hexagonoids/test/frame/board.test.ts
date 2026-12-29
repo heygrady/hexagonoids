@@ -65,6 +65,7 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
       wordsAround: () => {},
       ship: (what, x, y, style) =>
         ships.push({ what, x, bottom: y - style.size / 2, ...style }),
+      rect: () => {},
     }
     board.fill(pen, state, { ...notes, height, milliseconds })
     return { words, ships, labels }

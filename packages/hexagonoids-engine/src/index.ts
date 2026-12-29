@@ -44,6 +44,13 @@ export {
   BULLET_RADIUS,
   BULLET_SPEED,
   BULLET_TRAVEL_DISTANCE,
+  BURST_COOLDOWN_EMPTY,
+  BURST_COOLDOWN_FULL,
+  BURST_COOLDOWN_Q1,
+  BURST_COOLDOWN_Q2,
+  BURST_COOLDOWN_Q3,
+  BURST_SHOT_COST,
+  BURST_SMALL_ROCK_GAIN,
   FIRE_COOLDOWN,
   FRICTION_COEFFICIENT,
   GLOBE_ROCKS,
@@ -158,6 +165,7 @@ export {
 } from './features/engine/rock/globeRocks.js'
 // Ship — actions & setters
 export {
+  burstCooldownMs,
   destroyShip,
   fireBullet,
   spawnShip,

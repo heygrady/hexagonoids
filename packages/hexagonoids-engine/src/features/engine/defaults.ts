@@ -66,6 +66,7 @@ export const defaultPlayerState: Omit<PlayerState, 'id'> = {
   score: 0,
   roundPoints: 0,
   lives: PLAYER_STARTING_LIVES,
+  burst: 1,
   shipId: null,
   startedAt: null,
   diedAt: null,

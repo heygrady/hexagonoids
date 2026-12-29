@@ -29,6 +29,7 @@ export function startPlayer(game: GameState, playerId: string, rng: RNG): void {
     from: game.world.id,
     alive: true,
     lives: PLAYER_STARTING_LIVES,
+    burst: 1,
     score: 0,
     roundPoints: 0,
     startedAt: game.now,
@@ -112,6 +113,7 @@ export function regeneratePlayer(
 
   player.alive = true
   player.regeneratedAt = game.now
+  player.burst = 1
   decrementLives(player)
 
   // Spawn at provided position, or fall back to random

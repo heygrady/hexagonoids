@@ -4,20 +4,41 @@ import type {
   LineStyle,
   Pen,
 } from '../../src/components/hexagonoids/frame/lines'
-import { drawScore } from '../../src/components/hexagonoids/frame/score'
+import {
+  BURST_BAR,
+  drawScore,
+  SCORE,
+} from '../../src/components/hexagonoids/frame/score'
+
+interface DrawnRect {
+  x: number
+  y: number
+  width: number
+  height: number
+  opacity: number
+}
 
 /** What it asks the pen to draw. */
-function show(score: number, lives: number) {
-  const words: Array<{ text: string; left: number; style: LineStyle }> = []
+function show(score: number, lives: number, burst = 1) {
+  const words: Array<{
+    text: string
+    left: number
+    bottom: number
+    style: LineStyle
+  }> = []
   const ships: Array<{ x: number; y: number; isUpright?: boolean }> = []
+  const rects: DrawnRect[] = []
   const pen: Pen = {
     words: () => {},
     wordsAround: () => {},
-    wordsFrom: (text, left, _, style) => words.push({ text, left, style }),
+    wordsFrom: (text, left, bottom, style) =>
+      words.push({ text, left, bottom, style }),
     ship: (_, x, y, { isUpright }) => ships.push({ x, y, isUpright }),
+    rect: (x, y, width, height, opacity) =>
+      rects.push({ x, y, width, height, opacity }),
   }
-  drawScore(pen, { score, lives })
-  return { words, ships }
+  drawScore(pen, { score, lives, burst })
+  return { words, ships, rects }
 }
 
 it('writes the score from the left, so that only its end moves', () => {
@@ -43,4 +64,28 @@ it('shows an upright ship for each life, side by side, and never more than a new
       expect(x - (ships[i - 1]?.x ?? -9)).toBeGreaterThan(0.05)
     }
   }
+})
+
+it('draws the burst bar outline, 3 tier ticks, and a fill proportional to burst between score and lives', () => {
+  const empty = show(100, 3, 0)
+  const half = show(100, 3, 0.5)
+  const full = show(100, 3, 1)
+
+  // 4 outline edges + 3 tick marks when empty
+  expect(empty.rects).toHaveLength(7)
+  // + 1 fill bar when half or full
+  expect(half.rects).toHaveLength(8)
+  expect(full.rects).toHaveLength(8)
+
+  const halfFill = half.rects.at(-1)
+  const fullFill = full.rects.at(-1)
+  expect(halfFill).toBeDefined()
+  expect(fullFill).toBeDefined()
+  if (halfFill && fullFill) {
+    expect(halfFill.width).toBeCloseTo(fullFill.width / 2, 6)
+  }
+
+  // Burst bar lies vertically between score baseline and lives row
+  expect(BURST_BAR.y + BURST_BAR.height).toBeLessThan(SCORE.bottom)
+  expect(full.ships[0]?.y).toBeLessThan(BURST_BAR.y)
 })

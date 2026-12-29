@@ -129,6 +129,9 @@ export interface PlayerState {
   /** How many ships are left after the one that flies, or after the next one while an opponent is away. */
   lives: number
 
+  /** Burst reserve fuel in [0, 1], drained by firing and refilled by destroying small rocks. */
+  burst: number
+
   /** ID of the player's ship */
   shipId: string | null
 
