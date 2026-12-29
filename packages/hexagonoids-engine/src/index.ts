@@ -78,6 +78,7 @@ export {
 // Defaults
 export {
   defaultBulletState,
+  defaultGameState,
   defaultPlayerState,
   defaultRockState,
   defaultShipState,

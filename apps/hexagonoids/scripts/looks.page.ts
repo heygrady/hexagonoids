@@ -1,10 +1,9 @@
 /** The page that `looks.mjs` opens. It plays a game without the site around it, and draws only its last picture. */
 
 import {
-  createGame,
+  GLOBE_ROCKS,
   Quaternion,
   Vector3,
-  startArena,
   unitPointToQuaternion,
   type WorldId,
   worldOf,
@@ -15,6 +14,10 @@ import {
 } from '@heygrady/hexagonoids-engine'
 
 import { DEFAULT_PLAYER_ID } from '../src/components/hexagonoids/constants'
+import {
+  createWasmEngine,
+  preloadWasmGameRuntime,
+} from '../src/components/hexagonoids/engine/wasmEngine'
 import { createFrame } from '../src/components/hexagonoids/frame/frame'
 import { createView, lookAt } from '../src/components/hexagonoids/frame/view'
 import {
@@ -116,9 +119,10 @@ async function look({ sees, over = false, ...what }: Look) {
   const { lists, draw, commit } = await renderer
   if (light !== undefined) Object.assign(WORLD_LIGHTS, { [id]: light })
   const world = worldOf(id)
-  const game = createGame({ seed: `look-${id}`, world })
+  await preloadWasmGameRuntime()
+  const game = createWasmEngine({ seed: `look-${id}`, world })
   const { state, rng, tick } = game
-  startArena(state, DEFAULT_PLAYER_ID, 8, rng)
+  game.startArena(8, GLOBE_ROCKS)
   const place = {
     x: Math.cos(lat * RAD) * Math.cos(lng * RAD),
     y: Math.sin(lat * RAD),
@@ -131,12 +135,10 @@ async function look({ sees, over = false, ...what }: Look) {
     orientation: unitPointToQuaternion(place.x, place.y, place.z),
   })
   const pilots = createOpponentPilots(() => createRulePilot(rng))
-  const frame = createFrame(
-    game,
-    innerWidth,
-    innerHeight,
-    (rock) => Number(rock.slice(5)) % 4
-  )
+  const frame = createFrame(game, innerWidth, innerHeight, (rock) => {
+    const n = Number(rock)
+    return Number.isFinite(n) ? n % 4 : 0
+  })
   frame.startGame()
   frame.hud.corner = ['1200 generations', 'Average 4300']
   while (frame.view.zoom !== zoom) nextZoom(frame.view, true)

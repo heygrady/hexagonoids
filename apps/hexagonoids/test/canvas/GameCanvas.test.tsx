@@ -1,9 +1,9 @@
-import type { EngineInstance } from '@heygrady/hexagonoids-engine'
 import { fireEvent, screen, waitFor } from '@testing-library/dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
+import type { WasmEngineInstance } from '../../src/components/hexagonoids/engine/wasmEngine'
 
 const mocks = vi.hoisted(() => ({
-  engine: undefined as EngineInstance | undefined,
+  engine: undefined as WasmEngineInstance | undefined,
 }))
 
 vi.mock(

@@ -5,7 +5,6 @@ import { encodeGameState } from '../../src/encoding/encodeGameState.js'
 import { INPUT_COUNT, INPUTS } from '../../src/encoding/layout.js'
 import {
   flyFar,
-  getShip,
   PLAYER_ID,
   press,
   putRock,

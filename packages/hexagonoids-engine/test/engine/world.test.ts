@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import {
   ALONE_MOST_ROCKS,
-  ALONE_ROCK_GROWTH,
   angleOn,
   closenessOn,
   createWorld,
