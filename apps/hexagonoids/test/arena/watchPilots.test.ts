@@ -10,7 +10,12 @@ it('watches the best pilot until that one is lost too, and then the next', () =>
   const sim = WasmSimulation.create({ seed: 'watch', personId: ME })
   const { state } = sim
   sim.startArena(3, 0)
-  for (let ms = 0; ms < 6000; ms += 16) sim.tick({}, 16)
+  sim.handle.clearRocks()
+  sim.syncState()
+  for (let ms = 0; ms < 6000; ms += 16) {
+    sim.handle.clearRocks()
+    sim.tick({}, 16)
+  }
   const player = (id: string) => {
     const found = state.players.get(id)
     if (found === undefined) throw new Error(`No ${id}`)
@@ -33,8 +38,10 @@ it('watches the best pilot until that one is lost too, and then the next', () =>
   expect(watched()).toBe('opponent-2')
 
   // It stays there, whoever comes and goes.
-  player('opponent-1').score = 5000
-  state.now += 5000
+  sim.handle.setPlayerScore(1, 5000)
+  sim.syncState()
+  sim.handle.clearRocks()
+  sim.tick({}, 5000)
   expect(watched()).toBe('opponent-2')
 
   // The camera stays with the wreck for a moment.
@@ -64,24 +71,31 @@ it('in Watch mode immediately follows the highest-scoring pilot and switches aft
   const sim = WasmSimulation.create({ seed: 'watch-overseer', personId: ME })
   const { state } = sim
   sim.handle.startOverseer(0, 3)
+  sim.handle.clearRocks()
   sim.syncState()
-  for (let ms = 0; ms < 6000; ms += 16) sim.tick({}, 16)
+  for (let ms = 0; ms < 6000; ms += 16) {
+    sim.handle.clearRocks()
+    sim.tick({}, 16)
+  }
   const player = (id: string) => {
     const found = state.players.get(id)
     if (found === undefined) throw new Error(`No ${id}`)
     return found
   }
-  player('opponent-1').score = 400
-  player('opponent-2').score = 1200
-  player('opponent-3').score = 800
+  for (const [i, score] of [400, 1200, 800].entries()) {
+    sim.handle.setPlayerScore(i + 1, score)
+  }
+  sim.syncState()
 
   const watch = createWatch()
   const watched = () => watch(state)?.playerId
   expect(watched()).toBe('opponent-2')
 
   // Stays on the same pilot even when another overtakes it.
-  player('opponent-1').score = 3000
-  state.now += 5000
+  sim.handle.setPlayerScore(1, 3000)
+  sim.syncState()
+  sim.handle.clearRocks()
+  sim.tick({}, 5000)
   expect(watched()).toBe('opponent-2')
 
   // After crash, waits CRASH_MS on the wreck before switching to the new leader.

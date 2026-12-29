@@ -1,6 +1,7 @@
 import {
   BULLET_LIFETIME,
   type BurstFuel,
+  type CollisionType,
   type EngineHooks,
   type GameState,
   HOME,
@@ -17,10 +18,29 @@ import {
   WASM_PLAYER_STRIDE,
   WASM_ROCK_STRIDE,
   WASM_SHIP_STRIDE,
+  type WasmCollisionKind,
   type WasmGameHandle,
+  type WasmGameHostHooks,
   type WasmGameInput,
   WasmGameRuntime,
 } from './wasmGame.js'
+
+function collisionMeta(kind: WasmCollisionKind): {
+  type: CollisionType
+  aType: 'ship' | 'rock' | 'bullet'
+  bType: 'ship' | 'rock' | 'bullet'
+} {
+  switch (kind) {
+    case 0:
+      return { type: 'bullet-rock', aType: 'bullet', bType: 'rock' }
+    case 1:
+      return { type: 'ship-rock', aType: 'ship', bType: 'rock' }
+    case 2:
+      return { type: 'bullet-ship', aType: 'bullet', bType: 'ship' }
+    default:
+      return { type: 'ship-ship', aType: 'ship', bType: 'ship' }
+  }
+}
 
 const BURST_FUELS: readonly BurstFuel[] = ['both', 'rocks', 'ships']
 const DEFAULT_PERSON_ID = 'player-1'
@@ -155,18 +175,29 @@ export class WasmSimulation {
   private readonly keyToId = new Map<string, number>()
   private nextNumericId = 1
   private readonly lastScores = new Map<string, number>()
+  private readonly pressTimes = new Map<
+    string,
+    {
+      leftPressedAt: number | null
+      rightPressedAt: number | null
+      thrustPressedAt: number | null
+    }
+  >()
+  private readonly hookBox: { active: EngineHooks | undefined }
 
   private constructor(
     handle: WasmGameHandle,
     world: World,
     seed: string,
     personId: string,
+    hookBox: { active: EngineHooks | undefined },
     idToKey?: ReadonlyMap<number, string>,
     keyToId?: ReadonlyMap<string, number>
   ) {
     this.handle = handle
     this.seed = seed
     this.personId = personId
+    this.hookBox = hookBox
     this.rng = createRNG(seed)
     this.state = {
       ships: new Map(),
@@ -207,13 +238,53 @@ export class WasmSimulation {
     const runtime = options.runtime ?? getWasmSimulationRuntime()
     const world = options.world ?? HOME
     const personId = options.personId ?? DEFAULT_PERSON_ID
+    const hookBox: { active: EngineHooks | undefined } = { active: undefined }
+    const simRef: { current: WasmSimulation | undefined } = {
+      current: undefined,
+    }
+    const hostHooks: WasmGameHostHooks = {
+      isRockOnScreen: (x, y, z) => {
+        const fn = hookBox.active?.isRockOnScreen
+        return fn === undefined ? false : fn({ x, y, z })
+      },
+      getRegenerationPosition: (playerId) => {
+        const fn = hookBox.active?.getRegenerationPosition
+        if (fn === undefined) return undefined
+        const key =
+          simRef.current !== undefined
+            ? simRef.current.toPlayerKey(playerId)
+            : playerId === 0
+              ? personId
+              : `opponent-${playerId}`
+        return fn(key)
+      },
+      verifyCollision: (kind, aId, bId) => {
+        const fn = hookBox.active?.verifyCollision
+        if (fn === undefined) return true
+        const { type, aType, bType } = collisionMeta(kind)
+        return fn(
+          { id: String(aId), type: aType },
+          { id: String(bId), type: bType },
+          type
+        )
+      },
+    }
     const handle = runtime.createGame({
       worldRadius: world.radius,
       stretch: world.stretch,
       seed: options.seed,
       emitDetailEvents: true,
+      hooks: hostHooks,
     })
-    return new WasmSimulation(handle, world, options.seed, personId)
+    const sim = new WasmSimulation(
+      handle,
+      world,
+      options.seed,
+      personId,
+      hookBox
+    )
+    simRef.current = sim
+    return sim
   }
 
   static fromSnapshot(snapshot: WasmSimulationSnapshot): WasmSimulation {
@@ -222,6 +293,7 @@ export class WasmSimulation {
       snapshot.world,
       snapshot.seed,
       snapshot.personId,
+      { active: undefined },
       snapshot.idToKey,
       snapshot.keyToId
     )
@@ -351,9 +423,21 @@ export class WasmSimulation {
 
   tick(inputs: PlayerInputs, dtMs: number, hooks?: EngineHooks): void {
     const wasmInputs: WasmGameInput[] = []
+    const now = this.state.now
     for (const [key, inp] of Object.entries(inputs)) {
       const pid = this.toPlayerNum(key)
       if (pid === undefined) continue
+      let p = this.pressTimes.get(key)
+      if (p === undefined) {
+        p = { leftPressedAt: null, rightPressedAt: null, thrustPressedAt: null }
+        this.pressTimes.set(key, p)
+      }
+      if (inp.left && p.leftPressedAt === null) p.leftPressedAt = now
+      else if (!inp.left) p.leftPressedAt = null
+      if (inp.right && p.rightPressedAt === null) p.rightPressedAt = now
+      else if (!inp.right) p.rightPressedAt = null
+      if (inp.thrust && p.thrustPressedAt === null) p.thrustPressedAt = now
+      else if (!inp.thrust) p.thrustPressedAt = null
       wasmInputs.push({
         playerId: pid,
         left: inp.left,
@@ -362,8 +446,20 @@ export class WasmSimulation {
         fire: inp.fire,
       })
     }
+    for (const [key, p] of this.pressTimes) {
+      if (!(key in inputs)) {
+        p.leftPressedAt = null
+        p.rightPressedAt = null
+        p.thrustPressedAt = null
+      }
+    }
 
-    this.handle.step(wasmInputs, dtMs)
+    this.hookBox.active = hooks
+    try {
+      this.handle.step(wasmInputs, dtMs)
+    } finally {
+      this.hookBox.active = undefined
+    }
     const events = this.handle.readEvents()
     const shipOwners =
       hooks?.onCollision !== undefined && events.length > 0
@@ -372,6 +468,10 @@ export class WasmSimulation {
     const bulletOwners =
       hooks?.onCollision !== undefined && events.length > 0
         ? new Map([...this.state.bullets].map(([id, b]) => [id, b.playerId]))
+        : undefined
+    const rockSnapshots =
+      hooks?.onCollision !== undefined && events.length > 0
+        ? new Map([...this.state.rocks].map(([id, r]) => [id, { ...r }]))
         : undefined
     this.syncState()
 
@@ -507,12 +607,20 @@ export class WasmSimulation {
               isFromAfar: false,
             })
           }
+          const rockId = String(ev.rockId)
+          const prevRock = rockSnapshots?.get(rockId)
+          const addedRock =
+            prevRock !== undefined && !this.state.rocks.has(rockId)
+          if (addedRock && prevRock !== undefined) {
+            this.state.rocks.set(rockId, prevRock)
+          }
           hooks.onCollision?.(
             { id: bulletId, type: 'bullet' },
-            { id: String(ev.rockId), type: 'rock' },
+            { id: rockId, type: 'rock' },
             'bullet-rock'
           )
           if (addedBullet) this.state.bullets.delete(bulletId)
+          if (addedRock) this.state.rocks.delete(rockId)
           break
         }
         case 'shipShipCollision': {
@@ -636,7 +744,12 @@ export class WasmSimulation {
         existing.startedAt = startedAt
         existing.diedAt = diedAt
         existing.regeneratedAt = regeneratedAt
+        const press = this.pressTimes.get(id)
+        existing.leftPressedAt = press?.leftPressedAt ?? null
+        existing.rightPressedAt = press?.rightPressedAt ?? null
+        existing.thrustPressedAt = press?.thrustPressedAt ?? null
       } else {
+        const press = this.pressTimes.get(id)
         state.players.set(id, {
           id,
           opponent,
@@ -653,9 +766,9 @@ export class WasmSimulation {
           startedAt,
           diedAt,
           regeneratedAt,
-          leftPressedAt: null,
-          rightPressedAt: null,
-          thrustPressedAt: null,
+          leftPressedAt: press?.leftPressedAt ?? null,
+          rightPressedAt: press?.rightPressedAt ?? null,
+          thrustPressedAt: press?.thrustPressedAt ?? null,
         })
       }
       this.lastScores.set(id, score)
