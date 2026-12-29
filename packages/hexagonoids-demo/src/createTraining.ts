@@ -100,13 +100,14 @@ const DEFAULT_DROPOFF_AGE = 40
 
 /**
  * Balanced structural mutation rates for long-horizon evolution (10k–100k+ generations):
- * near-symmetric link/node addition and removal prevent monotonic topology bloat while keeping exploration alive.
+ * tuned to prevent over-pruning (e.g. `removeLinkProbability: 0.08` starved CPPN from 118 → 44 links)
+ * while keeping topology bloat bounded and exploration alive.
  */
 const DEFAULT_NEAT_CONFIG = {
   addLinkProbability: 0.1,
-  removeLinkProbability: 0.08,
-  addNodeProbability: 0.02,
-  removeNodeProbability: 0.015,
+  removeLinkProbability: 0.03,
+  addNodeProbability: 0.03,
+  removeNodeProbability: 0.01,
 } as const
 
 /** Creates a session that evolves agents for the asteroid game. */

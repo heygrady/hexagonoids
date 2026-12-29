@@ -55,8 +55,8 @@ describe('createTraining', () => {
         maxTicks: 1800,
         alone,
       })
-      // 3 generations let arena hunters adapt past the rock + enemy-bullet close-call replay gate.
-      await training.evolve({ generations: 3 })
+      // 5 generations let arena hunters adapt past the 90s FULL_TIME ramp and close-call replay gate.
+      await training.evolve({ generations: 5 })
       return training.checkpoint?.champion.fitness ?? 0
     }
     expect(await fitness(false)).toBeGreaterThan(await fitness(true))
@@ -104,9 +104,9 @@ describe('createTraining', () => {
     expect(pop?.populationOptions?.speciesTarget).toBe(8)
     expect(pop?.populationOptions?.dropoffAge).toBe(40)
     expect(pop?.config?.neat?.addLinkProbability).toBe(0.1)
-    expect(pop?.config?.neat?.removeLinkProbability).toBe(0.08)
-    expect(pop?.config?.neat?.addNodeProbability).toBe(0.02)
-    expect(pop?.config?.neat?.removeNodeProbability).toBe(0.015)
+    expect(pop?.config?.neat?.removeLinkProbability).toBe(0.03)
+    expect(pop?.config?.neat?.addNodeProbability).toBe(0.03)
+    expect(pop?.config?.neat?.removeNodeProbability).toBe(0.01)
   })
 
   it('accepts initial sparringPilots and stays deterministic from the seed', async () => {

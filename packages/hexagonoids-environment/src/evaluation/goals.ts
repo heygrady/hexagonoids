@@ -29,26 +29,23 @@ export const GOAL_NAMES = Object.keys(GOALS) as GoalName[]
 const FULL_TRAVEL = 0.6
 /** From this share of the top speed on, a hit counts in full. */
 const FULL_SPEED = 0.2
-/** From this share of shots that hit on, all hits count in full. */
-const FULL_AIM = 0.3
 /** From so many seconds on, all hits of a flight count in full. */
-const FULL_TIME = 30
+const FULL_TIME = 90
 
 /**
- * The score of a flight: points, and nothing else. A pilot gets less of them than the game gives when it stands still, wastes
- * its shots or crashes early. It never gets more, and never anything for time. `docs/goals.md` has the reason for each part.
+ * The score of a flight: points, and nothing else. A pilot gets less of them than the game gives when it stands still
+ * or crashes early. It never gets more, and never anything for time. Firing discipline is enforced by Burst Reserve
+ * in the engine rather than an aim penalty here. `docs/goals.md` has the reason for each part.
  */
 export function scoreFlight(goal: Goal, flight: GameMetrics): number {
   let points = 0
   for (const hit of flight.hits) {
     points += hit.points * goal[hit.what] * Math.min(1, hit.speed / FULL_SPEED)
   }
-  const aim = flight.hits.length / Math.max(1, flight.shotsFired)
   const travel = flight.timeMoving / Math.max(1, flight.timeAlive)
   return (
     points *
     Math.min(1, travel / FULL_TRAVEL) *
-    Math.min(1, aim / FULL_AIM) *
     Math.min(1, flight.timeAlive / 1000 / FULL_TIME)
   )
 }
