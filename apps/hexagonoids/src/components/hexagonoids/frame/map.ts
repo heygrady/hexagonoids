@@ -278,14 +278,19 @@ function turnTo(from: Vector3, to: Vector3): Quaternion {
   return new Quaternion(x, y, z, 1 + Vector3.Dot(from, to)).normalize()
 }
 
-function between(a: Quaternion, b: Quaternion, share: number): Quaternion {
+function between(
+  a: Quaternion,
+  b: Quaternion,
+  share: number,
+  side?: number
+): Quaternion {
   const dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w
-  const angle = Math.acos(Math.min(1, Math.abs(dot)))
+  const sign = side ?? (dot < 0 ? -1 : 1)
+  const angle = Math.acos(Math.max(-1, Math.min(1, dot * sign)))
   const sine = Math.sin(angle)
   const near = sine < 1e-6
   const from = near ? 1 - share : Math.sin((1 - share) * angle) / sine
-  const to =
-    (near ? share : Math.sin(share * angle) / sine) * (dot < 0 ? -1 : 1)
+  const to = (near ? share : Math.sin(share * angle) / sine) * sign
   return new Quaternion(
     a.x * from + b.x * to,
     a.y * from + b.y * to,
@@ -412,16 +417,30 @@ export function createMap(view: View): WorldMap {
       ? HERE
       : placeIn(eyeOf(camera()), spotOf(id).place, spotOf(id).turn)
 
+  /** Keeps the quaternion slerp hemisphere steady while the map transition is active. */
+  let turnSide = 0
   const camera = (): CameraPlace => {
     const { rotation, distance } = view
     const tilt = tiltAt(view)
-    if (!isShown()) return { rotation, distance, tilt }
+    if (!isShown()) {
+      turnSide = 0
+      return { rotation, distance, tilt }
+    }
+    const goal = turned(MAP_ROTATION)
+    if (turnSide === 0) {
+      const dot =
+        rotation.x * goal.x +
+        rotation.y * goal.y +
+        rotation.z * goal.z +
+        rotation.w * goal.w
+      turnSide = dot < 0 ? -1 : 1
+    }
     const far = share.value
     const distanceNow = Math.exp(
       Math.log(distance) * (1 - far) + height.value * far
     )
     return {
-      rotation: between(rotation, turned(MAP_ROTATION), far),
+      rotation: between(rotation, goal, far, turnSide),
       distance: distanceNow,
       tilt: tiltAt({ ...view, distance: distanceNow }),
       focus: toScene(focusNow()),

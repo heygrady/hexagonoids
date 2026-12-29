@@ -1,8 +1,5 @@
-import {
-  createGame,
-  PLAYER_STARTING_LIVES,
-  startArena,
-} from '@heygrady/hexagonoids-engine'
+import { PLAYER_STARTING_LIVES } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 
 import {
@@ -40,11 +37,12 @@ afterEach(() => vi.unstubAllGlobals())
 
 /** Which worlds the opponents of a new game are from. */
 function play(opponents: number): string[] {
-  const { state, rng } = createGame({ seed: 'league' })
-  startArena(state, 'player-1', opponents, rng)
-  sendEnvoys(state)
-  const [person, ...others] = [...state.players.values()]
+  const sim = WasmSimulation.create({ seed: 'league', personId: 'player-1' })
+  sim.startArena(opponents)
+  sendEnvoys(sim.state)
+  const [person, ...others] = [...sim.state.players.values()]
   expect(person?.from).toBe('home')
+  sim.dispose()
   return others.map(({ from }) => from)
 }
 

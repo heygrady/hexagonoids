@@ -1,13 +1,5 @@
-import {
-  createGame,
-  type EngineInstance,
-  fireBullet,
-  pointAround,
-  type ShipState,
-  spawnRock,
-  startArena,
-  startOverseer,
-} from '@heygrady/hexagonoids-engine'
+import { pointAround, type ShipState } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import {
   type FieldsOf,
   framesDrawn,
@@ -31,7 +23,7 @@ import {
 
 const TICK = 16
 
-let engine: EngineInstance
+let sim: WasmSimulation
 let events: RecordedEvent[]
 let watcher: GameWatcher
 let isOnScreen: boolean
@@ -44,46 +36,48 @@ const recorded = <Fields extends object>({ name }: EventType<Fields>) =>
 
 const play = (milliseconds: number) => {
   for (let ms = 0; ms < milliseconds; ms += TICK) {
-    engine.tick({}, TICK, watcher.hooks)
+    sim.tick({}, TICK, watcher.hooks)
     watcher.look(TICK)
   }
 }
 
 const shipOf = (playerId: string): ShipState => {
-  const { state } = engine
+  const { state } = sim
   const ship = state.ships.get(state.players.get(playerId)?.shipId ?? '')
   if (ship === undefined) throw new Error(`${playerId} has no ship`)
   return ship
 }
 const opponent = () => {
-  const { players } = engine.state
+  const { players } = sim.state
   const id = [...players.keys()].find((each) => each !== DEFAULT_PLAYER_ID)
   if (id === undefined) throw new Error('There is no opponent')
   return id
 }
-/** Puts something where a ship is. */
-const moveOnto = (
-  thing: Pick<ShipState, 'orientation' | 'x' | 'y' | 'z'>,
-  { orientation, x, y, z }: ShipState
-) => Object.assign(thing, { orientation: orientation.clone(), x, y, z })
 
 beforeEach(() => {
-  engine = createGame({ seed: 'telemetry' })
-  engine.state.rockSupply = false
+  sim = WasmSimulation.create({
+    seed: 'telemetry',
+    personId: DEFAULT_PLAYER_ID,
+  })
+  sim.handle.setRockSupply(false)
+  sim.syncState()
   events = []
   setSink((event) => events.push(event))
   isOnScreen = true
   watcher = watchGame({
-    state: engine.state,
+    state: sim.state,
     createSeenTest: () => () => isOnScreen,
     zoom: () => 1,
     pilotOf: (playerId) =>
       playerId === DEFAULT_PLAYER_ID ? {} : { goal: 'hunter', generation: 7 },
-    describeGame: () => ({ game: engine.state.mode }),
+    describeGame: () => ({ game: sim.state.mode }),
     hasMusic: () => true,
   })
 })
-afterEach(() => setSink(undefined))
+afterEach(() => {
+  setSink(undefined)
+  sim.dispose()
+})
 
 it('records nothing before a game', () => {
   play(500)
@@ -91,10 +85,10 @@ it('records nothing before a game', () => {
 })
 
 it('records each game once', () => {
-  const { state, rng } = engine
-  startArena(state, DEFAULT_PLAYER_ID, 0, rng)
+  sim.startArena(0, 0)
   play(200)
-  startOverseer(state, DEFAULT_PLAYER_ID, 1, rng)
+  sim.handle.startOverseer(0, 1)
+  sim.syncState()
   play(200)
   expect(recorded(gameStarted)).toEqual([
     { game: 'arena' },
@@ -104,11 +98,10 @@ it('records each game once', () => {
 
 describe('a lost ship', () => {
   it('says which rock it was, and how the ship flew', () => {
-    const { state, rng } = engine
-    startArena(state, DEFAULT_PLAYER_ID, 0, rng)
+    sim.startArena(0, 0)
     // A new ship is safe for a while.
     play(6000)
-    spawnRock(state, shipOf(DEFAULT_PLAYER_ID), 1, rng)
+    sim.spawnRockAt(shipOf(DEFAULT_PLAYER_ID), 1)
     play(100)
     const [death] = recorded(shipLost)
     // The person always sees the own ship, and no network flies it.
@@ -128,18 +121,30 @@ describe('a lost ship', () => {
   })
 
   it('counts what that ship did, and not the one before', () => {
-    const { state, rng } = engine
-    startArena(state, DEFAULT_PLAYER_ID, 0, rng)
+    sim.startArena(0, 0)
     play(6000)
-    fireBullet(state, shipOf(DEFAULT_PLAYER_ID), rng)
+    sim.tick(
+      {
+        [DEFAULT_PLAYER_ID]: {
+          left: false,
+          right: false,
+          thrust: false,
+          fire: true,
+        },
+      },
+      TICK,
+      watcher.hooks
+    )
+    watcher.look(TICK)
     play(100)
-    const [bullet] = state.bullets.values()
+    const [bullet] = sim.state.bullets.values()
     if (bullet === undefined) throw new Error('There is no bullet')
-    const { value } = spawnRock(state, bullet, 0, rng)
+    const rockId = sim.spawnRockAt(bullet, 0)
+    const value = sim.state.rocks.get(rockId)?.value ?? 0
     play(100)
-    spawnRock(state, shipOf(DEFAULT_PLAYER_ID), 2, rng)
+    sim.spawnRockAt(shipOf(DEFAULT_PLAYER_ID), 2)
     play(12_000)
-    spawnRock(state, shipOf(DEFAULT_PLAYER_ID), 2, rng)
+    sim.spawnRockAt(shipOf(DEFAULT_PLAYER_ID), 2)
     play(100)
     const [first, second] = recorded(shipLost)
     expect(first).toMatchObject({ shots: 1, rocksHit: 1, points: value })
@@ -147,18 +152,27 @@ describe('a lost ship', () => {
   })
 
   it('says who flew it, who shot it, and how much of it the person saw', () => {
-    const { state, rng } = engine
-    startArena(state, DEFAULT_PLAYER_ID, 1, rng)
+    sim.startArena(1, 0)
     // Until the opponent is there and nobody is safe any more.
     play(20_000)
     isOnScreen = false
     play(20_000)
     const target = shipOf(opponent())
     events = []
-    fireBullet(state, shipOf(DEFAULT_PLAYER_ID), rng)
-    const bullet = [...state.bullets.values()].at(-1)
-    if (bullet === undefined) throw new Error('There is no bullet')
-    moveOnto(bullet, target)
+    sim.handle.spawnBulletAt(
+      0,
+      target.x,
+      target.y,
+      target.z,
+      target.orientation.x,
+      target.orientation.y,
+      target.orientation.z,
+      target.orientation.w,
+      0,
+      0,
+      0
+    )
+    sim.syncState()
     play(100)
     const [death] = recorded(shipLost)
     expect(death).toMatchObject({
@@ -174,29 +188,47 @@ describe('a lost ship', () => {
   })
 
   it('names the other one when two ships crash', () => {
-    const { state, rng } = engine
-    startArena(state, DEFAULT_PLAYER_ID, 1, rng)
+    sim.startArena(1, 0)
     play(20_000)
-    moveOnto(shipOf(opponent()), shipOf(DEFAULT_PLAYER_ID))
+    const me = shipOf(DEFAULT_PLAYER_ID)
+    const opp = opponent()
+    const oppPid = sim.toPlayerNum(opp)
+    if (oppPid !== undefined) {
+      sim.handle.destroyShip(Number(shipOf(opp).id))
+      sim.handle.spawnShipAt(
+        oppPid,
+        me.x,
+        me.y,
+        me.z,
+        me.orientation.x,
+        me.orientation.y,
+        me.orientation.z,
+        me.orientation.w,
+        0,
+        0,
+        0
+      )
+      sim.syncState()
+      watcher.look(0)
+    }
     play(100)
     const crashes = recorded(shipLost).map(
       ({ who, cause, by }: FieldsOf<typeof shipLost>) => [who, cause, by]
     )
     expect(crashes).toHaveLength(2)
-    expect(crashes).toContainEqual(['me', 'ship', opponent()])
-    expect(crashes).toContainEqual([opponent(), 'ship', 'me'])
+    expect(crashes).toContainEqual(['me', 'ship', opp])
+    expect(crashes).toContainEqual([opp, 'ship', 'me'])
   })
 })
 
 it('records each round of an arena with the points of everybody', () => {
-  const { state, rng } = engine
-  startArena(state, DEFAULT_PLAYER_ID, 1, rng)
+  sim.startArena(1, 0)
   for (let i = 0; i < 30 && recorded(roundDone).length === 0; i++) {
     play(6000)
-    const me = state.ships.get(
-      state.players.get(DEFAULT_PLAYER_ID)?.shipId ?? ''
+    const me = sim.state.ships.get(
+      sim.state.players.get(DEFAULT_PLAYER_ID)?.shipId ?? ''
     )
-    if (me !== undefined) spawnRock(state, me, 2, rng)
+    if (me !== undefined) sim.spawnRockAt(me, 2)
     play(100)
   }
   const [round, ...others] = recorded(roundDone)
@@ -206,12 +238,11 @@ it('records each round of an arena with the points of everybody', () => {
     seconds: expect.any(Number),
     points: { me: expect.any(Number), [opponent()]: expect.any(Number) },
   })
-  expect(round?.seconds).toBeCloseTo(state.now / 1000, 0)
+  expect(round?.seconds).toBeCloseTo(sim.state.now / 1000, 0)
 })
 
 it('sums up what was around the player every ten seconds', () => {
-  const { state, rng } = engine
-  startArena(state, DEFAULT_PLAYER_ID, 1, rng)
+  sim.startArena(1, 0)
   play(9900)
   expect(recorded(worldSeen)).toHaveLength(0)
   play(200)
@@ -233,22 +264,20 @@ it('sums up what was around the player every ten seconds', () => {
     },
   ])
   // The next ones have nothing of the first ten seconds in them.
-  spawnRock(state, { x: 0, y: -1, z: 0 }, 0, rng)
-  spawnRock(state, { x: 0, y: -1, z: 0 }, 0, rng)
+  sim.spawnRockAt({ x: 0, y: -1, z: 0 }, 0)
+  sim.spawnRockAt({ x: 0, y: -1, z: 0 }, 0)
   play(10_000)
   expect(recorded(worldSeen)[1]).toMatchObject({ rocks: 2, fewest: 2, most: 2 })
 })
 
 it('counts what is within 16 degrees of the ship besides what is seen', () => {
-  const { state, rng } = engine
-  startArena(state, DEFAULT_PLAYER_ID, 0, rng)
+  sim.startArena(0, 0)
   play(100)
   isOnScreen = false
   const ship = shipOf(DEFAULT_PLAYER_ID)
   const degrees = (angle: number) => {
     const point = pointAround(ship, 1, (angle * Math.PI) / 180)
-    const { value: rock } = spawnRock(state, point, 0, rng)
-    return rock
+    sim.spawnRockAt(point, 0)
   }
   degrees(15)
   degrees(17)
@@ -261,8 +290,7 @@ it('counts what is within 16 degrees of the ship besides what is seen', () => {
 })
 
 it('sums up the pictures, and not the pause before one', () => {
-  const { state, rng } = engine
-  startArena(state, DEFAULT_PLAYER_ID, 0, rng)
+  sim.startArena(0, 0)
   watcher.look(0)
   for (let i = 0; i < 590; i++) watcher.look(16)
   for (let i = 0; i < 12; i++) watcher.look(48)

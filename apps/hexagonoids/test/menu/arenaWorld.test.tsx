@@ -1,5 +1,4 @@
 import {
-  type EngineInstance,
   type PlayerState,
   rockSurface,
   worldOf,
@@ -7,8 +6,10 @@ import {
 import { fireEvent, screen } from '@testing-library/dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 
+import type { WasmEngineInstance } from '../../src/components/hexagonoids/engine/wasmEngine'
+
 const mocks = vi.hoisted(() => ({
-  engine: undefined as EngineInstance | undefined,
+  engine: undefined as WasmEngineInstance | undefined,
 }))
 
 vi.mock(
@@ -18,11 +19,10 @@ vi.mock(
       await importOriginal<
         typeof import('../../src/components/hexagonoids/engine/wasmEngine')
       >()
-    const { createTestEngine } = await import('../helpers/testEngine')
     const createWasmEngine = (
-      options?: Parameters<typeof createTestEngine>[0]
+      options?: Parameters<typeof original.createWasmEngine>[0]
     ) => {
-      mocks.engine = createTestEngine({ ...options, seed: 'worlds' })
+      mocks.engine = original.createWasmEngine({ ...options, seed: 'worlds' })
       return mocks.engine
     }
     return { ...original, createWasmEngine }
@@ -166,7 +166,9 @@ it('has the rules of Home on every world, and envoys from all of them', async ()
   expect(pilots.some(({ score }) => score > 0)).toBe(true)
   expect(read(LEAGUE_KEY).standings).toEqual(standings)
 
-  player().score = 700
+  const wasmEngine = mocks.engine
+  if (wasmEngine === undefined) throw new Error('No engine')
+  wasmEngine.setPlayerScore(player().id, 700)
   press('Escape')
   click('End game')
   press('a', 'c', 'e', 'ArrowDown', 'Enter')
@@ -182,7 +184,9 @@ it('lets the player be alone on any world', async () => {
   click('Play')
   expect(state.world.id).toBe('magnus')
   expect(state.players.size).toBe(1)
-  player().score = 900
+  const wasmEngine = mocks.engine
+  if (wasmEngine === undefined) throw new Error('No engine')
+  wasmEngine.setPlayerScore(player().id, 900)
   press('Escape')
   click('End game')
   press('a', 'c', 'e', 'ArrowDown', 'Enter')

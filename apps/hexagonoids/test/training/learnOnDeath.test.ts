@@ -1,18 +1,16 @@
 import {
   ARENA_ENTRY_PERIOD,
   ARENA_RETURN_PERIOD,
-  createGame,
   type GameState,
   type PlayerState,
-  startArena,
   worldOf,
 } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import type {
   Champion,
   EvolveLimits,
   Generation,
 } from '@neat-evolution/evolution-session'
-import { createRNG } from '@neat-evolution/utils'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import {
@@ -29,10 +27,12 @@ const populationOf = ({ id, opponent }: PlayerState): Name | undefined => {
 
 /** An arena in which all three opponents fly, after ten seconds of the game. */
 function arena(): GameState {
-  const { state, rng } = createGame({ seed: 'learn' })
-  startArena(state, 'player-1', 3, rng)
+  const sim = WasmSimulation.create({ seed: 'learn', personId: 'player-1' })
+  sim.startArena(3)
+  const { state } = sim
   state.now += 10_000
   for (const player of state.players.values()) player.alive = true
+  sim.dispose()
   return state
 }
 
@@ -76,8 +76,10 @@ describe('who learns', () => {
   })
 
   it('is everybody at the start of a game, until their ships come in', () => {
-    const { state, rng } = createGame({ seed: 'learn' })
-    startArena(state, 'player-1', 3, rng)
+    const sim = WasmSimulation.create({ seed: 'learn', personId: 'player-1' })
+    sim.startArena(3)
+    const { state } = sim
+    sim.dispose()
     const until = learningUntil(state, populationOf)
     expect(until.get('blue')).toBeCloseTo(state.now + ARENA_ENTRY_PERIOD)
     expect(until.get('red')).toBeCloseTo(
@@ -295,8 +297,10 @@ describe('learning on a death', () => {
       const state = arena()
       const { look, evolve, finish } = start()
       look(state)
-      const { state: next, rng } = createGame({ seed: 'next' })
-      startArena(next, 'player-1', 3, rng)
+      const sim = WasmSimulation.create({ seed: 'next', personId: 'player-1' })
+      sim.startArena(3)
+      const next = sim.state
+      sim.dispose()
       look(next)
       expect(evolve).toHaveBeenCalledTimes(2)
       next.now += ARENA_ENTRY_PERIOD
@@ -310,8 +314,14 @@ describe('learning on a death', () => {
       const state = arena()
       const { look, evolve, finish } = start()
       look(state)
-      const there = createGame({ seed: 'there', world: worldOf('pale') }).state
-      startArena(there, 'player-1', 3, createRNG('there'))
+      const sim = WasmSimulation.create({
+        seed: 'there',
+        world: worldOf('pale'),
+        personId: 'player-1',
+      })
+      sim.startArena(3)
+      const there = sim.state
+      sim.dispose()
       // Its clock can be ahead, and its ships were due back long ago.
       there.now = state.now + 60_000
       look(there)

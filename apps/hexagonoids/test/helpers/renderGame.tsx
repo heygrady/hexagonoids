@@ -1,10 +1,9 @@
 import {
   ARENA_ROUNDS,
-  type EngineInstance,
   type GameState,
   MAX_DELTA,
   type PlayerState,
-  spawnRock,
+  ROUND_COUNTDOWN,
 } from '@heygrady/hexagonoids-engine'
 import { createRNG } from '@neat-evolution/utils'
 import { waitFor } from '@testing-library/dom'
@@ -12,6 +11,7 @@ import { flush } from 'solid-js'
 import { vi } from 'vite-plus/test'
 
 import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
+import type { WasmEngineInstance } from '../../src/components/hexagonoids/engine/wasmEngine'
 import { createFakeRenderer, type FakeRenderer } from './fakeRenderer'
 import { stubLayout } from './layout'
 
@@ -62,7 +62,9 @@ export async function mountGame(fake: FakeRenderer) {
  * The whole game, ready to be played. Frames are drawn by hand. The test file must pass on the engine that the
  * game makes. Give that engine a seed, so that every run plays the same game.
  */
-export async function renderGame(getEngine: () => EngineInstance | undefined) {
+export async function renderGame(
+  getEngine: () => WasmEngineInstance | undefined
+) {
   const fake = createFakeRenderer()
   const layout = await mountGame(fake)
   act(() => layout.setInView(true))
@@ -119,23 +121,23 @@ export async function renderGame(getEngine: () => EngineInstance | undefined) {
     lastCrash: (score: number) => {
       // Without lives and without a ship, a player would wait for ever.
       if (!player().alive) throw new Error('No ship to crash')
-      engine.mutate((draft) => {
-        player().score = score
-        player().lives = 0
-        draft.rounds = Array.from({ length: ARENA_ROUNDS - 1 }, () => [
-          { playerId: DEFAULT_PLAYER_ID, score: 0, made: 0 },
-        ])
-      })
+      while (state.rounds.length < ARENA_ROUNDS - 1) {
+        engine.setPlayerScore(DEFAULT_PLAYER_ID, 0)
+        engine.setPlayerLives(DEFAULT_PLAYER_ID, 0)
+        engine.killPlayer(DEFAULT_PLAYER_ID)
+        engine.startNextRound(DEFAULT_PLAYER_ID, { x: 0, y: 1, z: 0 })
+        engine.tick({}, ROUND_COUNTDOWN)
+      }
+      engine.setPlayerScore(DEFAULT_PLAYER_ID, score)
+      engine.setPlayerLives(DEFAULT_PLAYER_ID, 0)
       // New ships cannot be hit for the first few seconds.
       for (let time = 0; time < 5000; time += MAX_DELTA) {
-        engine.mutate((draft) => draft.rocks.clear())
+        engine.clearRocks()
         engine.tick({}, MAX_DELTA)
       }
-      engine.mutate((draft) => {
-        for (const ship of draft.ships.values()) {
-          spawnRock(draft, ship, 2, engine.rng)
-        }
-      })
+      for (const ship of [...state.ships.values()]) {
+        engine.spawnRockAt(ship, 2)
+      }
       // The ship may sit in a notch of the rock for a moment.
       for (let i = 0; i < 200 && state.endedAt === null; i++) {
         frames()

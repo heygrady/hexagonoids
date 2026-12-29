@@ -1,13 +1,14 @@
 use std::cell::RefCell;
 use std::slice;
 
-use hexagonoids_core::math::Vec3;
+use hexagonoids_core::constants::rock_value_for_size;
+use hexagonoids_core::math::{unit_point_to_quat, Quat, Vec3};
 use hexagonoids_core::rng::Rng;
-use hexagonoids_core::state::{GameMode, GameState};
+use hexagonoids_core::state::{Bullet, BurstFuel, GameMode, GameState, Player, Rock, Ship};
 use hexagonoids_core::step::{
-    destroy_ship, has_next_round, points_of, reseed, set_opponents, start_arena, start_next_game,
-    start_next_round, start_overseer, start_player, start_with_countdown, step_with_callbacks,
-    StepCallbacks, StepEvent, StepScratch,
+    destroy_ship, has_next_round, kill_player, points_of, reseed, set_opponents, start_arena,
+    start_next_game, start_next_round, start_overseer, start_player, start_with_countdown,
+    step_with_callbacks, StepCallbacks, StepEvent, StepScratch,
 };
 use hexagonoids_core::vm::PlayerInputState;
 use hexagonoids_core::world::World;
@@ -540,6 +541,14 @@ pub extern "C" fn game_set_rock_supply(h: u32, enabled: u32) {
 }
 
 #[no_mangle]
+pub extern "C" fn game_set_globe_rocks(h: u32, rocks: f64) {
+    with_game(h, |g| {
+        g.state.globe_rocks = rocks;
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
 pub extern "C" fn game_reseed(h: u32, seed_ptr: *const u8, seed_len: usize) {
     let seed = if seed_ptr.is_null() || seed_len == 0 {
         "default-seed"
@@ -635,4 +644,310 @@ pub extern "C" fn game_players_ptr(h: u32) -> *const f64 {
 #[no_mangle]
 pub extern "C" fn game_events_ptr(h: u32) -> *const f64 {
     with_game(h, |g| g.events_buf.as_ptr()).unwrap_or(std::ptr::null())
+}
+
+#[no_mangle]
+pub extern "C" fn game_clone(h: u32) -> u32 {
+    let cloned = with_game(h, |g| {
+        let mut copy = Box::new(LiveGame {
+            state: g.state.clone(),
+            rng: g.rng.clone(),
+            scratch: StepScratch::new(),
+            events: Vec::with_capacity(32),
+            inputs_scratch: Vec::with_capacity(16),
+            flags: g.flags,
+            header_buf: [0.0; HEADER_LEN],
+            ships_buf: Vec::with_capacity(g.state.ships.len() * SHIP_STRIDE),
+            rocks_buf: Vec::with_capacity(g.state.rocks.len() * ROCK_STRIDE),
+            bullets_buf: Vec::with_capacity(g.state.bullets.len() * BULLET_STRIDE),
+            players_buf: Vec::with_capacity(g.state.players.len() * PLAYER_STRIDE),
+            events_buf: Vec::with_capacity(32 * EVENT_STRIDE),
+        });
+        copy.sync_buffers();
+        copy
+    });
+    let Some(game) = cloned else {
+        return u32::MAX;
+    };
+    GAMES.with(|tbl| {
+        let mut table = tbl.borrow_mut();
+        for (i, slot) in table.iter_mut().enumerate() {
+            if slot.is_none() {
+                *slot = Some(game);
+                return i as u32;
+            }
+        }
+        let idx = table.len() as u32;
+        table.push(Some(game));
+        idx
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn game_spawn_rock_at(
+    h: u32,
+    x: f64,
+    y: f64,
+    z: f64,
+    avx: f64,
+    avy: f64,
+    avz: f64,
+    size: u32,
+) -> u32 {
+    with_game(h, |g| {
+        let sz = size.min(2) as u8;
+        let id = g.state.alloc_id();
+        let orientation = unit_point_to_quat(x, y, z);
+        g.state.push_rock(
+            Rock {
+                id,
+                orientation,
+                angular_velocity: Vec3::new(avx, avy, avz),
+                cached_dt_s: 0.0,
+                cached_dq: Quat::IDENTITY,
+                size: sz,
+                value: rock_value_for_size(sz),
+            },
+            x,
+            y,
+            z,
+        );
+        g.scratch.bands_valid = false;
+        g.sync_buffers();
+        id
+    })
+    .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "C" fn game_spawn_ship_at(
+    h: u32,
+    player_id: u32,
+    x: f64,
+    y: f64,
+    z: f64,
+    qx: f64,
+    qy: f64,
+    qz: f64,
+    qw: f64,
+    avx: f64,
+    avy: f64,
+    avz: f64,
+) -> u32 {
+    with_game(h, |g| {
+        let id = g.state.alloc_id();
+        g.state.ships.push(Ship {
+            id,
+            player_id,
+            orientation: Quat::new(qx, qy, qz, qw),
+            x,
+            y,
+            z,
+            angular_velocity: Vec3::new(avx, avy, avz),
+            yaw: 0.0,
+            alive: true,
+            fired_at: None,
+        });
+        if let Some(p) = g.state.find_player_mut(player_id) {
+            p.ship_id = Some(id);
+            p.alive = true;
+        }
+        g.sync_buffers();
+        id
+    })
+    .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "C" fn game_spawn_bullet_at(
+    h: u32,
+    player_id: u32,
+    x: f64,
+    y: f64,
+    z: f64,
+    qx: f64,
+    qy: f64,
+    qz: f64,
+    qw: f64,
+    avx: f64,
+    avy: f64,
+    avz: f64,
+) -> u32 {
+    with_game(h, |g| {
+        let id = g.state.alloc_id();
+        g.state.bullets.push(Bullet {
+            id,
+            player_id,
+            orientation: Quat::new(qx, qy, qz, qw),
+            x,
+            y,
+            z,
+            angular_velocity: Vec3::new(avx, avy, avz),
+            cached_dt_s: 0.0,
+            cached_dq: Quat::IDENTITY,
+            fired_at: Some(g.state.now),
+            is_from_afar: false,
+        });
+        g.sync_buffers();
+        id
+    })
+    .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "C" fn game_clear_rocks(h: u32) {
+    with_game(h, |g| {
+        g.state.clear_rocks();
+        g.scratch.bands_valid = false;
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_clear_entities(h: u32) {
+    with_game(h, |g| {
+        g.state.clear_rocks();
+        g.state.ships.clear();
+        g.state.bullets.clear();
+        g.state.players.clear();
+        g.events.clear();
+        g.scratch.bands_valid = false;
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_ensure_player(h: u32, player_id: u32, is_opponent: u32) {
+    with_game(h, |g| {
+        if g.state.find_player(player_id).is_none() {
+            let mut p = Player::new(player_id, is_opponent != 0);
+            p.alive = true;
+            p.started_at = Some(g.state.now);
+            g.state.players.push(p);
+        }
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_remove_player(h: u32, player_id: u32) {
+    with_game(h, |g| {
+        if let Some(pos) = g.state.players.iter().position(|p| p.id == player_id) {
+            g.state.players.remove(pos);
+        }
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_set_player_score(h: u32, player_id: u32, score: u32) {
+    with_game(h, |g| {
+        if let Some(p) = g.state.find_player_mut(player_id) {
+            p.score = score;
+            p.round_points = score;
+        }
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_set_player_lives(h: u32, player_id: u32, lives: f64) {
+    with_game(h, |g| {
+        if let Some(p) = g.state.find_player_mut(player_id) {
+            p.lives = if lives.is_infinite() || lives >= 9e15 {
+                i64::MAX
+            } else if lives <= 0.0 || lives.is_nan() {
+                0
+            } else {
+                lives as i64
+            };
+        }
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_set_player_burst_fuel(h: u32, player_id: u32, fuel: u32) {
+    with_game(h, |g| {
+        if let Some(p) = g.state.find_player_mut(player_id) {
+            p.burst_fuel = BurstFuel::from_u8(fuel as u8);
+        }
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_clear_player_regen(h: u32, player_id: u32) {
+    with_game(h, |g| {
+        if let Some(p) = g.state.find_player_mut(player_id) {
+            p.regenerated_at = None;
+        }
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_set_ship_velocity(h: u32, ship_id: u32, avx: f64, avy: f64, avz: f64) {
+    with_game(h, |g| {
+        if let Some(s) = g.state.find_ship_mut(ship_id) {
+            s.angular_velocity = Vec3::new(avx, avy, avz);
+        }
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_set_ship_yaw(h: u32, ship_id: u32, yaw: f64) {
+    with_game(h, |g| {
+        if let Some(s) = g.state.find_ship_mut(ship_id) {
+            s.yaw = yaw;
+        }
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_clear_bullets(h: u32) {
+    with_game(h, |g| {
+        g.state.bullets.clear();
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_kill_player(h: u32, player_id: u32) {
+    with_game(h, |g| {
+        kill_player(&mut g.state, player_id);
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_filter_rocks_near(h: u32, x: f64, y: f64, z: f64, min_dot: f64) {
+    with_game(h, |g| {
+        let mut i = 0;
+        while i < g.state.rocks.len() {
+            let dot = g.state.rock_x[i] * x + g.state.rock_y[i] * y + g.state.rock_z[i] * z;
+            if dot <= min_dot {
+                g.state.remove_rock(i);
+            } else {
+                i += 1;
+            }
+        }
+        g.state.rock_supply = false;
+        g.scratch.bands_valid = false;
+        g.sync_buffers();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn game_set_mode(h: u32, mode: u32) {
+    with_game(h, |g| {
+        g.state.mode = if mode == 1 {
+            GameMode::Overseer
+        } else {
+            GameMode::Arena
+        };
+        g.sync_buffers();
+    });
 }

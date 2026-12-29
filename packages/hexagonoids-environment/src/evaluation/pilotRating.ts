@@ -1,7 +1,5 @@
 import {
   BULLET_SPEED,
-  copyGame,
-  createGame,
   createRulePilot,
   type EngineHooks,
   getShipAxes,
@@ -9,12 +7,11 @@ import {
   ROCK_LARGE_SPEED,
   ROCK_MEDIUM_SPEED,
   ROCK_SMALL_SPEED,
-  startArena,
-  startPlayer,
   unitPointToQuaternion,
   Vector3,
 } from '@heygrady/hexagonoids-engine'
 
+import { WasmSimulation } from '../native/wasmSimulation.js'
 import { type CloseCall, getsAway } from './dodging.js'
 import type { CreatePilot } from './flyTogether.js'
 import { runTimeTrialExam, type TimeTrialExamResult } from './timeTrialExam.js'
@@ -237,18 +234,15 @@ const EVASION_SCENARIOS: readonly EvasionScenario[] = [
 ]
 
 function buildEvasionCall(scenario: EvasionScenario): CloseCall {
-  const game = createGame({
+  const sim = WasmSimulation.create({
     seed: `evasion:${scenario.id}`,
     world: HOME,
-    useFastThrust: true,
+    personId: PLAYER_ID,
   })
-  const { state } = game
-  state.mode = 'arena'
-  state.rockSupply = false
-  state.rocks.clear()
-  state.ships.clear()
-  state.bullets.clear()
-  state.players.clear()
+  const { handle } = sim
+  handle.setMode('arena')
+  handle.setRockSupply(false)
+  handle.clearEntities()
 
   const up: Vec3Like = { x: 0, y: 1, z: 0 }
   const shipOrientation = unitPointToQuaternion(up.x, up.y, up.z)
@@ -267,24 +261,26 @@ function buildEvasionCall(scenario: EvasionScenario): CloseCall {
     y: right.y * shipVelRight + fwd.y * shipVelForward,
     z: right.z * shipVelRight + fwd.z * shipVelForward,
   }
+  const shipAngVel = cross(up, shipVelVec)
 
-  startPlayer(state, PLAYER_ID, game.rng)
-  const player = state.players.get(PLAYER_ID)
-  const ship = player?.shipId != null ? state.ships.get(player.shipId) : null
-  if (ship != null) {
-    ship.orientation = shipOrientation
-    ship.x = up.x
-    ship.y = up.y
-    ship.z = up.z
-    ship.yaw = 0
-    ship.angularVelocity = cross(up, shipVelVec)
-    ship.alive = true
-    ship.firedAt = null
-  }
-  if (player != null) {
-    player.regeneratedAt = null
-    player.alive = true
-  }
+  const playerNum = sim.registerPlayerKey(PLAYER_ID)
+  handle.ensurePlayer(playerNum, false)
+  handle.clearPlayerRegen(playerNum)
+  handle.spawnShipAt(
+    playerNum,
+    up.x,
+    up.y,
+    up.z,
+    shipOrientation.x,
+    shipOrientation.y,
+    shipOrientation.z,
+    shipOrientation.w,
+    shipAngVel.x,
+    shipAngVel.y,
+    shipAngVel.z
+  )
+
+  const enemyNum = sim.registerPlayerKey(ENEMY_ID)
 
   for (let i = 0; i < scenario.hazards.length; i++) {
     const h = scenario.hazards[i]
@@ -328,36 +324,39 @@ function buildEvasionCall(scenario: EvasionScenario): CloseCall {
 
     if (h.kind === 'rock') {
       const size = h.rockSize ?? 1
-      const id = `evasion-rock-${scenario.id}-${i}`
-      state.rocks.set(id, {
-        id,
-        orientation,
-        x: pos.x,
-        y: pos.y,
-        z: pos.z,
-        angularVelocity: angVel,
-        size,
-        value: size === 0 ? 200 : size === 1 ? 100 : 50,
-      })
+      handle.spawnRockAt(
+        pos.x,
+        pos.y,
+        pos.z,
+        angVel.x,
+        angVel.y,
+        angVel.z,
+        size
+      )
     } else {
-      const id = `evasion-bullet-${scenario.id}-${i}`
-      state.bullets.set(id, {
-        id,
-        playerId: ENEMY_ID,
-        orientation,
-        x: pos.x,
-        y: pos.y,
-        z: pos.z,
-        angularVelocity: angVel,
-        firedAt: 0,
-        isFromAfar: false,
-      })
+      handle.spawnBulletAt(
+        enemyNum,
+        pos.x,
+        pos.y,
+        pos.z,
+        orientation.x,
+        orientation.y,
+        orientation.z,
+        orientation.w,
+        angVel.x,
+        angVel.y,
+        angVel.z
+      )
     }
   }
 
+  sim.syncState()
+  const snapshot = sim.snapshot()
+  sim.dispose()
+
   return {
     playerId: PLAYER_ID,
-    copy: copyGame(state),
+    snapshot,
   }
 }
 
@@ -384,60 +383,70 @@ function runCombatArena(
   let totalShots = 0
 
   for (const seed of ARENA_EVAL_SEEDS) {
-    const game = createGame({ seed, world: HOME, useFastThrust: true })
-    const { state, rng } = game
-    startArena(state, PLAYER_ID, ARENA_EVAL_SEATS, rng, ARENA_EVAL_GLOBE_ROCKS)
+    const sim = WasmSimulation.create({
+      seed,
+      world: HOME,
+      personId: PLAYER_ID,
+    })
+    try {
+      const { state, rng } = sim
+      sim.startArena(ARENA_EVAL_SEATS, ARENA_EVAL_GLOBE_ROCKS)
 
-    const candidate = createPilot(game)
-    const opponentPilots = new Map<string, ReturnType<typeof createRulePilot>>()
-    for (const [id] of state.players) {
-      if (id !== PLAYER_ID) opponentPilots.set(id, createRulePilot(rng))
-    }
-
-    const player = state.players.get(PLAYER_ID)
-    if (player != null) {
-      player.lives = Number.MAX_SAFE_INTEGER
-    }
-
-    let lastFiredAt = state.ships.get(player?.shipId ?? '')?.firedAt
-    let points = 0
-    let hits = 0
-    let shots = 0
-
-    const hooks: EngineHooks = {
-      onScoreChanged: (id, _score, gained) => {
-        if (id === PLAYER_ID) {
-          points += gained
-          hits++
-        }
-      },
-    }
-
-    for (let tick = 0; tick < ARENA_EVAL_TICKS; tick++) {
-      const inputs: Record<
+      const candidate = createPilot(sim)
+      const opponentPilots = new Map<
         string,
-        { left: boolean; right: boolean; thrust: boolean; fire: boolean }
-      > = {}
-      for (const [id, p] of state.players) {
-        if (!p.alive) continue
-        if (id === PLAYER_ID) {
-          inputs[id] = candidate.fly(state, id)
-        } else {
-          const opp = opponentPilots.get(id)
-          if (opp !== undefined) inputs[id] = opp.fly(state, id)
+        ReturnType<typeof createRulePilot>
+      >()
+      for (const [id] of state.players) {
+        if (id !== PLAYER_ID) opponentPilots.set(id, createRulePilot(rng))
+      }
+
+      sim.setPlayerLives(PLAYER_ID, Number.MAX_SAFE_INTEGER)
+
+      let lastFiredAt = state.ships.get(
+        state.players.get(PLAYER_ID)?.shipId ?? ''
+      )?.firedAt
+      let points = 0
+      let hits = 0
+      let shots = 0
+
+      const hooks: EngineHooks = {
+        onScoreChanged: (id, _score, gained) => {
+          if (id === PLAYER_ID) {
+            points += gained
+            hits++
+          }
+        },
+      }
+
+      for (let tick = 0; tick < ARENA_EVAL_TICKS; tick++) {
+        const inputs: Record<
+          string,
+          { left: boolean; right: boolean; thrust: boolean; fire: boolean }
+        > = {}
+        for (const [id, p] of state.players) {
+          if (!p.alive) continue
+          if (id === PLAYER_ID) {
+            inputs[id] = candidate.fly(state, id)
+          } else {
+            const opp = opponentPilots.get(id)
+            if (opp !== undefined) inputs[id] = opp.fly(state, id)
+          }
+        }
+        sim.tick(inputs, dtMs, hooks)
+        const ship = state.ships.get(state.players.get(PLAYER_ID)?.shipId ?? '')
+        if (ship?.firedAt !== undefined && ship.firedAt !== lastFiredAt) {
+          shots++
+          lastFiredAt = ship.firedAt
         }
       }
-      game.tick(inputs, dtMs, hooks)
-      const ship = state.ships.get(player?.shipId ?? '')
-      if (ship?.firedAt !== undefined && ship.firedAt !== lastFiredAt) {
-        shots++
-        lastFiredAt = ship.firedAt
-      }
-    }
 
-    totalPoints += points
-    totalHits += hits
-    totalShots += shots
+      totalPoints += points
+      totalHits += hits
+      totalShots += shots
+    } finally {
+      sim.dispose()
+    }
   }
 
   return {

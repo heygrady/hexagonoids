@@ -1,17 +1,15 @@
 import {
-  createGame,
-  type EngineInstance,
   pointAround,
   type ShipState,
   type SpatialPoint,
-  spawnShip,
-  startOverseer,
+  unitPointToQuaternion,
   type Vector3,
 } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
 import { INPUTS } from '../../src/encoding/layout.js'
+import { WasmSimulation } from '../../src/native/wasmSimulation.js'
 import {
   along,
   crossingToTheRight,
@@ -33,12 +31,29 @@ import {
 const OTHER_ID = 'opponent-1'
 
 function putShip(
-  engine: EngineInstance,
+  engine: WasmSimulation,
   point: SpatialPoint,
   movement?: Vector3
 ): ShipState {
-  const ship = spawnShip(engine.state, OTHER_ID, point, engine.rng)
-  if (movement !== undefined) ship.angularVelocity = movement
+  const pid = engine.registerPlayerKey(OTHER_ID)
+  engine.handle.ensurePlayer(pid, true)
+  const q = unitPointToQuaternion(point.x, point.y, point.z)
+  const id = engine.handle.spawnShipAt(
+    pid,
+    point.x,
+    point.y,
+    point.z,
+    q.x,
+    q.y,
+    q.z,
+    q.w,
+    movement?.x ?? 0,
+    movement?.y ?? 0,
+    movement?.z ?? 0
+  )
+  engine.syncState()
+  const ship = engine.state.ships.get(String(id))
+  if (ship === undefined) throw new Error('Expected spawned ship')
   return ship
 }
 
@@ -63,7 +78,8 @@ describe('other ships', () => {
     const [ahead, right, behind, left] = places.map((place) => {
       const other = putShip(engine, place)
       const { turn } = look(engine).shipSight
-      engine.mutate((state) => state.ships.delete(other.id))
+      engine.handle.destroyShip(Number(other.id))
+      engine.syncState()
       return turn
     })
     expect(ahead).toBeCloseTo(0, 5)
@@ -79,7 +95,8 @@ describe('other ships', () => {
     const closeness = [0.2, 0.6, 1, 1.5, 1.7].map((angle) => {
       const other = putShip(engine, along(ship, ahead, angle))
       const [seen] = entriesOf(look(engine).ships)
-      engine.mutate((state) => state.ships.delete(other.id))
+      engine.handle.destroyShip(Number(other.id))
+      engine.syncState()
       return seen?.value ?? 0
     })
     expect(closeness[0]).toBeGreaterThan(0.8)
@@ -111,7 +128,7 @@ describe('other ships', () => {
     const other = putShip(engine, place, crossing)
     expect(look(engine).shipSight.turn).toBeGreaterThan(0.02)
     expect(entriesOf(look(engine).danger)).toEqual([])
-    other.angularVelocity = coming
+    engine.setShipVelocity(other.id, coming.x, coming.y, coming.z)
     expect(look(engine).shipSight.turn).toBeCloseTo(0, 5)
     expect(entriesOf(look(engine).danger)).toHaveLength(1)
   })
@@ -120,28 +137,27 @@ describe('other ships', () => {
     const engine = startFlight('safe')
     putShip(engine, shoot(engine))
     const { state } = engine
-    const [me] = state.players.values()
-    if (me == null) throw new Error('Expected a player')
-    state.players.set(OTHER_ID, {
-      ...me,
-      id: OTHER_ID,
-      regeneratedAt: state.now,
-    })
+    const other = state.players.get(OTHER_ID)
+    if (other == null) throw new Error('Expected other player')
+    other.regeneratedAt = state.now
     expect(entriesOf(look(engine).ships)).toEqual([])
     state.now += 2000
     expect(entriesOf(look(engine).ships)).toHaveLength(1)
   })
 
   it('do not include the overseer, wherever that ship is', () => {
-    const engine = createGame({ seed: 'overseer' })
-    const { state, rng } = engine
-    startOverseer(state, PLAYER_ID, 3, rng)
+    const sim = WasmSimulation.create({ seed: 'overseer', personId: PLAYER_ID })
+    sim.handle.startOverseer(16, 3)
+    sim.syncState()
     for (let ms = 0; ms < 9000; ms += 33) {
-      engine.tick({}, 33, { verifyCollision: () => false })
+      sim.tick({}, 33)
     }
+    const { state } = sim
     const pilot = state.ships.get(state.players.get(OTHER_ID)?.shipId ?? '')
-    const overseer = getShip(engine)
-    if (pilot === undefined) throw new Error('No pilot')
+    const overseer = state.ships.get(state.players.get(PLAYER_ID)?.shipId ?? '')
+    if (pilot === undefined || overseer === undefined) {
+      throw new Error('No pilot')
+    }
     const seen = Array.from({ length: 8 }, (_, i) => {
       Object.assign(overseer, pointAround(pilot, i, 0.1))
       return encodeGameState(state, OTHER_ID)
@@ -151,6 +167,7 @@ describe('other ships', () => {
     // Anybody else in that place is seen.
     state.mode = 'arena'
     expect(encodeGameState(state, OTHER_ID)).not.toEqual(seen[0])
+    sim.dispose()
   })
 
   it('reports threatAim when a visible enemy ship aims its nose at us within gun range', () => {

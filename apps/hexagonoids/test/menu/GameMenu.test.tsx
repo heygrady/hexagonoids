@@ -1,12 +1,4 @@
-import {
-  type EngineInstance,
-  type GameState,
-  killPlayer,
-  Quaternion,
-  spawnRock,
-  Vector3,
-  worldOf,
-} from '@heygrady/hexagonoids-engine'
+import { Quaternion, Vector3, worldOf } from '@heygrady/hexagonoids-engine'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { fireEvent, screen, within } from '@testing-library/dom'
 import {
@@ -19,8 +11,10 @@ import {
   vi,
 } from 'vite-plus/test'
 
+import type { WasmEngineInstance } from '../../src/components/hexagonoids/engine/wasmEngine'
+
 const mocks = vi.hoisted(() => ({
-  engine: undefined as EngineInstance | undefined,
+  engine: undefined as WasmEngineInstance | undefined,
   /** Stands for the workers in which the pilots of the arena learn. */
   startPopulations: vi.fn(),
   reportGeneration: (_name: string, _generation: unknown) => {},
@@ -42,11 +36,10 @@ vi.mock(
       await importOriginal<
         typeof import('../../src/components/hexagonoids/engine/wasmEngine')
       >()
-    const { createTestEngine } = await import('../helpers/testEngine')
     const createWasmEngine = (
-      options?: Parameters<typeof createTestEngine>[0]
+      options?: Parameters<typeof original.createWasmEngine>[0]
     ) => {
-      mocks.engine = createTestEngine({ ...options, seed: 'menu' })
+      mocks.engine = original.createWasmEngine({ ...options, seed: 'menu' })
       return mocks.engine
     }
     return { ...original, createWasmEngine }
@@ -115,11 +108,11 @@ const endGame = ({ lastCrash, frames }: Game, score: number) => {
 }
 
 /** Lose all ships of a round in the arena at once. */
-const loseRound = (state: GameState) => {
-  const player = state.players.get('player-1')
-  if (player === undefined) throw new Error('No player')
-  player.lives = 0
-  act(() => killPlayer(state, player.id))
+const loseRound = () => {
+  const wasmEngine = mocks.engine
+  if (wasmEngine === undefined) throw new Error('No engine')
+  wasmEngine.setPlayerLives('player-1', 0)
+  act(() => wasmEngine.killPlayer('player-1'))
 }
 
 /** Press and hold a key, in the element that has the focus. */
@@ -155,18 +148,18 @@ const waitAMoment = () => {
 }
 
 /** Shoot a rock at a safe distance, which leaves sparks and no more rocks. */
-const breakRock = ({ engine, player, frames }: Game) => {
+const breakRock = ({ player, frames }: Game) => {
+  const wasmEngine = mocks.engine
+  if (wasmEngine === undefined) throw new Error('No engine')
   down(' ')
   frames()
   up(' ')
   frames(40)
-  engine.mutate((draft) => {
-    for (const bullet of draft.bullets.values()) {
-      spawnRock(draft, bullet, 2, engine.rng)
-    }
-  })
+  for (const bullet of [...wasmEngine.state.bullets.values()]) {
+    wasmEngine.spawnRockAt(bullet, 2)
+  }
   frames()
-  engine.mutate((draft) => draft.rocks.clear())
+  wasmEngine.clearRocks()
   expect(player().score).toBeGreaterThan(0)
 }
 
@@ -470,10 +463,12 @@ describe('after the last crash', () => {
   })
 
   it('has rocks behind the result, however long it is open', async () => {
-    const { engine, state, frames, lastCrash } = await start()
+    const { state, frames, lastCrash } = await start()
+    const wasmEngine = mocks.engine
+    if (wasmEngine === undefined) throw new Error('No engine')
     play()
     lastCrash(0)
-    engine.mutate((draft) => draft.rocks.clear())
+    wasmEngine.clearRocks()
     frames(300)
     expect(rows()).toEqual(['Play again', 'Back'])
     expect(state.rocks.size).toBeGreaterThan(5)
@@ -764,7 +759,9 @@ describe('arena', () => {
   })
 
   it('gives the player their own ship again after every crash', async () => {
-    const { engine, state, lists, player, frames, safeFrames } = await start()
+    const { state, lists, player, frames, safeFrames } = await start()
+    const wasmEngine = mocks.engine
+    if (wasmEngine === undefined) throw new Error('No engine')
     /** How many ships like the player's are drawn, without the lives that are left. */
     const ownShips = () => lists.ships.player.whole.count
     openArena()
@@ -774,15 +771,13 @@ describe('arena', () => {
 
     // Everybody crashes, and the player waits for a new ship.
     for (let i = 0; i < 200 && state.ships.size > 0; i++) {
-      engine.mutate((draft) => {
-        for (const ship of draft.ships.values()) {
-          spawnRock(draft, ship, 2, engine.rng)
-        }
-      })
+      for (const ship of [...state.ships.values()]) {
+        wasmEngine.spawnRockAt(ship, 2)
+      }
       frames()
     }
     expect(state.ships.size).toBe(0)
-    engine.mutate((draft) => draft.rocks.clear())
+    wasmEngine.clearRocks()
     for (let i = 0; i < 400 && !player().alive; i++) frames()
     frames(2)
     expect(ownShips()).toBe(1)
@@ -849,15 +844,9 @@ describe('arena', () => {
     safeFrames(10)
     expect(learners()).toEqual([])
 
-    const lost = state.players.get('opponent-2')
-    engine.mutate((draft) => {
-      draft.ships.delete(lost?.shipId ?? '')
-      Object.assign(lost ?? {}, {
-        alive: false,
-        shipId: null,
-        diedAt: draft.now,
-      })
-    })
+    const wasmEngine = mocks.engine
+    if (wasmEngine === undefined) throw new Error('No engine')
+    wasmEngine.killPlayer('opponent-2')
     await load()
     safeFrames(1)
     // Only the world whose ship it was.
@@ -935,8 +924,12 @@ describe('arena', () => {
 
     /** How much is drawn when the board is open after a round in which nobody made points. */
     const openBoard = () => {
-      for (const player of state.players.values()) player.score = 0
-      loseRound(state)
+      const wasmEngine = mocks.engine
+      if (wasmEngine === undefined) throw new Error('No engine')
+      for (const player of state.players.values()) {
+        wasmEngine.setPlayerScore(player.id, 0)
+      }
+      loseRound()
       frames(200)
       return lists.words.count
     }
@@ -983,7 +976,7 @@ describe('arena', () => {
     frames()
     for (let round = 1; round <= 3; round++) {
       learn(1 + round)
-      loseRound(state)
+      loseRound()
       frames(800)
     }
     const news = () => screen.queryByText(/new generations/)?.textContent
@@ -1061,7 +1054,9 @@ describe('arena', () => {
     const game = await start()
     openArena()
     press(' ')
-    game.player().score = 700
+    const wasmEngine = mocks.engine
+    if (wasmEngine === undefined) throw new Error('No engine')
+    wasmEngine.setPlayerScore(game.player().id, 700)
     press('Escape')
     click('End game')
     expect(title()).toBe('Result')
@@ -1103,11 +1098,11 @@ describe('arena', () => {
       for (let i = 0; i < 600 && !pilot?.alive; i++) safeFrames(1)
       expect(pilot?.alive).toBe(true)
       for (let i = 0; i < 200 && pilot?.alive; i++) {
+        const wasmEngine = mocks.engine
+        if (wasmEngine === undefined) throw new Error('No engine')
         const ship = state.ships.get(pilot.shipId ?? '')
-        engine.mutate((draft) => {
-          draft.rocks.clear()
-          if (ship !== undefined) spawnRock(draft, ship, 2, engine.rng)
-        })
+        wasmEngine.clearRocks()
+        if (ship !== undefined) wasmEngine.spawnRockAt(ship, 2)
         frames()
       }
       expect(pilot?.alive).toBe(false)
@@ -1150,11 +1145,11 @@ describe('arena', () => {
     if (ship === undefined) throw new Error('No ship')
     const farAway = { x: -ship.x, y: -ship.y, z: -ship.z }
     const crowd = 150
-    engine.mutate((draft) => {
-      for (let i = 0; i < crowd; i++) {
-        spawnRock(draft, farAway, 2, engine.rng)
-      }
-    })
+    const wasmEngine = mocks.engine
+    if (wasmEngine === undefined) throw new Error('No engine')
+    for (let i = 0; i < crowd; i++) {
+      wasmEngine.spawnRockAt(farAway, 2)
+    }
     expect(state.rocks.size).toBeGreaterThanOrEqual(crowd)
     press('Escape')
     click('End game')
@@ -1347,7 +1342,6 @@ describe('overseer', () => {
       press('ArrowLeft')
       game.frames(50)
       press('v')
-      game.frames()
       expect(game.state.world.id).toBe('home')
       expect(placesIn(game).map(({ id }) => id)).toEqual(
         places.map(({ id }) => id)

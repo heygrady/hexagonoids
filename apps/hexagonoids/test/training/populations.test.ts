@@ -1,9 +1,5 @@
-import {
-  createGame,
-  startArena,
-  startOverseer,
-  worldOf,
-} from '@heygrady/hexagonoids-engine'
+import { worldOf } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -61,15 +57,22 @@ describe('who can fly', () => {
 
 describe('who flies', () => {
   it('is known from the players, on Home and elsewhere', () => {
-    const { state, rng } = createGame({ seed: 'crews' })
-    expect(crewsIn(state)).toEqual([])
-    startArena(state, 'player-1', 4, rng)
-    expect(crewsIn(state)).toEqual(GOALS)
-    sendEnvoys(state)
-    expect(crewsIn(state)).toEqual(COLONY_IDS.slice(0, 4))
+    const sim = WasmSimulation.create({ seed: 'crews', personId: 'player-1' })
+    expect(crewsIn(sim.state)).toEqual([])
+    sim.startArena(4)
+    expect(crewsIn(sim.state)).toEqual(GOALS)
+    sendEnvoys(sim.state)
+    expect(crewsIn(sim.state)).toEqual(COLONY_IDS.slice(0, 4))
+    sim.dispose()
 
-    const pale = createGame({ seed: 'crews', world: worldOf('pale') })
-    startOverseer(pale.state, 'player-1', 5, pale.rng)
+    const pale = WasmSimulation.create({
+      seed: 'crews',
+      world: worldOf('pale'),
+      personId: 'player-1',
+    })
+    pale.handle.startOverseer(16, 5)
+    pale.syncState()
     expect(crewsIn(pale.state)).toEqual(['pale'])
+    pale.dispose()
   })
 })

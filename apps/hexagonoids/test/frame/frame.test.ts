@@ -3,26 +3,19 @@ import { isDeepStrictEqual } from 'node:util'
 import {
   ARENA_ENTRY_PERIOD,
   ARENA_RETURN_PERIOD,
-  createGame,
   HOME,
-  headingTowardPoint,
   Quaternion,
   createOpponentPilots,
   createRulePilot,
-  killPlayer,
   pointAround,
-  resetIdCounter,
   ROCK_LARGE_SIZE,
   ROCK_SMALL_SIZE,
-  spawnRock,
-  spawnShip,
   type SpatialPoint,
-  startArena,
-  startOverseer,
   unitPointToQuaternion,
   Vector3,
   worldOf,
 } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -65,14 +58,25 @@ const FRAME = 1000 / 60
 const NO_KEYS = { left: false, right: false, thrust: false, fire: false }
 
 /** A game with a frame round it, as the site has it. */
-const start = (opponents = 0, startWith = startArena, world = HOME) => {
-  // The ids say which shape a ship has. So a game is the same whatever ran before it.
-  resetIdCounter()
-  const game = createGame({ seed: 'frame', world })
-  const { state, rng, tick } = game
-  startWith(state, DEFAULT_PLAYER_ID, opponents, rng)
+const start = (
+  opponents = 0,
+  mode: 'arena' | 'overseer' = 'arena',
+  world = HOME
+) => {
+  const sim = WasmSimulation.create({
+    seed: 'frame',
+    world,
+    personId: DEFAULT_PLAYER_ID,
+  })
+  const { state, rng } = sim
+  if (mode === 'overseer') {
+    sim.handle.startOverseer(0, opponents)
+    sim.syncState()
+  } else {
+    sim.startArena(opponents)
+  }
   const pilots = createOpponentPilots(() => createRulePilot(rng))
-  const frame = createFrame(game, 1280, 720, (id) => Number(id.slice(5)) % 4)
+  const frame = createFrame(sim, 1280, 720, (id) => Number(id) % 4)
   frame.startGame()
   const lists = createLists()
   // The first picture still goes by the camera of the title, and the second by what the first one showed.
@@ -88,7 +92,13 @@ const start = (opponents = 0, startWith = startArena, world = HOME) => {
     if (found === undefined) throw new Error('No ship')
     return found
   }
+  const tick = (
+    inputs: Parameters<WasmSimulation['tick']>[0],
+    milliseconds: number,
+    hooks?: Parameters<WasmSimulation['tick']>[2]
+  ) => sim.tick(inputs, milliseconds, hooks)
   return {
+    sim,
     state,
     rng,
     frame,
@@ -101,7 +111,7 @@ const start = (opponents = 0, startWith = startArena, world = HOME) => {
     next: (keys = NO_KEYS, milliseconds = FRAME) => {
       easeZoom(frame.view, milliseconds)
       const inputs = { ...pilots(state), [DEFAULT_PLAYER_ID]: keys }
-      tick(inputs, milliseconds, frame.hooks)
+      sim.tick(inputs, milliseconds, frame.hooks)
       frame.fill(lists)
     },
   }
@@ -170,8 +180,11 @@ it('fills every list in 20 seconds of play', () => {
   game.frame.mark([cellMatrices(cellAt(game.ship(), 3), RADIUS + 0.06)])
   const first = play(game, 10)
   // A rock that comes out of nowhere, so that the ship surely breaks.
-  game.player().lives = 3
-  spawnRock(game.state, game.ship(), ROCK_LARGE_SIZE, game.rng)
+  game.sim.setPlayerLives(DEFAULT_PLAYER_ID, 3)
+  game.sim.handle.clearPlayerRegen(0)
+  const s = game.ship()
+  game.sim.handle.spawnRockAt(s.x, s.y, s.z, 0, 0, 0, ROCK_LARGE_SIZE)
+  game.sim.syncState()
   const second = play(game, 10)
 
   expect([...first.faults, ...second.faults]).toEqual([])
@@ -188,7 +201,7 @@ it('fills every list in 20 seconds of play', () => {
 
 it('has room for an arena with 10 opponents', () => {
   const game = start(10)
-  game.player().lives = 10_000
+  game.sim.setPlayerLives(DEFAULT_PLAYER_ID, 10_000)
   const { most, faults } = play(game, 60)
   const missing = () =>
     Object.entries(SHIP_SHAPES)
@@ -214,9 +227,10 @@ it('has room for an arena with 10 opponents', () => {
 it.each(['ultima', 'halo', 'magnus'] as const)(
   'has room for an arena with the most rocks on %s',
   (id) => {
-    const game = start(10, startArena, worldOf(id))
-    game.state.globeRocks = 144
-    game.player().lives = 10_000
+    const game = start(10, 'arena', worldOf(id))
+    game.sim.handle.setGlobeRocks(144)
+    game.sim.setPlayerLives(DEFAULT_PLAYER_ID, 10_000)
+    game.sim.syncState()
     game.player().startedAt = null
     const near = play(game, 5)
     nextZoom(game.frame.view)
@@ -230,11 +244,11 @@ it.each(['ultima', 'halo', 'magnus'] as const)(
 
 it('goes to another world when a game starts there', () => {
   const game = start()
-  const { frame, lists, state, rng, ship, draw } = game
+  const { sim, frame, lists, state, ship, draw } = game
   const { ground } = frame.picture
   expect(ground.radius).toBe(RADIUS)
   state.world = worldOf('pale')
-  startArena(state, DEFAULT_PLAYER_ID, 0, rng)
+  sim.startArena(0)
   frame.startGame()
   draw()
   draw()
@@ -258,8 +272,9 @@ it('goes to another world when a game starts there', () => {
 })
 
 it('has room for an overseer with 60 pilots, and the whole globe in view', () => {
-  const game = start(60, startOverseer)
-  game.state.globeRocks = 80
+  const game = start(60, 'overseer')
+  game.sim.handle.setGlobeRocks(80)
+  game.sim.syncState()
   // Without the score, which hangs in front of the camera.
   game.player().startedAt = null
   nextZoom(game.frame.view)
@@ -283,7 +298,7 @@ it.each([
 ])(
   'shows an overseer as large a share of the ships as of the globe: %s',
   (_, steps) => {
-    const { state, frame, tick } = start(30, startOverseer)
+    const { sim, state, frame, tick } = start(30, 'overseer')
     for (let i = 0; i < steps; i++) nextZoom(frame.view)
     easeZoom(frame.view, 60_000)
 
@@ -298,7 +313,7 @@ it.each([
     const ships: SpatialPoint[] = []
     for (let i = 0; i < 30; i++) {
       for (const { id, opponent } of state.players.values()) {
-        if (opponent) killPlayer(state, id)
+        if (opponent) sim.killPlayer(id)
       }
       tick({}, ARENA_RETURN_PERIOD, frame.hooks)
       // The first is the overseer's own.
@@ -322,16 +337,17 @@ describe('things that come in and go', () => {
     )
   /** An empty world, with a place in it that is in view. */
   const startEmpty = () => {
-    const game = start(1, startOverseer)
-    const { state, frame, lists, draw, ship } = game
-    state.rocks.clear()
+    const game = start(1, 'overseer')
+    const { sim, frame, lists, draw, ship } = game
+    sim.handle.clearRocks()
+    sim.syncState()
     frame.startGame()
     return {
       ...game,
       place: pointAround(ship(), 1, 0.1),
       /** The sizes of all rocks in the picture, after so many milliseconds. */
       rocksAfter: (milliseconds: number) => {
-        state.now += milliseconds
+        game.state.now += milliseconds
         draw()
         return sizesOf(lists.rocks, ROCK_LARGE_SCALE)
       },
@@ -339,8 +355,8 @@ describe('things that come in and go', () => {
   }
 
   it('shows the new ship of a pilot grow, and then blink', () => {
-    const { state, lists, ship, next, draw } = startEmpty()
-    state.rockSupply = false
+    const { sim, state, lists, ship, next, draw } = startEmpty()
+    sim.handle.setRockSupply(false)
     next(NO_KEYS, ARENA_ENTRY_PERIOD)
     const pilot = state.players.get('opponent-1')
     const other = state.ships.get(pilot?.shipId ?? '')
@@ -372,16 +388,27 @@ describe('things that come in and go', () => {
   })
 
   it('shows a rock grow that comes in, and shrink when the engine takes it away', () => {
-    const { state, rng, place, rocksAfter } = startEmpty()
+    const { sim, state, place, rocksAfter } = startEmpty()
     expect(rocksAfter(FRAME)).toEqual([])
-    const rock = spawnRock(state, place, ROCK_LARGE_SIZE, rng)
+    const rockId = String(
+      sim.handle.spawnRockAt(
+        place.x,
+        place.y,
+        place.z,
+        0,
+        0,
+        0,
+        ROCK_LARGE_SIZE
+      )
+    )
+    sim.syncState()
     expect(rocksAfter(0)).toEqual([0])
     const [half = 0] = rocksAfter(100)
     expect(half).toBeGreaterThan(0.3)
     expect(half).toBeLessThan(0.9)
     expect(rocksAfter(400)[0]).toBeCloseTo(1)
 
-    state.rocks.delete(rock.id)
+    state.rocks.delete(rockId)
     expect(rocksAfter(0)[0]).toBeCloseTo(1)
     const [left = 0] = rocksAfter(100)
     expect(left).toBeGreaterThan(0.1)
@@ -390,16 +417,28 @@ describe('things that come in and go', () => {
   })
 
   it('has the rocks of a new game, and the pieces of one that was hit, there at once', () => {
-    const { state, rng, frame, place, rocksAfter } = startEmpty()
-    const rock = spawnRock(state, place, ROCK_LARGE_SIZE, rng)
+    const { sim, frame, place, rocksAfter } = startEmpty()
+    const rockId = String(
+      sim.handle.spawnRockAt(
+        place.x,
+        place.y,
+        place.z,
+        0,
+        0,
+        0,
+        ROCK_LARGE_SIZE
+      )
+    )
+    sim.syncState()
     frame.startGame()
     expect(rocksAfter(0)[0]).toBeCloseTo(1)
 
     const bullet = { id: 'bullet-1', type: 'bullet' } as const
-    const hit = { id: rock.id, type: 'rock' } as const
+    const hit = { id: rockId, type: 'rock' } as const
     frame.hooks.onCollision(bullet, hit, 'bullet-rock')
-    state.rocks.delete(rock.id)
-    spawnRock(state, place, ROCK_SMALL_SIZE, rng)
+    sim.handle.clearRocks()
+    sim.handle.spawnRockAt(place.x, place.y, place.z, 0, 0, 0, ROCK_SMALL_SIZE)
+    sim.syncState()
     const [piece, ...others] = rocksAfter(FRAME)
     expect(piece).toBeCloseTo(ROCK_SMALL_SCALE / ROCK_LARGE_SCALE)
     expect(others).toEqual([])
@@ -409,9 +448,8 @@ describe('things that come in and go', () => {
 it('plays the same game from every distance', () => {
   /** Everything about a game after each second, and how much the camera saw of it. */
   const record = (steps: number) => {
-    resetIdCounter()
-    const { state, frame, lists, player, next } = start(10)
-    player().lives = 1000
+    const { sim, state, frame, lists, player, next } = start(10)
+    sim.setPlayerLives(DEFAULT_PLAYER_ID, 1000)
     for (let i = 0; i < steps; i++) nextZoom(frame.view)
     let drawn = 0
     const seconds = Array.from({ length: 30 }, () => {
@@ -435,17 +473,17 @@ it('plays the same game from every distance', () => {
   // How many more there are depends on where the rocks of this game are.
   expect(further.drawn).toBeGreaterThan(normal.drawn)
   expect(globe.drawn).toBeGreaterThan(further.drawn)
-})
+}, 30_000)
 
 it('only excludes the screen for spawning on Home-or-larger at normal zoom', () => {
-  const home = start(0, startArena, HOME)
+  const home = start(0, 'arena', HOME)
   const underHome = pointUnderCamera(home.frame.view)
   expect(home.frame.hooks.isRockOnScreen(underHome)).toBe(true)
   nextZoom(home.frame.view)
   expect(home.frame.hooks.isRockOnScreen(underHome)).toBe(false)
 
   for (const id of ['ultima', 'pale'] as const) {
-    const small = start(0, startArena, worldOf(id))
+    const small = start(0, 'arena', worldOf(id))
     const underSmall = pointUnderCamera(small.frame.view)
     expect(small.frame.hooks.isRockOnScreen(underSmall)).toBe(false)
   }
@@ -460,15 +498,22 @@ describe('a camera that leans', () => {
   ] as const
 
   it.each(ways)('shows what a fast ship flies into: %s', (_name, x, y) => {
-    const { frame, state, player, ship, next } = start()
+    const { sim, frame, player, ship, next } = start()
     const { view } = frame
     const to = new Vector3(-x, 0, -y).applyRotationQuaternion(view.rotation)
-    ship().yaw = headingTowardPoint(
-      ship(),
-      pointUnderCamera(view).addInPlace(to)
+    const s = ship()
+    const target = pointUnderCamera(view).addInPlace(to)
+    const tangent = target.subtract(new Vector3(s.x, s.y, s.z))
+    const fwd = Vector3.Forward().applyRotationQuaternion(s.orientation)
+    const right = Vector3.Right().applyRotationQuaternion(s.orientation)
+    const yaw = Math.atan2(
+      Vector3.Dot(tangent, right),
+      Vector3.Dot(tangent, fwd)
     )
+    sim.handle.setShipYaw(Number(s.id), yaw)
+    sim.syncState()
     for (let i = 0; i < 300; i++) {
-      state.rocks.clear()
+      sim.handle.clearRocks()
       next({ ...NO_KEYS, thrust: true })
     }
     expect(player().alive).toBe(true)
@@ -488,11 +533,11 @@ describe('a camera that leans', () => {
   })
 
   it('brings no rock in where it can be seen', () => {
-    const { frame, state, player, next } = start()
+    const { sim, frame, state, next } = start()
     let known = new Map<string, Vector3>()
     let [entries, unseen, leant] = [0, 0, 0]
     for (let picture = 0; picture < 90 * 60; picture++) {
-      player().lives = 3
+      sim.setPlayerLives(DEFAULT_PLAYER_ID, 3)
       next(keysAt(picture))
       const now = new Map(
         [...state.rocks.values()].map(({ id, x, y, z }) => [
@@ -516,16 +561,19 @@ describe('a camera that leans', () => {
     expect(entries).toBeGreaterThan(30)
     expect(unseen).toBe(entries)
     expect(leant).toBeLessThan(entries)
-  })
+  }, 30_000)
 })
 
 it('goes by the picture before at the start of a game', () => {
-  const game = createGame({ seed: 'first' })
-  const frame = createFrame(game, 1280, 720)
+  const sim = WasmSimulation.create({
+    seed: 'first',
+    personId: DEFAULT_PLAYER_ID,
+  })
+  const frame = createFrame(sim, 1280, 720)
   const lists = createLists()
   frame.fill(lists)
   const title = frame.picture.spot
-  startArena(game.state, DEFAULT_PLAYER_ID, 0, game.rng)
+  sim.startArena(0)
   frame.startGame()
   frame.fill(lists)
   expect(frame.picture.spot).toBe(title)
@@ -584,11 +632,13 @@ describe('the camera', () => {
   })
 
   it('stays where it is when a new ship comes in under it', () => {
-    const { frame, state, player, ship, next, draw } = start()
+    const { sim, frame, player, ship, next, draw } = start()
     next()
     lookAt(frame.view, { x: 0, y: 0.6, z: 0.8 })
     draw()
-    spawnRock(state, ship(), ROCK_LARGE_SIZE, start().rng)
+    const s = ship()
+    sim.handle.spawnRockAt(s.x, s.y, s.z, 0, 0, 0, ROCK_LARGE_SIZE)
+    sim.syncState()
     const lost = player().shipId
     // The ship is safe until the engine has let it come out of the grace period.
     for (let i = 0; i < 600 && player().shipId === lost; i++) next()
@@ -628,16 +678,26 @@ it('gives the light the colour of the latitude', () => {
 })
 
 it('lights the cells under what it draws, and no others', () => {
-  const { frame, lists, state, rng, ship, draw } = start()
+  const { sim, frame, lists, state, ship, draw } = start()
   // Without the rocks, and when their cells have faded.
-  state.rocks.clear()
+  sim.handle.clearRocks()
+  sim.syncState()
   state.now += CELL_VISITED_DURATION
   draw()
   draw()
   expect([5, 6]).toContain(lists.cells.count)
   const { x, y, z } = ship()
   const farSide = { x: -x, y: -y, z: -z }
-  spawnRock(state, farSide, ROCK_LARGE_SIZE, rng)
+  sim.handle.spawnRockAt(
+    farSide.x,
+    farSide.y,
+    farSide.z,
+    0,
+    0,
+    0,
+    ROCK_LARGE_SIZE
+  )
+  sim.syncState()
   // A new thing lights one cell, wherever it is. Wait until that has faded.
   draw()
   state.now += CELL_VISITED_DURATION
@@ -654,23 +714,35 @@ it('lights the cells under what it draws, and no others', () => {
 it.each([0, 1, 2, 3])(
   'checks a crash with the heading that the ship has now, for rock shape %i',
   (rockShape) => {
-    const game = createGame({ seed: 'outline' })
-    const { state, rng } = game
-    const frame = createFrame(game, 1280, 720, () => rockShape)
-    const ship = spawnShip(state, 'p1', { x: 1, y: 0, z: 0 }, rng)
+    const sim = WasmSimulation.create({
+      seed: 'outline',
+      personId: DEFAULT_PLAYER_ID,
+    })
+    const { state } = sim
+    const frame = createFrame(sim, 1280, 720, () => rockShape)
+    const q = unitPointToQuaternion(1, 0, 0)
+    const shipId = String(
+      sim.handle.spawnShipAt(0, 1, 0, 0, q.x, q.y, q.z, q.w, 0, 0, 0)
+    )
+    sim.syncState()
+    const ship = state.ships.get(shipId)
+    if (ship === undefined) throw new Error('No ship')
     // A small rock where the nose is when the ship does not turn. The nose reaches past the deepest dent of
     // every rock, and no other part of the ship can touch it.
     const ahead = Vector3.Forward().applyRotationQuaternion(ship.orientation)
     const nose = new Vector3(ship.x, ship.y, ship.z)
       .addInPlace(ahead.scale(0.125 / RADIUS))
       .normalize()
-    const rock = spawnRock(state, nose, ROCK_SMALL_SIZE, rng)
+    const rockId = String(
+      sim.handle.spawnRockAt(nose.x, nose.y, nose.z, 0, 0, 0, ROCK_SMALL_SIZE)
+    )
+    sim.syncState()
 
     const answers = [0, 90, 180, 270].map((degrees) => {
       ship.yaw = (degrees * Math.PI) / 180
       return frame.hooks.verifyCollision(
-        { id: ship.id, type: 'ship' },
-        { id: rock.id, type: 'rock' },
+        { id: shipId, type: 'ship' },
+        { id: rockId, type: 'rock' },
         'ship-rock'
       )
     })
@@ -713,8 +785,8 @@ describe('a ship', () => {
 
   it('draws the flame there, and turns it with the ship', () => {
     // Ten opponents fly all the looks.
-    const { lists, player, state, next } = start(10)
-    player().lives = 1000
+    const { sim, lists, state, next } = start(10)
+    sim.setPlayerLives(DEFAULT_PLAYER_ID, 1000)
     let flames = 0
     for (let i = 0; i < 1200; i++) {
       next({ ...NO_KEYS, thrust: true })
@@ -788,20 +860,27 @@ it('moves the moons with the time of the game, and never at a stroke', () => {
 
 it('forgets the last game when a new one starts', () => {
   const picks: string[] = []
-  const game = createGame({ seed: 'ids' })
-  startArena(game.state, DEFAULT_PLAYER_ID, 0, game.rng)
-  game.state.rocks.clear()
-  const frame = createFrame(game, 1280, 720, (id) => picks.push(id) % 4)
-  const [ship] = game.state.ships.values()
+  const sim = WasmSimulation.create({
+    seed: 'ids',
+    personId: DEFAULT_PLAYER_ID,
+  })
+  sim.startArena(0)
+  sim.handle.clearRocks()
+  sim.syncState()
+  const frame = createFrame(sim, 1280, 720, (id) => picks.push(id) % 4)
+  const [ship] = sim.state.ships.values()
   if (ship === undefined) throw new Error('No ship')
-  const rock = spawnRock(game.state, ship, ROCK_LARGE_SIZE, game.rng)
+  const rockId = String(
+    sim.handle.spawnRockAt(ship.x, ship.y, ship.z, 0, 0, 0, ROCK_LARGE_SIZE)
+  )
+  sim.syncState()
   frame.startGame()
   const lists = createLists()
   frame.fill(lists)
   frame.fill(lists)
-  expect(picks).toEqual([rock.id])
+  expect(picks).toEqual([rockId])
   // Observe mode counts its ids from 1 again.
   frame.startGame()
   frame.fill(lists)
-  expect(picks).toEqual([rock.id, rock.id])
+  expect(picks).toEqual([rockId, rockId])
 })

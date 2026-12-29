@@ -1,11 +1,5 @@
-import {
-  createGame,
-  HOME,
-  killPlayer,
-  Quaternion,
-  startArena,
-  Vector3,
-} from '@heygrady/hexagonoids-engine'
+import { HOME, Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -21,8 +15,12 @@ import { createLists } from '../../src/components/hexagonoids/render/instances'
 const FRAME = 16
 
 function start({ opponents = 10, glides = true, height = 720 } = {}) {
-  const { state, rng } = createGame({ seed: 'hud' })
-  startArena(state, DEFAULT_PLAYER_ID, opponents, rng)
+  const sim = WasmSimulation.create({
+    seed: 'hud',
+    personId: DEFAULT_PLAYER_ID,
+  })
+  const { state } = sim
+  sim.startArena(opponents)
   const hud = createHudDrawing()
   hud.notes.glides = glides
   const view = createView(HOME, (height * 16) / 9, height)
@@ -48,10 +46,8 @@ function start({ opponents = 10, glides = true, height = 720 } = {}) {
     })
   }
   const loseGame = () => {
-    const player = state.players.get(DEFAULT_PLAYER_ID)
-    if (player === undefined) throw new Error('No player')
-    player.lives = 0
-    killPlayer(state, player.id)
+    sim.setPlayerLives(DEFAULT_PLAYER_ID, 0)
+    sim.killPlayer(DEFAULT_PLAYER_ID)
   }
   return { state, hud, view, draw, loseGame }
 }
@@ -143,8 +139,8 @@ it('has room for the largest hud that there can be', () => {
   const { state, hud, draw, loseGame } = start()
   hud.notes.corner = ['88888 generations', 'AI average 88,888']
   hud.notes.news = '8888 new generations, AI average 88,888 to 88,888'
-  for (const player of state.players.values()) player.score = 888_888
   loseGame()
+  for (const player of state.players.values()) player.score = 888_888
   // The lives of the player do not go away here, so that all of it is there at once.
   const player = state.players.get(DEFAULT_PLAYER_ID)
   if (player !== undefined) player.lives = 3

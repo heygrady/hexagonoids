@@ -30,7 +30,7 @@ export function createLivingWorlds(first: World) {
       last = engine.state.world
       if (engine.restoreWorldCopy(last.id)) {
         engine.setOpponents(ships)
-        engine.state.globeRocks = rocks
+        engine.setGlobeRocks(rocks)
         return
       }
       engine.setWorld(last)

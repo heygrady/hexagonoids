@@ -1,13 +1,11 @@
-import {
-  type EngineInstance,
-  killPlayer,
-  PLAYER_STARTING_LIVES,
-} from '@heygrady/hexagonoids-engine'
+import { PLAYER_STARTING_LIVES } from '@heygrady/hexagonoids-engine'
 import { fireEvent, screen, within } from '@testing-library/dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 
+import type { WasmEngineInstance } from '../../src/components/hexagonoids/engine/wasmEngine'
+
 const mocks = vi.hoisted(() => ({
-  engine: undefined as EngineInstance | undefined,
+  engine: undefined as WasmEngineInstance | undefined,
 }))
 
 vi.mock(
@@ -17,11 +15,13 @@ vi.mock(
       await importOriginal<
         typeof import('../../src/components/hexagonoids/engine/wasmEngine')
       >()
-    const { createTestEngine } = await import('../helpers/testEngine')
     const createWasmEngine = (
-      options?: Parameters<typeof createTestEngine>[0]
+      options?: Parameters<typeof original.createWasmEngine>[0]
     ) => {
-      mocks.engine = createTestEngine({ ...options, seed: 'scoreboard' })
+      mocks.engine = original.createWasmEngine({
+        ...options,
+        seed: 'scoreboard',
+      })
       return mocks.engine
     }
     return { ...original, createWasmEngine }
@@ -69,7 +69,7 @@ const pointsOf = (...points: number[]) =>
   ['Pale', 'Rust', 'Haze', 'Cinder'].map((from, i) => `${from} ${points[i]}`)
 
 it('shows the points of all opponents, in the same order for the whole game', async () => {
-  const { engine, state, lists, safeFrames, frames } = await renderGame(
+  const { state, lists, safeFrames, frames } = await renderGame(
     () => mocks.engine
   )
   expect(board()).toBeNull()
@@ -80,17 +80,19 @@ it('shows the points of all opponents, in the same order for the whole game', as
 
   // They all come in, and then stand still in an empty world.
   safeFrames(330)
-  engine.mutate((draft) => {
-    draft.rockSupply = false
-    draft.rocks.clear()
-    draft.opponentLives = PLAYER_STARTING_LIVES + 1
-  })
+  const wasmEngine = mocks.engine
+  if (wasmEngine === undefined) throw new Error('No engine')
+  wasmEngine.setRockSupply(false)
+  wasmEngine.clearRocks()
+  wasmEngine.setOpponentLives(PLAYER_STARTING_LIVES + 1)
   const [, first, , third] = state.players.values()
   if (first === undefined || third === undefined) throw new Error('No opponent')
-  for (const player of state.players.values()) player.score = 0
-  third.score = 1200
-  third.lives = PLAYER_STARTING_LIVES
-  first.score = 50
+  for (const player of state.players.values()) {
+    wasmEngine.setPlayerScore(player.id, 0)
+  }
+  wasmEngine.setPlayerScore(third.id, 1200)
+  wasmEngine.setPlayerLives(third.id, PLAYER_STARTING_LIVES)
+  wasmEngine.setPlayerScore(first.id, 50)
   frames()
   expect(points()).toEqual(pointsOf(50, 0, 1200, 0))
 
@@ -102,13 +104,15 @@ it('shows the points of all opponents, in the same order for the whole game', as
   const before = opacities()
   // All opponents are alive (only full opacity plus the burst reserve bar border/track).
   expect(before.has(0.75)).toBe(false)
-  act(() => killPlayer(state, third.id))
+  act(() => wasmEngine.killPlayer(third.id))
   frames()
   const after = opacities()
   expect(after.size).toBe(before.size + 1)
   expect(after.has(0.75)).toBe(true)
   expect(points()).toEqual(pointsOf(50, 0, 1200, 0))
-  for (let i = 0; i < PLAYER_STARTING_LIVES; i++) killPlayer(state, third.id)
+  for (let i = 0; i < PLAYER_STARTING_LIVES; i++) {
+    wasmEngine.killPlayer(third.id)
+  }
   frames()
   expect(points()).toEqual(pointsOf(50, 0, 0, 0))
 })

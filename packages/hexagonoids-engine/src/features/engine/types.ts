@@ -1,4 +1,6 @@
+import type { RNG } from '@neat-evolution/utils'
 import type { WorldId } from '../worlds/worlds.js'
+
 import type { EngineHooks } from './hooks.js'
 import type { Quaternion, Vector3 } from './maths/vectors.js'
 import type { World } from './world.js'
@@ -244,6 +246,18 @@ export interface GameState {
 
   /** Timestamp (game time ms) when the next round begins. Null while nobody counts down to one. */
   nextRoundAt: number | null
+}
+
+export interface EngineInstance {
+  state: GameState
+  /** `reseed` replaces it. Read it when you need it, and do not keep it. */
+  readonly rng: RNG
+  tick: (inputs: PlayerInputs, dtMs: number, hooks?: EngineHooks) => void
+  /** After a crash that ends the game, let the shots still in the air land and score. For training. */
+  landShots: (dtMs: number, hooks?: EngineHooks) => void
+  mutate: (fn: (state: GameState) => void) => void
+  /** Start again with other random numbers, and a player alone in the arena. The clock and the ids start at zero. */
+  reseed: (seed: string, playerId: string) => void
 }
 
 // ── Engine options ───────────────────────────────────────────────────────────

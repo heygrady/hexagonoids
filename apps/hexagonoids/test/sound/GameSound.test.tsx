@@ -1,20 +1,12 @@
 import {
-  copyGame,
-  createGame,
   HOME,
-  defaultPlayerState,
   type EngineHooks,
-  type EngineInstance,
-  fireBullet,
-  killPlayer,
   type PlayerInputState,
   pointAround,
-  spawnRock,
-  spawnShip,
-  startFromCopy,
-  startArena,
+  unitPointToQuaternion,
   worldOf,
 } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import type { LazyAudioProps } from '@heygrady/solid-tone'
 import { render } from '@solidjs/web'
 import { createSignal, flush } from 'solid-js'
@@ -25,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   setMusicOn: undefined as ((on: boolean) => void) | undefined,
   setPaused: undefined as ((paused: boolean) => void) | undefined,
   frames: new Set<() => void>(),
-  engine: undefined as EngineInstance | undefined,
+  sim: undefined as WasmSimulation | undefined,
   hooks: {} as EngineHooks,
   setInView: undefined as ((inView: boolean) => void) | undefined,
   audio: undefined as LazyAudioProps | undefined,
@@ -36,6 +28,15 @@ const mocks = vi.hoisted(() => ({
   hold: vi.fn(),
   release: vi.fn(),
 }))
+
+const engineProxy = {
+  get state() {
+    return sim().state
+  },
+  get rng() {
+    return sim().rng
+  },
+}
 
 vi.mock('@heygrady/solid-tone', () => ({
   play: mocks.play,
@@ -75,7 +76,7 @@ vi.mock('../../src/components/hexagonoids/engine/FrameProvider', () => ({
   useFrame: () => ({ map: mocks.map, view: mocks.view }),
 }))
 vi.mock('../../src/components/hexagonoids/engine/EngineProvider', () => ({
-  useEngine: () => mocks.engine,
+  useEngine: () => engineProxy,
   useEngineEvent: (name: keyof EngineHooks, listener: never) => {
     mocks.hooks[name] = listener
   },
@@ -104,9 +105,9 @@ function renderSound() {
   flush()
 }
 
-function engine() {
-  if (mocks.engine === undefined) throw new Error('No game')
-  return mocks.engine
+function sim() {
+  if (mocks.sim === undefined) throw new Error('No game')
+  return mocks.sim
 }
 
 /** One frame: the real engine moves on, then the sound looks at the result. */
@@ -118,18 +119,19 @@ function tick(input: Partial<PlayerInputState> = {}, milliseconds = 16) {
     fire: false,
     ...input,
   }
-  engine().tick({ [DEFAULT_PLAYER_ID]: inputs }, milliseconds, mocks.hooks)
+  sim().tick({ [DEFAULT_PLAYER_ID]: inputs }, milliseconds, mocks.hooks)
   for (const frame of mocks.frames) frame()
 }
 
 /** Drop a rock on the ship and let the engine find the crash. */
 function crash() {
-  engine().mutate((state) => {
-    state.rocks.clear()
-    for (const ship of state.ships.values()) {
-      spawnRock(state, ship, 2, engine().rng)
-    }
-  })
+  const s = sim()
+  s.handle.clearRocks()
+  s.syncState()
+  for (const ship of s.state.ships.values()) {
+    s.handle.spawnRockAt(ship.x, ship.y, ship.z, 0, 0, 0, 2)
+  }
+  s.syncState()
   tick({ thrust: true })
 }
 
@@ -151,17 +153,23 @@ beforeEach(() => {
   mocks.frames.clear()
   mocks.map.isOpen = false
   Object.assign(mocks.view, createView(HOME, 1280, 720))
-  mocks.engine = createGame({ seed: 'sound' })
-  engine().mutate((state) => {
-    startArena(state, DEFAULT_PLAYER_ID, 0, engine().rng)
-    state.rocks.clear()
+  const created = WasmSimulation.create({
+    seed: 'sound',
+    personId: DEFAULT_PLAYER_ID,
   })
-  // New ships cannot be hit for the first few seconds.
-  engine().state.now += 5000
+  created.startArena(0, 0)
+  created.handle.clearRocks()
+  created.handle.clearPlayerRegen(0)
+  created.syncState()
+  // Advance past the regeneration grace period so ships can be hit immediately.
+  created.tick({}, 5000)
+  mocks.sim = created
 })
 
 afterEach(() => {
   cleanUp()
+  mocks.sim?.dispose()
+  mocks.sim = undefined
   vi.resetAllMocks()
   vi.restoreAllMocks()
 })
@@ -170,11 +178,13 @@ describe('events', () => {
   it('is silent about old shots when the clock goes back', () => {
     renderSound()
     tick({ fire: true })
-    const copy = copyGame(engine().state)
+    const copy = sim().snapshot()
     play.mockClear()
     tick({}, 500)
 
-    startFromCopy(engine().state, copy)
+    const old = sim()
+    mocks.sim = WasmSimulation.fromSnapshot(copy)
+    old.dispose()
     tick()
     tick()
     expect(play).not.toHaveBeenCalled()
@@ -187,7 +197,7 @@ describe('events', () => {
     renderSound()
     tick({ fire: true })
     play.mockClear()
-    const { state } = engine()
+    const { state } = sim()
     for (const ship of state.ships.values()) ship.firedAt = state.now + 1
     state.world = worldOf('rust')
     tick()
@@ -222,11 +232,11 @@ describe('events', () => {
     renderSound()
     tick({ fire: true })
     play.mockClear()
-    engine().mutate((state) => {
-      for (const bullet of state.bullets.values()) {
-        spawnRock(state, bullet, size, engine().rng)
-      }
-    })
+    const s = sim()
+    for (const bullet of s.state.bullets.values()) {
+      s.handle.spawnRockAt(bullet.x, bullet.y, bullet.z, 0, 0, 0, size)
+    }
+    s.syncState()
     tick()
 
     expect(play).toHaveBeenCalledExactlyOnceWith(id)
@@ -243,23 +253,31 @@ describe('events', () => {
 describe('other ships', () => {
   /** An opponent this many degrees from the player. */
   const addOpponent = (degrees: number) => {
-    engine().mutate((state) => {
-      state.mode = 'arena'
-      const own = [...state.ships.values()][0]
-      if (own === undefined) throw new Error('No ship')
-      const place = pointAround(own, 0, (degrees * Math.PI) / 180)
-      const ship = spawnShip(state, 'opponent-1', place, engine().rng)
-      state.players.set('opponent-1', {
-        ...defaultPlayerState,
-        id: 'opponent-1',
-        shipId: ship.id,
-        opponent: true,
-      })
-    })
+    const s = sim()
+    const own = [...s.state.ships.values()][0]
+    if (own === undefined) throw new Error('No ship')
+    const place = pointAround(own, 0, (degrees * Math.PI) / 180)
+    const q = unitPointToQuaternion(place.x, place.y, place.z)
+    s.handle.ensurePlayer(1, true)
+    s.handle.spawnShipAt(
+      1,
+      place.x,
+      place.y,
+      place.z,
+      q.x,
+      q.y,
+      q.z,
+      q.w,
+      0,
+      0,
+      0
+    )
+    s.handle.clearPlayerRegen(1)
+    s.syncState()
   }
   const others = { left: false, right: false, thrust: true, fire: true }
   const tickOpponent = () => {
-    engine().tick({ 'opponent-1': others }, 16, mocks.hooks)
+    sim().tick({ 'opponent-1': others }, 16, mocks.hooks)
     for (const frame of mocks.frames) frame()
   }
 
@@ -284,17 +302,15 @@ describe('other ships', () => {
   it('are heard from where the camera is, after a round', () => {
     renderSound()
     addOpponent(40)
-    const { state } = engine()
-    const opponent = [...state.ships.values()].at(-1)
+    const s = sim()
+    const opponent = [...s.state.ships.values()].at(-1)
     if (opponent === undefined) throw new Error('No opponent')
     lookAt(mocks.view, opponent)
     tickOpponent()
     expect(hold).not.toHaveBeenCalled()
 
-    const player = state.players.get(DEFAULT_PLAYER_ID)
-    if (player === undefined) throw new Error('No player')
-    player.lives = 0
-    killPlayer(state, player.id)
+    s.setPlayerLives(DEFAULT_PLAYER_ID, 0)
+    s.killPlayer(DEFAULT_PLAYER_ID)
     tickOpponent()
     expect(hold).toHaveBeenCalledExactlyOnceWith('other-thruster')
   })
@@ -313,11 +329,11 @@ describe('other ships', () => {
     addOpponent(7)
     tickOpponent()
     play.mockClear()
-    engine().mutate((state) => {
-      for (const bullet of state.bullets.values()) {
-        spawnRock(state, bullet, 2, engine().rng)
-      }
-    })
+    const s = sim()
+    for (const bullet of s.state.bullets.values()) {
+      s.handle.spawnRockAt(bullet.x, bullet.y, bullet.z, 0, 0, 0, 2)
+    }
+    s.syncState()
     tick()
     expect(play).toHaveBeenCalledExactlyOnceWith('rock-break-large', {
       velocity: expect.any(Number),
@@ -331,18 +347,28 @@ describe('other ships', () => {
     renderSound()
     addOpponent(7)
     tick()
-    const { state } = engine()
-    const [own, other] = [...state.ships.values()]
+    const s = sim()
+    const [own, other] = [...s.state.ships.values()]
     if (own === undefined || other === undefined) throw new Error('No ships')
-    engine().mutate(() => {
-      const bullet = fireBullet(state, own, engine().rng)
-      if (bullet == null) throw new Error('No bullet')
-      bullet.playerId = shooter
-    })
-    const bullet = [...state.bullets.values()][0]
-    if (bullet === undefined) throw new Error('No bullet')
+    const shooterPid = shooter === DEFAULT_PLAYER_ID ? 0 : 2
+    if (shooterPid !== 0) s.handle.ensurePlayer(shooterPid, true)
+    const q = unitPointToQuaternion(own.x, own.y, own.z)
+    const bulletId = s.handle.spawnBulletAt(
+      shooterPid,
+      own.x,
+      own.y,
+      own.z,
+      q.x,
+      q.y,
+      q.z,
+      q.w,
+      0,
+      0,
+      0
+    )
+    s.syncState()
     mocks.hooks.onCollision?.(
-      { id: bullet.id, type: 'bullet' },
+      { id: String(bulletId), type: 'bullet' },
       { id: other.id, type: 'ship' },
       'bullet-ship'
     )
@@ -369,11 +395,14 @@ describe('thruster', () => {
     ['the game is over', 0],
   ])('stops when %s', (_, lives) => {
     startThrusting()
-    for (const player of engine().state.players.values()) player.lives = lives
+    const s = sim()
+    for (const player of s.state.players.values()) {
+      s.setPlayerLives(player.id, lives)
+    }
     crash()
     tick({ thrust: true })
 
-    expect(engine().state.endedAt === null).toBe(lives > 0)
+    expect(s.state.endedAt === null).toBe(lives > 0)
     expect(release).toHaveBeenCalledWith('thruster')
     expect(hold).not.toHaveBeenCalled()
   })

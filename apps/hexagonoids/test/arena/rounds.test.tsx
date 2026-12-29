@@ -1,6 +1,4 @@
 import {
-  type EngineInstance,
-  killPlayer,
   PLAYER_STARTING_LIVES,
   RADIUS,
   ROCK_LARGE_RADIUS,
@@ -10,8 +8,10 @@ import {
 import { fireEvent, screen, within } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
+import type { WasmEngineInstance } from '../../src/components/hexagonoids/engine/wasmEngine'
+
 const mocks = vi.hoisted(() => ({
-  engine: undefined as EngineInstance | undefined,
+  engine: undefined as WasmEngineInstance | undefined,
 }))
 
 vi.mock(
@@ -21,11 +21,10 @@ vi.mock(
       await importOriginal<
         typeof import('../../src/components/hexagonoids/engine/wasmEngine')
       >()
-    const { createTestEngine } = await import('../helpers/testEngine')
     const createWasmEngine = (
-      options?: Parameters<typeof createTestEngine>[0]
+      options?: Parameters<typeof original.createWasmEngine>[0]
     ) => {
-      mocks.engine = createTestEngine({ ...options, seed: 'rounds' })
+      mocks.engine = original.createWasmEngine({ ...options, seed: 'rounds' })
       return mocks.engine
     }
     return { ...original, createWasmEngine }
@@ -100,12 +99,13 @@ async function startArena() {
   const framesFor = (ms: number) => frames(Math.ceil(ms / FRAME_MS))
   /** Lose the last ship, with these points for the player and for the opponents. */
   const loseRound = (...scores: number[]) => {
+    const wasmEngine = mocks.engine
+    if (wasmEngine === undefined) throw new Error('No engine')
     for (const [i, each] of [...state.players.values()].entries()) {
-      each.score = scores[i] ?? 0
-      each.roundPoints = each.score
+      wasmEngine.setPlayerScore(each.id, scores[i] ?? 0)
     }
-    player().lives = 0
-    act(() => killPlayer(state, DEFAULT_PLAYER_ID))
+    wasmEngine.setPlayerLives(DEFAULT_PLAYER_ID, 0)
+    act(() => wasmEngine.killPlayer(DEFAULT_PLAYER_ID))
     frames()
   }
   /** Press and release thrust and fire ten times a second, until so long after the last crash. */
@@ -219,8 +219,12 @@ it('opens the scoreboard into the result, the best first, and folds it up again'
   ])
 
   // Whatever happens in the world, these points stay.
+  const wasmEngine = mocks.engine
+  if (wasmEngine === undefined) throw new Error('No engine')
   for (const { id } of state.players.values()) {
-    for (let i = 0; i <= PLAYER_STARTING_LIVES; i++) killPlayer(state, id)
+    for (let i = 0; i <= PLAYER_STARTING_LIVES; i++) {
+      wasmEngine.killPlayer(id)
+    }
   }
   frames(30)
   expect(points()).toEqual(result)
@@ -439,7 +443,9 @@ describe('Escape between two rounds', () => {
     const { state, player, framesFor, loseRound } = await startArena()
     loseRound(400)
     framesFor(CRASH_MS + BOARD_MS + ROUND_COUNTDOWN + 200)
-    player().score = 50
+    const wasmEngine = mocks.engine
+    if (wasmEngine === undefined) throw new Error('No engine')
+    wasmEngine.setPlayerScore(player().id, 50)
     down('Escape')
     click('End game')
     expect(screen.getByText('450')).toBeInTheDocument()

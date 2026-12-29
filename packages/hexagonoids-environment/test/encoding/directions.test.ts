@@ -39,9 +39,10 @@ describe.each(FLIGHTS)('the direction of a rock, $when', ({ fly }) => {
       return place
     })
     const seen = places.map((place) => {
-      const rock = putRock(engine, place)
+      putRock(engine, place)
       const { rockSight, rocks } = look(engine)
-      engine.mutate((state) => state.rocks.delete(rock.id))
+      engine.handle.clearRocks()
+      engine.syncState()
       return { turn: rockSight.turn, rocks: entriesOf(rocks) }
     })
     const [ahead, right, behind, left] = seen
@@ -76,7 +77,7 @@ describe.each(FLIGHTS)('the direction of a rock, $when', ({ fly }) => {
     const yaw = ship.yaw
     press(engine, { [row.button]: true }, 5)
     const place = shoot(engine)
-    ship.yaw = yaw
+    engine.setShipYaw(ship.id, yaw)
     putRock(engine, place)
 
     const { rockSight, rocks } = look(engine)

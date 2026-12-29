@@ -1,13 +1,10 @@
-import {
-  type EngineInstance,
-  ROCK_LARGE_SIZE,
-  ROCK_SMALL_SIZE,
-} from '@heygrady/hexagonoids-engine'
+import { ROCK_LARGE_SIZE, ROCK_SMALL_SIZE } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
 import { INPUTS } from '../../src/encoding/layout.js'
 import { aimAt } from '../../src/encoding/sightings.js'
+import type { WasmSimulation } from '../../src/native/wasmSimulation.js'
 
 import {
   crossingToTheRight,
@@ -25,7 +22,7 @@ import {
 } from '../helpers/flight.js'
 
 /** Fires now, and says whether the shot hits the rock. */
-function hits(engine: EngineInstance, rockId: string): boolean {
+function hits(engine: WasmSimulation, rockId: string): boolean {
   press(engine, { fire: true })
   press(engine, {}, 30)
   return !engine.state.rocks.has(rockId)

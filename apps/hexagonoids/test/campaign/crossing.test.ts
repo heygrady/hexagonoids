@@ -1,16 +1,13 @@
 import {
-  createGame,
   Quaternion,
-  startArena,
-  startWithCountdown,
   Vector3,
   type WorldId,
   worldOf,
 } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import { expect, it } from 'vite-plus/test'
 
 import { createCrossing } from '../../src/components/hexagonoids/campaign/crossing'
-import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
 import { createFrame } from '../../src/components/hexagonoids/frame/frame'
 import { easeZoom } from '../../src/components/hexagonoids/frame/zoom'
 import { FIELD_OF_VIEW } from '../../src/components/hexagonoids/render/camera'
@@ -25,7 +22,8 @@ import {
 const FRAME = 16
 
 function start() {
-  const frame = createFrame(createGame({ seed: 'crossing' }), 1280, 720)
+  const sim = WasmSimulation.create({ seed: 'crossing' })
+  const frame = createFrame(sim, 1280, 720)
   const crossing = createCrossing(frame)
   /** Go on for so long. Returns the world as soon as the camera is above it. */
   const wait = (milliseconds: number) => {
@@ -77,16 +75,16 @@ it.each([
 ] as const)(
   'flies from %s to %s, and nothing jumps while the moons move',
   (from, to) => {
-    const game = createGame({ seed: 'moons', world: worldOf(from) })
-    const { state, rng, tick } = game
-    const frame = createFrame(game, 1280, 720)
+    const sim = WasmSimulation.create({ seed: 'moons', world: worldOf(from) })
+    const frame = createFrame(sim, 1280, 720)
     const { map, view } = frame
     const crossing = createCrossing(frame)
     const lists = createLists()
     const play = (world: WorldId) => {
-      state.world = worldOf(world)
-      startArena(state, DEFAULT_PLAYER_ID, 2, rng)
-      startWithCountdown(state, DEFAULT_PLAYER_ID)
+      sim.state.world = worldOf(world)
+      sim.startArena(2)
+      sim.handle.startWithCountdown(0)
+      sim.syncState()
       frame.startGame()
       view.zoom = 'normal'
     }
@@ -94,7 +92,9 @@ it.each([
     const next = () => {
       easeZoom(view, FRAME)
       map.move(FRAME, true)
-      if (map.chosen.id === state.world.id) tick({}, FRAME, frame.hooks)
+      if (map.chosen.id === sim.state.world.id) {
+        sim.tick({}, FRAME, frame.hooks)
+      }
       const there = crossing.isOn ? crossing.move(FRAME) : undefined
       if (there !== undefined) play(there.id)
       frame.fill(lists)
@@ -162,7 +162,7 @@ it.each([
       last = now
       steps = nextSteps
     }
-    expect(state.world.id).toBe(to)
+    expect(sim.state.world.id).toBe(to)
     expect(map.isShown).toBe(false)
     // On the way it stands still for about two seconds.
     expect(clockNow() - began).toBeLessThan(pictures * FRAME - 2000)
@@ -170,5 +170,6 @@ it.each([
     expect(fastest).toBeGreaterThan(0.1)
     expect(jumps).toEqual([])
     setClock(0)
+    sim.dispose()
   }
 )

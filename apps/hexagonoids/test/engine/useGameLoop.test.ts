@@ -1,4 +1,5 @@
-import { createGame, MAX_DELTA, startArena } from '@heygrady/hexagonoids-engine'
+import { MAX_DELTA } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import { expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
@@ -24,18 +25,21 @@ it.each([
   ['the time that has passed', 16.67, 16.67],
   ['no more than the longest step after a stop', 200, MAX_DELTA],
 ])('moves the game on by %s', (_, passed, expected) => {
+  const sim = WasmSimulation.create({ seed: 'loop', personId: 'player-1' })
   const tick = vi.fn()
-  mocks.engine = { ...createGame({ seed: 'loop' }), tick }
+  mocks.engine = { state: sim.state, rng: sim.rng, tick }
   const inputs = { left: true, right: false, thrust: false, fire: false }
   useGameLoop(inputs, 'player-1')
 
   mocks.move(passed)
   expect(tick).toHaveBeenCalledExactlyOnceWith({ 'player-1': inputs }, expected)
+  sim.dispose()
 })
 
 it('stands still while the camera is at another world of the map', () => {
+  const sim = WasmSimulation.create({ seed: 'loop', personId: 'player-1' })
   const tick = vi.fn()
-  mocks.engine = { ...createGame({ seed: 'loop' }), tick }
+  mocks.engine = { state: sim.state, rng: sim.rng, tick }
   const inputs = { left: false, right: false, thrust: false, fire: false }
   useGameLoop(inputs, 'player-1')
   mocks.chosen = { id: 'rust' }
@@ -44,11 +48,12 @@ it('stands still while the camera is at another world of the map', () => {
   mocks.chosen = { id: 'home' }
   mocks.move(16)
   expect(tick).toHaveBeenCalledOnce()
+  sim.dispose()
 })
 
 it('gives each new ship of the arena the network that is picked for it', () => {
-  const engine = createGame({ seed: 'loop' })
-  mocks.engine = engine
+  const sim = WasmSimulation.create({ seed: 'loop', personId: 'player-1' })
+  mocks.engine = sim
   const forward = vi.fn(() => [0, 0, 0, 0])
   const pickNetwork = vi.fn((_playerId: string) => ({
     forward,
@@ -56,9 +61,9 @@ it('gives each new ship of the arena the network that is picked for it', () => {
   }))
   const inputs = { left: false, right: false, thrust: false, fire: false }
   useGameLoop(inputs, 'player-1', pickNetwork)
-  startArena(engine.state, 'player-1', 3, engine.rng)
+  sim.startArena(3)
 
-  const opponents = [...engine.state.players.values()].filter(
+  const opponents = [...sim.state.players.values()].filter(
     ({ id }) => id !== 'player-1'
   )
   // They fly in within five seconds, and one step later they have a pilot.
@@ -67,4 +72,5 @@ it('gives each new ship of the arena the network that is picked for it', () => {
   const picked = new Set(pickNetwork.mock.calls.map(([id]) => id))
   expect([...picked].sort()).toEqual(opponents.map(({ id }) => id))
   expect(forward).toHaveBeenCalled()
+  sim.dispose()
 })

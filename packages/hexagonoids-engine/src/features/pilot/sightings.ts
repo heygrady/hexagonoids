@@ -1,4 +1,4 @@
-import { canBeHit } from '../engine/collision/detectCollisions.js'
+import { canBeHit } from '../engine/canBeHit.js'
 import {
   RADIUS,
   ROCK_LARGE_RADIUS,

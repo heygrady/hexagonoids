@@ -1,48 +1,40 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { ShipState } from '../../src/index.js'
 import {
-  advanceGameTime,
-  createGame,
+  defaultGameState,
   defaultShipState,
   elapsed,
+  type GameState,
 } from '../../src/index.js'
 
-describe('createGame', () => {
-  it('accepts seed option', () => {
-    const { rng: rng1 } = createGame({ seed: 'test-seed' })
-    const { rng: rng2 } = createGame({ seed: 'test-seed' })
+function makeState(now = 0): GameState {
+  return {
+    ...defaultGameState,
+    ships: new Map(),
+    rocks: new Map(),
+    bullets: new Map(),
+    players: new Map(),
+    rounds: [],
+    now,
+  }
+}
 
-    expect(rng1.gen()).toBe(rng2.gen())
-  })
-
-  it('creates independent state objects per call', () => {
-    const { state: a } = createGame()
-    const { state: b } = createGame()
-
-    a.ships.set('s1', {
-      ...defaultShipState,
-      id: 's1',
-      playerId: 'p1',
-    } as ShipState)
-    expect(b.ships.size).toBe(0)
+describe('defaults', () => {
+  it('provides independent default ship state values', () => {
+    const a = { ...defaultShipState, id: 's1', playerId: 'p1' }
+    const b = { ...defaultShipState, id: 's2', playerId: 'p2' }
+    expect(a.id).not.toBe(b.id)
+    expect(a.alive).toBe(true)
   })
 })
 
 describe('gameTime', () => {
-  it('advanceGameTime increments now by dt in milliseconds', () => {
-    const { state } = createGame()
-    advanceGameTime(state, 1000 / 60)
-    expect(state.now).toBeCloseTo(1000 / 60)
-  })
-
   it('elapsed returns Infinity for null timestamps', () => {
-    const { state } = createGame()
+    const state = makeState()
     expect(elapsed(state, null)).toBe(Infinity)
   })
 
   it('elapsed returns correct ms since timestamp', () => {
-    const { state } = createGame()
-    state.now = 5000
+    const state = makeState(5000)
     expect(elapsed(state, 3000)).toBe(2000)
   })
 })
