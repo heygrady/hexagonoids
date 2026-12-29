@@ -44,7 +44,8 @@ import { DEFAULT_PLAYER_ID, KEY_LOCK_DURATION } from '../constants'
 import { useEngine } from '../engine/EngineProvider'
 import { onTick, useFrame } from '../engine/FrameProvider'
 import { useInputs } from '../engine/InputBridgeProvider'
-import { showTitleWorld } from '../engine/titleWorld'
+import { showTitleWorldOnEngine } from '../engine/titleWorld'
+import { isWasmEngine } from '../engine/wasmEngine'
 import { pointUnderCamera } from '../frame/view'
 import { rowOf, sendEnvoys } from '../league/league'
 import { createLivingWorlds } from '../overseer/livingWorld'
@@ -153,14 +154,24 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   createEffect(
     () => settings().meteredFire,
     (meteredFire) => {
-      engine.state.meteredFire = meteredFire
+      if (isWasmEngine(engine)) engine.setMeteredFire(meteredFire)
+      else engine.state.meteredFire = meteredFire
     }
   )
 
   const enterArena = (state: GameState, world: WorldId) => {
     const { opponents, rocks, meteredFire, difficulty } = settings()
-    goTo(state, world)
     const amount = ROCKS[rocks]
+    if (isWasmEngine(engine)) {
+      engine.setWorld(worldOf(world))
+      engine.setMeteredFire(meteredFire)
+      engine.setOpponentLives(DIFFICULTY_LIVES[difficulty])
+      engine.startArena(opponents, amount)
+      sendEnvoys(engine.state)
+      applyBurstFuel(engine.state)
+      return
+    }
+    goTo(state, world)
     state.meteredFire = meteredFire
     state.opponentLives = DIFFICULTY_LIVES[difficulty]
     startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
@@ -173,8 +184,12 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const { ships: chosen, overseerRocks } = settings()
     const ships = shipsOn(state.world, chosen)
     const rocks = rocksOfWorld(chosen, overseerRocks)
-    state.opponentLives = PLAYER_STARTING_LIVES + 1
-    worlds.enter(state, { ships, rocks }, engine.rng)
+    if (isWasmEngine(engine)) {
+      engine.setOpponentLives(PLAYER_STARTING_LIVES + 1)
+    } else {
+      state.opponentLives = PLAYER_STARTING_LIVES + 1
+    }
+    worlds.enter(state, { ships, rocks }, engine.rng, engine)
     if (
       state.world.id === HOME.id &&
       [...state.players.values()].some(
@@ -214,14 +229,23 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const { campaignRocks, campaignShips, meteredFire, difficulty } = settings()
     const rocks = ROCKS[campaignRocks]
     const opponents = shipsOn(world, campaignShips)
-    engine.mutate((state) => {
-      state.world = world
-      state.meteredFire = meteredFire
-      state.opponentLives = DIFFICULTY_LIVES[difficulty]
-      startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, rocks)
-      applyBurstFuel(state)
-      startWithCountdown(state, DEFAULT_PLAYER_ID)
-    })
+    if (isWasmEngine(engine)) {
+      engine.setWorld(world)
+      engine.setMeteredFire(meteredFire)
+      engine.setOpponentLives(DIFFICULTY_LIVES[difficulty])
+      engine.startArena(opponents, rocks)
+      applyBurstFuel(engine.state)
+      engine.startWithCountdown(DEFAULT_PLAYER_ID)
+    } else {
+      engine.mutate((state) => {
+        state.world = world
+        state.meteredFire = meteredFire
+        state.opponentLives = DIFFICULTY_LIVES[difficulty]
+        startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, rocks)
+        applyBurstFuel(state)
+        startWithCountdown(state, DEFAULT_PLAYER_ID)
+      })
+    }
     frame.startGame()
     frame.view.zoom = 'normal'
   }
@@ -248,10 +272,19 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     else {
       forgetOutcome()
       const camera = pointUnderCamera(frame.view)
-      engine.mutate((state) => {
-        const place = findFreePlace(state, camera, ROUND_COUNTDOWN + ROOM_MS)
-        startNextGame(state, DEFAULT_PLAYER_ID, place, engine.rng)
-      })
+      if (isWasmEngine(engine)) {
+        const place = findFreePlace(
+          engine.state,
+          camera,
+          ROUND_COUNTDOWN + ROOM_MS
+        )
+        engine.startNextGame(DEFAULT_PLAYER_ID, place)
+      } else {
+        engine.mutate((state) => {
+          const place = findFreePlace(state, camera, ROUND_COUNTDOWN + ROOM_MS)
+          startNextGame(state, DEFAULT_PLAYER_ID, place, engine.rng)
+        })
+      }
     }
   }
 
@@ -279,10 +312,8 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   const clearGame = () => {
     crossing.stop()
     forgetOutcome()
-    engine.mutate((state) => {
-      worlds.leave(state)
-      showTitleWorld(state, engine.rng)
-    })
+    worlds.leave(engine.state, engine)
+    showTitleWorldOnEngine(engine)
     // Behind the menus is always a globe.
     if (frame.map.isOpen) frame.view.zoom = 'normal'
   }
@@ -294,11 +325,15 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   })
   createEffect(worldBehind, (id) => {
     if (id === undefined || id === engine.state.world.id) return
-    engine.mutate((state) => {
-      goTo(state, id)
-      state.rocks.clear()
-      showTitleWorld(state, engine.rng)
-    })
+    if (isWasmEngine(engine)) {
+      engine.setWorld(worldOf(id))
+    } else {
+      engine.mutate((state) => {
+        goTo(state, id)
+        state.rocks.clear()
+      })
+    }
+    showTitleWorldOnEngine(engine)
     frame.startGame()
   })
 
@@ -311,7 +346,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
       return
     }
     engine.mutate((state) => {
-      worlds.leave(state)
+      worlds.leave(state, engine)
       state.world = chosen
       enterWorld(state)
     })
@@ -320,17 +355,28 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
 
   const beginNextRound = () => {
     const camera = pointUnderCamera(frame.view)
-    engine.mutate((state) => {
-      const place = findFreePlace(state, camera, ROUND_COUNTDOWN + ROOM_MS)
-      startNextRound(state, DEFAULT_PLAYER_ID, place, engine.rng)
-    })
+    if (isWasmEngine(engine)) {
+      const place = findFreePlace(
+        engine.state,
+        camera,
+        ROUND_COUNTDOWN + ROOM_MS
+      )
+      engine.startNextRound(DEFAULT_PLAYER_ID, place)
+    } else {
+      engine.mutate((state) => {
+        const place = findFreePlace(state, camera, ROUND_COUNTDOWN + ROOM_MS)
+        startNextRound(state, DEFAULT_PLAYER_ID, place, engine.rng)
+      })
+    }
   }
 
   const result = (): ScreenEvent => {
     const isCampaign = screen().game === 'campaign'
     const score = isCampaign
       ? campaignPoints(campaign())
-      : pointsOf(engine.state, DEFAULT_PLAYER_ID)
+      : isWasmEngine(engine)
+        ? engine.pointsOf(DEFAULT_PLAYER_ID)
+        : pointsOf(engine.state, DEFAULT_PLAYER_ID)
     const { endedAt, now } = engine.state
     const at = performance.now()
     const locked = endedAt === null ? 0 : endedAt + KEY_LOCK_DURATION - now
@@ -358,7 +404,10 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
 
   /** What comes after a round. */
   const leaveRound = () => {
-    if (hasNextRound(engine.state)) beginNextRound()
+    const next = isWasmEngine(engine)
+      ? engine.hasNextRound()
+      : hasNextRound(engine.state)
+    if (next) beginNextRound()
     else if (screen().game === 'campaign') goOnWithCampaign()
     else send(result())
   }

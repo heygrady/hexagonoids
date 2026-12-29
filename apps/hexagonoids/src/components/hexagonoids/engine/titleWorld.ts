@@ -7,6 +7,7 @@ import {
 
 import { DEFAULT_PLAYER_ID } from '../constants'
 import { COLONY_IDS } from '../worlds/colonies'
+import { isWasmEngine } from './wasmEngine'
 
 /** How much rock drifts over the globe behind the title, counted in large ones. */
 const TITLE_ROCKS = 64
@@ -47,4 +48,29 @@ export function showTitleWorld(
     state.rocks.clear()
     for (const [id, rock] of existingRocks) state.rocks.set(id, rock)
   }
+}
+
+/** Run `showTitleWorld` on either the Rust WASM engine or the JS engine. */
+export function showTitleWorldOnEngine(engine: EngineInstance): void {
+  if (!isWasmEngine(engine)) {
+    engine.mutate((state) => showTitleWorld(state, engine.rng))
+    return
+  }
+  engine.startOverseer(TITLE_ROCKS, TITLE_OPPONENTS)
+  const viewer = engine.state.players.get(DEFAULT_PLAYER_ID)
+  if (viewer?.shipId != null) {
+    engine.destroyShip(viewer.shipId)
+  }
+  engine.setPlayerVisibility(DEFAULT_PLAYER_ID, 'hidden')
+  let index = 0
+  for (const player of engine.state.players.values()) {
+    const colony = COLONY_IDS[index % COLONY_IDS.length]
+    if (colony !== undefined) engine.setPlayerOrigin(player.id, colony)
+    index++
+  }
+  engine.state.endedAt = null
+  engine.state.rounds = []
+  engine.state.nextRoundAt = null
+  engine.state.globeRocks = TITLE_ROCKS
+  engine.state.rockGrowth = 0
 }

@@ -12,6 +12,7 @@ import {
 } from '@heygrady/hexagonoids-engine'
 
 import { DEFAULT_PLAYER_ID } from '../constants'
+import { isWasmEngine } from '../engine/wasmEngine'
 
 export interface WorldChoices {
   /** How many pilots live there. */
@@ -37,9 +38,25 @@ export function createLivingWorlds(first: World) {
     enter: (
       state: GameState,
       { ships, rocks }: WorldChoices,
-      rng: EngineInstance['rng']
+      rng: EngineInstance['rng'],
+      engine?: EngineInstance
     ): void => {
       last = state.world
+      if (engine !== undefined && isWasmEngine(engine)) {
+        if (engine.restoreWorldCopy(last.id)) {
+          engine.setOpponents(ships)
+          engine.state.globeRocks = rocks
+          return
+        }
+        engine.setWorld(last)
+        engine.startOverseer(rocks, ships)
+        const viewer = engine.state.players.get(DEFAULT_PLAYER_ID)
+        if (viewer?.shipId != null) {
+          engine.destroyShip(viewer.shipId)
+        }
+        engine.setPlayerVisibility(DEFAULT_PLAYER_ID, 'inactive')
+        return
+      }
       const copy = copies.get(last.id)
       if (copy === undefined) {
         startOverseer(state, DEFAULT_PLAYER_ID, ships, rng, rocks)
@@ -61,10 +78,13 @@ export function createLivingWorlds(first: World) {
       state.globeRocks = rocks
     },
     /** Remember the world as it is now, if this is one. Call it before another game takes its place. */
-    leave: (state: GameState): void => {
-      if (state.mode === 'overseer') {
-        copies.set(state.world.id, copyGame(state))
+    leave: (state: GameState, engine?: EngineInstance): void => {
+      if (state.mode !== 'overseer') return
+      if (engine !== undefined && isWasmEngine(engine)) {
+        engine.saveWorldCopy(state.world.id)
+        return
       }
+      copies.set(state.world.id, copyGame(state))
     },
   }
 }

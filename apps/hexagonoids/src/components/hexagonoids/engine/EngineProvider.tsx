@@ -1,13 +1,22 @@
-import {
-  createGame,
-  type EngineHooks,
-  type EngineInstance,
-} from '@heygrady/hexagonoids-engine'
+import type { EngineHooks, EngineInstance } from '@heygrady/hexagonoids-engine'
+import type { WasmGameRuntime } from '@heygrady/hexagonoids-environment'
 import type { JSX } from '@solidjs/web'
-import { createContext, onCleanup, useContext } from 'solid-js'
+import {
+  createContext,
+  createSignal,
+  onCleanup,
+  Show,
+  useContext,
+} from 'solid-js'
 
 import { worldOfPage } from '../worlds/worldOfPage'
-import { showTitleWorld } from './titleWorld'
+import { showTitleWorldOnEngine } from './titleWorld'
+import {
+  createWasmEngine,
+  getWasmGameRuntimeSync,
+  isWasmEngine,
+  preloadWasmGameRuntime,
+} from './wasmEngine'
 
 interface EngineContextValue {
   engine: EngineInstance
@@ -61,11 +70,38 @@ export interface EngineProviderProps {
   children: JSX.Element
 }
 
-export function EngineProvider(props: EngineProviderProps) {
+function makeEngineContext(runtime: WasmGameRuntime): EngineContextValue {
   const hooks: EngineHooks = {}
-  const engine = createGame({ hooks, world: worldOfPage() })
-  engine.mutate((state) => showTitleWorld(state, engine.rng))
-  const context = { engine, hooks }
+  const engine = createWasmEngine({
+    hooks,
+    world: worldOfPage(),
+    runtime,
+  })
+  showTitleWorldOnEngine(engine)
+  onCleanup(() => {
+    if (isWasmEngine(engine)) engine.dispose()
+  })
+  return { engine, hooks }
+}
 
-  return <EngineContext value={context}>{props.children}</EngineContext>
+export function EngineProvider(props: EngineProviderProps) {
+  const syncRuntime = getWasmGameRuntimeSync()
+  const [context, setContext] = createSignal<EngineContextValue | null>(
+    syncRuntime !== null ? makeEngineContext(syncRuntime) : null
+  )
+  let disposed = false
+  onCleanup(() => {
+    disposed = true
+  })
+  if (syncRuntime === null) {
+    void preloadWasmGameRuntime().then((runtime) => {
+      if (!disposed) setContext(makeEngineContext(runtime))
+    })
+  }
+
+  return (
+    <Show when={context()} keyed>
+      {(ready) => <EngineContext value={ready}>{props.children}</EngineContext>}
+    </Show>
+  )
 }
