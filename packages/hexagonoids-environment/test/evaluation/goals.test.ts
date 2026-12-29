@@ -26,8 +26,8 @@ describe('scoreFlight', () => {
     const score = (speed: number) =>
       scoreFlight(goal, flight({ hits: [{ ...rock, speed }], shotsFired: 1 }))
     expect(score(0)).toBe(0)
-    expect(score(0.1)).toBe(25)
-    expect(score(0.2)).toBe(50)
+    expect(score(0.05)).toBe(25)
+    expect(score(0.1)).toBe(50)
     expect(score(1)).toBe(50)
   })
 
@@ -43,8 +43,8 @@ describe('scoreFlight', () => {
     const score = (timeMoving: number) =>
       scoreFlight(goal, flight({ hits: [rock], shotsFired: 1, timeMoving }))
     expect(score(0)).toBe(0)
-    expect(score(27_000)).toBeCloseTo(25)
-    expect(score(54_000)).toBeCloseTo(50)
+    expect(score(18_000)).toBeCloseTo(25)
+    expect(score(36_000)).toBeCloseTo(50)
     expect(score(90_000)).toBe(50)
   })
 

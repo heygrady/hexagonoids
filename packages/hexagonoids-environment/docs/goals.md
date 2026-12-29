@@ -34,13 +34,13 @@ after 200) and of the rule-based pilot, in the generalist's score.
 | ------------------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------- |
 | score                                | the points of each hit                                                                       |                                                              |                                       |
 | stay alive                           | a crash ends the flight. All hits count in full from **90 seconds** on, half of that is half | they fly straight at everything, as a ship pays so much      | 45%, 28%, 35%; 15%                    |
-| shoot in flight                      | a hit counts in full from a **fifth of the top speed** on, and for nothing at rest           | a gun that turns on the spot is the best agent               | 6%, 10%, 7%; 18%                      |
-| keep moving                          | all hits count in full when the ship moves for **six tenths** of the flight                  | they wait for rocks, and move only to shoot                  | 1%, 1%, 1%; 1%                        |
+| shoot in flight                      | a hit counts in full from a **tenth of the top speed** on, and for nothing at rest           | a gun that turns on the spot is the best agent               | 6%, 10%, 7%; 18%                      |
+| keep moving                          | all hits count in full when the ship moves for **four tenths** of the flight                 | they wait for rocks, and move only to shoot                  | 1%, 1%, 1%; 1%                        |
 | get out of the way of rocks          | in [close calls](#close-calls), a network keeps the **square of the share** that it gets away from | they see the rock and fly on: only 37% turned in the last second | 27%, 27%, 27%; 6% |
 
 `FULL_AIM` was removed from `scoreFlight` because Burst Reserve (`1/18` recharge and `0.25` threshold) now enforces firing
 discipline organically in the engine; dropping it boosted High arena points +24.5% and raised Hit % +2.9 pp. `FULL_TRAVEL`
-(`0.6`) and `FULL_SPEED` (`0.2`) remain necessary to prevent turret-spinning. Raising `FULL_TIME` from `30` to `90` seconds
+(`0.4`) and `FULL_SPEED` (`0.1`) keep anti-turret protection while giving early pilots a smoother gradient. Raising `FULL_TIME` from `30` to `90` seconds
 boosted High arena points +42.1% (to 13,187) and Medium +13.4% (to 8,318) with 92s / 73s 4-ship turns.
 
 Nothing here pays for being near a person or for being fun. What a person sees of them comes from the rules of

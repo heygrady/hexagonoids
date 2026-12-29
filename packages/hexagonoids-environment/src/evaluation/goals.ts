@@ -26,9 +26,9 @@ export type GoalName = keyof typeof GOALS
 export const GOAL_NAMES = Object.keys(GOALS) as GoalName[]
 
 /** From this share of a flight in motion on, all hits count in full. */
-const FULL_TRAVEL = 0.6
+const FULL_TRAVEL = 0.4
 /** From this share of the top speed on, a hit counts in full. */
-const FULL_SPEED = 0.2
+const FULL_SPEED = 0.1
 /** From so many seconds on, all hits of a flight count in full. */
 const FULL_TIME = 90
 
