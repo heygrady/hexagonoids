@@ -63,7 +63,12 @@ const textEncoder = new TextEncoder()
 function encodePhenotypes(phenotypes: readonly PackedPhenotype[]): Uint8Array {
   let totalBytes = 4
   for (const p of phenotypes) {
-    totalBytes += 20 // 5 x 4-byte header fields
+    const recLen = Math.min(
+      p.recurrentFrom?.length ?? 0,
+      p.recurrentTo?.length ?? 0,
+      p.recurrentWeight?.length ?? 0
+    )
+    totalBytes += 24 // 6 x 4-byte header fields
     totalBytes += p.inputs.length * 4
     totalBytes += p.outputs.length * 4
     totalBytes += p.actionTypes.length
@@ -72,6 +77,12 @@ function encodePhenotypes(phenotypes: readonly PackedPhenotype[]): Uint8Array {
     totalBytes += p.actionToOrActivation.length * 4
     totalBytes = (totalBytes + 7) & ~7
     totalBytes += p.actionValue.length * 8
+    if (recLen > 0) {
+      totalBytes += recLen * 4
+      totalBytes += recLen * 4
+      totalBytes = (totalBytes + 7) & ~7
+      totalBytes += recLen * 8
+    }
   }
 
   const buf = new ArrayBuffer(totalBytes)
@@ -83,6 +94,11 @@ function encodePhenotypes(phenotypes: readonly PackedPhenotype[]): Uint8Array {
   off += 4
 
   for (const p of phenotypes) {
+    const recLen = Math.min(
+      p.recurrentFrom?.length ?? 0,
+      p.recurrentTo?.length ?? 0,
+      p.recurrentWeight?.length ?? 0
+    )
     view.setUint32(off, p.nodeCount, true)
     off += 4
     view.setUint32(off, p.inputs.length, true)
@@ -92,6 +108,8 @@ function encodePhenotypes(phenotypes: readonly PackedPhenotype[]): Uint8Array {
     view.setUint32(off, p.actionTypes.length, true)
     off += 4
     view.setInt32(off, p.outputActivation, true)
+    off += 4
+    view.setUint32(off, recLen, true)
     off += 4
 
     for (let i = 0; i < p.inputs.length; i++) {
@@ -119,6 +137,22 @@ function encodePhenotypes(phenotypes: readonly PackedPhenotype[]): Uint8Array {
     for (let i = 0; i < p.actionValue.length; i++) {
       view.setFloat64(off, p.actionValue[i] ?? 0, true)
       off += 8
+    }
+
+    if (recLen > 0) {
+      for (let i = 0; i < recLen; i++) {
+        view.setInt32(off, p.recurrentFrom?.[i] ?? 0, true)
+        off += 4
+      }
+      for (let i = 0; i < recLen; i++) {
+        view.setInt32(off, p.recurrentTo?.[i] ?? 0, true)
+        off += 4
+      }
+      off = (off + 7) & ~7
+      for (let i = 0; i < recLen; i++) {
+        view.setFloat64(off, p.recurrentWeight?.[i] ?? 0, true)
+        off += 8
+      }
     }
   }
 

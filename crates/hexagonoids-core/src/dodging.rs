@@ -72,6 +72,7 @@ impl NeatPilotState {
             self.decides_at = state.now;
             self.pressed = PlayerInputState::default();
             self.next = PlayerInputState::default();
+            vm.reset();
         }
         if ship_id.is_none() || state.now < self.decides_at {
             return self.pressed;

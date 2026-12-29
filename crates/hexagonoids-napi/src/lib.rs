@@ -25,6 +25,9 @@ pub struct JsPackedPhenotype {
     pub action_to_or_activation: Int32Array,
     pub action_value: Float64Array,
     pub output_activation: i32,
+    pub recurrent_from: Option<Int32Array>,
+    pub recurrent_to: Option<Int32Array>,
+    pub recurrent_weight: Option<Float64Array>,
 }
 
 /// Compact hit payload using `&'static str` to avoid per-hit Rust `String` heap allocations.
@@ -140,6 +143,9 @@ struct PhenotypeKey<'a> {
     action_node_or_from: &'a [i32],
     action_to_or_activation: &'a [i32],
     action_value_bytes: &'a [u8],
+    recurrent_from: &'a [i32],
+    recurrent_to: &'a [i32],
+    recurrent_weight_bytes: &'a [u8],
 }
 
 impl<'a> PhenotypeKey<'a> {
@@ -151,6 +157,14 @@ impl<'a> PhenotypeKey<'a> {
         let action_value_bytes = unsafe {
             std::slice::from_raw_parts(vals.as_ptr() as *const u8, std::mem::size_of_val(vals))
         };
+        let rvals: &[f64] = p
+            .recurrent_weight
+            .as_ref()
+            .map(|a| a.as_ref())
+            .unwrap_or(&[]);
+        let recurrent_weight_bytes = unsafe {
+            std::slice::from_raw_parts(rvals.as_ptr() as *const u8, std::mem::size_of_val(rvals))
+        };
         Self {
             node_count: p.node_count,
             output_activation: p.output_activation,
@@ -160,6 +174,9 @@ impl<'a> PhenotypeKey<'a> {
             action_node_or_from: p.action_node_or_from.as_ref(),
             action_to_or_activation: p.action_to_or_activation.as_ref(),
             action_value_bytes,
+            recurrent_from: p.recurrent_from.as_ref().map(|a| a.as_ref()).unwrap_or(&[]),
+            recurrent_to: p.recurrent_to.as_ref().map(|a| a.as_ref()).unwrap_or(&[]),
+            recurrent_weight_bytes,
         }
     }
 }
@@ -175,6 +192,9 @@ impl PartialEq for PhenotypeKey<'_> {
             && self.action_node_or_from == other.action_node_or_from
             && self.action_to_or_activation == other.action_to_or_activation
             && self.action_value_bytes == other.action_value_bytes
+            && self.recurrent_from == other.recurrent_from
+            && self.recurrent_to == other.recurrent_to
+            && self.recurrent_weight_bytes == other.recurrent_weight_bytes
     }
 }
 
@@ -191,6 +211,9 @@ impl Hash for PhenotypeKey<'_> {
         self.action_node_or_from.hash(state);
         self.action_to_or_activation.hash(state);
         self.action_value_bytes.hash(state);
+        self.recurrent_from.hash(state);
+        self.recurrent_to.hash(state);
+        self.recurrent_weight_bytes.hash(state);
     }
 }
 
@@ -204,6 +227,21 @@ fn to_owned(p: &JsPackedPhenotype) -> OwnedPackedPhenotype {
         action_to_or_activation: p.action_to_or_activation.as_ref().to_vec(),
         action_value: p.action_value.as_ref().to_vec(),
         output_activation: p.output_activation,
+        recurrent_from: p
+            .recurrent_from
+            .as_ref()
+            .map(|a| a.as_ref().to_vec())
+            .unwrap_or_default(),
+        recurrent_to: p
+            .recurrent_to
+            .as_ref()
+            .map(|a| a.as_ref().to_vec())
+            .unwrap_or_default(),
+        recurrent_weight: p
+            .recurrent_weight
+            .as_ref()
+            .map(|a| a.as_ref().to_vec())
+            .unwrap_or_default(),
     }
 }
 

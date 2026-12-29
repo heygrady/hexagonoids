@@ -6,7 +6,8 @@ pub const ACTION_LINK: u8 = 0;
 pub const ACTION_ACTIVATION: u8 = 1;
 pub const ACTIVATION_SOFTMAX: i32 = 11;
 
-/// PackedPhenotype v1 — exact contract agreed with `@neat-evolution/executor`.
+/// PackedPhenotype v1 — exact contract agreed with `@neat-evolution/executor`,
+/// plus optional 1-tick recurrent links.
 pub struct PackedPhenotype<'a> {
     pub node_count: usize,
     pub inputs: &'a [i32],
@@ -16,6 +17,9 @@ pub struct PackedPhenotype<'a> {
     pub action_to_or_activation: &'a [i32],
     pub action_value: &'a [f64],
     pub output_activation: i32,
+    pub recurrent_from: &'a [i32],
+    pub recurrent_to: &'a [i32],
+    pub recurrent_weight: &'a [f64],
 }
 
 /// Owned version of PackedPhenotype (for batch / multi-threaded evaluation).
@@ -29,6 +33,9 @@ pub struct OwnedPackedPhenotype {
     pub action_to_or_activation: Vec<i32>,
     pub action_value: Vec<f64>,
     pub output_activation: i32,
+    pub recurrent_from: Vec<i32>,
+    pub recurrent_to: Vec<i32>,
+    pub recurrent_weight: Vec<f64>,
 }
 
 impl OwnedPackedPhenotype {
@@ -43,6 +50,9 @@ impl OwnedPackedPhenotype {
             action_to_or_activation: &self.action_to_or_activation,
             action_value: &self.action_value,
             output_activation: self.output_activation,
+            recurrent_from: &self.recurrent_from,
+            recurrent_to: &self.recurrent_to,
+            recurrent_weight: &self.recurrent_weight,
         }
     }
 }
@@ -114,10 +124,14 @@ enum CompiledOp {
 /// Reusable scratch buffer + compiled plan for zero-allocation, bounds-check-free forward passes.
 pub struct VmScratch {
     values: Vec<f64>,
+    prev_values: Vec<f64>,
     ops: Vec<CompiledOp>,
     link_from: Vec<u32>,
     link_to: Vec<u32>,
     link_weight: Vec<f64>,
+    recurrent_from: Vec<u32>,
+    recurrent_to: Vec<u32>,
+    recurrent_weight: Vec<f64>,
     valid_inputs: Vec<(u32, u32)>, // (dst_node, src_input_idx)
     valid_outputs: Vec<u32>,
     output_activation: i32,
@@ -129,15 +143,26 @@ impl VmScratch {
     pub fn new(node_count: usize) -> Self {
         Self {
             values: vec![0.0; node_count],
+            prev_values: vec![0.0; node_count],
             ops: Vec::new(),
             link_from: Vec::new(),
             link_to: Vec::new(),
             link_weight: Vec::new(),
+            recurrent_from: Vec::new(),
+            recurrent_to: Vec::new(),
+            recurrent_weight: Vec::new(),
             valid_inputs: Vec::new(),
             valid_outputs: Vec::new(),
             output_activation: -1,
             node_count,
             compiled: false,
+        }
+    }
+
+    #[inline]
+    pub fn reset(&mut self) {
+        if !self.recurrent_from.is_empty() {
+            self.prev_values[..self.node_count].fill(0.0);
         }
     }
 
@@ -148,13 +173,39 @@ impl VmScratch {
         if self.values.len() < self.node_count {
             self.values.resize(self.node_count, 0.0);
         }
+        if self.prev_values.len() < self.node_count {
+            self.prev_values.resize(self.node_count, 0.0);
+        }
+        self.prev_values[..self.node_count].fill(0.0);
         self.ops.clear();
         self.link_from.clear();
         self.link_to.clear();
         self.link_weight.clear();
+        self.recurrent_from.clear();
+        self.recurrent_to.clear();
+        self.recurrent_weight.clear();
         self.valid_inputs.clear();
         self.valid_outputs.clear();
         self.output_activation = phenotype.output_activation;
+
+        let rec_len = phenotype
+            .recurrent_from
+            .len()
+            .min(phenotype.recurrent_to.len())
+            .min(phenotype.recurrent_weight.len());
+        for i in 0..rec_len {
+            let from = phenotype.recurrent_from[i];
+            let to = phenotype.recurrent_to[i];
+            if from >= 0
+                && to >= 0
+                && (from as usize) < self.node_count
+                && (to as usize) < self.node_count
+            {
+                self.recurrent_from.push(from as u32);
+                self.recurrent_to.push(to as u32);
+                self.recurrent_weight.push(phenotype.recurrent_weight[i]);
+            }
+        }
 
         for (i, &input_idx) in phenotype.inputs.iter().enumerate() {
             if i < self.node_count && input_idx >= 0 && (input_idx as usize) < max_input_len {
@@ -231,6 +282,16 @@ impl VmScratch {
                 *vptr.add(dst as usize) = *in_ptr.add(src as usize);
             }
 
+            if !self.recurrent_from.is_empty() {
+                let prev_ptr = self.prev_values.as_ptr();
+                for k in 0..self.recurrent_from.len() {
+                    let from = *self.recurrent_from.get_unchecked(k) as usize;
+                    let to = *self.recurrent_to.get_unchecked(k) as usize;
+                    let w = *self.recurrent_weight.get_unchecked(k);
+                    *vptr.add(to) += *prev_ptr.add(from) * w;
+                }
+            }
+
             let link_from = self.link_from.as_ptr();
             let link_to = self.link_to.as_ptr();
             let link_weight = self.link_weight.as_ptr();
@@ -255,6 +316,10 @@ impl VmScratch {
                     }
                 }
             }
+        }
+
+        if !self.recurrent_from.is_empty() {
+            self.prev_values[..self.node_count].copy_from_slice(values);
         }
 
         let out_len = out.len().min(self.valid_outputs.len());
@@ -311,5 +376,52 @@ pub fn decode_outputs(outputs: &[f64]) -> PlayerInputState {
         fire: fire_val > ACTIVATION_THRESHOLD,
         left,
         right,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recurrent_edge_applies_previous_tick_and_resets() {
+        // 1 input (node 0), 1 output (node 1) with identity activation.
+        // Feedforward: node 0 -> node 1 (weight 1.0)
+        // Recurrent: node 1 -> node 1 (weight 0.5, 1-tick self-loop)
+        let phenotype = PackedPhenotype {
+            node_count: 2,
+            inputs: &[0],
+            outputs: &[1],
+            action_types: &[ACTION_LINK, ACTION_ACTIVATION],
+            action_node_or_from: &[0, 1],
+            action_to_or_activation: &[1, 1], // Linear activation id = 1
+            action_value: &[1.0, 0.0],
+            output_activation: 1,
+            recurrent_from: &[1],
+            recurrent_to: &[1],
+            recurrent_weight: &[0.5],
+        };
+
+        let mut vm = VmScratch::new(2);
+        vm.compile(&phenotype, 1);
+
+        let mut out = [0.0; 1];
+
+        // Tick 1: prev_values[1] = 0 -> out = 2.0
+        vm.execute_compiled(&[2.0], &mut out);
+        assert!((out[0] - 2.0).abs() < 1e-12, "tick 1 expected 2.0, got {}", out[0]);
+
+        // Tick 2: prev_values[1] = 2.0 -> out = 2.0 + 0.5 * 2.0 = 3.0
+        vm.execute_compiled(&[2.0], &mut out);
+        assert!((out[0] - 3.0).abs() < 1e-12, "tick 2 expected 3.0, got {}", out[0]);
+
+        // Tick 3: prev_values[1] = 3.0 -> out = 0.0 + 0.5 * 3.0 = 1.5
+        vm.execute_compiled(&[0.0], &mut out);
+        assert!((out[0] - 1.5).abs() < 1e-12, "tick 3 expected 1.5, got {}", out[0]);
+
+        // After reset(), prev_values is cleared -> out = 2.0 again
+        vm.reset();
+        vm.execute_compiled(&[2.0], &mut out);
+        assert!((out[0] - 2.0).abs() < 1e-12, "after reset expected 2.0, got {}", out[0]);
     }
 }

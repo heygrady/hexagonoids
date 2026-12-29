@@ -72,6 +72,7 @@ fn decode_phenotypes(bytes: &[u8]) -> Vec<OwnedPackedPhenotype> {
         let outputs_len = read_u32(bytes, &mut off) as usize;
         let action_count = read_u32(bytes, &mut off) as usize;
         let output_activation = read_i32(bytes, &mut off);
+        let recurrent_count = read_u32(bytes, &mut off) as usize;
 
         let mut inputs = Vec::with_capacity(inputs_len);
         for _ in 0..inputs_len {
@@ -101,6 +102,22 @@ fn decode_phenotypes(bytes: &[u8]) -> Vec<OwnedPackedPhenotype> {
             action_value.push(read_f64(bytes, &mut off));
         }
 
+        let mut recurrent_from = Vec::with_capacity(recurrent_count);
+        let mut recurrent_to = Vec::with_capacity(recurrent_count);
+        let mut recurrent_weight = Vec::with_capacity(recurrent_count);
+        if recurrent_count > 0 {
+            for _ in 0..recurrent_count {
+                recurrent_from.push(read_i32(bytes, &mut off));
+            }
+            for _ in 0..recurrent_count {
+                recurrent_to.push(read_i32(bytes, &mut off));
+            }
+            off = (off + 7) & !7;
+            for _ in 0..recurrent_count {
+                recurrent_weight.push(read_f64(bytes, &mut off));
+            }
+        }
+
         out.push(OwnedPackedPhenotype {
             node_count,
             inputs,
@@ -110,6 +127,9 @@ fn decode_phenotypes(bytes: &[u8]) -> Vec<OwnedPackedPhenotype> {
             action_to_or_activation,
             action_value,
             output_activation,
+            recurrent_from,
+            recurrent_to,
+            recurrent_weight,
         });
     }
     out
