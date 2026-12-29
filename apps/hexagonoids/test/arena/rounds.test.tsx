@@ -48,6 +48,7 @@ import {
 } from '../../src/components/hexagonoids/constants'
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
 import { SETTINGS_KEY } from '../../src/components/hexagonoids/menu/settings'
+import { TITLE_OPPONENTS } from '../../src/components/hexagonoids/engine/titleWorld'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 import { stubStorage } from '../helpers/storage'
 
@@ -435,7 +436,8 @@ describe('Escape between two rounds', () => {
     click('End game')
     expect(screen.getByText('450')).toBeInTheDocument()
     expect(screen.getByText('New best')).toBeInTheDocument()
-    expect(state.players.size).toBe(0)
+    expect(state.players.has('player-1')).toBe(false)
+    expect(state.players.size).toBe(TITLE_OPPONENTS)
     framesFor(FRAME_MS)
     expect(screen.queryByRole('list')).toBeNull()
   })
@@ -575,7 +577,8 @@ describe('after the last round', () => {
     down('Escape')
     frames()
     expect(rows()).toContain('Play')
-    expect(state.players.size).toBe(0)
+    expect(state.players.has('player-1')).toBe(false)
+    expect(state.players.size).toBe(TITLE_OPPONENTS)
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull()
   })
 

@@ -97,7 +97,7 @@ export const Scoreboard: Component = () => {
 
   // The board folds up in a pause, and all of it is gone behind the result of the game.
   const isOpen = () => isResult() && screen().phase === 'playing'
-  const isThere = () => screen().phase !== 'over'
+  const isThere = () => screen().phase !== 'over' && screen().phase !== 'title'
   const isAlone = () => screen().game === 'arena' && settings().opponents === 0
   const listName = () => {
     if (isAlone()) return 'Your rounds'

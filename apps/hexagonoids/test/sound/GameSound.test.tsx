@@ -49,7 +49,9 @@ vi.mock('@heygrady/solid-tone', () => ({
 vi.mock('../../src/components/hexagonoids/menu/GameScreenProvider', () => {
   const [paused, setPaused] = createSignal(false)
   mocks.setPaused = setPaused
-  return { useGameScreen: () => ({ paused }) }
+  return {
+    useGameScreen: () => ({ paused, screen: () => ({ phase: 'playing' }) }),
+  }
 })
 vi.mock('../../src/components/hexagonoids/menu/SettingsProvider', () => {
   const [sound, setSoundOn] = createSignal(true)

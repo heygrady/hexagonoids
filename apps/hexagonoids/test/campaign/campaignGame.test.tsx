@@ -46,6 +46,7 @@ import {
 } from '../../src/components/hexagonoids/constants'
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
 import { ROCKS } from '../../src/components/hexagonoids/menu/settings'
+import { TITLE_OPPONENTS } from '../../src/components/hexagonoids/engine/titleWorld'
 import { act, cleanUpGame, renderGame } from '../helpers/renderGame'
 
 // The first test loads the whole game.
@@ -277,14 +278,17 @@ it('takes no keys on the way, and can be left there', async () => {
   const { now } = state
   for (const key of ['v', 'ArrowRight', 'ArrowUp', ' ', 'Enter']) press(key)
   framesFor(300)
-  expect(state.players.size).toBe(0)
+  expect(state.players.has('player-1')).toBe(false)
+  expect(state.players.size).toBe(TITLE_OPPONENTS)
   press('Escape')
   framesFor(5000)
   // Everything stands still in a pause.
-  expect(state.players.size).toBe(0)
+  expect(state.players.has('player-1')).toBe(false)
+  expect(state.players.size).toBe(TITLE_OPPONENTS)
   click('Leave')
   framesFor(5000)
-  expect(state.players.size).toBe(0)
+  expect(state.players.has('player-1')).toBe(false)
+  expect(state.players.size).toBe(TITLE_OPPONENTS)
   expect(state.now).toBeGreaterThanOrEqual(now)
   expect(screen.getByRole('button', { name: 'Campaign' })).toHaveFocus()
 })
