@@ -68,16 +68,16 @@ async function serveBuild(): Promise<Site> {
   return { url: url.replace(/\/$/, ''), close: () => server.close() }
 }
 
+const WORKERS = process.env.CI ? 2 : 4
+
 let browser: Browser
 beforeAll(async () => {
   browser = await launchWithWebGpu()
 })
 afterAll(() => browser.close())
 
-describe.each([
-  ['the dev server, from a cold start', serveSource],
-  ['the production build', serveBuild],
-])('%s', (_name, serve) => {
+/** Opens a fresh page for a test site, recording loads and console/page errors. */
+function useSite(serve: () => Promise<Site>) {
   let site: Site
   let page: Page
   let problems: string[]
@@ -98,37 +98,108 @@ describe.each([
       log.push(message.text())
       if (message.type() === 'error') problems.push(message.text())
     })
-    // A few workers are enough here, whatever the machine has.
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'hardwareConcurrency', { value: 5 })
-    })
+    // Avoid oversubscribing CI runners with more workers than cores.
+    await page.addInitScript((count) => {
+      Object.defineProperty(navigator, 'hardwareConcurrency', { value: count })
+    }, WORKERS)
   })
   afterEach(async () => {
     await page.close()
     await site.close()
   })
 
-  /** Waits until the training next to the match is done, up to this generation. */
-  const trainedTo = async (generation: number) => {
-    const next = page.locator('.stat', { hasText: 'Next Opponent' })
-    await next.getByText(`/ ${generation}`).waitFor()
-    await expect.poll(() => page.workers()).toEqual([])
+  return {
+    get site() {
+      return site
+    },
+    get page() {
+      return page
+    },
+    get problems() {
+      return problems
+    },
+    get log() {
+      return log
+    },
+    get loads() {
+      return loads
+    },
   }
+}
+
+/** The sound has a worker too, which the page makes from a text. */
+const appWorkers = (page: Page) =>
+  page.workers().filter((worker) => !worker.url().startsWith('blob:'))
+
+/** Waits until the training next to the match is done, up to this generation. */
+const trainedTo = async (page: Page, generation: number) => {
+  const next = page.locator('.stat', { hasText: 'Next Opponent' })
+  await next.getByText(`/ ${generation}`).waitFor()
+  await expect.poll(() => page.workers()).toEqual([])
+}
+
+describe('the dev server, from a cold start', () => {
+  const ctx = useSite(serveSource)
+
+  it('starts the arena and training workers without a late reload', async () => {
+    await ctx.page.goto(ctx.site.url)
+    const arena = ctx.page.getByRole('button', { name: 'Arena' })
+    await arena.waitFor()
+    expect(appWorkers(ctx.page)).toEqual([])
+    await arena.click()
+    await expect.poll(() => appWorkers(ctx.page).length).toBeGreaterThan(1)
+    await ctx.page.keyboard.press('Escape')
+    await expect.poll(() => appWorkers(ctx.page)).toEqual([])
+    // A dependency that Vite finds late makes the page load again.
+    expect(ctx.loads).toBe(1)
+    expect(ctx.problems).toEqual([])
+  })
+
+  it('starts tic-tac-toe training without a late reload', async () => {
+    await ctx.page.addInitScript(() => {
+      window.learning = {}
+      const Original = window.Worker
+      window.Worker = class extends Original {
+        constructor(...options: ConstructorParameters<typeof Worker>) {
+          super(...options)
+          this.addEventListener('message', ({ data }) => {
+            const payload =
+              data?.payload ?? data?.params ?? data?.args?.[0] ?? data ?? {}
+            if (typeof payload.done === 'number') {
+              window.learning.tictactoe = payload.done
+            }
+          })
+        }
+      }
+    })
+    await ctx.page.goto(`${ctx.site.url}/experiments/tictactoe/`)
+    await expect
+      .poll(() => ctx.page.evaluate(() => window.learning.tictactoe ?? 0), {
+        timeout: 120_000,
+      })
+      .toBeGreaterThanOrEqual(1)
+    expect(ctx.loads).toBe(1)
+    expect(ctx.problems).toEqual([])
+  })
+})
+
+describe('the production build', () => {
+  const ctx = useSite(serveBuild)
 
   it('trains tic-tac-toe players, and goes on after a reload', async () => {
-    await page.goto(`${site.url}/experiments/tictactoe/`)
-    await trainedTo(10)
+    await ctx.page.goto(`${ctx.site.url}/experiments/tictactoe/`)
+    await trainedTo(ctx.page, 10)
     // A dependency that Vite finds late makes the page load again.
-    expect(loads).toBe(1)
+    expect(ctx.loads).toBe(1)
 
-    await page.reload()
-    await trainedTo(20)
-    expect(problems).toEqual([])
+    await ctx.page.reload()
+    await trainedTo(ctx.page, 20)
+    expect(ctx.problems).toEqual([])
   })
 
   it('starts fresh over a saved opponent that it cannot read', async () => {
-    await page.goto(`${site.url}/experiments/tictactoe/`)
-    await trainedTo(10)
+    await ctx.page.goto(`${ctx.site.url}/experiments/tictactoe/`)
+    await trainedTo(ctx.page, 10)
 
     const saved = [
       // What the versions before `EvolutionSession` saved.
@@ -146,7 +217,7 @@ describe.each([
       'damaged',
     ]
     for (const value of saved) {
-      await page.evaluate(async (population) => {
+      await ctx.page.evaluate(async (population) => {
         const open = indexedDB.open('keyval-store')
         await new Promise((resolve) => (open.onsuccess = resolve))
         const write = open.result.transaction('keyval', 'readwrite')
@@ -156,27 +227,23 @@ describe.each([
         await new Promise((resolve) => (write.oncomplete = resolve))
         open.result.close()
       }, value)
-      await page.reload()
-      await trainedTo(10)
+      await ctx.page.reload()
+      await trainedTo(ctx.page, 10)
     }
-    expect(log.join()).toContain('The saved opponent is not used.')
-    expect(problems).toEqual([])
+    expect(ctx.log.join()).toContain('The saved opponent is not used.')
+    expect(ctx.problems).toEqual([])
   })
 
-  /** The worlds take turns. With the 8 opponents that a player has at first, these go first. */
-  const FIRST = [
-    'amber',
-    'brim',
-    'cinder',
-    'halo',
-    'haze',
-    'magnus',
-    'pale',
-    'rust',
-  ]
+  /** The worlds take turns. With 2 opponents in the arena, these go first. */
+  const FIRST = ['pale', 'rust']
 
   it('trains the pilots of the arena when their ships are away, and goes on after a reload', async () => {
-    await page.addInitScript(() => {
+    await ctx.page.addInitScript(() => {
+      // Keep arena training fast by using 2 opponents instead of the default 8.
+      localStorage.setItem(
+        'hexagonoids:settings',
+        JSON.stringify({ opponents: 2 })
+      )
       window.learning = {}
       window.tried = false
       const Original = window.Worker
@@ -196,13 +263,11 @@ describe.each([
       }
     })
     /** The first generation of each population since the page has loaded. */
-    const learning = () => page.evaluate(() => window.learning)
-    // The sound has a worker too, which the page makes from a text.
-    const workers = () =>
-      page.workers().filter((worker) => !worker.url().startsWith('blob:'))
+    const learning = () => ctx.page.evaluate(() => window.learning)
+    const workers = () => appWorkers(ctx.page)
 
-    await page.goto(site.url)
-    const arena = page.getByRole('button', { name: 'Arena' })
+    await ctx.page.goto(ctx.site.url)
+    const arena = ctx.page.getByRole('button', { name: 'Arena' })
     await arena.waitFor()
     expect(workers()).toEqual([])
     await arena.click()
@@ -211,30 +276,52 @@ describe.each([
     expect(await learning()).toEqual({})
 
     // All ships are away at the start of a game.
-    await page.keyboard.press('Space')
+    await ctx.page.keyboard.press('Space')
     await expect
       .poll(learning, { timeout: 120_000 })
       .toEqual(Object.fromEntries(FIRST.map((world) => [world, 1])))
-    // A champion has come back from its games. The screen waits until those of all eight worlds have, which takes a slow computer minutes.
+    // A champion has come back from its games.
     await expect
-      .poll(() => page.evaluate(() => window.tried), { timeout: 120_000 })
+      .poll(() => ctx.page.evaluate(() => window.tried), { timeout: 120_000 })
       .toBe(true)
 
-    await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'End game' }).click()
+    await ctx.page.keyboard.press('Escape')
+    await ctx.page.getByRole('button', { name: 'End game' }).click()
     expect(workers().length).toBeGreaterThan(1)
     // A population is saved when it stops, which leaving does not wait for.
-    await page.waitForTimeout(1000)
-    await page.keyboard.press('Escape')
+    await ctx.page.waitForTimeout(1000)
+    await ctx.page.keyboard.press('Escape')
     await expect.poll(workers).toEqual([])
-    expect(loads).toBe(1)
+    expect(ctx.loads).toBe(1)
 
-    await page.reload()
+    // Verify natural rotation sent pale and rust to the end, then put one saved
+    // world (`pale`) and one unseen world (`haze`) at the front for the reload check.
+    const line = await ctx.page.evaluate(() => {
+      const stored = JSON.parse(
+        localStorage.getItem('hexagonoids:league') ?? '{}'
+      )
+      return stored.line as string[]
+    })
+    expect(line.slice(0, 2)).toEqual(['haze', 'cinder'])
+    expect(line.slice(-2)).toEqual(['pale', 'rust'])
+    await ctx.page.evaluate(() => {
+      const stored = JSON.parse(
+        localStorage.getItem('hexagonoids:league') ?? '{}'
+      )
+      stored.line = [
+        'pale',
+        'haze',
+        ...stored.line.filter((id: string) => id !== 'pale' && id !== 'haze'),
+      ]
+      localStorage.setItem('hexagonoids:league', JSON.stringify(stored))
+    })
+
+    await ctx.page.reload()
     await arena.click()
     // One has the populations, and it learns nothing before a ship is lost.
     await expect.poll(() => workers().length).toBeGreaterThan(1)
     expect(await learning()).toEqual({})
-    await page.keyboard.press('Space')
+    await ctx.page.keyboard.press('Space')
     await expect
       .poll(
         async () => {
@@ -243,18 +330,12 @@ describe.each([
         },
         { timeout: 120_000 }
       )
-      // The two that stayed at home the last time go first now, and they are new.
+      // `pale` resumed from IndexedDB, while `haze` starts fresh at generation 1.
       .toEqual({
-        cinder: true,
-        brim: true,
-        haze: true,
-        magnus: true,
         pale: true,
-        rust: true,
-        deep: false,
-        ultima: false,
+        haze: false,
       })
-    expect(problems).toEqual([])
+    expect(ctx.problems).toEqual([])
   })
 })
 

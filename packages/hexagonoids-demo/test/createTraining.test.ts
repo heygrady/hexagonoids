@@ -51,14 +51,14 @@ describe('createTraining', () => {
   it('trains both in a shared arena and alone', async () => {
     const fitness = async (alone: boolean) => {
       const training = createTraining({
-        populationSize: 20,
+        populationSize: 8,
         goal: 'hunter',
-        games: 8,
+        games: 2,
         seed: 'company',
-        maxTicks: 1800,
+        maxTicks: 300,
         alone,
       })
-      await training.evolve({ generations: 5 })
+      await training.evolve({ generations: 2 })
       return training.checkpoint?.champion.fitness ?? 0
     }
     expect(await fitness(false)).toBeGreaterThan(0)

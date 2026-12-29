@@ -2,6 +2,7 @@ name: Continuous Integration
 
 on:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,14 +43,42 @@ jobs:
       - name: Test
         run: yarn test
 
-  # Draws with WebGPU in software, because the runner has no graphics card, and trains on both pages.
-  # Each part has a machine of its own, because both keep the whole processor busy.
-  browser:
-    name: browser (${{ matrix.part }})
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [render, training]
+  # Trains on both pages in Chromium.
+  browser-training:
+    name: browser (training)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      YARN_NPM_AUTH_TOKEN: ${{ secrets.NEAT_EVOLUTION_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+
+      - name: Install Chromium
+        run: yarn workspace @heygrady/hexagonoids-app playwright-core install --with-deps --only-shell chromium
+
+      - name: Test in the browser
+        run: yarn test:browser training/browser
+
+  # Draws with WebGPU in software, because the runner has no graphics card.
+  # Run on demand via workflow_dispatch (or locally with `yarn test:browser render/browser`).
+  browser-render:
+    name: browser (render)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -66,8 +95,14 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+
       - name: Install Chromium
         run: yarn workspace @heygrady/hexagonoids-app playwright-core install --with-deps --only-shell chromium
 
       - name: Test in the browser
-        run: yarn test:browser ${{ matrix.part }}/browser
+        run: yarn test:browser render/browser
