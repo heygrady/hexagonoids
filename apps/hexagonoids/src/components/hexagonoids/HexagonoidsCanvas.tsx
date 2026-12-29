@@ -13,7 +13,10 @@ import { FeatureFlagsProvider } from './FeatureFlagsProvider'
 import { useLeague } from './league/useLeague'
 import { GameMenu } from './menu/GameMenu'
 import { GameScreenProvider, useGameScreen } from './menu/GameScreenProvider'
-import { DIFFICULTY_DECISION_MS } from './menu/settings'
+import {
+  DIFFICULTY_DECISION_MS,
+  DIFFICULTY_SHOT_PAUSE_MS,
+} from './menu/settings'
 import { SettingsProvider, useSettings } from './menu/SettingsProvider'
 import { MapName } from './overseer/MapName'
 import { GameSound } from './sound'
@@ -40,14 +43,18 @@ function PlayModeGameLoop() {
       const difficulty = settings().difficulty
       return s.phase !== 'title' &&
         (s.game === 'arena' || s.game === 'campaign')
-        ? DIFFICULTY_DECISION_MS[difficulty]
+        ? difficulty
         : undefined
     },
-    (decisionPeriod) => {
+    (difficulty) => {
       activeHands =
-        decisionPeriod === undefined
+        difficulty === undefined
           ? undefined
-          : { ...PILOT_HANDS, decisionPeriod }
+          : {
+              ...PILOT_HANDS,
+              decisionPeriod: DIFFICULTY_DECISION_MS[difficulty],
+              shotPause: DIFFICULTY_SHOT_PAUSE_MS[difficulty],
+            }
     }
   )
   useGameLoop(
