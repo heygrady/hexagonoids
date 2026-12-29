@@ -26,6 +26,13 @@ export const DIFFICULTY_LIVES: Record<Difficulty, number> = {
   hard: 3,
   max: 4,
 }
+/** AI decision period (ms) for each Difficulty level in Arena and Campaign (Watch/Title stay at 30 ms). */
+export const DIFFICULTY_DECISION_MS: Record<Difficulty, number> = {
+  normal: 75,
+  med: 55,
+  hard: 40,
+  max: 30,
+}
 const MIN_WATCH_SHIPS = 2
 const MOST_SHIPS = 96
 

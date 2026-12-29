@@ -152,4 +152,35 @@ describe('neatAgent', () => {
     expect(firedAt.length).toBeGreaterThanOrEqual(15)
     expect(state.players.get(PLAYER_ID)?.burst).toBe(0)
   })
+
+  it('throttles decision cadence when a custom decisionPeriod is provided', () => {
+    const run = (decisionPeriod?: number) => {
+      const { state } = setupGame('decision-period')
+      let calls = 0
+      const forward = () => {
+        calls++
+        return [0, 0, 0, 0]
+      }
+      const agent = createNeatAgent({
+        shotPause: 0,
+        aimError: 0,
+        ...(decisionPeriod !== undefined && { decisionPeriod }),
+      })
+      const context: AgentContext = {
+        rng: createFixedRng(),
+        memory: {},
+        executor: { forward, forwardBatch: (batch) => batch.map(forward) },
+      }
+      // 300 ms at 15 ms steps
+      for (let t = 0; t <= 300; t += 15) {
+        state.now = t
+        agent(state, PLAYER_ID, context)
+      }
+      return calls
+    }
+
+    // Default 30 ms -> 11 decisions in [0..300]; 75 ms -> 5 decisions in [0..300]
+    expect(run()).toBe(11)
+    expect(run(75)).toBe(5)
+  })
 })

@@ -26,6 +26,8 @@ export interface Hands {
   shotPause: number
   /** How far off its aim at a ship can be, to either side, in radians. Rocks are easier. */
   aimError: number
+  /** Milliseconds between two network decisions. Defaults to `DECISION_PERIOD` (30 ms). */
+  decisionPeriod?: number
   /** Optional gun heat curve for controlled bursts (`pew-pew-pew … cool … pew-pew`). */
   gunHeat?: GunHeat
 }
@@ -94,6 +96,7 @@ function getMemory(memory: Record<string, unknown>): NeatMemory {
 export function createNeatAgent({
   shotPause,
   aimError,
+  decisionPeriod = DECISION_PERIOD,
   gunHeat,
 }: Hands = PILOT_HANDS): AgentFn {
   return (state, playerId, context) => {
@@ -129,7 +132,7 @@ export function createNeatAgent({
       }
     }
 
-    memory.decidesAt = state.now + DECISION_PERIOD
+    memory.decidesAt = state.now + decisionPeriod
     if (aimError > 0 && state.now >= memory.aimsAgainAt) {
       memory.aimsOff = (context.rng.gen() - context.rng.gen()) * aimError
       memory.aimsAgainAt = state.now + AIM_PERIOD

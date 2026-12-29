@@ -1,6 +1,7 @@
 import type { Pilot } from '@heygrady/hexagonoids-engine'
 
 import { createNetworkPilot, type PilotGame } from './createNetworkPilot.js'
+import type { Hands } from './neatAgent.js'
 import type { StaticExecutor } from './types.js'
 
 /**
@@ -10,7 +11,8 @@ import type { StaticExecutor } from './types.js'
 export function createHeroPilot(
   pick: () => StaticExecutor | undefined,
   standIn: Pilot,
-  game: PilotGame
+  game: PilotGame,
+  hands?: () => Hands | undefined
 ): Pilot {
   let shipId: string | null = null
   let pilot = standIn
@@ -19,7 +21,10 @@ export function createHeroPilot(
       const current = state.players.get(playerId)?.shipId ?? null
       if (current !== null && current !== shipId) {
         const hero = pick()
-        pilot = hero === undefined ? standIn : createNetworkPilot(hero, game)
+        pilot =
+          hero === undefined
+            ? standIn
+            : createNetworkPilot(hero, game, hands?.())
       }
       shipId = current
       return pilot.fly(state, playerId)
