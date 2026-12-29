@@ -57,4 +57,22 @@ describe('close calls', () => {
     const fly = (config = {}) => flyTogether([nothing], 4, 'same', config)
     expect(fly({ onCloseCall: () => undefined })).toEqual(fly())
   })
+
+  it('captures enemy-bullet collisions as close calls even with zero rocks', () => {
+    const bulletCalls: CloseCall[] = []
+    for (let world = 0; world < 4; world++) {
+      flyTogether(Array(10).fill(ruleBased), 6, `bullet-calls-${world}`, {
+        globeRocks: 0,
+        maxTicks: 900,
+        onCloseCall: (call) => bulletCalls.push(call),
+      })
+    }
+    expect(bulletCalls.length).toBeGreaterThan(0)
+    for (const { playerId, copy } of bulletCalls) {
+      const player = copy.state.players.get(playerId)
+      expect(player?.alive).toBe(true)
+      expect(copy.state.ships.has(player?.shipId ?? '')).toBe(true)
+      expect(copy.state.rocks.size).toBe(0)
+    }
+  })
 })

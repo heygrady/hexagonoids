@@ -55,7 +55,8 @@ describe('createTraining', () => {
         maxTicks: 1800,
         alone,
       })
-      await training.evolve({ generations: 2 })
+      // 3 generations let arena hunters adapt past the rock + enemy-bullet close-call replay gate.
+      await training.evolve({ generations: 3 })
       return training.checkpoint?.champion.fitness ?? 0
     }
     expect(await fitness(false)).toBeGreaterThan(await fitness(true))
@@ -106,5 +107,40 @@ describe('createTraining', () => {
     expect(pop?.config?.neat?.removeLinkProbability).toBe(0.08)
     expect(pop?.config?.neat?.addNodeProbability).toBe(0.02)
     expect(pop?.config?.neat?.removeNodeProbability).toBe(0.015)
+  })
+
+  it('accepts initial sparringPilots and stays deterministic from the seed', async () => {
+    const seedRun = createTraining({
+      ...quick,
+      method: 'NEAT',
+      seed: 'hof-seed',
+    })
+    await seedRun.evolve({ generations: 1 })
+    const saved = seedRun.checkpoint?.champion.genome
+    if (saved == null) throw new Error('No champion genome')
+    const neat = algorithms.NEAT
+    const pilotGenome = neat.createGenome(
+      neat.createConfig(saved.config as never),
+      neat.createState(),
+      saved.genomeOptions as never,
+      saved.initConfig,
+      saved.factoryOptions as never
+    )
+
+    const runWithSparring = async () => {
+      const training = createTraining({
+        ...quick,
+        method: 'NEAT',
+        seed: 'sparring-run',
+        sparringPilots: [pilotGenome],
+      })
+      await training.evolve({ generations: 2 })
+      return training.checkpoint
+    }
+
+    const a = await runWithSparring()
+    const b = await runWithSparring()
+    expect(a).toEqual(b)
+    expect(a?.champion.generation).toBe(2)
   })
 })

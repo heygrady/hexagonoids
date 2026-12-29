@@ -57,19 +57,28 @@ export function roundsForGeneration(
 }
 
 export interface HallOfFameOptions {
-  /** Generations whose top candidate is automatically snapshotted as a frozen opponent. Defaults to `[20, 60]`. */
+  /**
+   * Fixed generations whose top candidate is automatically snapshotted into the pool.
+   * When omitted, snapshots run on a rolling interval (`snapshotEvery`, default `25`).
+   */
   snapshotGenerations?: readonly number[] | undefined
-  /** Maximum number of frozen Hall-of-Fame opponents kept in each world. Defaults to `2`. */
+  /** Rolling interval (in generations) for snapshotting the top candidate. Defaults to `25`. */
+  snapshotEvery?: number | undefined
+  /** Maximum number of past champions retained in the rolling Hall-of-Fame pool. Defaults to `8`. */
+  poolSize?: number | undefined
+  /** Maximum number of frozen Hall-of-Fame opponents sampled into each world. Defaults to `2`. */
   maxOpponents?: number | undefined
-  /** Initial frozen opponent genomes to include from the start. */
+  /** Initial frozen opponent genomes to seed the pool from generation 0. */
   initialOpponents?: readonly AnyGenome[] | undefined
 }
 
 export const DEFAULT_HALL_OF_FAME: {
-  readonly snapshotGenerations: readonly number[]
+  readonly snapshotEvery: number
+  readonly poolSize: number
   readonly maxOpponents: number
 } = {
-  snapshotGenerations: [20, 60],
+  snapshotEvery: 25,
+  poolSize: 8,
   maxOpponents: 2,
 }
 
@@ -90,7 +99,7 @@ export interface WorldScheduleOptions {
   flightsPerWorld?: number | undefined
   /** Optional adaptive games schedule that increases rounds for mature populations. */
   adaptiveGames?: AdaptiveGamesOptions | undefined
-  /** Optional Hall-of-Fame opponents snapshotted across generations and appended to every world. */
+  /** Optional Hall-of-Fame opponents snapshotted across generations and sampled into every world. */
   hallOfFame?: HallOfFameOptions | readonly AnyGenome[] | undefined
   /** Generation number to start from (used when resuming from a checkpoint). */
   initialGeneration?: number | undefined
@@ -101,34 +110,84 @@ interface SavedWorldScheduleState {
   hallOfFame?: unknown[]
 }
 
-function resolveHallOfFame(option: WorldScheduleOptions['hallOfFame']): {
-  snapshotGenerations: Set<number>
+interface ResolvedHallOfFame {
+  snapshotGenerations: Set<number> | undefined
+  snapshotEvery: number | undefined
+  poolSize: number
   maxOpponents: number
-  opponents: AnyGenome[]
-} | null {
+  pool: AnyGenome[]
+}
+
+function resolveHallOfFame(
+  option: WorldScheduleOptions['hallOfFame']
+): ResolvedHallOfFame | null {
   if (option === undefined) return null
   if (Array.isArray(option)) {
     const initial = option as readonly AnyGenome[]
     return {
       snapshotGenerations: new Set<number>(),
+      snapshotEvery: undefined,
+      poolSize: Math.max(DEFAULT_HALL_OF_FAME.poolSize, initial.length),
       maxOpponents: Math.max(DEFAULT_HALL_OF_FAME.maxOpponents, initial.length),
-      opponents: [...initial],
+      pool: [...initial],
     }
   }
   const opts = option as HallOfFameOptions
-  const snapshotGenerations = new Set(
-    opts.snapshotGenerations ?? DEFAULT_HALL_OF_FAME.snapshotGenerations
-  )
   const maxOpponents = Math.max(
     0,
     opts.maxOpponents ?? DEFAULT_HALL_OF_FAME.maxOpponents
   )
+  const poolSize = Math.max(
+    maxOpponents,
+    opts.poolSize ?? DEFAULT_HALL_OF_FAME.poolSize
+  )
+  const snapshotGenerations =
+    opts.snapshotGenerations !== undefined
+      ? new Set(opts.snapshotGenerations)
+      : undefined
+  const snapshotEvery =
+    snapshotGenerations === undefined
+      ? opts.snapshotEvery !== undefined && opts.snapshotEvery > 0
+        ? Math.floor(opts.snapshotEvery)
+        : DEFAULT_HALL_OF_FAME.snapshotEvery
+      : undefined
   const initial = opts.initialOpponents ?? []
   return {
     snapshotGenerations,
+    snapshotEvery,
+    poolSize,
     maxOpponents,
-    opponents: initial.slice(-maxOpponents),
+    pool: poolSize > 0 ? initial.slice(-poolSize) : [],
   }
+}
+
+function sampleOpponents(
+  pool: readonly AnyGenome[],
+  maxOpponents: number,
+  rng: { gen: () => number }
+): AnyGenome[] {
+  if (maxOpponents <= 0 || pool.length === 0) return []
+  if (pool.length <= maxOpponents) return [...pool]
+  const available = [...pool]
+  const picked: AnyGenome[] = []
+  for (let i = 0; i < maxOpponents && available.length > 0; i++) {
+    const idx = Math.floor(rng.gen() * available.length)
+    const [chosen] = available.splice(idx, 1)
+    if (chosen !== undefined) picked.push(chosen)
+  }
+  return picked
+}
+
+function shouldSnapshot(hof: ResolvedHallOfFame, generation: number): boolean {
+  if (hof.poolSize <= 0 || hof.maxOpponents <= 0) return false
+  if (hof.snapshotGenerations !== undefined) {
+    return hof.snapshotGenerations.has(generation)
+  }
+  return (
+    hof.snapshotEvery !== undefined &&
+    generation > 0 &&
+    generation % hof.snapshotEvery === 0
+  )
 }
 
 /**
@@ -151,8 +210,8 @@ export function createWorldSchedule({
     save: (saveGenome): SavedWorldScheduleState => ({
       generation,
       ...(hof !== null &&
-        hof.opponents.length > 0 && {
-          hallOfFame: hof.opponents.map((genome) => saveGenome(genome)),
+        hof.pool.length > 0 && {
+          hallOfFame: hof.pool.map((genome) => saveGenome(genome)),
         }),
     }),
     restore: (saved, loadGenome) => {
@@ -171,7 +230,7 @@ export function createWorldSchedule({
           const loaded = (
             (saved as SavedWorldScheduleState).hallOfFame ?? []
           ).map((entry) => loadGenome(entry))
-          hof.opponents = loaded.slice(-hof.maxOpponents)
+          hof.pool = hof.poolSize > 0 ? loaded.slice(-hof.poolSize) : []
         }
       }
     },
@@ -189,10 +248,17 @@ export function createWorldSchedule({
       const entries = [...genomes]
       const deal = rng.derive('deal')
       const worlds: Array<Array<GenomeEntry<AnyGenome>>> = []
-      const hofEntries: Array<GenomeEntry<AnyGenome>> =
-        hof !== null && hof.opponents.length > 0
-          ? hof.opponents.map((genome, idx) => [HOF_SPECIES_INDEX, idx, genome])
+      const selectedOpponents =
+        hof !== null && hof.pool.length > 0
+          ? sampleOpponents(
+              hof.pool,
+              hof.maxOpponents,
+              hof.pool.length > hof.maxOpponents ? rng.derive('hof') : deal
+            )
           : []
+      const hofEntries: Array<GenomeEntry<AnyGenome>> = selectedOpponents.map(
+        (genome, idx) => [HOF_SPECIES_INDEX, idx, genome]
+      )
       for (let round = 0; round < rounds; round++) {
         const line = entries
           .map((entry) => ({ entry, place: deal.gen() }))
@@ -224,12 +290,7 @@ export function createWorldSchedule({
         const fitness = sums.get(key)?.fitness ?? 0
         sums.set(key, { ...result, fitness: fitness + result.fitness / rounds })
       }
-      if (
-        hof !== null &&
-        hof.maxOpponents > 0 &&
-        hof.snapshotGenerations.has(generation) &&
-        sums.size > 0
-      ) {
+      if (hof !== null && shouldSnapshot(hof, generation) && sums.size > 0) {
         let best: EvaluationResult | undefined
         for (const candidate of sums.values()) {
           if (
@@ -250,10 +311,9 @@ export function createWorldSchedule({
               organismIndex === best.organismIndex
           )
           if (winner !== undefined) {
-            const snapshot = winner[2]
-            hof.opponents.push(snapshot)
-            if (hof.opponents.length > hof.maxOpponents) {
-              hof.opponents = hof.opponents.slice(-hof.maxOpponents)
+            hof.pool.push(winner[2])
+            if (hof.pool.length > hof.poolSize) {
+              hof.pool = hof.pool.slice(-hof.poolSize)
             }
           }
         }

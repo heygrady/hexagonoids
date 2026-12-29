@@ -201,4 +201,54 @@ describe('createWorldSchedule', () => {
     expect(seenWorlds[2]).toEqual([0, 0, 0, 0, -1, -1])
     expect(gen3).toHaveLength(4)
   })
+
+  it('maintains a rolling Hall-of-Fame pool and samples deterministically', async () => {
+    const genomes = Array.from({ length: 4 }, (_, i): GenomeEntry => [
+      0,
+      i,
+      { id: `g-${i}` } as unknown as AnyGenome,
+    ])
+    const runPool = async (seed: string) => {
+      const sampledByGen: string[][] = []
+      const schedule = createWorldSchedule({
+        rounds: 1,
+        networks: 4,
+        hallOfFame: { snapshotEvery: 1, poolSize: 3, maxOpponents: 2 },
+      })
+      for (let gen = 0; gen < 6; gen++) {
+        const ctx: Partial<EvaluationSchedulerContext> = {
+          rng: createRNG(`${seed}:${gen}`),
+          evaluateGroup: async (group): Promise<EvaluationResult[]> => {
+            sampledByGen.push(
+              group
+                .filter(([species]) => species < 0)
+                .map(([, , g]) => (g as unknown as { id: string }).id)
+            )
+            return group.map(([speciesIndex, organismIndex]) => ({
+              speciesIndex,
+              organismIndex,
+              fitness:
+                speciesIndex < 0 ? 999 : organismIndex === gen % 4 ? 100 : 10,
+            }))
+          },
+        }
+        await Array.fromAsync(
+          schedule.evaluate(ctx as EvaluationSchedulerContext, genomes)
+        )
+      }
+      const saved = schedule.save?.((g) => g) as {
+        hallOfFame?: Array<{ id: string }>
+      }
+      return { sampledByGen, savedPool: saved.hallOfFame?.map((g) => g.id) }
+    }
+
+    const first = await runPool('rolling-hof')
+    const second = await runPool('rolling-hof')
+    // Pool is capped at poolSize=3 (most recent winners from gens 4, 5, 6 -> indices 3, 0, 1).
+    expect(first.savedPool).toEqual(['g-3', 'g-0', 'g-1'])
+    // Gen 1 has 0 opponents, gen 2 has 1, gens 3-6 sample 2 from the pool.
+    expect(first.sampledByGen.map((s) => s.length)).toEqual([0, 1, 2, 2, 2, 2])
+    // Identical seeds produce identical sampled sparring opponents.
+    expect(second).toEqual(first)
+  })
 })

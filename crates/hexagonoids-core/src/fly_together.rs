@@ -303,7 +303,8 @@ pub fn simulate_fly_together_refs(
         // Process step events (hooks parity)
         for &ev in &events {
             match ev {
-                StepEvent::ShipRockCollision { ship_id } => {
+                StepEvent::ShipRockCollision { ship_id }
+                | StepEvent::ShipBulletCollision { ship_id } => {
                     if record_close_calls {
                         if let Some(lb) = look_back.as_mut() {
                             let owner_pid = state

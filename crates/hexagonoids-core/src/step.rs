@@ -15,6 +15,7 @@ pub enum StepEvent {
     PlayerDied { player_id: u32 },
     PlayerRegenerated { player_id: u32 },
     ShipRockCollision { ship_id: u32 },
+    ShipBulletCollision { ship_id: u32 },
 }
 
 #[derive(Clone, Copy)]
@@ -929,6 +930,7 @@ fn detect_and_handle_collisions(
                         });
                     }
                 }
+                events.push(StepEvent::ShipBulletCollision { ship_id: sid });
                 kill_player(state, target_pid);
                 events.push(StepEvent::PlayerDied {
                     player_id: target_pid,
@@ -1154,4 +1156,55 @@ pub fn step(
 ) {
     let mut scratch = StepScratch::new();
     step_with_scratch(state, inputs, dt_ms, rng, events, &mut scratch);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::world::World;
+
+    #[test]
+    fn emits_ship_bullet_collision_event() {
+        let mut state = GameState::new(World::new(5.0));
+        let mut rng = Rng::from_seed_str("bullet-event");
+        start_arena(&mut state, 2, &mut rng, 0.0);
+        // Ensure a second ship exists (opponents normally enter after the arena return period).
+        if state.ships.len() < 2 {
+            let opp_pid = state.players[1].id;
+            let pt = random_unit_point(&mut rng);
+            let sid = spawn_ship(&mut state, opp_pid, pt);
+            state.players[1].alive = true;
+            state.players[1].ship_id = Some(sid);
+        }
+        // Move a bullet directly onto the second player's ship and mark it as owned by player 0.
+        let target_ship = state.ships[1];
+        let target_pid = target_ship.player_id;
+        let attacker_pid = state.players[0].id;
+        assert_ne!(attacker_pid, target_pid);
+        // Clear any spawn invulnerability.
+        state.now = 10_000.0;
+        state.players[0].regenerated_at = Some(0.0);
+        state.players[1].regenerated_at = Some(0.0);
+        let bullet_id = state.alloc_id();
+        state.bullets.push(Bullet {
+            id: bullet_id,
+            player_id: attacker_pid,
+            orientation: target_ship.orientation,
+            angular_velocity: Vec3::ZERO,
+            cached_dt_s: 0.0,
+            cached_dq: Quat::IDENTITY,
+            x: target_ship.x,
+            y: target_ship.y,
+            z: target_ship.z,
+            fired_at: Some(state.now),
+            is_from_afar: false,
+        });
+        let mut events = Vec::new();
+        let mut scratch = StepScratch::new();
+        detect_and_handle_collisions(&mut state, &mut rng, &mut events, &mut scratch, false);
+        assert!(events.iter().any(|ev| matches!(
+            ev,
+            StepEvent::ShipBulletCollision { ship_id } if *ship_id == target_ship.id
+        )));
+    }
 }

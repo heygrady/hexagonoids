@@ -51,7 +51,7 @@ export interface WorldConfig {
   startSpeed: number
   /** Rock density for the globe, expressed in Home-equivalent large rocks. Defaults to High density (80). */
   globeRocks?: number
-  /** Hears of the moment two seconds before one of them hit a rock. */
+  /** Hears of the moment two seconds before one of them hit a rock or enemy bullet. */
   onCloseCall?: (moment: CloseCall) => void
   /** Hears of the moment two seconds before a pilot landed a goal-relevant shot. */
   onAimMoment?: (moment: CloseCall) => void
@@ -176,7 +176,7 @@ export function flyTogether(
       })
     },
     onCollision: (a, b, type) => {
-      if (type !== 'ship-rock') return
+      if (type !== 'ship-rock' && type !== 'bullet-ship') return
       const { id } = a.type === 'ship' ? a : b
       if (!flying.has(state.ships.get(id)?.playerId ?? '')) return
       const moment = lookBack?.beforeCrash(id)
