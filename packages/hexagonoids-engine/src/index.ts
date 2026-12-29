@@ -185,6 +185,7 @@ export {
 export { landShots, step } from './features/engine/step.js'
 export type {
   BulletState,
+  BurstFuel,
   CollisionType,
   EngineOptions,
   EntityRef,

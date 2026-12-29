@@ -13,6 +13,9 @@ export type CollisionType =
   | 'ship-rock'
   | 'ship-ship'
 
+/** Which kills replenish a player's burst reserve. */
+export type BurstFuel = 'both' | 'rocks' | 'ships'
+
 /** The arena is for people, with opponents or alone. An overseer looks after a world of pilots. */
 export type GameMode = 'arena' | 'overseer'
 
@@ -137,6 +140,9 @@ export interface PlayerState {
 
   /** Required wait (ms) after `ship.firedAt` before the next shot can fire. */
   fireWait: number
+
+  /** Which kills replenish burst reserve ('both' | 'rocks' | 'ships'). */
+  burstFuel: BurstFuel
 
   /** ID of the player's ship */
   shipId: string | null

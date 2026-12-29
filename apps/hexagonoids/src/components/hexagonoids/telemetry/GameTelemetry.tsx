@@ -1,10 +1,10 @@
 import type { Component } from 'solid-js'
 
-import { pilotsOn } from '../campaign/campaign'
 import { useEngine, useEngineEvent } from '../engine/EngineProvider'
 import { onPicture, onTick, useFrame } from '../engine/FrameProvider'
 import { createSeenTest } from '../frame/view'
 import { useGameScreen } from '../menu/GameScreenProvider'
+import { shipsOn } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { normalDistance } from '../render/camera'
 import { populationOf } from '../training/populations'
@@ -45,7 +45,7 @@ const Watcher: Component = () => {
         return {
           game: 'campaign',
           world,
-          opponents: pilotsOn(state.world),
+          opponents: shipsOn(state.world, settings().campaignShips),
           rocks: settings().campaignRocks,
           generations,
         }

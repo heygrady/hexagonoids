@@ -13,6 +13,7 @@ import { type ArenaPilots, createArenaPilots } from './arenaPilots'
 import { type FleetProgress, type Progress, together } from './fleet'
 import { getMenuHeroForPopulation } from './menuHeroes'
 import {
+  burstFuelOf,
   crewsIn,
   crewsOf,
   nextCrews,
@@ -121,9 +122,10 @@ export function useArenaPilots(): (
   return (playerId) => {
     const player = engine.state.players.get(playerId)
     if (player === undefined) return undefined
+    const id = populationOf(player)
+    player.burstFuel = id ? burstFuelOf(id) : 'both'
     if (pilots !== undefined) return pilots.pick(player)
     if (!onTitleScreen) return undefined
-    const id = populationOf(player)
     return id && getMenuHeroForPopulation(id)
   }
 }

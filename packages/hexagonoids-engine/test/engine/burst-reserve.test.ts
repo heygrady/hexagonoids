@@ -352,6 +352,93 @@ describe('burst reserve', () => {
     expect(player.burst).toBe(1)
   })
 
+  it('enforces ecological burstFuel rules (both, rocks, ships)', () => {
+    const engine = createGame({ seed: 'burst-food-chain' })
+    const rng = createTestRng()
+    startArena(engine.state, 'p1', 1, rng, 0)
+    const p1 = engine.state.players.get('p1')
+    const opp = [...engine.state.players.values()].find((p) => p.opponent)
+    const p1Ship = p1?.shipId ? engine.state.ships.get(p1.shipId) : undefined
+    if (!p1 || !opp || !p1Ship) return
+
+    const hitSmallRock = () => {
+      const small = spawnRock(
+        engine.state,
+        pointFromLatLng(0, 0),
+        ROCK_SMALL_SIZE,
+        rng
+      )
+      const b = spawnBullet(engine.state, p1Ship, rng)
+      handleCollisions(
+        engine.state,
+        [
+          {
+            a: { id: b.id, type: 'bullet' },
+            b: { id: small.id, type: 'rock' },
+            type: 'bullet-rock',
+          },
+        ],
+        rng
+      )
+    }
+
+    const hitEnemyShip = () => {
+      const oppShip = spawnShip(
+        engine.state,
+        opp.id,
+        pointFromLatLng(0, 0),
+        rng
+      )
+      opp.shipId = oppShip.id
+      opp.alive = true
+      const b = spawnBullet(engine.state, p1Ship, rng)
+      handleCollisions(
+        engine.state,
+        [
+          {
+            a: { id: b.id, type: 'bullet' },
+            b: { id: oppShip.id, type: 'ship' },
+            type: 'bullet-ship',
+          },
+        ],
+        rng
+      )
+    }
+
+    // Hunter ('ships'): ignores small rocks, refills & unlocks on ships
+    p1.burstFuel = 'ships'
+    p1.burst = 0.2
+    p1.fireWait = BURST_PAUSE_EMPTY
+    hitSmallRock()
+    expect(p1.burst).toBeCloseTo(0.2, 6)
+    expect(p1.fireWait).toBe(BURST_PAUSE_EMPTY)
+    hitEnemyShip()
+    expect(p1.burst).toBeCloseTo(0.2 + BURST_SHIP_KILL_GAIN, 6)
+    expect(p1.fireWait).toBe(FIRE_COOLDOWN)
+
+    // Miner ('rocks'): ignores ships, refills & unlocks on small rocks
+    p1.burstFuel = 'rocks'
+    p1.burst = 0.2
+    p1.fireWait = BURST_PAUSE_EMPTY
+    hitEnemyShip()
+    expect(p1.burst).toBeCloseTo(0.2, 6)
+    expect(p1.fireWait).toBe(BURST_PAUSE_EMPTY)
+    hitSmallRock()
+    expect(p1.burst).toBeCloseTo(0.2 + BURST_SMALL_ROCK_GAIN, 6)
+    expect(p1.fireWait).toBe(FIRE_COOLDOWN)
+
+    // Generalist / Human ('both'): refills on either
+    p1.burstFuel = 'both'
+    p1.burst = 0.1
+    hitSmallRock()
+    expect(p1.burst).toBeCloseTo(0.1 + BURST_SMALL_ROCK_GAIN, 6)
+    hitEnemyShip()
+    expect(p1.burst).toBeCloseTo(
+      0.1 + BURST_SMALL_ROCK_GAIN + BURST_SHIP_KILL_GAIN,
+      6
+    )
+  })
+
   it('resets burst state on crash/respawn, next round, and preserves across copyGame', () => {
     const engine = createGame({ seed: 'burst-arena-respawn' })
     const rng = createTestRng()

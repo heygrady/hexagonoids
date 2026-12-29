@@ -107,6 +107,8 @@ export interface GameSettings {
   overseerRocks: RockLevel
   /** How full of rocks every world of the campaign is. */
   campaignRocks: RockLevel
+  /** How many opponents fly on every world of the campaign. */
+  campaignShips: ShipLevel
   /** The game that was played last. The main menu starts there. */
   lastGame: GameType
 }
@@ -122,6 +124,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   ships: 'high',
   overseerRocks: 'high',
   campaignRocks: 'high',
+  campaignShips: 'med',
   lastGame: 'arena',
 }
 
@@ -171,7 +174,7 @@ export function loadSettings(): GameSettings {
     opponents,
     rocks,
   } = saved
-  const { ships, overseerRocks, campaignRocks, lastGame } = saved
+  const { ships, overseerRocks, campaignRocks, campaignShips, lastGame } = saved
   const other = DEFAULT_SETTINGS
   return {
     sound: typeof sound === 'boolean' ? sound : other.sound,
@@ -188,6 +191,7 @@ export function loadSettings(): GameSettings {
     campaignRocks: isRockLevel(campaignRocks)
       ? campaignRocks
       : other.campaignRocks,
+    campaignShips: readShipLevel(campaignShips) ?? other.campaignShips,
     lastGame: isGame(lastGame) ? lastGame : other.lastGame,
   }
 }

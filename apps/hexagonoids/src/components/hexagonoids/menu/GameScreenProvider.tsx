@@ -32,7 +32,6 @@ import {
   loadCampaign,
   newCampaign,
   nextWorld,
-  pilotsOn,
   roundsWon,
   ROUNDS_TO_WIN,
   saveCampaign,
@@ -49,6 +48,7 @@ import { pointUnderCamera } from '../frame/view'
 import { rowOf, sendEnvoys } from '../league/league'
 import { createLivingWorlds } from '../overseer/livingWorld'
 import { recordCampaignGame } from '../telemetry/recordCampaignGame'
+import { applyBurstFuel } from '../training/populations'
 import { isColony } from '../worlds/colonies'
 import { createHighScores, type HighScores, type ScoreList } from './highScores'
 import {
@@ -155,6 +155,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const amount = ROCKS[rocks]
     startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
     sendEnvoys(state)
+    applyBurstFuel(state)
   }
 
   /** The watched world. On Home, envoys of all colonies compete in a never-ending tournament. */
@@ -171,6 +172,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     ) {
       sendEnvoys(state)
     }
+    applyBurstFuel(state)
     setOverseen(state.world.id)
   }
 
@@ -198,10 +200,13 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   /** The camera is above the next world, and comes down with the countdown. */
   const land = (world: World) => {
     forgetOutcome()
-    const rocks = ROCKS[settings().campaignRocks]
+    const { campaignRocks, campaignShips } = settings()
+    const rocks = ROCKS[campaignRocks]
+    const opponents = shipsOn(world, campaignShips)
     engine.mutate((state) => {
       state.world = world
-      startArena(state, DEFAULT_PLAYER_ID, pilotsOn(world), engine.rng, rocks)
+      startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, rocks)
+      applyBurstFuel(state)
       startWithCountdown(state, DEFAULT_PLAYER_ID)
     })
     frame.startGame()

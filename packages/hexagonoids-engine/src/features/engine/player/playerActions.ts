@@ -24,7 +24,7 @@ export function startPlayer(game: GameState, playerId: string, rng: RNG): void {
   if (game.players.has(playerId)) return
 
   const id = playerId
-  const player = {
+  const player: PlayerState = {
     ...defaultPlayerState,
     id,
     from: game.world.id,
@@ -33,6 +33,7 @@ export function startPlayer(game: GameState, playerId: string, rng: RNG): void {
     burst: 1,
     burstShots: 0,
     fireWait: FIRE_COOLDOWN,
+    burstFuel: 'both',
     score: 0,
     roundPoints: 0,
     startedAt: game.now,

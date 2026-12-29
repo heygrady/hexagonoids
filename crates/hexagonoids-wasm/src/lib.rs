@@ -153,6 +153,7 @@ pub extern "C" fn fly_together_wasm(
     record_close_calls: u32,
     aim_mode: u32,
     globe_rocks: f64,
+    burst_fuel: u32,
 ) {
     let net_bytes = unsafe { slice::from_raw_parts(networks_ptr, networks_len) };
     let seed_bytes = unsafe { slice::from_raw_parts(seed_ptr, seed_len) };
@@ -176,6 +177,7 @@ pub extern "C" fn fly_together_wasm(
         record_close_calls != 0,
         aim_mode as u8,
         rocks,
+        burst_fuel as u8,
     );
 
     RESULT_BUF.with(|b| {

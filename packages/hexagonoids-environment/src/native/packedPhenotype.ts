@@ -31,7 +31,8 @@ export interface AcceleratedArenaRunner {
     startSpeed: number,
     recordCloseCalls: boolean,
     aimMode?: number,
-    globeRocks?: number
+    globeRocks?: number,
+    burstFuel?: number
   ): FlyTogetherAcceleratedResult
   flyTogetherBatch?(
     groups: ReadonlyArray<readonly PackedPhenotype[]>,
@@ -44,7 +45,8 @@ export interface AcceleratedArenaRunner {
     startSpeed: number,
     recordCloseCalls: boolean,
     aimMode?: number,
-    globeRocks?: number
+    globeRocks?: number,
+    burstFuel?: number
   ): FlyTogetherAcceleratedResult[]
   parityProbe?(
     seed: string,

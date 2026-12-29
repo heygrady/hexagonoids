@@ -116,6 +116,7 @@ pub fn simulate_fly_together_refs(
     record_close_calls: bool,
     aim_mode: u8,
     globe_rocks: Option<f64>,
+    burst_fuel: u8,
 ) -> FlyTogetherSim {
     let world = World::new(world_radius);
     let mut state = GameState::new(world);
@@ -127,6 +128,12 @@ pub fn simulate_fly_together_refs(
         &mut rng,
         globe_rocks.unwrap_or(GLOBE_ROCKS),
     );
+    let fuel = crate::state::BurstFuel::from_u8(burst_fuel);
+    for p in &mut state.players {
+        if p.is_opponent {
+            p.burst_fuel = fuel;
+        }
+    }
     if let Some(person) = state.find_player_mut(PERSON_ID) {
         person.lives = i64::MAX / 2;
     }
@@ -552,6 +559,7 @@ pub fn fly_together_packed(
     record_close_calls: bool,
     aim_mode: u8,
     globe_rocks: Option<f64>,
+    burst_fuel: u8,
 ) -> FlyTogetherOutput {
     let refs: Vec<&OwnedPackedPhenotype> = phenotypes.iter().collect();
     let sim = simulate_fly_together_refs(
@@ -566,6 +574,7 @@ pub fn fly_together_packed(
         record_close_calls,
         aim_mode,
         globe_rocks,
+        burst_fuel,
     );
     finish_fly_together_sequential(sim)
 }

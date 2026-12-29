@@ -79,7 +79,7 @@ export function handleCollisions(
         scoreForBullet(state, bullet, rock.value, hooks)
         if (rock.size === ROCK_SMALL_SIZE && state.endedAt === null) {
           const player = state.players.get(bullet.playerId)
-          if (player != null) {
+          if (player != null && player.burstFuel !== 'ships') {
             player.burst = Math.min(1, player.burst + BURST_SMALL_ROCK_GAIN)
             player.burstShots = 0
             player.fireWait = FIRE_COOLDOWN
@@ -120,7 +120,7 @@ export function handleCollisions(
         scoreForBullet(state, bullet, ARENA_KILL_VALUE, hooks)
         if (state.endedAt === null) {
           const shooter = state.players.get(bullet.playerId)
-          if (shooter != null) {
+          if (shooter != null && shooter.burstFuel !== 'rocks') {
             shooter.burst = Math.min(1, shooter.burst + BURST_SHIP_KILL_GAIN)
             shooter.burstShots = 0
             shooter.fireWait = FIRE_COOLDOWN

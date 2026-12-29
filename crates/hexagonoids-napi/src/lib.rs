@@ -313,6 +313,7 @@ pub fn fly_together_native(
     record_close_calls: bool,
     aim_mode: Option<u32>,
     globe_rocks: Option<f64>,
+    burst_fuel: Option<u32>,
 ) -> JsFlyTogetherOutput {
     let owned: Vec<OwnedPackedPhenotype> = phenotypes.iter().map(to_owned).collect();
     let refs: Vec<&OwnedPackedPhenotype> = owned.iter().collect();
@@ -328,6 +329,7 @@ pub fn fly_together_native(
         record_close_calls,
         aim_mode.unwrap_or(0) as u8,
         globe_rocks,
+        burst_fuel.unwrap_or(0) as u8,
     );
     finish_fly_together_parallel(sim).into()
 }
@@ -349,6 +351,7 @@ pub fn fly_together_batch_native(
     record_close_calls: bool,
     aim_mode: Option<u32>,
     globe_rocks: Option<f64>,
+    burst_fuel: Option<u32>,
 ) -> Vec<JsFlyTogetherOutput> {
     let total_refs: usize = groups.iter().map(|g| g.len()).sum();
     let mut cache: HashMap<PhenotypeKey<'_>, Arc<OwnedPackedPhenotype>> =
@@ -371,6 +374,7 @@ pub fn fly_together_batch_native(
         })
         .collect();
     let aim = aim_mode.unwrap_or(0) as u8;
+    let fuel = burst_fuel.unwrap_or(0) as u8;
     let par_replay = owned_groups.len() < rayon::current_num_threads();
 
     owned_groups
@@ -390,6 +394,7 @@ pub fn fly_together_batch_native(
                 record_close_calls,
                 aim,
                 globe_rocks,
+                fuel,
             );
             let out = if par_replay {
                 finish_fly_together_parallel(sim)

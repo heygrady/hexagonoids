@@ -901,8 +901,8 @@ describe('arena', () => {
         elapsedMs: 100,
       })
     )
-    // Both numbers would jump when the others come in.
-    expect(progress()).toEqual([undefined, undefined])
+    // Progress appears immediately once the first population trains.
+    expect(progress()).toEqual(['7 generations', undefined])
     learn(7)
     expect(progress()).toEqual(['56 generations', 'AI average 7,000'])
     press(' ')

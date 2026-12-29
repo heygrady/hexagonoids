@@ -70,6 +70,7 @@ export const defaultPlayerState: Omit<PlayerState, 'id'> = {
   burst: 1,
   burstShots: 0,
   fireWait: FIRE_COOLDOWN,
+  burstFuel: 'both',
   shipId: null,
   startedAt: null,
   diedAt: null,

@@ -884,9 +884,11 @@ fn detect_and_handle_collisions(
                         p.score += rock.value;
                         p.round_points += rock.value;
                         if rock.size == ROCK_SMALL_SIZE {
+                        if p.burst_fuel != BurstFuel::Ships {
                             p.burst = (p.burst + BURST_SMALL_ROCK_GAIN).min(1.0);
                             p.burst_shots = 0;
                             p.fire_wait = FIRE_COOLDOWN;
+                        }
                         }
                         events.push(StepEvent::ScoreChanged {
                             player_id: bullet.player_id,
@@ -928,9 +930,11 @@ fn detect_and_handle_collisions(
                     if let Some(p) = state.find_player_mut(bullet.player_id) {
                         p.score += ARENA_KILL_VALUE;
                         p.round_points += ARENA_KILL_VALUE;
-                        p.burst = (p.burst + BURST_SHIP_KILL_GAIN).min(1.0);
-                        p.burst_shots = 0;
-                        p.fire_wait = FIRE_COOLDOWN;
+                        if p.burst_fuel != BurstFuel::Rocks {
+                            p.burst = (p.burst + BURST_SHIP_KILL_GAIN).min(1.0);
+                            p.burst_shots = 0;
+                            p.fire_wait = FIRE_COOLDOWN;
+                        }
                         events.push(StepEvent::ScoreChanged {
                             player_id: bullet.player_id,
                             points: ARENA_KILL_VALUE,

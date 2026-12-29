@@ -5,7 +5,7 @@ import { useGameScreen } from '../menu/GameScreenProvider'
 import { LastScore } from '../menu/LastScore'
 import { MenuRow, MenuWord } from '../menu/MenuRow'
 import { MenuScreen } from '../menu/MenuScreen'
-import { ROCK_LEVELS } from '../menu/settings'
+import { ROCK_LEVELS, SHIP_LEVELS } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
 import { nextWorld } from './campaign'
@@ -31,6 +31,12 @@ export const CampaignScreen: Component = () => {
         <MenuRow
           label="Play"
           onChoose={() => send({ type: 'start', game: 'campaign' })}
+        />
+        <MenuWord
+          label="Ships"
+          words={SHIP_LEVELS}
+          value={settings().campaignShips}
+          onChange={(campaignShips) => change({ campaignShips })}
         />
         <MenuWord
           label="Rocks"

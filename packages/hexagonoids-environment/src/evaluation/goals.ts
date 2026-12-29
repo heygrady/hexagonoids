@@ -1,3 +1,5 @@
+import type { BurstFuel } from '@heygrady/hexagonoids-engine'
+
 import type { GameMetrics } from './flightRecorder.js'
 
 /** What a pilot is trained for. All of it is in points of the game. */
@@ -6,6 +8,8 @@ export interface Goal {
   rock: number
   /** What a point for a ship is worth. */
   ship: number
+  /** Which kills replenish burst reserve for this goal. Defaults to `'both'`. */
+  burstFuel?: BurstFuel
   /** Whether a network loses points in close calls, see `scoreTogether`. */
   closeCalls: boolean
   /** Whether a network loses points in shared aiming moments, see `scoreTogether`. */
@@ -14,11 +18,29 @@ export interface Goal {
 
 export const GOALS = {
   /** Shoots down ships. Full rock points give early generations a steady gradient before they learn to lead ships. */
-  hunter: { rock: 1, ship: 2, closeCalls: true, aimMoments: false },
+  hunter: {
+    rock: 1,
+    ship: 2,
+    burstFuel: 'ships',
+    closeCalls: true,
+    aimMoments: false,
+  },
   /** Shoots rocks and dodges them, with half credit for ships to stay competitive in high-density arenas. */
-  miner: { rock: 1, ship: 0.5, closeCalls: true, aimMoments: false },
+  miner: {
+    rock: 1,
+    ship: 0.5,
+    burstFuel: 'rocks',
+    closeCalls: true,
+    aimMoments: false,
+  },
   /** Plays for the scoreboard of the arena, where a ship is worth as much as 20 large rocks. */
-  generalist: { rock: 1, ship: 1, closeCalls: true, aimMoments: false },
+  generalist: {
+    rock: 1,
+    ship: 1,
+    burstFuel: 'both',
+    closeCalls: true,
+    aimMoments: false,
+  },
 } as const satisfies Record<string, Goal>
 
 export type GoalName = keyof typeof GOALS

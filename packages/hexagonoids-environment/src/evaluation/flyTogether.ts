@@ -1,6 +1,7 @@
 import {
   ARENA_KILL_VALUE,
   BULLET_LIFETIME,
+  type BurstFuel,
   createGame,
   createRulePilot,
   HOME,
@@ -51,6 +52,8 @@ export interface WorldConfig {
   startSpeed: number
   /** Rock density for the globe, expressed in Home-equivalent large rocks. Defaults to High density (80). */
   globeRocks?: number
+  /** Which kills replenish burst reserve for candidate opponents. Defaults to `'both'`. */
+  burstFuel?: BurstFuel
   /** Hears of the moment two seconds before one of them hit a rock or enemy bullet. */
   onCloseCall?: (moment: CloseCall) => void
   /** Hears of the moment two seconds before a pilot landed a goal-relevant shot. */
@@ -125,6 +128,7 @@ export function flyTogether(
     dtMs,
     startSpeed,
     globeRocks,
+    burstFuel = 'both',
     onCloseCall,
     onAimMoment,
     aimMode = 0,
@@ -136,6 +140,9 @@ export function flyTogether(
   const game = createGame({ seed, world, useFastThrust: true })
   const { state, rng } = game
   startArena(state, PERSON_ID, seats, rng, globeRocks)
+  for (const p of state.players.values()) {
+    if (p.opponent) p.burstFuel = burstFuel
+  }
   const person = state.players.get(PERSON_ID)
   // The arena is over when the person has no ship left. This one never runs out.
   if (person != null) person.lives = Number.MAX_SAFE_INTEGER
@@ -251,6 +258,12 @@ function aimModeForGoal(goal: Goal): AimMode {
   return 0
 }
 
+function burstFuelCode(fuel: BurstFuel): number {
+  if (fuel === 'rocks') return 1
+  if (fuel === 'ships') return 2
+  return 0
+}
+
 const mean = (numbers: readonly number[]) =>
   numbers.reduce((sum, x) => sum + x, 0) / Math.max(1, numbers.length)
 
@@ -304,7 +317,8 @@ export function scoreTogether(
       resolved.startSpeed,
       goal.closeCalls,
       aimMode,
-      resolved.globeRocks
+      resolved.globeRocks,
+      burstFuelCode(resolved.burstFuel ?? goal.burstFuel ?? 'both')
     )
     return finalizeAcceleratedScores(result, goal, networks.length)
   }
@@ -318,6 +332,7 @@ export function scoreTogether(
   const aimMoments: CloseCall[] = []
   const flown = flyTogether(pilots, flights, seed, {
     ...config,
+    burstFuel: resolved.burstFuel ?? goal.burstFuel ?? 'both',
     ...(goal.closeCalls && {
       onCloseCall: (moment: CloseCall) => moments.push(moment),
     }),
@@ -442,7 +457,8 @@ export function scoreTogetherBatch(
       resolved.startSpeed,
       goal.closeCalls,
       aimMode,
-      resolved.globeRocks
+      resolved.globeRocks,
+      burstFuelCode(resolved.burstFuel ?? goal.burstFuel ?? 'both')
     )
     return batchResults.map((res, gi) =>
       finalizeAcceleratedScores(res, goal, groups[gi]?.length ?? 0)

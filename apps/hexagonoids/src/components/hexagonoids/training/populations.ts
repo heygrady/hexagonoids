@@ -1,9 +1,14 @@
 import type {
+  BurstFuel,
   GameState,
   PlayerState,
   WorldId,
 } from '@heygrady/hexagonoids-engine'
-import { GOAL_NAMES, type GoalName } from '@heygrady/hexagonoids-environment'
+import {
+  GOAL_NAMES,
+  type GoalName,
+  GOALS,
+} from '@heygrady/hexagonoids-environment'
 
 import { nextEnvoys } from '../league/league'
 import type { GameType } from '../menu/screenState'
@@ -23,6 +28,18 @@ export type PopulationId = GoalName | ColonyId
 /** What the pilots of a population are trained for. */
 export const goalOf = (id: PopulationId): GoalName =>
   isColony(id) ? COLONIES[id].goal : id
+
+/** Which kills replenish burst reserve for the pilots of a population. */
+export const burstFuelOf = (id: PopulationId): BurstFuel =>
+  GOALS[goalOf(id)].burstFuel
+
+/** Assigns ecological burst fuel rules to every player currently in the game. */
+export function applyBurstFuel({ players }: Pick<GameState, 'players'>): void {
+  for (const player of players.values()) {
+    const id = populationOf(player)
+    player.burstFuel = id ? burstFuelOf(id) : 'both'
+  }
+}
 
 /** Whose pilots fly for a player. Opponents who are from Home go around the goals. Undefined for a person. */
 export function populationOf({

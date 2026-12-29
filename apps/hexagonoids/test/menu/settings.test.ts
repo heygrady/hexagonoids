@@ -23,6 +23,7 @@ const FIRST: GameSettings = {
   ships: 'high',
   overseerRocks: 'high',
   campaignRocks: 'high',
+  campaignShips: 'med',
   lastGame: 'arena',
 }
 
@@ -42,6 +43,7 @@ it('remembers what the player changes', () => {
     ships: 'low',
     overseerRocks: 'low',
     campaignRocks: 'max',
+    campaignShips: 'high',
     lastGame: 'overseer',
   }
   saveSettings(changed)
