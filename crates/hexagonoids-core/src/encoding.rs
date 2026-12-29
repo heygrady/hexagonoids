@@ -8,7 +8,8 @@ const SHIP_ANGLE: f64 = SHIP_RADIUS / RADIUS;
 const BULLET_ANGLE: f64 = BULLET_RADIUS / RADIUS;
 const DANGER_SECONDS: f64 = 3.0;
 const DANGER_MARGIN: f64 = PI / 120.0;
-const AIM_WIDTH: f64 = PI / 12.0;
+const AIM_WIDTH: f64 = PI / 45.0;
+const THREAT_AIM_WIDTH: f64 = PI / 12.0;
 const BULLET_SECONDS: f64 = BULLET_LIFETIME / 1000.0;
 const SHIP_RANGE: f64 = 1.0;
 
@@ -133,36 +134,38 @@ fn aim_at_opt(
     let a = BULLET_SPEED * BULLET_SPEED - speed2;
     // Exact algebraic check to skip sqrt + 2x atan2 when rock is farther than nearest
     // and cannot be reached within BULLET_SECONDS.
-    if !need_turn && a > 0.0 {
+    if !need_turn && a > 1e-9 {
         let rhs = a * BULLET_SECONDS - b;
         if rhs < 0.0 || distance2 > BULLET_SECONDS * (rhs - b) {
             return (None, 0.0);
         }
     }
-    let seconds = (b + (b * b + a * distance2).max(0.0).sqrt()) / a;
-    let in_range = seconds <= BULLET_SECONDS;
+    let disc = b * b + a * distance2;
+    let valid = a > 1e-9 && disc >= 0.0;
+    let seconds = if valid { (b + disc.sqrt()) / a } else { f64::NAN };
+    let in_range = valid && seconds >= 0.0 && seconds <= BULLET_SECONDS;
     if !need_turn && !in_range {
         return (None, 0.0);
     }
-    let lead = seconds.min(BULLET_SECONDS);
-    let angle = (s.right + s.speed_right * lead).atan2(s.ahead + s.speed_ahead * lead) + aims_off;
-    let on_target = if !in_range {
+    if !in_range {
+        let angle = s.right.atan2(s.ahead) + aims_off;
+        return (if need_turn { Some(angle / PI) } else { None }, 0.0);
+    }
+    let angle =
+        (s.right + s.speed_right * seconds).atan2(s.ahead + s.speed_ahead * seconds) + aims_off;
+    // Since atan(u) <= u for u >= 0, skip the second atan2 when even the upper bound
+    // cannot beat `best_on_target` (or is <= 0).
+    let max_half = s.radius / dist;
+    let max_on_target = 1.0 - (angle.abs() - max_half) / AIM_WIDTH;
+    let on_target = if max_on_target <= best_on_target {
         0.0
     } else {
-        // Since atan(u) <= u for u >= 0, skip the second atan2 when even the upper bound
-        // cannot beat `best_on_target` (or is <= 0).
-        let max_half = s.radius / dist;
-        let max_on_target = 1.0 - (angle.abs() - max_half) / AIM_WIDTH;
-        if max_on_target <= best_on_target {
-            0.0
+        let misses = angle.abs() - s.radius.atan2(dist);
+        let v = (1.0 - misses / AIM_WIDTH).clamp(0.0, 1.0);
+        if v > best_on_target {
+            v
         } else {
-            let misses = angle.abs() - s.radius.atan2(dist);
-            let v = (1.0 - misses / AIM_WIDTH).clamp(0.0, 1.0);
-            if v > best_on_target {
-                v
-            } else {
-                best_on_target
-            }
+            best_on_target
         }
     };
     (if need_turn { Some(angle / PI) } else { None }, on_target)
@@ -191,6 +194,7 @@ fn process_rock(
     scale: f64,
     inv_rr: f64,
     nearest_rock: &mut f64,
+    nearest_small_rock: &mut f64,
 ) {
     let s = sight_entity(
         x,
@@ -217,7 +221,15 @@ fn process_rock(
         inputs[INPUT_DANGER + dir] = d;
     }
 
-    let need_turn = dist < *nearest_rock;
+    let is_small = rock.size == ROCK_SMALL_SIZE;
+    let need_rock_turn = dist < *nearest_rock;
+    let need_small_turn = is_small && dist < *nearest_small_rock;
+    let need_turn = need_rock_turn || need_small_turn;
+    let best_ot = if is_small {
+        inputs[INPUT_ROCK_SIGHT + 1].min(inputs[INPUT_SMALL_ROCK_SIGHT + 1])
+    } else {
+        inputs[INPUT_ROCK_SIGHT + 1]
+    };
     let (turn_opt, on_target) = aim_at_opt(
         &s,
         distance2,
@@ -226,18 +238,27 @@ fn process_rock(
         rs,
         0.0,
         need_turn,
-        inputs[INPUT_ROCK_SIGHT + 1],
+        best_ot,
     );
     if let Some(turn) = turn_opt {
-        *nearest_rock = dist;
-        inputs[INPUT_ROCK_SIGHT] = turn;
+        if need_rock_turn {
+            *nearest_rock = dist;
+            inputs[INPUT_ROCK_SIGHT] = turn;
+        }
+        if need_small_turn {
+            *nearest_small_rock = dist;
+            inputs[INPUT_SMALL_ROCK_SIGHT] = turn;
+        }
     }
     if on_target > inputs[INPUT_ROCK_SIGHT + 1] {
         inputs[INPUT_ROCK_SIGHT + 1] = on_target;
     }
+    if is_small && on_target > inputs[INPUT_SMALL_ROCK_SIGHT + 1] {
+        inputs[INPUT_SMALL_ROCK_SIGHT + 1] = on_target;
+    }
 }
 
-/// Exact 31-float observation encoder for an already-located alive `ship`.
+/// Exact 34-float observation encoder for an already-located alive `ship`.
 pub fn encode_game_state_for_ship(
     state: &GameState,
     ship: &Ship,
@@ -278,6 +299,7 @@ pub fn encode_game_state_for_ship(
     // Rocks
     let sight_rocks = state.thresh.sight_rocks;
     let mut nearest_rock = f64::INFINITY;
+    let mut nearest_small_rock = f64::INFINITY;
     let rocks = state.rocks.as_slice();
 
     if let Some(b) = bands {
@@ -306,6 +328,7 @@ pub fn encode_game_state_for_ship(
                     scale,
                     inv_rr,
                     &mut nearest_rock,
+                    &mut nearest_small_rock,
                 );
             }
         }
@@ -344,6 +367,7 @@ pub fn encode_game_state_for_ship(
                             scale,
                             inv_rr,
                             &mut nearest_rock,
+                            &mut nearest_small_rock,
                         );
                     }
                     if (mask & 2) != 0 {
@@ -358,6 +382,7 @@ pub fn encode_game_state_for_ship(
                             scale,
                             inv_rr,
                             &mut nearest_rock,
+                            &mut nearest_small_rock,
                         );
                     }
                 }
@@ -377,6 +402,7 @@ pub fn encode_game_state_for_ship(
                     scale,
                     inv_rr,
                     &mut nearest_rock,
+                    &mut nearest_small_rock,
                 );
             }
             i += 1;
@@ -385,12 +411,14 @@ pub fn encode_game_state_for_ship(
 
     // Other ships
     let sight_ships = state.thresh.sight_ships;
+    let threat_range = state.thresh.gun_range;
     let mut nearest_ship = f64::INFINITY;
     for other in &state.ships {
         if other.id == ship.id {
             continue;
         }
-        if sx * other.x + sy * other.y + sz * other.z <= sight_ships {
+        let dot = sx * other.x + sy * other.y + sz * other.z;
+        if dot <= sight_ships {
             continue;
         }
         if !state.can_be_hit(other) {
@@ -438,6 +466,21 @@ pub fn encode_game_state_for_ship(
         }
         if on_target > inputs[INPUT_SHIP_SIGHT + 1] {
             inputs[INPUT_SHIP_SIGHT + 1] = on_target;
+        }
+        if dot >= threat_range {
+            let enemy_axes = get_ship_axes(other.orientation, other.yaw);
+            let dx = sx - other.x;
+            let dy = sy - other.y;
+            let dz = sz - other.z;
+            let enemy_ahead =
+                dx * enemy_axes.forward_x + dy * enemy_axes.forward_y + dz * enemy_axes.forward_z;
+            let enemy_right =
+                dx * enemy_axes.right_x + dy * enemy_axes.right_y + dz * enemy_axes.right_z;
+            let enemy_miss_angle = enemy_right.atan2(enemy_ahead).abs();
+            let threat = (1.0 - enemy_miss_angle / THREAT_AIM_WIDTH).clamp(0.0, 1.0);
+            if threat > inputs[INPUT_THREAT_AIM] {
+                inputs[INPUT_THREAT_AIM] = threat;
+            }
         }
     }
 

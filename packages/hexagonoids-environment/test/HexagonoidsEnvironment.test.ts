@@ -66,7 +66,7 @@ describe('HexagonoidsEnvironment', () => {
   it('flies another game each time, also in a training session', () => {
     // A session gives each evaluation a seed that another random number generator made.
     const rng = createRNG(createRNG('session').derive('evaluation').toSeed())
-    // An agent looks at every third step. Nothing hits a ship that early.
+    // An agent looks at every 33 ms step (DECISION_PERIOD = 30). Nothing hits a ship that early.
     const looks = 30
     const seen: number[] = []
     const watcher: StaticExecutor = {
@@ -76,7 +76,7 @@ describe('HexagonoidsEnvironment', () => {
       },
       forwardBatch: () => [],
     }
-    new HexagonoidsEnvironment({ games: 8, maxTicks: looks * 3 }).evaluate(
+    new HexagonoidsEnvironment({ games: 8, maxTicks: looks }).evaluate(
       watcher,
       {
         rng,

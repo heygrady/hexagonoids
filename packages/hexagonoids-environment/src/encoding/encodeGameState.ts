@@ -1,4 +1,5 @@
 import {
+  ARENA_GUN_RANGE,
   BULLET_RADIUS,
   BULLET_TRAVEL_DISTANCE,
   canBeHit,
@@ -11,6 +12,7 @@ import {
   ROCK_LARGE_RADIUS,
   ROCK_MEDIUM_RADIUS,
   ROCK_SMALL_RADIUS,
+  ROCK_SMALL_SIZE,
 } from '@heygrady/hexagonoids-engine'
 
 import { INPUT_COUNT, INPUTS } from './layout.js'
@@ -36,10 +38,16 @@ const ROCK_RANGE = Math.sin(BULLET_TRAVEL_DISTANCE)
 /** Ships are few, and a hunter has to know which way to go. So it is a quarter of the way round Home for them. */
 const SHIP_RANGE = 1
 
+/** How tightly an enemy ship's nose must point at us to count as threat aim (15 degrees). */
+const THREAT_AIM_WIDTH = Math.PI / 12
+
+const clamp01 = (value: number): number => Math.min(Math.max(value, 0), 1)
+
 /** What is further away than this is not seen: the cosines. The sheet shows only this side of a globe. */
 const sightOn = perWorld((world) => ({
   rocks: closenessOn(world, SIGHT_ANGLE),
   ships: world.stretch < 1 ? closenessOn(world, Math.PI / 2) : 0,
+  threatRange: closenessOn(world, ARENA_GUN_RANGE),
 }))
 
 /** The size of a bullet in radians of Home. */
@@ -74,7 +82,7 @@ function createWatch(
   sightStart: number,
   range: number,
   aimsOff: number
-): (thing: Sighting) => void {
+): (thing: Sighting) => { distance: number; turn: number; onTarget: number } {
   let nearest = Number.POSITIVE_INFINITY
   return (thing) => {
     const distance = distanceTo(thing)
@@ -88,6 +96,7 @@ function createWatch(
       inputs[sightStart] = turn
     }
     inputs[sightStart + 1] = Math.max(inputs[sightStart + 1] ?? 0, onTarget)
+    return { distance, turn, onTarget }
   }
 }
 
@@ -136,9 +145,22 @@ export function encodeGameState(
     ROCK_RANGE,
     0
   )
+  let nearestSmallRock = Number.POSITIVE_INFINITY
   for (const rock of state.rocks.values()) {
     if (x * rock.x + y * rock.y + z * rock.z < sightEnd.rocks) continue
-    watchRock(sight(rock, ROCK_ANGLES[rock.size], ship, axes, scale, seen))
+    const { distance, turn, onTarget } = watchRock(
+      sight(rock, ROCK_ANGLES[rock.size], ship, axes, scale, seen)
+    )
+    if (rock.size === ROCK_SMALL_SIZE) {
+      if (distance < nearestSmallRock) {
+        nearestSmallRock = distance
+        inputs[INPUTS.smallRockSight] = turn
+      }
+      inputs[INPUTS.smallRockSight + 1] = Math.max(
+        inputs[INPUTS.smallRockSight + 1] ?? 0,
+        onTarget
+      )
+    }
   }
 
   const watchShip = createWatch(
@@ -151,8 +173,26 @@ export function encodeGameState(
   for (const other of state.ships.values()) {
     // One that has just come back blinks, and nothing can hit it.
     if (other.id === shipId || !canBeHit(state, other)) continue
-    if (x * other.x + y * other.y + z * other.z <= sightEnd.ships) continue
+    const dot = x * other.x + y * other.y + z * other.z
+    if (dot <= sightEnd.ships) continue
     watchShip(sight(other, SHIP_ANGLE, ship, axes, scale, seen))
+    if (dot >= sightEnd.threatRange) {
+      const enemyAxes = getShipAxes(other)
+      const dx = x - other.x
+      const dy = y - other.y
+      const dz = z - other.z
+      const enemyAhead =
+        dx * enemyAxes.forwardX +
+        dy * enemyAxes.forwardY +
+        dz * enemyAxes.forwardZ
+      const enemyRight =
+        dx * enemyAxes.rightX + dy * enemyAxes.rightY + dz * enemyAxes.rightZ
+      const enemyMissAngle = Math.abs(Math.atan2(enemyRight, enemyAhead))
+      const threat = clamp01(1 - enemyMissAngle / THREAT_AIM_WIDTH)
+      if (threat > (inputs[INPUTS.threatAim] ?? 0)) {
+        inputs[INPUTS.threatAim] = threat
+      }
+    }
   }
 
   for (const bullet of state.bullets.values()) {

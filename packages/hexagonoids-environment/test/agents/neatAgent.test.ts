@@ -58,8 +58,8 @@ describe('neatAgent', () => {
     expect(inputs.some((value) => value !== 0)).toBe(true)
   })
 
-  it('decides ten times a second, and its keys follow one decision later', () => {
-    const { state, engine } = setupGame('slow-hands')
+  it('decides every 33 ms engine tick and applies keys immediately with zero lag', () => {
+    const { state, engine } = setupGame('responsive-hands')
     let looks = 0
     const forward = () => {
       looks++
@@ -78,9 +78,9 @@ describe('neatAgent', () => {
       fire.push(keys.fire)
       engine.tick({ [PLAYER_ID]: keys }, 33)
     }
-    expect(looks).toBe(10)
-    // The second look is at step 3, and the third one presses.
-    expect(fire.indexOf(true)).toBe(6)
+    expect(looks).toBe(30)
+    // The second look is at step 1, and it presses immediately.
+    expect(fire.indexOf(true)).toBe(1)
   })
 
   it('lets go of the keys when it gets a new ship', () => {

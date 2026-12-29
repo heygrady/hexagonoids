@@ -17,9 +17,13 @@ export const INPUTS = {
   shipSight: 4 + 3 * DIRECTION_COUNT,
   /** Remaining burst reserve for the player's gun (0 to 1). */
   burst: 6 + 3 * DIRECTION_COUNT,
+  /** Where to aim at small rocks (fuel): how far to turn, and whether a shot would hit. */
+  smallRockSight: 7 + 3 * DIRECTION_COUNT,
+  /** Max alignment of a visible enemy ship's nose toward our ship within gun range (0 to 1). */
+  threatAim: 9 + 3 * DIRECTION_COUNT,
 } as const
 
-export const INPUT_COUNT = 7 + 3 * DIRECTION_COUNT
+export const INPUT_COUNT = 10 + 3 * DIRECTION_COUNT
 
 /** Thrust, fire, left and right. */
 export const OUTPUT_COUNT = 4

@@ -23,7 +23,7 @@ pub fn matches_aim_mode(aim_mode: u8, is_ship: bool) -> bool {
     }
 }
 
-pub const DECISION_PERIOD: f64 = 95.0;
+pub const DECISION_PERIOD: f64 = 30.0;
 pub const SHOT_PAUSE: f64 = 0.0;
 pub const AIM_ERROR: f64 = 0.0;
 pub const AIM_PERIOD: f64 = 600.0;
@@ -78,7 +78,6 @@ impl NeatPilotState {
         }
 
         self.decides_at = state.now + DECISION_PERIOD;
-        self.pressed = self.next;
         if AIM_ERROR > 0.0 && state.now >= self.aims_again_at {
             self.aims_off = (rng.gen() - rng.gen()) * AIM_ERROR;
             self.aims_again_at = state.now + AIM_PERIOD;
@@ -89,14 +88,16 @@ impl NeatPilotState {
             inputs_buf.fill(0.0);
         }
         vm.execute_compiled(inputs_buf, outputs_buf);
-        self.next = decode_outputs(outputs_buf);
-        if self.next.fire {
+        let mut keys = decode_outputs(outputs_buf);
+        if keys.fire {
             if state.now < self.fires_at {
-                self.next.fire = false;
+                keys.fire = false;
             } else {
                 self.fires_at = state.now + SHOT_PAUSE;
             }
         }
+        self.pressed = keys;
+        self.next = keys;
         self.pressed
     }
 

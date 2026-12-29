@@ -424,11 +424,23 @@ pub fn simulate_fly_together_refs(
         );
         for &ev in &events {
             if let StepEvent::ScoreChanged { player_id, points } = ev {
+                let is_ship = points == ARENA_KILL_VALUE;
+                if aim_mode > 0 && matches_aim_mode(aim_mode, is_ship) {
+                    if let Some(lb) = look_back.as_mut() {
+                        if let Some(ship_id) =
+                            state.find_player(player_id).and_then(|p| p.ship_id)
+                        {
+                            if let Some(ev_ref) = lb.record_event(ship_id) {
+                                aim_moments.push(ev_ref);
+                            }
+                        }
+                    }
+                }
                 if let Some(l) = landed.iter().find(|l| l.player_id == player_id) {
                     let m = &mut results[l.pilot_idx][l.flight_slot];
                     m.score += points;
                     m.hits.push(Hit {
-                        is_ship: points == ARENA_KILL_VALUE,
+                        is_ship,
                         points,
                         speed: l.last_speed,
                     });
