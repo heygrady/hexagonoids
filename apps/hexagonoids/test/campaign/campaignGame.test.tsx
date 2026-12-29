@@ -131,9 +131,9 @@ it('goes from world to world, each full of rocks and pilots from the first one o
   arrive()
   seen.push([state.world.id, state.players.size - 1, state.globeRocks])
   expect(seen).toEqual([
-    ['pale', 8, ROCKS.high],
-    ['rust', 9, ROCKS.high],
-    ['haze', 10, ROCKS.high],
+    ['pale', 4, ROCKS.high],
+    ['rust', 8, ROCKS.high],
+    ['haze', 15, ROCKS.high],
   ])
   expect(texts[0]).toContain('You won 3 of 3. Pale is open in the Arena')
   expect(texts[1]).toContain('You won 2 of 3. Rust is open in the Arena')
@@ -198,6 +198,7 @@ it('takes other rocks in the middle of a campaign, and keeps what is won', async
   const rocks = () => screen.getByRole('spinbutton', { name: 'Rocks' })
   expect(rocks()).toHaveAttribute('aria-valuetext', 'High')
   press('ArrowDown')
+  press('ArrowDown')
   press('ArrowRight')
   expect(rocks()).toHaveAttribute('aria-valuetext', 'Max')
   click('Play')
@@ -228,7 +229,7 @@ it('starts over only on a second press', async () => {
   expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
   // The keys still find a row.
   press('ArrowDown')
-  expect(document.activeElement?.textContent).toMatch(/Play|Rocks|Back/)
+  expect(document.activeElement?.textContent).toMatch(/Play|Ships|Rocks|Back/)
 })
 
 it('opens each world in the arena once, for ever', async () => {
