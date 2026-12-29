@@ -2,6 +2,8 @@ import {
   createEnvironment,
   createWasmRunner,
   setAcceleratedRunner,
+  setWasmSimulationRuntime,
+  WasmGameRuntime,
 } from '@heygrady/hexagonoids-environment'
 import { serveWorker } from '@neat-evolution/evolution-session'
 import { algorithms } from '@neat-evolution/evolution-session/algorithms'
@@ -14,7 +16,9 @@ async function start() {
       `Failed to load /wasm/hexagonoids_wasm.wasm (${response.status} ${response.statusText})`
     )
   }
-  setAcceleratedRunner(await createWasmRunner(await response.arrayBuffer()))
+  const wasmBytes = await response.arrayBuffer()
+  setAcceleratedRunner(await createWasmRunner(wasmBytes))
+  setWasmSimulationRuntime(await WasmGameRuntime.create(wasmBytes))
   serveWorker({ algorithms: Object.values(algorithms), createEnvironment })
 }
 

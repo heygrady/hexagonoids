@@ -4,6 +4,8 @@ import {
   GOAL_NAMES,
   type GoalName,
   setAcceleratedRunner,
+  setWasmSimulationRuntime,
+  WasmGameRuntime,
 } from '@heygrady/hexagonoids-environment'
 import { recordToPage } from '@heygrady/telemetry'
 import {
@@ -169,7 +171,9 @@ async function start() {
       `Failed to load /wasm/hexagonoids_wasm.wasm (${wasmResponse.status} ${wasmResponse.statusText})`
     )
   }
-  setAcceleratedRunner(await createWasmRunner(await wasmResponse.arrayBuffer()))
+  const wasmBytes = await wasmResponse.arrayBuffer()
+  setAcceleratedRunner(await createWasmRunner(wasmBytes))
+  setWasmSimulationRuntime(await WasmGameRuntime.create(wasmBytes))
   if (import.meta.env.TELEMETRY) recordToPage()
   servePopulations(Object.fromEntries(sessions))
 }

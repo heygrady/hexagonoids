@@ -17,6 +17,9 @@ import {
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
+  doNothingAgent,
+  setWasmSimulationRuntime,
+  simulateGame,
   WASM_PLAYER_STRIDE,
   WASM_ROCK_STRIDE,
   WASM_SHIP_STRIDE,
@@ -452,6 +455,26 @@ describe.skipIf(!HAS_WASM)(
         expect(wasm.getHeader().now).toBeCloseTo(200 * 33, 6)
       } finally {
         wasm.dispose()
+      }
+    })
+
+    it('runs simulateGame using a WasmGameRuntime registered from ArrayBuffer (worker path)', async () => {
+      const raw = readFileSync(WASM_PATH)
+      const buffer = raw.buffer.slice(
+        raw.byteOffset,
+        raw.byteOffset + raw.byteLength
+      )
+      const runtime = await WasmGameRuntime.create(buffer)
+      setWasmSimulationRuntime(runtime)
+      try {
+        const result = simulateGame(
+          doNothingAgent,
+          { maxTicks: 20, dtMs: 33 },
+          'worker-buffer-test'
+        )
+        expect(result.timeAlive).toBeGreaterThan(0)
+      } finally {
+        setWasmSimulationRuntime(null)
       }
     })
   }

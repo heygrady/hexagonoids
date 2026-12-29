@@ -18,6 +18,7 @@ import {
   HOME,
 } from '@heygrady/hexagonoids-engine'
 import {
+  setWasmSimulationRuntime,
   type WasmCollisionKind,
   type WasmGameEvent,
   type WasmGameHandle,
@@ -131,6 +132,7 @@ export function preloadWasmGameRuntime(
   const bytes = tryLoadWasmBytesInNode()
   if (bytes !== null) {
     cachedRuntime = WasmGameRuntime.createSync(bytes)
+    setWasmSimulationRuntime(cachedRuntime)
     return Promise.resolve(cachedRuntime)
   }
 
@@ -144,6 +146,7 @@ export function preloadWasmGameRuntime(
       const buffer = await response.arrayBuffer()
       const rt = await WasmGameRuntime.create(buffer)
       cachedRuntime = rt
+      setWasmSimulationRuntime(rt)
       return rt
     })
     .catch((err) => {
@@ -155,6 +158,7 @@ export function preloadWasmGameRuntime(
 
 export function setWasmGameRuntime(runtime: WasmGameRuntime | null): void {
   cachedRuntime = runtime
+  setWasmSimulationRuntime(runtime)
   pendingRuntime = null
 }
 
