@@ -3,6 +3,7 @@ import type { RNG } from '@neat-evolution/utils'
 import { destroyBullet } from '../bullet/bulletActions.js'
 import {
   ARENA_KILL_VALUE,
+  BURST_SHIP_KILL_GAIN,
   BURST_SMALL_ROCK_GAIN,
   ROCK_SMALL_SIZE,
 } from '../constants.js'
@@ -114,6 +115,12 @@ export function handleCollisions(
         processedShips.add(shipId)
 
         scoreForBullet(state, bullet, ARENA_KILL_VALUE, hooks)
+        if (state.endedAt === null) {
+          const shooter = state.players.get(bullet.playerId)
+          if (shooter != null) {
+            shooter.burst = Math.min(1, shooter.burst + BURST_SHIP_KILL_GAIN)
+          }
+        }
         hooks?.onCollision?.(pair.a, pair.b, pair.type)
         destroyBullet(state, bulletId)
         crash(state, ship, hooks)

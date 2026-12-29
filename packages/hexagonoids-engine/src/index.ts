@@ -44,11 +44,11 @@ export {
   BULLET_RADIUS,
   BULLET_SPEED,
   BULLET_TRAVEL_DISTANCE,
-  BURST_COOLDOWN_EMPTY,
-  BURST_COOLDOWN_FULL,
-  BURST_COOLDOWN_Q1,
-  BURST_COOLDOWN_Q2,
-  BURST_COOLDOWN_Q3,
+  BURST_PAUSE_EMPTY,
+  BURST_PAUSE_Q1,
+  BURST_PAUSE_Q2,
+  BURST_PAUSE_Q3,
+  BURST_SHIP_KILL_GAIN,
   BURST_SHOT_COST,
   BURST_SMALL_ROCK_GAIN,
   FIRE_COOLDOWN,
@@ -165,7 +165,8 @@ export {
 } from './features/engine/rock/globeRocks.js'
 // Ship — actions & setters
 export {
-  burstCooldownMs,
+  burstPauseMs,
+  burstShotLimit,
   destroyShip,
   fireBullet,
   spawnShip,

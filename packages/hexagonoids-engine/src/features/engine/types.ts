@@ -132,6 +132,12 @@ export interface PlayerState {
   /** Burst reserve fuel in [0, 1], drained by firing and refilled by destroying small rocks. */
   burst: number
 
+  /** Shots fired in the current burst since the last pause or tier reset. */
+  burstShots: number
+
+  /** Required wait (ms) after `ship.firedAt` before the next shot can fire. */
+  fireWait: number
+
   /** ID of the player's ship */
   shipId: string | null
 

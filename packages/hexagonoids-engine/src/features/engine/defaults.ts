@@ -1,4 +1,5 @@
 import {
+  FIRE_COOLDOWN,
   GLOBE_ROCKS,
   PLAYER_STARTING_LIVES,
   ROCK_LARGE_SIZE,
@@ -67,6 +68,8 @@ export const defaultPlayerState: Omit<PlayerState, 'id'> = {
   roundPoints: 0,
   lives: PLAYER_STARTING_LIVES,
   burst: 1,
+  burstShots: 0,
+  fireWait: FIRE_COOLDOWN,
   shipId: null,
   startedAt: null,
   diedAt: null,

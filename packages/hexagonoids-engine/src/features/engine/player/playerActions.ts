@@ -1,6 +1,7 @@
 import type { RNG } from '@neat-evolution/utils'
 import {
   ARENA_RETURN_PERIOD,
+  FIRE_COOLDOWN,
   PLAYER_STARTING_LIVES,
   SHIP_REGENERATION_WAIT_PERIOD,
 } from '../constants.js'
@@ -30,6 +31,8 @@ export function startPlayer(game: GameState, playerId: string, rng: RNG): void {
     alive: true,
     lives: PLAYER_STARTING_LIVES,
     burst: 1,
+    burstShots: 0,
+    fireWait: FIRE_COOLDOWN,
     score: 0,
     roundPoints: 0,
     startedAt: game.now,
@@ -114,6 +117,8 @@ export function regeneratePlayer(
   player.alive = true
   player.regeneratedAt = game.now
   player.burst = 1
+  player.burstShots = 0
+  player.fireWait = FIRE_COOLDOWN
   decrementLives(player)
 
   // Spawn at provided position, or fall back to random

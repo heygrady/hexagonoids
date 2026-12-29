@@ -122,8 +122,8 @@ describe('neatAgent', () => {
       }
       return firedAt.size
     }
-    // 3.3 seconds. Burst Reserve slows the gun from 125 ms to 260 ms as it drains.
-    expect(shots(0)).toBeGreaterThanOrEqual(15)
+    // 3.3 seconds. Burst Reserve runs fixed 150 ms spray above 75%, then tiered bursts with pauses.
+    expect(shots(0)).toBeGreaterThanOrEqual(12)
     expect(shots(580)).toBe(6)
   })
 
@@ -138,8 +138,8 @@ describe('neatAgent', () => {
     }
     const firedAt: number[] = []
     let lastFiredAt: number | null = null
-    // 5 seconds of holding the trigger down: 18 shots drain the reserve, then 750ms empty shots continue.
-    for (let i = 0; i < 152; i++) {
+    // ~8 seconds of holding the trigger down: 18 shots drain the reserve across all burst tiers, then 750ms empty shots continue.
+    for (let i = 0; i < 240; i++) {
       engine.tick({ [PLAYER_ID]: agent(state, PLAYER_ID, context) }, 33)
       for (const ship of state.ships.values()) {
         if (ship.firedAt != null && ship.firedAt !== lastFiredAt) {

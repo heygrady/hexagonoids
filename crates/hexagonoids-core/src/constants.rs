@@ -17,11 +17,11 @@ pub const FRICTION_COEFFICIENT: f64 = 0.35;
 pub const FIRE_COOLDOWN: f64 = 150.0;
 pub const BURST_SHOT_COST: f64 = 0.05555555555555555;
 pub const BURST_SMALL_ROCK_GAIN: f64 = 0.25;
-pub const BURST_COOLDOWN_EMPTY: f64 = 750.0;
-pub const BURST_COOLDOWN_Q1: f64 = 260.0;
-pub const BURST_COOLDOWN_Q2: f64 = 200.0;
-pub const BURST_COOLDOWN_Q3: f64 = 160.0;
-pub const BURST_COOLDOWN_FULL: f64 = 125.0;
+pub const BURST_SHIP_KILL_GAIN: f64 = 0.4;
+pub const BURST_PAUSE_EMPTY: f64 = 750.0;
+pub const BURST_PAUSE_Q1: f64 = 650.0;
+pub const BURST_PAUSE_Q2: f64 = 550.0;
+pub const BURST_PAUSE_Q3: f64 = 500.0;
 pub const BULLET_SPEED: f64 = 0.3141592653589793;
 pub const BULLET_LIFETIME: f64 = 900.0;
 pub const GUN_DISTANCE: f64 = 0.017453292519943295;
@@ -86,17 +86,30 @@ pub const MOVING_SPEED: f64 = 0.2;
 pub const LEARNING_SPEED: f64 = 0.5;
 
 #[inline]
-pub fn burst_cooldown_ms(burst: f64) -> f64 {
-    if burst <= 0.0 {
-        BURST_COOLDOWN_EMPTY
-    } else if burst <= 0.25 {
-        BURST_COOLDOWN_Q1
-    } else if burst <= 0.5 {
-        BURST_COOLDOWN_Q2
-    } else if burst <= 0.75 {
-        BURST_COOLDOWN_Q3
+pub fn burst_shot_limit(burst: f64) -> u32 {
+    if burst > 0.75 {
+        0
+    } else if burst > 0.5 {
+        3
+    } else if burst > 0.25 {
+        2
     } else {
-        BURST_COOLDOWN_FULL
+        1
+    }
+}
+
+#[inline]
+pub fn burst_pause_ms(burst: f64) -> f64 {
+    if burst > 0.75 {
+        FIRE_COOLDOWN
+    } else if burst > 0.5 {
+        BURST_PAUSE_Q3
+    } else if burst > 0.25 {
+        BURST_PAUSE_Q2
+    } else if burst > 0.0 {
+        BURST_PAUSE_Q1
+    } else {
+        BURST_PAUSE_EMPTY
     }
 }
 

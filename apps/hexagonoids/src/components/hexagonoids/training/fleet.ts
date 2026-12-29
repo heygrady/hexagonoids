@@ -25,7 +25,7 @@ export type FleetProgress = Partial<
 >
 
 /**
- * How far some of the populations are, all together. Undefined until there are pilots of each of them.
+ * How far some of the populations are, all together. Undefined until at least one has trained.
  *
  * Several worlds can have begun as copies of one population on Home. Its generations count once.
  */
@@ -34,8 +34,7 @@ export function together(
   populations: readonly PopulationId[]
 ): Progress | undefined {
   const all = populations.map((id) => fleet[id]).filter((p) => p !== undefined)
-  // With only some of them, both numbers would jump when the others come in.
-  if (all.length === 0 || all.length < populations.length) return undefined
+  if (all.length === 0) return undefined
   const inherited = new Map<string, number>()
   let generations = 0
   for (const { generations: number, origin } of all) {
@@ -49,7 +48,7 @@ export function together(
   const averages = all.flatMap(({ average }) => average ?? [])
   return {
     generations,
-    average: averages.length < all.length ? undefined : mean(averages),
+    average: averages.length > 0 ? mean(averages) : undefined,
   }
 }
 

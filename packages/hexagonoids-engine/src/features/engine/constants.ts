@@ -47,12 +47,14 @@ export const BURST_SHOT_COST = 1 / 18
 /** Burst reserve replenished when destroying a small rock (25% = 1 HUD quarter-tick). */
 export const BURST_SMALL_ROCK_GAIN = 0.25
 
-/** Fire cooldown tiers (ms) by remaining burst reserve. */
-export const BURST_COOLDOWN_EMPTY = 750
-export const BURST_COOLDOWN_Q1 = 260
-export const BURST_COOLDOWN_Q2 = 200
-export const BURST_COOLDOWN_Q3 = 160
-export const BURST_COOLDOWN_FULL = 125
+/** Burst reserve replenished when destroying an enemy ship (40% = big reward in the food chain). */
+export const BURST_SHIP_KILL_GAIN = 0.4
+
+/** Pause (ms) after a burst completes at each burst reserve tier. */
+export const BURST_PAUSE_EMPTY = 750
+export const BURST_PAUSE_Q1 = 650
+export const BURST_PAUSE_Q2 = 550
+export const BURST_PAUSE_Q3 = 500
 
 /** Bullet speed in radians per second. The ship's own velocity comes on top. */
 export const BULLET_SPEED = MAX_SPEED
