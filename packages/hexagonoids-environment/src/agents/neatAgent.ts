@@ -31,17 +31,12 @@ export interface Hands {
 }
 
 /**
- * The hands of every agent, in training and in the game. Controlled 3-shot bursts with a heat
- * cooldown keep firing intentional while still feeling lively in the arena.
+ * The hands of every agent, in training and in the game. The engine's Burst Reserve governs
+ * everyone's gun equally, and agents aim without an artificial blindfold.
  */
 export const PILOT_HANDS: Hands = {
-  shotPause: 200,
-  aimError: (6 / 180) * Math.PI,
-  gunHeat: {
-    heatPerShot: 0.34,
-    coolPerSec: 0.35,
-    overheatRelease: 0.4,
-  },
+  shotPause: 0,
+  aimError: 0,
 }
 
 /** Milliseconds that a pilot's aim is off in the same way. */
@@ -92,7 +87,7 @@ function getMemory(memory: Record<string, unknown>): NeatMemory {
 /**
  * Lets a network fly, with hands about as slow as a person's. `context.executor` is the network.
  *
- * Ten times a second it looks at the game (30 numbers, see `docs/encoding.md`) and decides which keys should be
+ * Ten times a second it looks at the game (31 numbers, see `docs/encoding.md`) and decides which keys should be
  * down. The keys follow one decision later, 100 to 165 ms after the look. Training, observe mode and the arena all
  * use this, so an agent flies with the hands that it learned with.
  */

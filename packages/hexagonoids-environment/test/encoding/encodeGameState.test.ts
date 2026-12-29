@@ -2,7 +2,7 @@ import { unitPointToQuaternion } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
-import { INPUT_COUNT } from '../../src/encoding/layout.js'
+import { INPUT_COUNT, INPUTS } from '../../src/encoding/layout.js'
 import {
   flyFar,
   getShip,
@@ -15,11 +15,13 @@ import {
 const nothing = new Array<number>(INPUT_COUNT).fill(0)
 
 describe('encodeGameState', () => {
-  it('is all 0 for a still ship with nothing around', () => {
+  it('is all 0 except full burst for a still ship with nothing around', () => {
     const engine = startFlight('calm')
     const inputs = encodeGameState(engine.state, PLAYER_ID)
-    expect(inputs).toHaveLength(30)
-    expect(inputs.map(Math.abs)).toEqual(nothing)
+    expect(inputs).toHaveLength(INPUT_COUNT)
+    const expected = [...nothing]
+    expected[INPUTS.burst] = 1
+    expect(inputs.map(Math.abs)).toEqual(expected)
   })
 
   it('is all 0 without a ship', () => {

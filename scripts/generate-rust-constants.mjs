@@ -26,6 +26,13 @@ const F64_CONSTANTS = [
   'ACCELERATION_RATE',
   'FRICTION_COEFFICIENT',
   'FIRE_COOLDOWN',
+  'BURST_SHOT_COST',
+  'BURST_SMALL_ROCK_GAIN',
+  'BURST_COOLDOWN_EMPTY',
+  'BURST_COOLDOWN_Q1',
+  'BURST_COOLDOWN_Q2',
+  'BURST_COOLDOWN_Q3',
+  'BURST_COOLDOWN_FULL',
   'BULLET_SPEED',
   'BULLET_LIFETIME',
   'GUN_DISTANCE',
@@ -116,11 +123,27 @@ pub const INPUT_SHIPS: usize = 2 + DIRECTION_COUNT;
 pub const INPUT_DANGER: usize = 2 + 2 * DIRECTION_COUNT;
 pub const INPUT_ROCK_SIGHT: usize = 2 + 3 * DIRECTION_COUNT;
 pub const INPUT_SHIP_SIGHT: usize = 4 + 3 * DIRECTION_COUNT;
-pub const INPUT_COUNT: usize = 6 + 3 * DIRECTION_COUNT; // 30
+pub const INPUT_BURST: usize = 6 + 3 * DIRECTION_COUNT;
+pub const INPUT_COUNT: usize = 7 + 3 * DIRECTION_COUNT; // 31
 pub const OUTPUT_COUNT: usize = 4;
 pub const ACTIVATION_THRESHOLD: f64 = 0.5;
 pub const MOVING_SPEED: f64 = 0.2;
 pub const LEARNING_SPEED: f64 = 0.5;
+
+#[inline]
+pub fn burst_cooldown_ms(burst: f64) -> f64 {
+    if burst <= 0.0 {
+        BURST_COOLDOWN_EMPTY
+    } else if burst <= 0.25 {
+        BURST_COOLDOWN_Q1
+    } else if burst <= 0.5 {
+        BURST_COOLDOWN_Q2
+    } else if burst <= 0.75 {
+        BURST_COOLDOWN_Q3
+    } else {
+        BURST_COOLDOWN_FULL
+    }
+}
 
 #[inline]
 pub fn rock_speed_for_size(size: u8) -> f64 {

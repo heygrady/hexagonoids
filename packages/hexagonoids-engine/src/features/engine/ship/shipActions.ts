@@ -39,6 +39,10 @@ export function spawnShip(
     angularVelocity: Vector3.Zero(),
   }
   game.ships.set(id, ship)
+  const player = game.players.get(playerId)
+  if (player != null) {
+    player.burst = 1
+  }
   return ship
 }
 

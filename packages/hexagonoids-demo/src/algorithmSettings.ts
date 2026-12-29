@@ -35,6 +35,7 @@ const HEXAGONOIDS_INPUTS: Point[] = (() => {
     [0, 0.6 * 0.75], // rock: on target
     [0, 0.8 * 0.75], // ship: turn
     [0, 1.0 * 0.75], // ship: on target
+    [0.5, -1 * 0.75], // burst reserve
   ]
 })()
 
@@ -46,9 +47,9 @@ const HEXAGONOIDS_OUTPUTS: Point[] = [
   [1, 0], // right
 ]
 
-/** Grouped substrate planes for DES-HyperNEAT: speed, rocks, ships, danger, sights. */
+/** Grouped substrate planes for DES-HyperNEAT: ship state (speed + burst), rocks, ships, danger, sights. */
 const HEXAGONOIDS_INPUT_GROUPS: Point[][] = [
-  HEXAGONOIDS_INPUTS.slice(0, 2),
+  [...HEXAGONOIDS_INPUTS.slice(0, 2), ...HEXAGONOIDS_INPUTS.slice(30, 31)],
   HEXAGONOIDS_INPUTS.slice(2, 10),
   HEXAGONOIDS_INPUTS.slice(10, 18),
   HEXAGONOIDS_INPUTS.slice(18, 26),

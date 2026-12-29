@@ -15,9 +15,11 @@ export const INPUTS = {
   rockSight: 2 + 3 * DIRECTION_COUNT,
   /** The same for ships. */
   shipSight: 4 + 3 * DIRECTION_COUNT,
+  /** Remaining burst reserve for the player's gun (0 to 1). */
+  burst: 6 + 3 * DIRECTION_COUNT,
 } as const
 
-export const INPUT_COUNT = 6 + 3 * DIRECTION_COUNT
+export const INPUT_COUNT = 7 + 3 * DIRECTION_COUNT
 
 /** Thrust, fire, left and right. */
 export const OUTPUT_COUNT = 4

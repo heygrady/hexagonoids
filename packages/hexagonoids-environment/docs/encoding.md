@@ -1,6 +1,6 @@
 # What an agent sees and does
 
-An agent is a small neural network. Ten times a second it gets 30 numbers about the game and answers with
+An agent is a small neural network. Ten times a second it gets 31 numbers about the game and answers with
 four. The code is in `src/encoding/`, and `layout.ts` says where each number is. Agents are trained
 and scored at a fixed 33 ms per tick (`dtMs`), close to the engine's longest allowed step.
 
@@ -50,6 +50,7 @@ let a ship fly, and check that the numbers agree with what happened.
 | `18`–`25`  | **danger:** how soon something hits the ship, for each of 8 directions    | 0 to 1  |
 | `26`, `27` | **sights for rocks:** how far to turn, and whether a shot fired now hits  | −1 to 1 |
 | `28`, `29` | **sights for ships:** the same                                            | −1 to 1 |
+| `30`       | **burst:** remaining burst reserve for the player's gun                   | 0 to 1  |
 
 In a game alone the numbers for other ships are all 0. So one network fits every mode.
 
@@ -80,8 +81,8 @@ learned with.
 
 - It looks and decides ten times a second (`DECISION_PERIOD`), and the keys follow one decision later, 100 to
   165 ms after the look.
-- It shoots at most once in 1.2 seconds, and its aim at a ship is up to 12° off, in the same way for 0.6 seconds
-  (`PILOT_HANDS`). With the ship's own trigger, four agents shoot down a person every few seconds.
+- It shoots using the engine's Burst Reserve directly (`shotPause: 0`, no `gunHeat`), and aims without an artificial
+  blindfold (`aimError: 0`, `PILOT_HANDS`). Every pilot and human shares the same gun rules.
 - When it gets a new ship, it lets go of all keys.
 
 ## Outputs
@@ -98,9 +99,10 @@ pressed, the stronger one wins. See `decodeOutputs.ts`.
   now the numbers say it.
 - **Few numbers.** Each input adds four links, and evolution has to find a weight for every one. With 30
   numbers, agents make more than twice the points for each ship in the same time
-  ([the study](../../../.devnotes/projects/03-hexagonoids-training/README.md)).
+  ([the study](../../../.devnotes/projects/03-hexagonoids-training/README.md)). Input `30` adds the gun's burst reserve
+  so pilots can pace shots with the same meter players see.
 - **Nothing depends on the last tick.**
-- **Left out on purpose:** the gun's cooldown and the lives left.
+- **Left out on purpose:** the lives left.
 
 ## Score
 

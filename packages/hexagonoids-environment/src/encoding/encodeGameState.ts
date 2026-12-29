@@ -105,9 +105,12 @@ export function encodeGameState(
   const inputs = reuse ?? new Array<number>(INPUT_COUNT)
   inputs.length = INPUT_COUNT
   inputs.fill(0)
-  const shipId = state.players.get(playerId)?.shipId
+  const player = state.players.get(playerId)
+  const shipId = player?.shipId
   const ship = shipId == null ? undefined : state.ships.get(shipId)
-  if (ship === undefined || !ship.alive) return inputs
+  if (player === undefined || ship === undefined || !ship.alive) return inputs
+
+  inputs[INPUTS.burst] = player.burst
 
   const axes = getShipAxes(ship)
   const seen = createSighting()

@@ -237,7 +237,7 @@ fn process_rock(
     }
 }
 
-/// Exact 30-float observation encoder for an already-located alive `ship`.
+/// Exact 31-float observation encoder for an already-located alive `ship`.
 pub fn encode_game_state_for_ship(
     state: &GameState,
     ship: &Ship,
@@ -249,6 +249,11 @@ pub fn encode_game_state_for_ship(
     if !ship.alive {
         return;
     }
+
+    inputs[INPUT_BURST] = state
+        .find_player(ship.player_id)
+        .map(|p| p.burst)
+        .unwrap_or(0.0);
 
     let axes = get_ship_axes(ship.orientation, ship.yaw);
     let stretch = state.world.stretch;
@@ -468,7 +473,7 @@ pub fn encode_game_state_for_ship(
     }
 }
 
-/// Exact 30-float observation encoder matching `encoding/encodeGameState.ts`,
+/// Exact 31-float observation encoder matching `encoding/encodeGameState.ts`,
 /// optionally accelerated by a prebuilt `RockBandIndex`.
 pub fn encode_game_state_with_bands(
     state: &GameState,
@@ -488,7 +493,7 @@ pub fn encode_game_state_with_bands(
     }
 }
 
-/// Exact 30-float observation encoder matching `encoding/encodeGameState.ts`.
+/// Exact 31-float observation encoder matching `encoding/encodeGameState.ts`.
 pub fn encode_game_state(
     state: &GameState,
     player_id: u32,

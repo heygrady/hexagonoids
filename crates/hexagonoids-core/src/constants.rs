@@ -15,6 +15,13 @@ pub const MAX_SPEED: f64 = 0.3141592653589793;
 pub const ACCELERATION_RATE: f64 = 0.48694686130641796;
 pub const FRICTION_COEFFICIENT: f64 = 0.35;
 pub const FIRE_COOLDOWN: f64 = 150.0;
+pub const BURST_SHOT_COST: f64 = 0.05555555555555555;
+pub const BURST_SMALL_ROCK_GAIN: f64 = 0.25;
+pub const BURST_COOLDOWN_EMPTY: f64 = 750.0;
+pub const BURST_COOLDOWN_Q1: f64 = 260.0;
+pub const BURST_COOLDOWN_Q2: f64 = 200.0;
+pub const BURST_COOLDOWN_Q3: f64 = 160.0;
+pub const BURST_COOLDOWN_FULL: f64 = 125.0;
 pub const BULLET_SPEED: f64 = 0.3141592653589793;
 pub const BULLET_LIFETIME: f64 = 900.0;
 pub const GUN_DISTANCE: f64 = 0.017453292519943295;
@@ -69,11 +76,27 @@ pub const INPUT_SHIPS: usize = 2 + DIRECTION_COUNT;
 pub const INPUT_DANGER: usize = 2 + 2 * DIRECTION_COUNT;
 pub const INPUT_ROCK_SIGHT: usize = 2 + 3 * DIRECTION_COUNT;
 pub const INPUT_SHIP_SIGHT: usize = 4 + 3 * DIRECTION_COUNT;
-pub const INPUT_COUNT: usize = 6 + 3 * DIRECTION_COUNT; // 30
+pub const INPUT_BURST: usize = 6 + 3 * DIRECTION_COUNT;
+pub const INPUT_COUNT: usize = 7 + 3 * DIRECTION_COUNT; // 31
 pub const OUTPUT_COUNT: usize = 4;
 pub const ACTIVATION_THRESHOLD: f64 = 0.5;
 pub const MOVING_SPEED: f64 = 0.2;
 pub const LEARNING_SPEED: f64 = 0.5;
+
+#[inline]
+pub fn burst_cooldown_ms(burst: f64) -> f64 {
+    if burst <= 0.0 {
+        BURST_COOLDOWN_EMPTY
+    } else if burst <= 0.25 {
+        BURST_COOLDOWN_Q1
+    } else if burst <= 0.5 {
+        BURST_COOLDOWN_Q2
+    } else if burst <= 0.75 {
+        BURST_COOLDOWN_Q3
+    } else {
+        BURST_COOLDOWN_FULL
+    }
+}
 
 #[inline]
 pub fn rock_speed_for_size(size: u8) -> f64 {

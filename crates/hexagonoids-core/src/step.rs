@@ -150,6 +150,9 @@ pub fn spawn_ship(state: &mut GameState, player_id: u32, point: Vec3) -> u32 {
         alive: true,
         fired_at: None,
     });
+    if let Some(p) = state.find_player_mut(player_id) {
+        p.burst = 1.0;
+    }
     id
 }
 
@@ -877,6 +880,9 @@ fn detect_and_handle_collisions(
                     if let Some(p) = state.find_player_mut(bullet.player_id) {
                         p.score += rock.value;
                         p.round_points += rock.value;
+                        if rock.size == ROCK_SMALL_SIZE {
+                            p.burst = (p.burst + BURST_SMALL_ROCK_GAIN).min(1.0);
+                        }
                         events.push(StepEvent::ScoreChanged {
                             player_id: bullet.player_id,
                             points: rock.value,
@@ -1046,11 +1052,17 @@ pub fn step_with_scratch_and_regen<F>(
 
         if input.fire {
             let fired_at = state.ships[s_idx].fired_at;
-            if state.elapsed(fired_at) >= FIRE_COOLDOWN {
+            let cooldown = burst_cooldown_ms(state.players[p_idx].burst);
+            if state.elapsed(fired_at) >= cooldown {
                 let ship_copy = state.ships[s_idx];
                 let afar = is_afar(state, is_opp, &ship_copy);
                 spawn_bullet(state, s_idx, afar);
                 state.ships[s_idx].fired_at = Some(state.now);
+                let cur_burst = state.players[p_idx].burst;
+                if cur_burst > 0.0 {
+                    let remaining = cur_burst - BURST_SHOT_COST;
+                    state.players[p_idx].burst = if remaining < 1e-9 { 0.0 } else { remaining };
+                }
             }
         }
     }

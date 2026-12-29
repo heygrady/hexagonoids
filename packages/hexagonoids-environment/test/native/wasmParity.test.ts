@@ -27,10 +27,15 @@ const WASM_PATH = resolve(
 const HAS_WASM = existsSync(WASM_PATH)
 
 function makeTestExecutor(seedIndex: number) {
-  // Valid 30 -> 4 phenotype compiled through real @neat-evolution/executor@0.6.0
+  // Valid 31 -> 4 phenotype compiled through real @neat-evolution/executor@0.6.0
   // so `executor.packedPhenotype` comes straight from neat-js!
   const inputs = Array.from({ length: INPUT_COUNT }, (_, i) => i)
-  const outputs = [30, 31, 32, 33]
+  const outputs = [
+    INPUT_COUNT,
+    INPUT_COUNT + 1,
+    INPUT_COUNT + 2,
+    INPUT_COUNT + 3,
+  ]
   const actions: Array<
     ['Link', number, number, number] | ['Activation', number, number, string]
   > = []
@@ -38,12 +43,12 @@ function makeTestExecutor(seedIndex: number) {
     for (let i = 0; i < INPUT_COUNT; i++) {
       if ((i + o + seedIndex) % 3 !== 0) continue
       const w = (((i * 19 + o * 7 + seedIndex * 11) % 200) - 100) / 100
-      actions.push(['Link', i, 30 + o, w])
+      actions.push(['Link', i, INPUT_COUNT + o, w])
     }
-    actions.push(['Activation', 30 + o, 0, 'Sigmoid'])
+    actions.push(['Activation', INPUT_COUNT + o, 0, 'Sigmoid'])
   }
   return createExecutor({
-    length: 34,
+    length: INPUT_COUNT + 4,
     inputs,
     outputs,
     actions: actions as never,
@@ -56,7 +61,7 @@ describe.skipIf(!HAS_WASM)('Rust/WASM parity against TypeScript engine', () => {
     : null
 
   for (const worldId of ['home', 'pale', 'magnus'] as const) {
-    it(`matches step-by-step state and 30-input vision on ${worldId}`, () => {
+    it(`matches step-by-step state and 31-input vision on ${worldId}`, () => {
       const world = worldOf(worldId)
       const seed = `parity-${worldId}`
       const steps = 60
@@ -130,7 +135,7 @@ describe.skipIf(!HAS_WASM)('Rust/WASM parity against TypeScript engine', () => {
         expect(buf[off++]).toBeCloseTo(b.z, 6)
       }
 
-      // Compare all 30 vision inputs number by number
+      // Compare all 31 vision inputs number by number
       for (let i = 0; i < INPUT_COUNT; i++) {
         expect(buf[off++]).toBeCloseTo(tsEnc[i] ?? 0, 6)
       }

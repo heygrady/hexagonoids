@@ -122,13 +122,13 @@ describe('neatAgent', () => {
       }
       return firedAt.size
     }
-    // 3.3 seconds. The gun alone needs 150 ms.
-    expect(shots(0)).toBeGreaterThan(18)
+    // 3.3 seconds. Burst Reserve slows the gun from 125 ms to 260 ms as it drains.
+    expect(shots(0)).toBeGreaterThanOrEqual(15)
     expect(shots(580)).toBe(6)
   })
 
-  it('fires in controlled bursts and pauses while cooling down after overheat', () => {
-    const { state, engine } = setupGame('burst-heat')
+  it('fires directly using the engine Burst Reserve without artificial gun heat', () => {
+    const { state, engine } = setupGame('burst-reserve-hands')
     const forward = () => [0, 1, 0, 0]
     const agent = createNeatAgent()
     const context: AgentContext = {
@@ -138,7 +138,7 @@ describe('neatAgent', () => {
     }
     const firedAt: number[] = []
     let lastFiredAt: number | null = null
-    // 5 seconds of holding the trigger down.
+    // 5 seconds of holding the trigger down: 18 shots drain the reserve, then 750ms empty shots continue.
     for (let i = 0; i < 152; i++) {
       engine.tick({ [PLAYER_ID]: agent(state, PLAYER_ID, context) }, 33)
       for (const ship of state.ships.values()) {
@@ -148,13 +148,7 @@ describe('neatAgent', () => {
         }
       }
     }
-    // Should fire a quick 3-shot burst, then pause > 1.2s to cool before the next burst.
-    expect(firedAt.length).toBeGreaterThanOrEqual(5)
-    expect(firedAt.length).toBeLessThanOrEqual(9)
-    const gaps = firedAt.slice(1).map((t, i) => t - (firedAt[i] ?? 0))
-    const shortGaps = gaps.filter((g) => g < 500)
-    const coolGaps = gaps.filter((g) => g >= 1200)
-    expect(shortGaps.length).toBeGreaterThanOrEqual(2)
-    expect(coolGaps.length).toBeGreaterThanOrEqual(1)
+    expect(firedAt.length).toBeGreaterThanOrEqual(15)
+    expect(state.players.get(PLAYER_ID)?.burst).toBe(0)
   })
 })

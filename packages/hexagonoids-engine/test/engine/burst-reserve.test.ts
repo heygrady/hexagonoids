@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { bringInOpponent } from '../../src/features/engine/arena/arenaGame.js'
 import {
   advanceGameTime,
   BURST_COOLDOWN_EMPTY,
@@ -22,6 +23,8 @@ import {
   SHIP_REGENERATION_WAIT_PERIOD,
   spawnBullet,
   spawnRock,
+  spawnShip,
+  startArena,
   startFromCopy,
   startPlayer,
 } from '../../src/index.js'
@@ -202,5 +205,27 @@ describe('burst reserve', () => {
     player.burst = 0.99
     startFromCopy(engine.state, copy)
     expect(engine.state.players.get('p1')?.burst).toBeCloseTo(0.42, 6)
+  })
+
+  it('resets burst reserve to 1 on every new ship spawn and arena opponent respawn', () => {
+    const engine = createGame({ seed: 'burst-arena-respawn' })
+    const rng = createTestRng()
+    startArena(engine.state, 'p1', 1, rng)
+
+    const p1 = engine.state.players.get('p1')
+    expect(p1).toBeDefined()
+    if (!p1) return
+    p1.burst = 0.1
+    spawnShip(engine.state, 'p1', pointFromLatLng(0, 0), rng)
+    expect(p1.burst).toBe(1)
+
+    const opponent = [...engine.state.players.values()].find(
+      (p) => p.id !== 'p1'
+    )
+    expect(opponent).toBeDefined()
+    if (!opponent) return
+    opponent.burst = 0.05
+    bringInOpponent(engine.state, opponent, rng)
+    expect(opponent.burst).toBe(1)
   })
 })
