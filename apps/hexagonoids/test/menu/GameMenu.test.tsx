@@ -86,6 +86,7 @@ vi.mock(
   })
 )
 
+import { TITLE_OPPONENTS } from '../../src/components/hexagonoids/engine/titleWorld'
 import { LEAGUE_KEY } from '../../src/components/hexagonoids/league/league'
 import { HIGH_SCORES_KEY } from '../../src/components/hexagonoids/menu/highScores'
 import { SETTINGS_KEY } from '../../src/components/hexagonoids/menu/settings'
@@ -255,7 +256,8 @@ describe('main menu', () => {
     // False would mean that the menu took the key.
     expect(fireEvent.keyDown(link, { key: 'Enter' })).toBe(true)
     expect(title()).toBe('Hexagonoids')
-    expect(state.players.size).toBe(0)
+    expect(state.players.has('player-1')).toBe(false)
+    expect(state.players.size).toBe(TITLE_OPPONENTS)
     link.remove()
 
     // With nothing focused, the last row still answers.
@@ -270,7 +272,8 @@ describe('main menu', () => {
     expect(document.body).toHaveFocus()
     expect(down(' ')).toBe(true)
     expect(title()).toBe('Hexagonoids')
-    expect(state.players.size).toBe(0)
+    expect(state.players.has('player-1')).toBe(false)
+    expect(state.players.size).toBe(TITLE_OPPONENTS)
 
     scrollIntoView()
     expect(row('Campaign')).toHaveFocus()
@@ -430,7 +433,8 @@ describe('End game', () => {
     expect(title()).toBe('Arena')
     expect(screen.queryByText(/^Score/)).toBeNull()
     expect(row('Play')).toHaveFocus()
-    expect(state.players.size).toBe(0)
+    expect(state.players.has('player-1')).toBe(false)
+    expect(state.players.size).toBe(TITLE_OPPONENTS)
     expect(localStorage.getItem(HIGH_SCORES_KEY)).toBeNull()
   })
 })
@@ -567,7 +571,8 @@ describe('after the last crash', () => {
     press('Escape')
     expect(title()).toBe('Arena')
     expect(row('Play')).toHaveFocus()
-    expect(game.state.players.size).toBe(0)
+    expect(game.state.players.has('player-1')).toBe(false)
+    expect(game.state.players.size).toBe(TITLE_OPPONENTS)
   })
 
   it('does not start a game from a key that was held', async () => {
@@ -1028,7 +1033,8 @@ describe('arena', () => {
     expect(title()).toBe('Arena')
     expect(screen.getByText('Score 700, new best')).toBeInTheDocument()
     expect(row('Play')).toHaveFocus()
-    expect(game.state.players.size).toBe(0)
+    expect(game.state.players.has('player-1')).toBe(false)
+    expect(game.state.players.size).toBe(TITLE_OPPONENTS)
 
     press(' ')
     expect(game.state.players.size).toBe(9)
@@ -1207,7 +1213,8 @@ describe('overseer', () => {
     expect(title()).toBe('Hexagonoids')
     expect(row('Watch')).toHaveFocus()
     expect(screen.queryByText(/^Score/)).toBeNull()
-    expect(game.state.players.size).toBe(0)
+    expect(game.state.players.has('player-1')).toBe(false)
+    expect(game.state.players.size).toBe(TITLE_OPPONENTS)
     game.frames(50)
 
     click('Arena')
