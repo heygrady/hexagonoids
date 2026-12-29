@@ -27,7 +27,7 @@ pub struct JsPackedPhenotype {
     pub output_activation: i32,
     pub recurrent_from: Option<Int32Array>,
     pub recurrent_to: Option<Int32Array>,
-    pub recurrent_weight: Option<Float64Array>,
+    pub recurrent_weights: Option<Float64Array>,
 }
 
 /// Compact hit payload using `&'static str` to avoid per-hit Rust `String` heap allocations.
@@ -158,7 +158,7 @@ impl<'a> PhenotypeKey<'a> {
             std::slice::from_raw_parts(vals.as_ptr() as *const u8, std::mem::size_of_val(vals))
         };
         let rvals: &[f64] = p
-            .recurrent_weight
+            .recurrent_weights
             .as_ref()
             .map(|a| a.as_ref())
             .unwrap_or(&[]);
@@ -238,7 +238,7 @@ fn to_owned(p: &JsPackedPhenotype) -> OwnedPackedPhenotype {
             .map(|a| a.as_ref().to_vec())
             .unwrap_or_default(),
         recurrent_weight: p
-            .recurrent_weight
+            .recurrent_weights
             .as_ref()
             .map(|a| a.as_ref().to_vec())
             .unwrap_or_default(),

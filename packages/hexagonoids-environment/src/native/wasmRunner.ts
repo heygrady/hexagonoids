@@ -67,7 +67,7 @@ function encodePhenotypes(phenotypes: readonly PackedPhenotype[]): Uint8Array {
     const recLen = Math.min(
       p.recurrentFrom?.length ?? 0,
       p.recurrentTo?.length ?? 0,
-      p.recurrentWeight?.length ?? 0
+      p.recurrentWeights?.length ?? 0
     )
     totalBytes += 24 // 6 x 4-byte header fields
     totalBytes += p.inputs.length * 4
@@ -98,7 +98,7 @@ function encodePhenotypes(phenotypes: readonly PackedPhenotype[]): Uint8Array {
     const recLen = Math.min(
       p.recurrentFrom?.length ?? 0,
       p.recurrentTo?.length ?? 0,
-      p.recurrentWeight?.length ?? 0
+      p.recurrentWeights?.length ?? 0
     )
     view.setUint32(off, p.nodeCount, true)
     off += 4
@@ -151,7 +151,7 @@ function encodePhenotypes(phenotypes: readonly PackedPhenotype[]): Uint8Array {
       }
       off = (off + 7) & ~7
       for (let i = 0; i < recLen; i++) {
-        view.setFloat64(off, p.recurrentWeight?.[i] ?? 0, true)
+        view.setFloat64(off, p.recurrentWeights?.[i] ?? 0, true)
         off += 8
       }
     }

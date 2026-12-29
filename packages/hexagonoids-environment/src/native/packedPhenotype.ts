@@ -9,7 +9,7 @@ import type { GameMetrics } from '../evaluation/flightRecorder.js'
 export interface PackedPhenotype extends BasePackedPhenotype {
   readonly recurrentFrom?: Int32Array | undefined
   readonly recurrentTo?: Int32Array | undefined
-  readonly recurrentWeight?: Float64Array | undefined
+  readonly recurrentWeights?: Float64Array | undefined
 }
 
 export interface FlyTogetherAcceleratedResult {
