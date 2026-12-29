@@ -1,22 +1,19 @@
-import {
-  createGame,
-  spawnRock,
-  startPlayer,
-} from '@heygrady/hexagonoids-engine'
 import type { Inputs, StaticExecutor } from '@neat-evolution/executor'
 import { createRNG } from '@neat-evolution/utils'
 import { describe, expect, it } from 'vite-plus/test'
+
 import { createNeatAgent, neatAgent } from '../../src/agents/neatAgent.js'
 import type { AgentContext } from '../../src/agents/types.js'
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
+import { WasmSimulation } from '../../src/native/wasmSimulation.js'
 
 const PLAYER_ID = 'player-1'
 
 function setupGame(seed: string) {
-  const engine = createGame({ seed })
-  const { state, rng } = engine
-  startPlayer(state, PLAYER_ID, rng)
-  return { state, engine }
+  const sim = WasmSimulation.create({ seed, personId: PLAYER_ID })
+  sim.handle.setRockSupply(false)
+  sim.startPlayer(PLAYER_ID)
+  return { state: sim.state, engine: sim }
 }
 
 function createFixedRng(value = 0.5) {
@@ -39,7 +36,7 @@ function createCapturingExecutor(
 
 describe('neatAgent', () => {
   it('gives its network what a ship sees', () => {
-    const { state } = setupGame('sees')
+    const { state, engine } = setupGame('sees')
     const [ship] = state.ships.values()
     if (ship == null) throw new Error('Expected a ship')
     const inputs: number[] = []
@@ -50,12 +47,13 @@ describe('neatAgent', () => {
         inputs.push(...seen)
       }),
     }
-    spawnRock(state, { x: ship.x, y: ship.y, z: ship.z }, 2, createFixedRng())
+    engine.spawnRockAt({ x: ship.x, y: ship.y, z: ship.z }, 2)
 
     neatAgent(state, PLAYER_ID, context)
 
     expect(inputs).toEqual(encodeGameState(state, PLAYER_ID))
     expect(inputs.some((value) => value !== 0)).toBe(true)
+    engine.dispose()
   })
 
   it('decides every 33 ms engine tick and applies keys immediately with zero lag', () => {
@@ -81,6 +79,7 @@ describe('neatAgent', () => {
     expect(looks).toBe(30)
     // The second look is at step 1, and it presses immediately.
     expect(fire.indexOf(true)).toBe(1)
+    engine.dispose()
   })
 
   it('lets go of the keys when it gets a new ship', () => {
@@ -101,6 +100,7 @@ describe('neatAgent', () => {
     if (player == null) throw new Error('Expected a player')
     player.shipId = null
     expect(agent(state, PLAYER_ID, context).thrust).toBe(false)
+    engine.dispose()
   })
 
   it('waits between two shots when its hands need a pause', () => {
@@ -120,6 +120,7 @@ describe('neatAgent', () => {
           if (ship.firedAt != null) firedAt.add(ship.firedAt)
         }
       }
+      engine.dispose()
       return firedAt.size
     }
     // 3.3 seconds. Burst Reserve runs fixed 150 ms spray above 75%, then tiered bursts with pauses.
@@ -129,7 +130,8 @@ describe('neatAgent', () => {
 
   it('fires directly using the engine Burst Reserve without artificial gun heat', () => {
     const { state, engine } = setupGame('burst-reserve-hands')
-    state.meteredFire = true
+    engine.handle.setMeteredFire(true)
+    engine.syncState()
     const forward = () => [0, 1, 0, 0]
     const agent = createNeatAgent()
     const context: AgentContext = {
@@ -151,11 +153,12 @@ describe('neatAgent', () => {
     }
     expect(firedAt.length).toBeGreaterThanOrEqual(15)
     expect(state.players.get(PLAYER_ID)?.burst).toBe(0)
+    engine.dispose()
   })
 
   it('throttles decision cadence when a custom decisionPeriod is provided', () => {
     const run = (decisionPeriod?: number) => {
-      const { state } = setupGame('decision-period')
+      const { state, engine } = setupGame('decision-period')
       let calls = 0
       const forward = () => {
         calls++
@@ -176,6 +179,7 @@ describe('neatAgent', () => {
         state.now = t
         agent(state, PLAYER_ID, context)
       }
+      engine.dispose()
       return calls
     }
 

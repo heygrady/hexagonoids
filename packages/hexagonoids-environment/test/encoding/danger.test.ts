@@ -1,10 +1,7 @@
-import {
-  type EngineInstance,
-  type SpatialPoint,
-  type Vector3,
-} from '@heygrady/hexagonoids-engine'
+import { type SpatialPoint, type Vector3 } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
+import type { WasmSimulation } from '../../src/native/wasmSimulation.js'
 import {
   along,
   crossingToTheRight,
@@ -26,25 +23,27 @@ import {
 const ENEMY_ID = 'player-2'
 
 function putBullet(
-  engine: EngineInstance,
+  engine: WasmSimulation,
   point: SpatialPoint,
   angularVelocity: Vector3,
   playerId: string
 ) {
-  engine.mutate((state) => {
-    const id = `test-bullet-${state.bullets.size}`
-    state.bullets.set(id, {
-      id,
-      orientation: getShip(engine).orientation,
-      x: point.x,
-      y: point.y,
-      z: point.z,
-      angularVelocity,
-      firedAt: state.now,
-      playerId,
-      isFromAfar: false,
-    })
-  })
+  const pid = engine.registerPlayerKey(playerId)
+  const q = getShip(engine).orientation
+  engine.handle.spawnBulletAt(
+    pid,
+    point.x,
+    point.y,
+    point.z,
+    q.x,
+    q.y,
+    q.z,
+    q.w,
+    angularVelocity.x,
+    angularVelocity.y,
+    angularVelocity.z
+  )
+  engine.syncState()
 }
 
 /** A game with a rock ahead that flies at the ship. */
@@ -117,7 +116,7 @@ describe('danger', () => {
     expect(farDanger?.direction === 3 || farDanger?.direction === 4).toBe(true)
     expect(farDanger?.value).toBeGreaterThan(0)
 
-    engine.mutate((state) => state.bullets.clear())
+    engine.clearBullets()
     putBullet(engine, along(ship, ahead, 0.04), toward, ENEMY_ID)
     const [nearDanger, ...nearMore] = entriesOf(look(engine).danger)
     expect(nearMore).toEqual([])

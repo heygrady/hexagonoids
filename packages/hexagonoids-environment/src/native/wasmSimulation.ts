@@ -369,10 +369,30 @@ export class WasmSimulation {
       hooks?.onCollision !== undefined && events.length > 0
         ? new Map([...this.state.ships].map(([id, s]) => [id, s.playerId]))
         : undefined
+    const bulletOwners =
+      hooks?.onCollision !== undefined && events.length > 0
+        ? new Map([...this.state.bullets].map(([id, b]) => [id, b.playerId]))
+        : undefined
     this.syncState()
 
     if (hooks === undefined || events.length === 0) return
-    for (const ev of events) {
+    const orderedEvents = [
+      ...events.filter(
+        (ev) =>
+          ev.type === 'shipRockCollisionDetail' ||
+          ev.type === 'bulletShipCollisionDetail' ||
+          ev.type === 'bulletRockCollision' ||
+          ev.type === 'shipShipCollision'
+      ),
+      ...events.filter(
+        (ev) =>
+          ev.type !== 'shipRockCollisionDetail' &&
+          ev.type !== 'bulletShipCollisionDetail' &&
+          ev.type !== 'bulletRockCollision' &&
+          ev.type !== 'shipShipCollision'
+      ),
+    ]
+    for (const ev of orderedEvents) {
       switch (ev.type) {
         case 'scoreChanged': {
           const key = this.toPlayerKey(ev.playerId)
@@ -420,6 +440,23 @@ export class WasmSimulation {
           break
         }
         case 'bulletShipCollisionDetail': {
+          const bulletId = String(ev.bulletId)
+          const bOwner = bulletOwners?.get(bulletId)
+          const addedBullet =
+            bOwner !== undefined && !this.state.bullets.has(bulletId)
+          if (addedBullet && bOwner !== undefined) {
+            this.state.bullets.set(bulletId, {
+              id: bulletId,
+              playerId: bOwner,
+              orientation: new Quaternion(0, 0, 0, 1),
+              x: ev.bulletX,
+              y: ev.bulletY,
+              z: ev.bulletZ,
+              angularVelocity: new Vector3(0, 0, 0),
+              firedAt: null,
+              isFromAfar: false,
+            })
+          }
           const shipId = String(ev.shipId)
           const owner = shipOwners?.get(shipId)
           if (owner !== undefined && !this.state.ships.has(shipId)) {
@@ -442,29 +479,96 @@ export class WasmSimulation {
             })
           }
           hooks.onCollision?.(
-            { id: String(ev.bulletId), type: 'bullet' },
+            { id: bulletId, type: 'bullet' },
             { id: shipId, type: 'ship' },
             'bullet-ship'
           )
+          if (addedBullet) this.state.bullets.delete(bulletId)
           if (owner !== undefined && !this.state.ships.get(shipId)?.alive) {
             this.state.ships.delete(shipId)
           }
           break
         }
-        case 'bulletRockCollision':
+        case 'bulletRockCollision': {
+          const bulletId = String(ev.bulletId)
+          const bOwner = bulletOwners?.get(bulletId)
+          const addedBullet =
+            bOwner !== undefined && !this.state.bullets.has(bulletId)
+          if (addedBullet && bOwner !== undefined) {
+            this.state.bullets.set(bulletId, {
+              id: bulletId,
+              playerId: bOwner,
+              orientation: new Quaternion(0, 0, 0, 1),
+              x: ev.bulletX,
+              y: ev.bulletY,
+              z: ev.bulletZ,
+              angularVelocity: new Vector3(0, 0, 0),
+              firedAt: null,
+              isFromAfar: false,
+            })
+          }
           hooks.onCollision?.(
-            { id: String(ev.bulletId), type: 'bullet' },
+            { id: bulletId, type: 'bullet' },
             { id: String(ev.rockId), type: 'rock' },
             'bullet-rock'
           )
+          if (addedBullet) this.state.bullets.delete(bulletId)
           break
-        case 'shipShipCollision':
+        }
+        case 'shipShipCollision': {
+          const shipAId = String(ev.shipAId)
+          const ownerA = shipOwners?.get(shipAId)
+          const addedA = ownerA !== undefined && !this.state.ships.has(shipAId)
+          if (addedA && ownerA !== undefined) {
+            this.state.ships.set(shipAId, {
+              id: shipAId,
+              playerId: ownerA,
+              orientation: new Quaternion(
+                ev.shipAQx,
+                ev.shipAQy,
+                ev.shipAQz,
+                ev.shipAQw
+              ),
+              x: ev.shipAX,
+              y: ev.shipAY,
+              z: ev.shipAZ,
+              angularVelocity: new Vector3(0, 0, 0),
+              yaw: ev.shipAYaw,
+              alive: false,
+              firedAt: null,
+            })
+          }
+          const shipBId = String(ev.shipBId)
+          const ownerB = shipOwners?.get(shipBId)
+          const addedB = ownerB !== undefined && !this.state.ships.has(shipBId)
+          if (addedB && ownerB !== undefined) {
+            this.state.ships.set(shipBId, {
+              id: shipBId,
+              playerId: ownerB,
+              orientation: new Quaternion(
+                ev.shipBQx,
+                ev.shipBQy,
+                ev.shipBQz,
+                ev.shipBQw
+              ),
+              x: ev.shipBX,
+              y: ev.shipBY,
+              z: ev.shipBZ,
+              angularVelocity: new Vector3(0, 0, 0),
+              yaw: ev.shipBYaw,
+              alive: false,
+              firedAt: null,
+            })
+          }
           hooks.onCollision?.(
-            { id: String(ev.shipAId), type: 'ship' },
-            { id: String(ev.shipBId), type: 'ship' },
+            { id: shipAId, type: 'ship' },
+            { id: shipBId, type: 'ship' },
             'ship-ship'
           )
+          if (addedA) this.state.ships.delete(shipAId)
+          if (addedB) this.state.ships.delete(shipBId)
           break
+        }
         case 'gameOver':
           hooks.onGameOver?.(this.toPlayerKey(ev.playerId))
           break
@@ -484,6 +588,7 @@ export class WasmSimulation {
   syncState(): void {
     const { state, handle } = this
     const header = handle.getHeader()
+    const prevRoundsLen = state.rounds.length
     state.now = header.now
     state.mode = header.mode
     state.startedAt = header.startedAt
@@ -557,6 +662,19 @@ export class WasmSimulation {
     }
     for (const key of state.players.keys()) {
       if (!seenPlayers.has(key)) state.players.delete(key)
+    }
+
+    if (header.roundsLen === 0) {
+      if (prevRoundsLen > 0) state.rounds = []
+    } else if (header.roundsLen > prevRoundsLen) {
+      const roundScores = [...state.players.values()].map((p) => ({
+        playerId: p.id,
+        score: p.score,
+        made: p.roundPoints,
+      }))
+      while (state.rounds.length < header.roundsLen) {
+        state.rounds = [...state.rounds, roundScores]
+      }
     }
 
     const shipsView = handle.getShipsView()

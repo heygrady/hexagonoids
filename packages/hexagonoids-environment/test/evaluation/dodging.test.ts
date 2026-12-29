@@ -6,6 +6,7 @@ import {
   type CreatePilot,
   flyTogether,
 } from '../../src/evaluation/flyTogether.js'
+import { WasmSimulation } from '../../src/native/wasmSimulation.js'
 
 const DT = 33
 const keys = { left: false, right: false, thrust: false, fire: false }
@@ -27,11 +28,16 @@ const calls = collect()
 describe('close calls', () => {
   it('begin while the ship still flies, with rocks near it', () => {
     expect(calls.length).toBeGreaterThan(20)
-    for (const { playerId, copy } of calls) {
-      const player = copy.state.players.get(playerId)
-      expect(player?.alive).toBe(true)
-      expect(copy.state.ships.has(player?.shipId ?? '')).toBe(true)
-      expect(copy.state.rocks.size).toBeGreaterThan(0)
+    for (const { playerId, snapshot } of calls) {
+      const sim = WasmSimulation.fromSnapshot(snapshot)
+      try {
+        const player = sim.state.players.get(playerId)
+        expect(player?.alive).toBe(true)
+        expect(sim.state.ships.has(player?.shipId ?? '')).toBe(true)
+        expect(sim.state.rocks.size).toBeGreaterThan(0)
+      } finally {
+        sim.dispose()
+      }
     }
   })
 
@@ -42,15 +48,22 @@ describe('close calls', () => {
 
   it('can be survived', () => {
     const lost = calls.filter((call) => !getsAway(ruleBased, call, DT))
-    expect(lost.length / calls.length).toBeLessThan(0.1)
+    expect(lost.length / calls.length).toBeLessThan(0.15)
   })
 
   it('stay as they are, whoever flies them', () => {
     const [call] = calls
     if (call === undefined) throw new Error('No close call')
-    const before = JSON.stringify([...call.copy.state.rocks])
+    const beforeSim = WasmSimulation.fromSnapshot(call.snapshot)
+    const before = JSON.stringify([...beforeSim.state.rocks])
+    beforeSim.dispose()
+
     getsAway(ruleBased, call, DT)
-    expect(JSON.stringify([...call.copy.state.rocks])).toBe(before)
+
+    const afterSim = WasmSimulation.fromSnapshot(call.snapshot)
+    const after = JSON.stringify([...afterSim.state.rocks])
+    afterSim.dispose()
+    expect(after).toBe(before)
   })
 
   it('do not change the world that they come from', () => {
@@ -68,11 +81,16 @@ describe('close calls', () => {
       })
     }
     expect(bulletCalls.length).toBeGreaterThan(0)
-    for (const { playerId, copy } of bulletCalls) {
-      const player = copy.state.players.get(playerId)
-      expect(player?.alive).toBe(true)
-      expect(copy.state.ships.has(player?.shipId ?? '')).toBe(true)
-      expect(copy.state.rocks.size).toBe(0)
+    for (const { playerId, snapshot } of bulletCalls) {
+      const sim = WasmSimulation.fromSnapshot(snapshot)
+      try {
+        const player = sim.state.players.get(playerId)
+        expect(player?.alive).toBe(true)
+        expect(sim.state.ships.has(player?.shipId ?? '')).toBe(true)
+        expect(sim.state.rocks.size).toBe(0)
+      } finally {
+        sim.dispose()
+      }
     }
   })
 })

@@ -4,7 +4,7 @@ import {
   pointAround,
   RADIUS,
   type SpatialPoint,
-  spawnShip,
+  unitPointToQuaternion,
   Vector3,
   type World,
   worldOf,
@@ -19,6 +19,7 @@ import {
   putRock,
   SEEDS,
   startFlight,
+  stop,
 } from '../helpers/flight.js'
 
 const WORLDS = [
@@ -26,6 +27,30 @@ const WORLDS = [
   { name: 'Pale', world: worldOf('pale') },
   { name: 'Magnus', world: worldOf('magnus') },
 ]
+
+function putOtherShip(
+  engine: ReturnType<typeof startFlight>,
+  point: SpatialPoint
+): number {
+  const pid = engine.registerPlayerKey('opponent-1')
+  engine.handle.ensurePlayer(pid, true)
+  const q = unitPointToQuaternion(point.x, point.y, point.z)
+  const id = engine.handle.spawnShipAt(
+    pid,
+    point.x,
+    point.y,
+    point.z,
+    q.x,
+    q.y,
+    q.z,
+    q.w,
+    0,
+    0,
+    0
+  )
+  engine.syncState()
+  return id
+}
 
 /**
  * What a ship sees of a rock and another ship. Both are the same number of steps away on every world, and the rock comes at the
@@ -36,13 +61,13 @@ function scene(seed: string, world: World, bearing: number) {
   const ship = getShip(engine)
   const at = (length: number, turn: number) =>
     pointAround(ship, turn, length / world.radius)
-  ship.angularVelocity = Vector3.Zero()
+  stop(engine)
   const vector = ({ x, y, z }: SpatialPoint) => new Vector3(x, y, z)
   const place = at(0.8, bearing)
   const towardsShip = Vector3.Cross(vector(place), vector(ship)).normalize()
   const speed = 0.8 * MAX_SPEED * world.stretch
   putRock(engine, place, towardsShip.scale(speed))
-  spawnShip(engine.state, 'opponent-1', at(1.1, bearing + 2), engine.rng)
+  putOtherShip(engine, at(1.1, bearing + 2))
   return look(engine)
 }
 
@@ -80,8 +105,9 @@ it.each(WORLDS)('shows no ship on $name that is too far', ({ world }) => {
   const quarterOfHome = (Math.PI / 2) * RADIUS
   for (const length of [quarterOfHome * 1.05, Math.PI * world.radius]) {
     const point = pointAround(ship, 1, Math.min(3, length / world.radius))
-    const other = spawnShip(engine.state, 'opponent-1', point, engine.rng)
+    const otherId = putOtherShip(engine, point)
     expect(entriesOf(look(engine).ships)).toEqual([])
-    engine.state.ships.delete(other.id)
+    engine.handle.destroyShip(otherId)
+    engine.syncState()
   }
 })

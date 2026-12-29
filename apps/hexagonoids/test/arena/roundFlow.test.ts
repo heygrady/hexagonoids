@@ -1,10 +1,4 @@
-import {
-  createGame,
-  killPlayer,
-  type Round,
-  startArena,
-  startNextRound,
-} from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -12,8 +6,8 @@ import {
   canSkipBoard,
   countdownOf,
   CRASH_MS,
-  isRoundLeft,
   isGameOver,
+  isRoundLeft,
   roundStage,
 } from '../../src/components/hexagonoids/arena/roundFlow'
 
@@ -21,15 +15,18 @@ const ME = 'player-1'
 
 /** A game in the arena, in which the player has lost the last ship of this round. */
 const afterRound = (round: number, opponents = 2) => {
-  const engine = createGame({ seed: 'flow' })
-  const { state } = engine
-  startArena(state, ME, opponents, engine.rng)
-  const earlier: Round = []
-  state.rounds = Array.from({ length: round - 1 }, () => earlier)
-  const player = state.players.get(ME)
-  if (player === undefined) throw new Error('No player')
-  player.lives = 0
-  killPlayer(state, ME)
+  const sim = WasmSimulation.create({ seed: 'flow', personId: ME })
+  const { state } = sim
+  sim.startArena(opponents)
+  while (state.rounds.length < round - 1) {
+    sim.setPlayerLives(ME, 0)
+    sim.killPlayer(ME)
+    sim.handle.startNextRound(0, { x: 0, y: 1, z: 0 })
+    sim.syncState()
+    sim.tick({}, 3000)
+  }
+  sim.setPlayerLives(ME, 0)
+  sim.killPlayer(ME)
   const from = state.now
   /** Look at the clock so many milliseconds after the crash. */
   const at = <Result>(
@@ -39,7 +36,10 @@ const afterRound = (round: number, opponents = 2) => {
     state.now = from + ms
     return look(state)
   }
-  const goOn = () => startNextRound(state, ME, { x: 0, y: 1, z: 0 }, engine.rng)
+  const goOn = () => {
+    sim.handle.startNextRound(0, { x: 0, y: 1, z: 0 })
+    sim.syncState()
+  }
   return { state, at, goOn }
 }
 
@@ -106,9 +106,10 @@ describe('for a player who is alone', () => {
 })
 
 it('has nothing to show in a round', () => {
-  const { state } = createGame({ seed: 'flow' })
-  const round = { ...state, rounds: [[]], now: 50_000 }
+  const sim = WasmSimulation.create({ seed: 'flow', personId: ME })
+  const round = { ...sim.state, rounds: [[]], now: 50_000 }
   expect(roundStage(round)).toBe('on')
   const answers = [isRoundLeft, canSkipBoard, isGameOver].map((is) => is(round))
   expect(answers).toEqual([false, false, false])
+  sim.dispose()
 })

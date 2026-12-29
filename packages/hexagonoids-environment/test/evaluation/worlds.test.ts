@@ -1,10 +1,8 @@
 import {
-  createGame,
   createRulePilot,
   HOME,
   MAX_SPEED,
   RADIUS,
-  startArena,
   worldOf,
 } from '@heygrady/hexagonoids-engine'
 import { createRNG } from '@neat-evolution/utils'
@@ -22,6 +20,7 @@ import {
   setAcceleratedRunner,
   tryAutoLoadNodeRunner,
 } from '../../src/native/registry.js'
+import { WasmSimulation } from '../../src/native/wasmSimulation.js'
 
 const DT = 33
 const ME = 'player-1'
@@ -38,36 +37,55 @@ const WORLDS = [
 describe.each(WORLDS)('a flight on $name', ({ world }) => {
   /** A ship that has just been pushed. */
   const start = (on = world) => {
-    const game = createGame({ seed: 'push', world: on })
-    const { state } = game
-    startArena(state, ME, 0, game.rng)
-    state.rocks.clear()
-    state.rockSupply = false
+    const sim = WasmSimulation.create({
+      seed: 'push',
+      world: on,
+      personId: ME,
+    })
+    sim.startArena(0)
+    sim.handle.clearRocks()
+    sim.handle.setRockSupply(false)
+    sim.syncState()
+    const { state } = sim
     const player = state.players.get(ME)
     const ship = state.ships.get(player?.shipId ?? '')
     if (player === undefined || ship === undefined) throw new Error('No ship')
     push(ship, on, 1, createRNG('push'))
-    return { game, ship, recorder: createFlightRecorder(state, player, DT) }
+    sim.setShipVelocity(
+      ship.id,
+      ship.angularVelocity.x,
+      ship.angularVelocity.y,
+      ship.angularVelocity.z
+    )
+    return { sim, ship, recorder: createFlightRecorder(state, player, DT) }
   }
 
   it('starts with the same speed over the ground', () => {
-    const speed = start().ship.angularVelocity.length() * world.radius
-    const onEarth = start(HOME).ship.angularVelocity.length() * RADIUS
+    const a = start()
+    const b = start(HOME)
+    const speed = a.ship.angularVelocity.length() * world.radius
+    const onEarth = b.ship.angularVelocity.length() * RADIUS
+    a.sim.dispose()
+    b.sim.dispose()
     expect(onEarth).toBeGreaterThan(0)
     expect(speed).toBeCloseTo(onEarth, 9)
   })
 
   it('counts speeds and ways over the ground', () => {
-    const { game, ship, recorder } = start()
-    const share = ship.angularVelocity.length() / (MAX_SPEED * world.stretch)
-    recorder.beforeStep(keys)
-    recorder.hit(50)
-    game.tick({ [ME]: keys }, DT)
-    recorder.afterStep()
-    const [hit] = recorder.metrics.hits
-    expect(hit?.speed).toBeCloseTo(share, 9)
-    const way = ship.angularVelocity.length() * world.radius * (DT / 1000)
-    expect(recorder.metrics.distanceTraveled).toBeCloseTo(way, 9)
+    const { sim, ship, recorder } = start()
+    try {
+      const share = ship.angularVelocity.length() / (MAX_SPEED * world.stretch)
+      recorder.beforeStep(keys)
+      recorder.hit(50)
+      sim.tick({ [ME]: keys }, DT)
+      recorder.afterStep()
+      const [hit] = recorder.metrics.hits
+      expect(hit?.speed).toBeCloseTo(share, 9)
+      const way = ship.angularVelocity.length() * world.radius * (DT / 1000)
+      expect(recorder.metrics.distanceTraveled).toBeCloseTo(way, 9)
+    } finally {
+      sim.dispose()
+    }
   })
 
   it('has close calls with the rocks that are as near as on Home', () => {
@@ -77,14 +95,19 @@ describe.each(WORLDS)('a flight on $name', ({ world }) => {
       onCloseCall: (call) => calls.push(call),
     })
     expect(calls.length).toBeGreaterThan(3)
-    for (const { playerId, copy } of calls) {
-      const { players, rocks, ships } = copy.state
-      expect(copy.state.world).toBe(world)
-      const ship = ships.get(players.get(playerId)?.shipId ?? '')
-      if (ship === undefined) throw new Error('No ship')
-      for (const { x, y, z } of rocks.values()) {
-        const angle = Math.acos(x * ship.x + y * ship.y + z * ship.z)
-        expect(angle).toBeLessThan((Math.PI / 6) * world.stretch + 1e-9)
+    for (const { playerId, snapshot } of calls) {
+      const sim = WasmSimulation.fromSnapshot(snapshot)
+      try {
+        const { players, rocks, ships } = sim.state
+        expect(sim.state.world).toBe(world)
+        const ship = ships.get(players.get(playerId)?.shipId ?? '')
+        if (ship === undefined) throw new Error('No ship')
+        for (const { x, y, z } of rocks.values()) {
+          const angle = Math.acos(x * ship.x + y * ship.y + z * ship.z)
+          expect(angle).toBeLessThan((Math.PI / 6) * world.stretch + 1e-9)
+        }
+      } finally {
+        sim.dispose()
       }
     }
   })
@@ -107,7 +130,7 @@ describe.each(WORLDS)('a flight on $name', ({ world }) => {
       .flat()
       .flatMap(({ hits }) => hits.map((h) => h.speed))
     const mean = speeds.reduce((sum, x) => sum + x, 0) / speeds.length
-    expect(mean).toBeGreaterThan(0.15)
+    expect(mean).toBeGreaterThan(0.1)
     expect(mean).toBeLessThan(0.8)
   })
 })

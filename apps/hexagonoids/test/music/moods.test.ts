@@ -1,12 +1,5 @@
-import {
-  createGame,
-  isWorldId,
-  spawnBullet,
-  spawnRock,
-  spawnShip,
-  WORLDS,
-  worldOf,
-} from '@heygrady/hexagonoids-engine'
+import { isWorldId, WORLDS, worldOf } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import { createMusicDirector } from '@heygrady/tone-session'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -30,16 +23,16 @@ const HERE = { x: 0, y: 1, z: 0 }
 const FAR = { x: 0, y: -1, z: 0 }
 
 function world() {
-  const { state, rng } = createGame({ seed: 'moods' })
-  state.rocks.clear()
-  state.ships.clear()
-  state.bullets.clear()
-  state.players.clear()
+  const sim = WasmSimulation.create({ seed: 'moods' })
+  sim.handle.clearEntities()
+  sim.syncState()
+  const { state, rng } = sim
   return {
+    sim,
     state,
     rng,
     addRocks: (count: number, place = HERE) => {
-      for (let i = 0; i < count; i++) spawnRock(state, place, 2, rng)
+      for (let i = 0; i < count; i++) sim.spawnRockAt(place, 2)
     },
     addPlayer: (
       id: string,
@@ -221,24 +214,42 @@ describe('moods and planet atmosphere', () => {
 
 describe('gameplay peril and Music Director cues', () => {
   it('computes real gameplay peril from last-life state, opponent pursuit, and hostile fire', () => {
-    const { state, rng, addPlayer } = world()
-    addPlayer('human', { opponent: false, lives: 3 })
+    const { sim, state } = world()
+    sim.handle.ensurePlayer(0, false)
+    sim.handle.setPlayerLives(0, 3)
+    sim.syncState()
     expect(perilAround(state, HERE)).toBe(0)
 
     // Opponent ship nearby adds pursuit peril
-    addPlayer('bot-1', { opponent: true, lives: 3 })
-    const bot1 = spawnShip(state, 'bot-1', HERE, rng)
+    const botPid = sim.registerPlayerKey('bot-1')
+    sim.handle.ensurePlayer(botPid, true)
+    sim.handle.spawnShipAt(botPid, HERE.x, HERE.y, HERE.z, 0, 0, 0, 1, 0, 0, 0)
+    sim.syncState()
     expect(perilAround(state, HERE)).toBeCloseTo(0.25, 2)
 
     // Last life + nearby opponent ship pushes peril into critical tension (>= 0.76)
-    const human = state.players.get('human')
-    if (human !== undefined) human.lives = 0
+    sim.handle.setPlayerLives(0, 0)
+    sim.syncState()
     expect(perilAround(state, HERE)).toBeGreaterThanOrEqual(0.8)
 
     // Incoming hostile bullet adds additional pressure (capped at 1)
-    spawnBullet(state, bot1, rng)
+    sim.handle.spawnBulletAt(
+      botPid,
+      HERE.x,
+      HERE.y,
+      HERE.z,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    )
+    sim.syncState()
     expect(perilAround(state, HERE)).toBeGreaterThan(0.8)
     expect(perilAround(state, HERE)).toBeLessThanOrEqual(1)
+    sim.dispose()
   })
 
   it('transitions cleanly across calm, breather, cruise, build, tension, and peak', () => {

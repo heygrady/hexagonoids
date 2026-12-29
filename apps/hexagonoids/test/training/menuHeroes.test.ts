@@ -1,7 +1,8 @@
-import { createGame, HOME, startArena } from '@heygrady/hexagonoids-engine'
+import { HOME } from '@heygrady/hexagonoids-engine'
 import {
   createNetworkPilot,
   GOAL_NAMES,
+  WasmSimulation,
 } from '@heygrady/hexagonoids-environment'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -44,8 +45,12 @@ describe('menuHeroes', () => {
       expect(executor).toBeDefined()
       expect(getMenuHero(goal)).toBe(executor)
 
-      const game = createGame({ seed: `menu-hero-test-${goal}`, world: HOME })
-      startArena(game.state, DEFAULT_PLAYER_ID, 2, game.rng, 40)
+      const game = WasmSimulation.create({
+        seed: `menu-hero-test-${goal}`,
+        world: HOME,
+        personId: DEFAULT_PLAYER_ID,
+      })
+      game.startArena(2, 40)
       if (executor === undefined)
         throw new Error(`Missing executor for ${goal}`)
       const pilot = createNetworkPilot(executor, game)
@@ -54,6 +59,7 @@ describe('menuHeroes', () => {
       expect(typeof keys.right).toBe('boolean')
       expect(typeof keys.thrust).toBe('boolean')
       expect(typeof keys.fire).toBe('boolean')
+      game.dispose()
     }
 
     for (const colony of COLONY_IDS) {

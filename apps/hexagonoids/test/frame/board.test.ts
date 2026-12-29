@@ -1,10 +1,5 @@
-import {
-  createGame,
-  killPlayer,
-  Quaternion,
-  startArena,
-  Vector3,
-} from '@heygrady/hexagonoids-engine'
+import { Quaternion, Vector3 } from '@heygrady/hexagonoids-engine'
+import { WasmSimulation } from '@heygrady/hexagonoids-environment'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -38,8 +33,12 @@ interface Drawn extends LineStyle {
 
 /** A round of the arena, and its board on a screen of so many pixels in height. */
 function start({ opponents = 4, height = 720, glides = true } = {}) {
-  const { state, rng } = createGame({ seed: 'board' })
-  startArena(state, DEFAULT_PLAYER_ID, opponents, rng)
+  const sim = WasmSimulation.create({
+    seed: 'board',
+    personId: DEFAULT_PLAYER_ID,
+  })
+  const { state } = sim
+  sim.startArena(opponents)
   const board = createBoard()
   const notes = {
     news: undefined as string | undefined,
@@ -84,6 +83,7 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
     /** Give points to the player and then to the opponents. */
     score: (...points: number[]) => {
       for (const [i, player] of players.entries()) {
+        sim.handle.setPlayerScore(i, points[i] ?? 0)
         player.score = points[i] ?? 0
         player.roundPoints = player.score
       }
@@ -95,8 +95,16 @@ function start({ opponents = 4, height = 720, glides = true } = {}) {
     endRound: () => {
       const player = players[0]
       if (player === undefined) throw new Error('No player')
-      player.lives = 0
-      killPlayer(state, player.id)
+      const aliveBefore = players.map((p) => p.alive)
+      const roundsBefore = [...state.rounds]
+      sim.setPlayerLives(player.id, 0)
+      sim.killPlayer(player.id)
+      for (const [i, p] of players.entries()) {
+        if (i > 0) p.alive = aliveBefore[i] ?? false
+      }
+      if (roundsBefore.length > 0) {
+        state.rounds = [...roundsBefore, state.rounds.at(-1) ?? []]
+      }
     },
   }
 }

@@ -1,10 +1,10 @@
-import { createGame, startArena } from '@heygrady/hexagonoids-engine'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { doNothingAgent } from '../../src/agents/doNothingAgent.js'
 import { randomAgent } from '../../src/agents/randomAgent.js'
 import type { AgentFn } from '../../src/agents/types.js'
 import { simulateGame } from '../../src/evaluation/simulateGame.js'
+import { WasmSimulation } from '../../src/native/wasmSimulation.js'
 
 const hold =
   (buttons: Partial<ReturnType<AgentFn>>): AgentFn =>
@@ -66,24 +66,29 @@ describe('simulateGame', () => {
     let more = 0
     for (let i = 0; i < 100 && more === 0; i++) {
       // The same game, scored at the moment of the last crash
-      const engine = createGame({ seed: `last-${i}`, useFastThrust: true })
-      startArena(engine.state, 'player-1', 0, engine.rng)
-      const player = engine.state.players.get('player-1')
-      if (player === undefined) throw new Error('No player')
-      player.lives = 0
-      while (engine.state.endedAt === null) {
-        engine.tick({ 'player-1': spin }, dtMs)
-      }
-      const { score } = player
+      const sim = WasmSimulation.create({
+        seed: `last-${i}`,
+        personId: 'player-1',
+      })
+      try {
+        sim.startArena(0)
+        sim.setPlayerLives('player-1', 0)
+        while (sim.state.endedAt === null) {
+          sim.tick({ 'player-1': spin }, dtMs)
+        }
+        const score = sim.state.players.get('player-1')?.score ?? 0
 
-      const metrics = simulateGame(
-        () => spin,
-        { maxTicks: 100_000, dtMs, spareShips: 0 },
-        `last-${i}`
-      )
-      expect(metrics.timeAlive).toBe(engine.state.now)
-      expect(metrics.score).toBeGreaterThanOrEqual(score)
-      if (metrics.score > score) more++
+        const metrics = simulateGame(
+          () => spin,
+          { maxTicks: 100_000, dtMs, spareShips: 0 },
+          `last-${i}`
+        )
+        expect(metrics.timeAlive).toBe(sim.state.now)
+        expect(metrics.score).toBeGreaterThanOrEqual(score)
+        if (metrics.score > score) more++
+      } finally {
+        sim.dispose()
+      }
     }
     expect(more).toBeGreaterThan(0)
   })
@@ -92,12 +97,12 @@ describe('simulateGame', () => {
     const fly = (maxTicks: number) =>
       simulateGame(
         hold({ fire: true, left: true }),
-        { others: 3, spareShips: 9, maxTicks },
-        'arena'
+        { others: 5, spareShips: 20, maxTicks },
+        'arena-hits'
       )
     // The agent comes in after a moment, like any opponent.
     expect(fly(30).aliveFrames).toBe(0)
-    const flown = fly(6000)
+    const flown = fly(12000)
     expect(flown.aliveFrames).toBeGreaterThan(300)
     expect(flown.deaths).toBeGreaterThan(1)
     expect(new Set(flown.hits.map(({ what }) => what))).toEqual(
@@ -106,7 +111,7 @@ describe('simulateGame', () => {
     expect(flown.hits.reduce((sum, { points }) => sum + points, 0)).toBe(
       flown.score
     )
-    expect(flown).toEqual(fly(6000))
+    expect(flown).toEqual(fly(12000))
   })
 
   it('can push each new ship of the agent, alone and among others', () => {
