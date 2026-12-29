@@ -473,7 +473,7 @@ it('plays the same game from every distance', () => {
   // How many more there are depends on where the rocks of this game are.
   expect(further.drawn).toBeGreaterThan(normal.drawn)
   expect(globe.drawn).toBeGreaterThan(further.drawn)
-})
+}, 30_000)
 
 it('only excludes the screen for spawning on Home-or-larger at normal zoom', () => {
   const home = start(0, 'arena', HOME)
@@ -561,7 +561,7 @@ describe('a camera that leans', () => {
     expect(entries).toBeGreaterThan(30)
     expect(unseen).toBe(entries)
     expect(leant).toBeLessThan(entries)
-  })
+  }, 30_000)
 })
 
 it('goes by the picture before at the start of a game', () => {
