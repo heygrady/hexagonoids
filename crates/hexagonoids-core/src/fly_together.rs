@@ -120,6 +120,7 @@ pub fn simulate_fly_together_refs(
 ) -> FlyTogetherSim {
     let world = World::new(world_radius);
     let mut state = GameState::new(world);
+    state.metered_fire = true;
     let mut rng = Rng::from_seed_str(seed);
 
     start_arena(
@@ -367,6 +368,11 @@ pub fn simulate_fly_together_refs(
                 StepEvent::PlayerRegenerated { .. } => {
                     // Handled synchronously inside `step_with_scratch_and_regen` for exact RNG parity.
                 }
+                StepEvent::BulletRockCollision { .. }
+                | StepEvent::ShipRockCollisionDetail { .. }
+                | StepEvent::BulletShipCollisionDetail { .. }
+                | StepEvent::ShipShipCollision { .. }
+                | StepEvent::GameOver { .. } => {}
             }
         }
 

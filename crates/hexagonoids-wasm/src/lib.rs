@@ -2,6 +2,9 @@ use std::alloc::{alloc as std_alloc, dealloc as std_dealloc, Layout};
 use std::cell::RefCell;
 use std::slice;
 
+mod game;
+pub use game::*;
+
 use hexagonoids_core::constants::{GLOBE_ROCKS, INPUT_COUNT};
 use hexagonoids_core::encoding::encode_game_state;
 use hexagonoids_core::fly_together::fly_together_packed;
@@ -231,6 +234,7 @@ pub extern "C" fn parity_probe_wasm(
     let keys = unsafe { slice::from_raw_parts(keys_ptr, steps as usize) };
 
     let mut state = GameState::new(World::new(world_radius));
+    state.metered_fire = true;
     let mut rng = Rng::from_seed_str(seed);
     start_arena(&mut state, 0, &mut rng, GLOBE_ROCKS);
 

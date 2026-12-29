@@ -78,3 +78,24 @@ export {
   tryAutoLoadNodeRunner,
 } from './native/registry.js'
 export { createWasmRunner, createWasmRunnerSync } from './native/wasmRunner.js'
+export {
+  WASM_BULLET_STRIDE,
+  WASM_EVENT_STRIDE,
+  WASM_GAME_FLAG_DETAIL_EVENTS,
+  WASM_GAME_FLAG_GET_REGEN_POS,
+  WASM_GAME_FLAG_ROCK_ON_SCREEN,
+  WASM_GAME_FLAG_VERIFY_COLLISION,
+  WASM_HEADER_LEN,
+  WASM_PLAYER_STRIDE,
+  WASM_ROCK_STRIDE,
+  WASM_SHIP_STRIDE,
+  WasmCollisionKind,
+  WasmEventTag,
+  type WasmGameEvent,
+  WasmGameHandle,
+  type WasmGameHeader,
+  type WasmGameHostHooks,
+  type WasmGameInput,
+  type WasmGameOptions,
+  WasmGameRuntime,
+} from './native/wasmGame.js'

@@ -17,10 +17,22 @@ type WasmModule = object
 
 interface WasmRuntime {
   Module: new (bytes: Uint8Array | ArrayBuffer) => WasmModule
-  Instance: new (mod: WasmModule) => WasmInstance
+  Instance: new (
+    mod: WasmModule,
+    imports?: Record<string, Record<string, unknown>>
+  ) => WasmInstance
   instantiate(
-    source: Uint8Array | ArrayBuffer | WasmModule
+    source: Uint8Array | ArrayBuffer | WasmModule,
+    imports?: Record<string, Record<string, unknown>>
   ): Promise<WasmInstance | { instance: WasmInstance }>
+}
+
+const DEFAULT_HOST_IMPORTS = {
+  env: {
+    host_is_rock_on_screen: () => 0,
+    host_get_regen_pos: () => 0,
+    host_verify_collision: () => 1,
+  },
 }
 
 function getWebAssembly(): WasmRuntime {
@@ -312,14 +324,16 @@ export function createWasmRunnerSync(
     source instanceof Uint8Array || source instanceof ArrayBuffer
       ? new WA.Module(source)
       : source
-  return createWasmRunnerFromInstance(new WA.Instance(mod))
+  return createWasmRunnerFromInstance(
+    new WA.Instance(mod, DEFAULT_HOST_IMPORTS)
+  )
 }
 
 export async function createWasmRunner(
   source: Uint8Array | ArrayBuffer | WasmModule
 ): Promise<AcceleratedArenaRunner> {
   const WA = getWebAssembly()
-  const res = await WA.instantiate(source)
+  const res = await WA.instantiate(source, DEFAULT_HOST_IMPORTS)
   const instance = 'instance' in res ? res.instance : res
   return createWasmRunnerFromInstance(instance)
 }
