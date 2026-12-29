@@ -10,7 +10,12 @@ export type Phase = 'title' | 'playing' | 'paused' | 'over' | 'tool'
 export type GameType = 'arena' | 'campaign' | 'overseer'
 
 /** A screen on top of the main menu. It always leads back there. `initials` is the result of a game that made the list. */
-export type SubScreen = GameType | 'high-scores' | 'settings' | 'initials'
+export type SubScreen =
+  | GameType
+  | 'high-scores'
+  | 'settings'
+  | 'population'
+  | 'initials'
 
 export interface LastGame {
   score: number
@@ -129,12 +134,22 @@ export function nextScreen(
         lastGame: { ...state.lastGame, row: event.row },
       }
     case 'open':
+      if (
+        event.sub === 'population' &&
+        sub === 'settings' &&
+        (phase === 'title' || phase === 'paused')
+      ) {
+        return { ...state, sub: 'population' }
+      }
       if (!atMainMenu) return state
       // Its games start from these two, so they wait until the paused one is over.
       if (phase === 'paused' && isStartScreen(event.sub)) return state
       return { ...state, sub: event.sub }
     case 'back':
       if (sub === 'initials') return state
+      if (sub === 'population') {
+        return { ...state, sub: 'settings', from: 'population' }
+      }
       if (phase === 'over') {
         return { ...state, phase: 'title', sub: game }
       }

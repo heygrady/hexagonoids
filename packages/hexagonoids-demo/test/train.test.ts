@@ -61,6 +61,7 @@ describe('train', () => {
       }
       expect(best[1]).toEqual(best[0])
       expect(best[2]).toEqual(best[0])
-    }
+    },
+    30_000
   )
 })

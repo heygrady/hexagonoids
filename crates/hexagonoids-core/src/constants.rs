@@ -22,10 +22,11 @@ pub const BURST_PAUSE_EMPTY: f64 = 550.0;
 pub const BURST_PAUSE_Q1: f64 = 420.0;
 pub const BURST_PAUSE_Q2: f64 = 320.0;
 pub const BURST_PAUSE_Q3: f64 = 260.0;
-pub const BOT_BURST_PAUSE_EMPTY: f64 = 700.0;
-pub const BOT_BURST_PAUSE_Q1: f64 = 550.0;
-pub const BOT_BURST_PAUSE_Q2: f64 = 450.0;
-pub const BOT_BURST_PAUSE_Q3: f64 = 350.0;
+pub const BOT_BURST_PAUSE_EMPTY: f64 = 750.0;
+pub const BOT_BURST_PAUSE_Q1: f64 = 650.0;
+pub const BOT_BURST_PAUSE_Q2: f64 = 550.0;
+pub const BOT_BURST_PAUSE_Q3: f64 = 500.0;
+pub const BOT_BURST_PAUSE_Q4: f64 = 450.0;
 pub const BULLET_SPEED: f64 = 0.3141592653589793;
 pub const BULLET_LIFETIME: f64 = 900.0;
 pub const GUN_DISTANCE: f64 = 0.017453292519943295;
@@ -92,11 +93,11 @@ pub const LEARNING_SPEED: f64 = 0.5;
 #[inline]
 pub fn burst_shot_limit(burst: f64, is_opponent: bool) -> u32 {
     if is_opponent {
-        if burst > 0.9 {
-            0
-        } else if burst > 0.7 {
+        if burst > 0.7 {
+            5
+        } else if burst > 0.45 {
             3
-        } else if burst > 0.5 {
+        } else if burst > 0.2 {
             2
         } else {
             1
@@ -115,11 +116,11 @@ pub fn burst_shot_limit(burst: f64, is_opponent: bool) -> u32 {
 #[inline]
 pub fn burst_pause_ms(burst: f64, is_opponent: bool) -> f64 {
     if is_opponent {
-        if burst > 0.9 {
-            FIRE_COOLDOWN
-        } else if burst > 0.7 {
+        if burst > 0.7 {
+            BOT_BURST_PAUSE_Q4
+        } else if burst > 0.45 {
             BOT_BURST_PAUSE_Q3
-        } else if burst > 0.5 {
+        } else if burst > 0.2 {
             BOT_BURST_PAUSE_Q2
         } else if burst > 0.0 {
             BOT_BURST_PAUSE_Q1

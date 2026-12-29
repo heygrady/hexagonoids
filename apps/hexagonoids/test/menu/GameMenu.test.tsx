@@ -993,12 +993,21 @@ describe('arena', () => {
     learn(20)
     press(' ', 'Escape')
     click('Settings')
-    click('Reset population')
+    click('Population')
+    expect(screen.getByRole('switch', { name: 'Evolution' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    )
+    expect(screen.getByRole('spinbutton', { name: 'Pilots' })).toHaveAttribute(
+      'aria-valuetext',
+      'Current'
+    )
+    click('Reset population (160 generations)')
     expect(closePopulations).not.toHaveBeenCalled()
     // Somewhere else and back again: it asks once more.
     act(() => row('Back').focus())
     act(() => row('Press again to reset').focus())
-    click('Reset population')
+    click('Reset population (160 generations)')
     click('Press again to reset')
     expect(row('Population reset')).toBeInTheDocument()
 
@@ -1008,6 +1017,25 @@ describe('arena', () => {
     expect(progress()).toEqual([undefined, undefined])
     learn(1)
     expect(progress()[0]).toBe('8 generations')
+  })
+
+  it('toggles Evolution off and switches Pilots to Heroes in Settings → Population', async () => {
+    const { startPopulations } = mocks
+    await start()
+    click('Settings')
+    click('Population')
+    const evolution = screen.getByRole('switch', { name: 'Evolution' })
+    act(() => fireEvent.click(evolution))
+    expect(evolution).toHaveAttribute('aria-checked', 'false')
+    const pilots = screen.getByRole('spinbutton', { name: 'Pilots' })
+    act(() => fireEvent.click(pilots))
+    expect(pilots).toHaveAttribute('aria-valuetext', 'Heroes')
+    press('Escape')
+    expect(row('Population')).toHaveFocus()
+    press('Escape')
+    openArena()
+    press(' ')
+    expect(startPopulations).not.toHaveBeenCalled()
   })
 
   it('trains no more when the game goes', async () => {

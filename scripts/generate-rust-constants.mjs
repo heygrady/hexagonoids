@@ -37,6 +37,7 @@ const F64_CONSTANTS = [
   'BOT_BURST_PAUSE_Q1',
   'BOT_BURST_PAUSE_Q2',
   'BOT_BURST_PAUSE_Q3',
+  'BOT_BURST_PAUSE_Q4',
   'BULLET_SPEED',
   'BULLET_LIFETIME',
   'GUN_DISTANCE',
@@ -139,11 +140,11 @@ pub const LEARNING_SPEED: f64 = 0.5;
 #[inline]
 pub fn burst_shot_limit(burst: f64, is_opponent: bool) -> u32 {
     if is_opponent {
-        if burst > 0.9 {
-            0
-        } else if burst > 0.7 {
+        if burst > 0.7 {
+            5
+        } else if burst > 0.45 {
             3
-        } else if burst > 0.5 {
+        } else if burst > 0.2 {
             2
         } else {
             1
@@ -162,11 +163,11 @@ pub fn burst_shot_limit(burst: f64, is_opponent: bool) -> u32 {
 #[inline]
 pub fn burst_pause_ms(burst: f64, is_opponent: bool) -> f64 {
     if is_opponent {
-        if burst > 0.9 {
-            FIRE_COOLDOWN
-        } else if burst > 0.7 {
+        if burst > 0.7 {
+            BOT_BURST_PAUSE_Q4
+        } else if burst > 0.45 {
             BOT_BURST_PAUSE_Q3
-        } else if burst > 0.5 {
+        } else if burst > 0.2 {
             BOT_BURST_PAUSE_Q2
         } else if burst > 0.0 {
             BOT_BURST_PAUSE_Q1

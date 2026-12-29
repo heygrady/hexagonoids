@@ -57,10 +57,11 @@ export const BURST_PAUSE_Q2 = 320
 export const BURST_PAUSE_Q3 = 260
 
 /** Bot/opponent burst pause (ms) after a burst completes at each burst reserve tier. */
-export const BOT_BURST_PAUSE_EMPTY = 700
-export const BOT_BURST_PAUSE_Q1 = 550
-export const BOT_BURST_PAUSE_Q2 = 450
-export const BOT_BURST_PAUSE_Q3 = 350
+export const BOT_BURST_PAUSE_EMPTY = 750
+export const BOT_BURST_PAUSE_Q1 = 650
+export const BOT_BURST_PAUSE_Q2 = 550
+export const BOT_BURST_PAUSE_Q3 = 500
+export const BOT_BURST_PAUSE_Q4 = 450
 
 /** Bullet speed in radians per second. The ship's own velocity comes on top. */
 export const BULLET_SPEED = MAX_SPEED

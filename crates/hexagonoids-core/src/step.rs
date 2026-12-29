@@ -886,8 +886,10 @@ fn detect_and_handle_collisions(
                         if rock.size == ROCK_SMALL_SIZE {
                         if p.burst_fuel != BurstFuel::Ships {
                             p.burst = (p.burst + BURST_SMALL_ROCK_GAIN).min(1.0);
-                            p.burst_shots = 0;
-                            p.fire_wait = FIRE_COOLDOWN;
+                            if !p.is_opponent {
+                                p.burst_shots = 0;
+                                p.fire_wait = FIRE_COOLDOWN;
+                            }
                         }
                         }
                         events.push(StepEvent::ScoreChanged {
@@ -932,8 +934,10 @@ fn detect_and_handle_collisions(
                         p.round_points += ARENA_KILL_VALUE;
                         if p.burst_fuel != BurstFuel::Rocks {
                             p.burst = (p.burst + BURST_SHIP_KILL_GAIN).min(1.0);
-                            p.burst_shots = 0;
-                            p.fire_wait = FIRE_COOLDOWN;
+                            if !p.is_opponent {
+                                p.burst_shots = 0;
+                                p.fire_wait = FIRE_COOLDOWN;
+                            }
                         }
                         events.push(StepEvent::ScoreChanged {
                             player_id: bullet.player_id,
@@ -1074,11 +1078,10 @@ pub fn step_with_scratch_and_regen<F>(
                 state.ships[s_idx].fired_at = Some(state.now);
                 let player = &mut state.players[p_idx];
                 let reset_gap = if is_opp {
-                    BOT_BURST_PAUSE_Q3
+                    BOT_BURST_PAUSE_Q4
                 } else {
                     BURST_PAUSE_Q3
                 };
-                let spray_at = if is_opp { 0.9 } else { 0.6 };
                 let empty_pause = if is_opp {
                     BOT_BURST_PAUSE_EMPTY
                 } else {
@@ -1092,7 +1095,7 @@ pub fn step_with_scratch_and_regen<F>(
                     player.burst = if remaining < 1e-9 { 0.0 } else { remaining };
                 }
                 let burst = player.burst;
-                if burst > spray_at {
+                if !is_opp && burst > 0.6 {
                     player.burst_shots = 0;
                     player.fire_wait = FIRE_COOLDOWN;
                 } else if burst <= 0.0 {

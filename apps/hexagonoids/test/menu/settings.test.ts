@@ -26,6 +26,8 @@ const FIRST: GameSettings = {
   campaignShips: 'med',
   meteredFire: false,
   difficulty: 'normal',
+  evolution: true,
+  pilots: 'current',
   lastGame: 'arena',
 }
 
@@ -48,6 +50,8 @@ it('remembers what the player changes', () => {
     campaignShips: 'high',
     meteredFire: true,
     difficulty: 'hard',
+    evolution: false,
+    pilots: 'heroes',
     lastGame: 'overseer',
   }
   saveSettings(changed)
@@ -68,6 +72,8 @@ it.each([
   '{"arenaWorld":"earth"}',
   // A choice that there was once.
   '{"population":"heroes"}',
+  '{"evolution":"yes"}',
+  '{"pilots":"robots"}',
   '{"ships":30}',
   '{"ships":"20"}',
   '{"overseerRocks":"none"}',
