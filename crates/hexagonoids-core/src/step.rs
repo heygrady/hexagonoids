@@ -7,6 +7,7 @@ use crate::vm::PlayerInputState;
 const TUNED_STEP_MS: f64 = 1000.0 / 60.0;
 const ROCK_MIX: [u8; 7] = [2, 1, 1, 0, 0, 0, 0];
 const FIND_ROOM_TRIES: usize = 12;
+const SMALL_WORLD_TRIES: usize = 24;
 
 #[derive(Clone, Copy, Debug)]
 pub enum StepEvent {
@@ -330,6 +331,13 @@ fn find_room(
     near: Option<(Vec3, f64)>,
 ) -> Vec3 {
     let rock_room = state.thresh.rock_room;
+    let safe_spawn_room = state.thresh.safe_spawn_room;
+    let is_small_world = state.world.radius < SMALL_WORLD_RADIUS;
+    let max_tries = if is_small_world || clear_of_rocks {
+        SMALL_WORLD_TRIES
+    } else {
+        FIND_ROOM_TRIES
+    };
     let mut best = Vec3::UP;
     let mut has_best = false;
     let mut lowest = f64::INFINITY;
@@ -338,12 +346,13 @@ fn find_room(
     let rz = state.rock_z.as_slice();
     let rn = rx.len();
 
-    for _ in 0..FIND_ROOM_TRIES {
+    for _ in 0..max_tries {
         let pt = match near {
             None => random_unit_point(rng),
             Some((centre, dist)) => random_point_near(centre, dist, rng),
         };
-        let mut badness = -1.0_f64;
+        let mut badness = if is_small_world { 0.0_f64 } else { -1.0_f64 };
+        let mut too_close_to_ship = false;
         for s in &state.ships {
             if let Some(p) = state.find_player(s.player_id) {
                 if state.is_unseen(p) {
@@ -351,9 +360,15 @@ fn find_room(
                 }
             }
             let d = s.x * pt.x + s.y * pt.y + s.z * pt.z;
-            if d > badness {
+            if !is_small_world && d > badness {
                 badness = d;
             }
+            if d > safe_spawn_room {
+                too_close_to_ship = true;
+            }
+        }
+        if too_close_to_ship {
+            badness += 4.0;
         }
         if clear_of_rocks {
             for i in 0..rn {
@@ -367,6 +382,9 @@ fn find_room(
             lowest = badness;
             best = pt;
             has_best = true;
+            if is_small_world && lowest == 0.0 {
+                break;
+            }
         }
     }
     best
@@ -390,7 +408,13 @@ fn bring_in_opponent(state: &mut GameState, player_idx: usize, rng: &mut Rng) {
         }
         let pick_idx = (rng.gen() * (n as f64)).floor() as usize;
         if n > 0 && pick_idx < n {
-            Some((people_ships[pick_idx], state.world.angle_on(ARENA_COMPANY_RANGE)))
+            let base = state.world.angle_on(ARENA_COMPANY_RANGE);
+            let dist = if state.world.radius < SMALL_WORLD_RADIUS {
+                base.min(SMALL_WORLD_COMPANY_ANGLE)
+            } else {
+                base
+            };
+            Some((people_ships[pick_idx], dist))
         } else {
             None
         }
@@ -410,8 +434,17 @@ fn bring_in_opponent(state: &mut GameState, player_idx: usize, rng: &mut Rng) {
     state.players[player_idx].regenerated_at = Some(state.now);
 }
 
+#[inline]
+fn rock_surface(surface: f64) -> f64 {
+    if surface >= 1.0 {
+        surface
+    } else {
+        surface.powf(0.72)
+    }
+}
+
 pub fn fill_globe(state: &mut GameState, rng: &mut Rng) {
-    let target = state.globe_rocks * state.world.surface;
+    let target = state.globe_rocks * rock_surface(state.world.surface);
     let start_room = state.thresh.start_room;
     let mut sum = 0.0;
     let mut i = 0usize;
@@ -445,7 +478,7 @@ fn rock_amount(state: &GameState) -> f64 {
         let grown = state.globe_rocks + state.rock_growth * minutes;
         grown.min(ALONE_MOST_ROCKS).max(state.globe_rocks)
     };
-    on_earth * state.world.surface
+    on_earth * rock_surface(state.world.surface)
 }
 
 fn supply_globe(state: &mut GameState, rng: &mut Rng) {

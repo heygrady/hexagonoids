@@ -44,6 +44,7 @@ pub struct WorldThresholds {
     pub ship_ship: f64,
     pub gun_range: f64,
     pub rock_room: f64,
+    pub safe_spawn_room: f64,
     pub start_room: f64,
     pub sight_rocks: f64,
     pub sight_ships: f64,
@@ -71,6 +72,7 @@ impl WorldThresholds {
             ship_ship: touches_at(SHIP_RADIUS * 2.0),
             gun_range: w.closeness_on(ARENA_GUN_RANGE),
             rock_room: w.closeness_on(8.0 * DEG_TO_RAD),
+            safe_spawn_room: w.closeness_on(SAFE_SPAWN_ROOM),
             start_room: w.closeness_on(20.0 * DEG_TO_RAD),
             sight_rocks: w.closeness_on(sight_angle),
             sight_ships: if w.stretch < 1.0 {
