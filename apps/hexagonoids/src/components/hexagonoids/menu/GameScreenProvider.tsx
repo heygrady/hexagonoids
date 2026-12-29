@@ -4,6 +4,7 @@ import {
   hasNextRound,
   HOME,
   isOpponent,
+  PLAYER_STARTING_LIVES,
   pointsOf,
   ROUND_COUNTDOWN,
   startArena,
@@ -59,7 +60,7 @@ import {
   type ScreenState,
   screenAt,
 } from './screenState'
-import { ROCKS, rocksOfWorld, shipsOn } from './settings'
+import { DIFFICULTY_LIVES, ROCKS, rocksOfWorld, shipsOn } from './settings'
 import { useSettings } from './SettingsProvider'
 
 /** Put the game on a world, if it is not there already. */
@@ -157,10 +158,11 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   )
 
   const enterArena = (state: GameState, world: WorldId) => {
-    const { opponents, rocks, meteredFire } = settings()
+    const { opponents, rocks, meteredFire, difficulty } = settings()
     goTo(state, world)
     const amount = ROCKS[rocks]
     state.meteredFire = meteredFire
+    state.opponentLives = DIFFICULTY_LIVES[difficulty]
     startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
     sendEnvoys(state)
     applyBurstFuel(state)
@@ -171,6 +173,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const { ships: chosen, overseerRocks } = settings()
     const ships = shipsOn(state.world, chosen)
     const rocks = rocksOfWorld(chosen, overseerRocks)
+    state.opponentLives = PLAYER_STARTING_LIVES + 1
     worlds.enter(state, { ships, rocks }, engine.rng)
     if (
       state.world.id === HOME.id &&
@@ -208,12 +211,13 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   /** The camera is above the next world, and comes down with the countdown. */
   const land = (world: World) => {
     forgetOutcome()
-    const { campaignRocks, campaignShips, meteredFire } = settings()
+    const { campaignRocks, campaignShips, meteredFire, difficulty } = settings()
     const rocks = ROCKS[campaignRocks]
     const opponents = shipsOn(world, campaignShips)
     engine.mutate((state) => {
       state.world = world
       state.meteredFire = meteredFire
+      state.opponentLives = DIFFICULTY_LIVES[difficulty]
       startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, rocks)
       applyBurstFuel(state)
       startWithCountdown(state, DEFAULT_PLAYER_ID)

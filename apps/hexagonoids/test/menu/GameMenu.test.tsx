@@ -596,7 +596,7 @@ describe('after the last crash', () => {
     const game = await start()
     click('Arena')
     // Nothing is remembered, so this is the only way to be alone.
-    for (let i = 0; i < 8; i++) click('Fewer Opponents')
+    for (let i = 0; i < 8; i++) click('Fewer Ships')
     click('Play')
     endGame(game, 100)
     waitAMoment()
@@ -628,7 +628,7 @@ describe('arena', () => {
   beforeEach(() => {
     stubStorage()
   })
-  const opponents = () => screen.getByRole('spinbutton', { name: 'Opponents' })
+  const opponents = () => screen.getByRole('spinbutton', { name: 'Ships' })
   const openArena = () => press('Enter')
 
   it('has a short screen, where one key starts the game', async () => {
@@ -672,7 +672,7 @@ describe('arena', () => {
     expect(opponents()).toHaveAttribute('aria-valuenow', '0')
     press('ArrowLeft')
     expect(opponents()).toHaveAttribute('aria-valuenow', '10')
-    click('Fewer Opponents')
+    click('Fewer Ships')
     expect(opponents()).toHaveAttribute('aria-valuenow', '9')
     expect(opponents()).toHaveFocus()
 
@@ -944,7 +944,7 @@ describe('arena', () => {
     openArena()
     learn(7)
     const shown = Array.from({ length: 7 }, () => {
-      click('Fewer Opponents')
+      click('Fewer Ships')
       return progress()[0]
     })
     expect(opponents()).toHaveAttribute('aria-valuenow', '1')

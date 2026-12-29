@@ -16,6 +16,16 @@ export const MOST_OPPONENTS = 10
 /** Density levels for ships in Watch mode, balanced by territory per ship across planet sizes. */
 export const SHIP_LEVELS = ['low', 'med', 'high', 'max'] as const
 export type ShipLevel = (typeof SHIP_LEVELS)[number]
+
+/** AI turn length before score resets in Arena and Campaign. */
+export const DIFFICULTY_LEVELS = ['normal', 'med', 'hard', 'max'] as const
+export type Difficulty = (typeof DIFFICULTY_LEVELS)[number]
+export const DIFFICULTY_LIVES: Record<Difficulty, number> = {
+  normal: 1,
+  med: 2,
+  hard: 3,
+  max: 4,
+}
 const MIN_WATCH_SHIPS = 2
 const MOST_SHIPS = 96
 
@@ -111,6 +121,8 @@ export interface GameSettings {
   campaignShips: ShipLevel
   /** Whether human players use the metered burst reserve gun. AI opponents are always metered. */
   meteredFire: boolean
+  /** AI lives per turn before score resets in Arena and Campaign. */
+  difficulty: Difficulty
   /** The game that was played last. The main menu starts there. */
   lastGame: GameType
 }
@@ -128,6 +140,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   campaignRocks: 'high',
   campaignShips: 'med',
   meteredFire: false,
+  difficulty: 'normal',
   lastGame: 'arena',
 }
 
@@ -161,6 +174,9 @@ const readShipLevel = (value: unknown): ShipLevel | undefined => {
   return undefined
 }
 
+const isDifficulty = (value: unknown): value is Difficulty =>
+  DIFFICULTY_LEVELS.some((level) => level === value)
+
 const isGame = (value: unknown): value is GameType =>
   value === 'arena' || value === 'campaign' || value === 'overseer'
 
@@ -183,6 +199,7 @@ export function loadSettings(): GameSettings {
     campaignRocks,
     campaignShips,
     meteredFire,
+    difficulty,
     lastGame,
   } = saved
   const other = DEFAULT_SETTINGS
@@ -204,6 +221,7 @@ export function loadSettings(): GameSettings {
     campaignShips: readShipLevel(campaignShips) ?? other.campaignShips,
     meteredFire:
       typeof meteredFire === 'boolean' ? meteredFire : other.meteredFire,
+    difficulty: isDifficulty(difficulty) ? difficulty : other.difficulty,
     lastGame: isGame(lastGame) ? lastGame : other.lastGame,
   }
 }

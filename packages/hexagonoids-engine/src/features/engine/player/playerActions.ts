@@ -65,10 +65,10 @@ export function restartGame(game: GameState, playerId: string, rng: RNG): void {
 }
 
 /** An opponent never runs out of lives. After its last ship it starts again, with no points and all of its lives. */
-function takeLife(opponent: PlayerState): void {
+function takeLife(opponent: PlayerState, spareLives: number): void {
   if (decrementLives(opponent)) return
   opponent.score = 0
-  opponent.lives = PLAYER_STARTING_LIVES
+  opponent.lives = spareLives
 }
 
 /**
@@ -95,7 +95,7 @@ export function killPlayer(game: GameState, playerId: string): void {
 
   // Between two rounds, points and lives stay as they are.
   if (game.endedAt !== null) return
-  if (isOpponent(player)) takeLife(player)
+  if (isOpponent(player)) takeLife(player, Math.max(0, game.opponentLives - 1))
   else if (player.lives <= 0) endRound(game)
 }
 

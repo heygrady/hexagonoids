@@ -105,7 +105,7 @@ it('goes through the worlds that are won, in the order of their orbits, and reme
   expect(shown()).toBe('Home')
   expect(world()).toHaveAttribute('aria-disabled', 'true')
   press('ArrowDown')
-  expect(screen.getByRole('spinbutton', { name: 'Opponents' })).toHaveFocus()
+  expect(screen.getByRole('spinbutton', { name: 'Ships' })).toHaveFocus()
 })
 
 it('has the chosen world behind the menu, with its light and as much rock as fits on it', async () => {

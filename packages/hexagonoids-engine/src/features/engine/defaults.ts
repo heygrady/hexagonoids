@@ -91,6 +91,7 @@ export const defaultGameState: GameState = {
   useFastThrust: true,
   rockSupply: true,
   meteredFire: false,
+  opponentLives: PLAYER_STARTING_LIVES + 1,
   globeRocks: GLOBE_ROCKS,
   rockGrowth: 0,
   startedAt: null,

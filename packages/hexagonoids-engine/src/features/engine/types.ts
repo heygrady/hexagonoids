@@ -218,6 +218,9 @@ export interface GameState {
   /** Whether human players use the metered burst reserve gun. Opponents are always metered. */
   meteredFire: boolean
 
+  /** Total ships per opponent turn before its score resets (default 4: 1 active + 3 spare). */
+  opponentLives: number
+
   /**
    * How full of rock the globe is when a round begins: so much would be on Home, counted in large ones. A smaller world has
    * less, and a larger one more. See `rockAmount`.

@@ -75,11 +75,13 @@ it('shows the points of all opponents, in the same order for the whole game', as
   engine.mutate((draft) => {
     draft.rockSupply = false
     draft.rocks.clear()
+    draft.opponentLives = PLAYER_STARTING_LIVES + 1
   })
   const [, first, , third] = state.players.values()
   if (first === undefined || third === undefined) throw new Error('No opponent')
   for (const player of state.players.values()) player.score = 0
   third.score = 1200
+  third.lives = PLAYER_STARTING_LIVES
   first.score = 50
   frames()
   expect(points()).toEqual(pointsOf(50, 0, 1200, 0))
