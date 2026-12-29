@@ -241,12 +241,6 @@ export interface WasmEngineInstance extends EngineInstance {
   dispose(): void
 }
 
-export function isWasmEngine(
-  engine: EngineInstance
-): engine is WasmEngineInstance {
-  return 'isWasm' in engine && engine.isWasm === true
-}
-
 export interface CreateWasmEngineOptions extends EngineOptions {
   runtime?: WasmGameRuntime
 }

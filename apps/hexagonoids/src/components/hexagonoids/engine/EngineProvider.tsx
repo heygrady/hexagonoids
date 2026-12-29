@@ -1,4 +1,4 @@
-import type { EngineHooks, EngineInstance } from '@heygrady/hexagonoids-engine'
+import type { EngineHooks } from '@heygrady/hexagonoids-engine'
 import type { WasmGameRuntime } from '@heygrady/hexagonoids-environment'
 import type { JSX } from '@solidjs/web'
 import {
@@ -14,12 +14,12 @@ import { showTitleWorldOnEngine } from './titleWorld'
 import {
   createWasmEngine,
   getWasmGameRuntimeSync,
-  isWasmEngine,
   preloadWasmGameRuntime,
+  type WasmEngineInstance,
 } from './wasmEngine'
 
 interface EngineContextValue {
-  engine: EngineInstance
+  engine: WasmEngineInstance
   hooks: EngineHooks
 }
 
@@ -34,7 +34,7 @@ const useEngineContext = (): EngineContextValue => {
 }
 
 /** The game. It is a plain object, so Solid does not see it change. Read it when something happens, or in `onTick`. */
-export const useEngine = (): EngineInstance => useEngineContext().engine
+export const useEngine = (): WasmEngineInstance => useEngineContext().engine
 
 /** Access the mutable engine hooks object to set late-bound callbacks. */
 export const useEngineHooks = (): EngineHooks => useEngineContext().hooks
@@ -79,7 +79,7 @@ function makeEngineContext(runtime: WasmGameRuntime): EngineContextValue {
   })
   showTitleWorldOnEngine(engine)
   onCleanup(() => {
-    if (isWasmEngine(engine)) engine.dispose()
+    engine.dispose()
   })
   return { engine, hooks }
 }

@@ -115,7 +115,7 @@ describe('WasmEngineAdapter', () => {
     const engine = makeEngine({ world: HOME })
     const living = createLivingWorlds(HOME)
 
-    living.enter(engine.state, { ships: 4, rocks: 16 }, engine.rng, engine)
+    living.enter(engine, { ships: 4, rocks: 16 })
     expect(engine.state.mode).toBe('overseer')
     expect(engine.state.players.get(DEFAULT_PLAYER_ID)?.alive).toBe(false)
     expect(engine.state.players.get(DEFAULT_PLAYER_ID)?.shipId).toBeNull()
@@ -124,17 +124,17 @@ describe('WasmEngineAdapter', () => {
     expect(homeNow).toBeCloseTo(160, 5)
 
     // Leave Home and visit Pale
-    living.leave(engine.state, engine)
+    living.leave(engine)
     engine.setWorld(worldOf('pale'))
-    living.enter(engine.state, { ships: 2, rocks: 8 }, engine.rng, engine)
+    living.enter(engine, { ships: 2, rocks: 8 })
     expect(engine.state.world.id).toBe('pale')
     for (let i = 0; i < 5; i++) engine.tick({}, 16)
     expect(engine.state.now).toBeCloseTo(80, 5)
 
     // Leave Pale and return to Home — Home resumes at 160ms
-    living.leave(engine.state, engine)
+    living.leave(engine)
     engine.setWorld(HOME)
-    living.enter(engine.state, { ships: 4, rocks: 16 }, engine.rng, engine)
+    living.enter(engine, { ships: 4, rocks: 16 })
     expect(engine.state.world.id).toBe('home')
     expect(engine.state.now).toBeCloseTo(homeNow, 5)
   })
