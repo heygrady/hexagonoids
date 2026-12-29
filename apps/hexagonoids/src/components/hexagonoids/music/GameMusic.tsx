@@ -1,6 +1,7 @@
 import type { WorldId } from '@heygrady/hexagonoids-engine'
 import { Destination } from '@heygrady/solid-tone/components'
 import { useUpstream } from '@heygrady/solid-tone/primitives'
+import type { MusicCue } from '@heygrady/tone-session'
 import {
   type StingerKind,
   StingerPlayer,
@@ -18,9 +19,8 @@ import {
   untrack,
 } from 'solid-js'
 
-import { useEngine } from '../engine/EngineProvider'
 import { useGameScreen } from '../menu/GameScreenProvider'
-import type { Phase } from '../menu/screenState'
+import type { Phase, SubScreen } from '../menu/screenState'
 import { musicVolumeDb } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { MusicRoom } from './MusicRoom'
@@ -37,6 +37,9 @@ const STINGER_COOLDOWNS = {
   death: 2500,
 }
 
+const isDangerCue = (cue: MusicCue | undefined): boolean =>
+  cue === 'peak' || cue === 'tension'
+
 /** Whether the tab is in front. */
 function createTabInFront() {
   const [isInFront, setInFront] = createSignal(!document.hidden)
@@ -46,14 +49,16 @@ function createTabInFront() {
   return isInFront
 }
 
-/** Bridges game phase and world transitions into `@heygrady/tone-session/stingers`. */
+/** Bridges game phase, cue, and world transitions into `@heygrady/tone-session/stingers`. */
 const GameStingers: Component<{
   playing: boolean
   activeKey: string
+  cue: MusicCue
+  worldId: WorldId
+  tempo: number
   volume: number
 }> = (props) => {
   const { screen } = useGameScreen()
-  const { state } = useEngine()
   const [trigger, setTrigger] = createSignal<
     { readonly kind: StingerKind; readonly id: number } | undefined
   >(undefined)
@@ -83,9 +88,39 @@ const GameStingers: Component<{
     }
   )
 
+  let prevSub: SubScreen | null | undefined
+  createEffect(
+    () => screen().sub,
+    (sub) => {
+      const before = prevSub
+      prevSub = sub
+      if (before === undefined || before === sub) return
+      if (sub === 'initials') {
+        fire('victory')
+      }
+    }
+  )
+
+  let prevCue: MusicCue | undefined
+  createEffect(
+    () => props.cue,
+    (cue) => {
+      const before = prevCue
+      prevCue = cue
+      if (before === undefined || before === cue) return
+      if (
+        isDangerCue(cue) &&
+        !isDangerCue(before) &&
+        untrack(() => screen().phase === 'playing')
+      ) {
+        fire('danger')
+      }
+    }
+  )
+
   let prevWorld: WorldId | undefined
   createEffect(
-    () => state.world.id,
+    () => props.worldId,
     (worldId) => {
       const before = prevWorld
       prevWorld = worldId
@@ -105,6 +140,8 @@ const GameStingers: Component<{
       trigger={trigger()}
       volume={stingerVolume()}
       cooldowns={STINGER_COOLDOWNS}
+      beatQuantize={true}
+      tempo={props.tempo}
     />
   )
 }
@@ -126,6 +163,7 @@ export const GameMusic: Component = () => {
   const isLoaded = createMemo((before?: boolean) => before || isPlaying())
   const sounds = useUpstream()
   const [activeKey, setActiveKey] = createSignal('A minor')
+  const [activeTempo, setActiveTempo] = createSignal(120)
 
   return (
     <Errored fallback={(error) => <Failed error={error()} />}>
@@ -138,17 +176,22 @@ export const GameMusic: Component = () => {
                 moods={director.moods()}
                 cue={director.cue()}
                 track={director.track()}
+                transitionStyle={director.transitionStyle()}
                 seed={director.seed}
                 volume={musicVolumeDb(settings().musicVolume)}
                 onKeyChange={setActiveKey}
-              />
-              <GameStingers
-                playing={isPlaying()}
-                activeKey={activeKey()}
-                volume={musicVolumeDb(settings().musicVolume)}
+                onTempoChange={setActiveTempo}
               />
             </Loading>
           </MusicRoom>
+          <GameStingers
+            playing={isPlaying()}
+            activeKey={activeKey()}
+            cue={director.cue()}
+            worldId={director.worldId()}
+            tempo={activeTempo()}
+            volume={musicVolumeDb(settings().musicVolume)}
+          />
         </Destination>
       </Show>
     </Errored>

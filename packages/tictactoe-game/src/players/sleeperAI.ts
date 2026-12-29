@@ -16,7 +16,7 @@ import type { PlayerMove, PlayerOptions } from './types.js'
 export function sleeperAI(
   board: Board,
   player: Player,
-  options?: PlayerOptions | undefined
+  options?: PlayerOptions
 ): PlayerMove {
   const { rng = createRNG() } = options ?? {}
   const validMoves = getValidMoves(board)

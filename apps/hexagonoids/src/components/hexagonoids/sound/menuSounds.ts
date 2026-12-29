@@ -6,6 +6,12 @@ let lastTickAt = -Infinity
 function getRunningContext(): BaseAudioContext | null {
   if (typeof window === 'undefined') return null
   try {
+    if (
+      typeof Tone.getDestination === 'function' &&
+      Tone.getDestination().mute
+    ) {
+      return null
+    }
     const raw = Tone.getContext().rawContext
     return raw.state === 'running' ? raw : null
   } catch {
@@ -45,7 +51,7 @@ function scheduleTone(
   gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec)
 
   osc.connect(gain)
-  gain.connect(ctx.destination)
+  Tone.connect(gain, Tone.getDestination())
   osc.onended = () => {
     osc.disconnect()
     gain.disconnect()
