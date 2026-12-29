@@ -46,9 +46,11 @@ describe('encodeGameState', () => {
     { place: 'the 180 degree line', x: -1, y: 0, z: -0.001 },
   ])('gives numbers from -1 to 1 at $place', ({ x, y, z }) => {
     const engine = startFlight('edge')
-    const ship = getShip(engine)
-    Object.assign(ship, { x, y, z })
-    ship.orientation = unitPointToQuaternion(x, y, z)
+    const q = unitPointToQuaternion(x, y, z)
+    engine.handle.clearEntities()
+    engine.handle.ensurePlayer(0, false)
+    engine.handle.spawnShipAt(0, x, y, z, q.x, q.y, q.z, q.w, 0, 0, 0)
+    engine.syncState()
     for (const side of [-0.1, 0.1]) {
       const length = Math.hypot(x + side, y, z + side)
       putRock(engine, {

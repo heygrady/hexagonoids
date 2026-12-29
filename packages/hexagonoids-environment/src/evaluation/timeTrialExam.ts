@@ -2,20 +2,18 @@ import {
   ARENA_KILL_VALUE,
   BULLET_LIFETIME,
   BULLET_SPEED,
-  createGame,
-  defaultPlayerState,
   type EngineHooks,
   getShipAxes,
   HOME,
   RADIUS,
   ROCK_MEDIUM_SPEED,
   ROCK_SMALL_SPEED,
-  startPlayer,
   TURN_RATE,
   unitPointToQuaternion,
   Vector3,
 } from '@heygrady/hexagonoids-engine'
 
+import { WasmSimulation } from '../native/wasmSimulation.js'
 import type { CreatePilot } from './flyTogether.js'
 
 const DEG_TO_RAD = Math.PI / 180
@@ -286,18 +284,15 @@ function cross(a: Vec3Like, b: Vec3Like): Vector3 {
 }
 
 function buildTrialGame(spec: TimeTrialSpec) {
-  const game = createGame({
+  const sim = WasmSimulation.create({
     seed: `time-trial:${spec.id}`,
     world: HOME,
-    useFastThrust: true,
+    personId: PLAYER_ID,
   })
-  const { state } = game
-  state.mode = 'arena'
-  state.rockSupply = false
-  state.rocks.clear()
-  state.ships.clear()
-  state.bullets.clear()
-  state.players.clear()
+  const { handle } = sim
+  handle.setMode('arena')
+  handle.setRockSupply(false)
+  handle.clearEntities()
 
   const up: Vec3Like = { x: 0, y: 1, z: 0 }
   const shipOrientation = unitPointToQuaternion(up.x, up.y, up.z)
@@ -318,23 +313,22 @@ function buildTrialGame(spec: TimeTrialSpec) {
   }
   const shipAngVel = cross(up, shipVelVec)
 
-  startPlayer(state, PLAYER_ID, game.rng)
-  const player = state.players.get(PLAYER_ID)
-  const ship = player?.shipId != null ? state.ships.get(player.shipId) : null
-  if (ship != null) {
-    ship.orientation = shipOrientation
-    ship.x = up.x
-    ship.y = up.y
-    ship.z = up.z
-    ship.yaw = 0
-    ship.angularVelocity = shipAngVel
-    ship.alive = true
-    ship.firedAt = null
-  }
-  if (player != null) {
-    player.regeneratedAt = null
-    player.alive = true
-  }
+  const playerNum = sim.registerPlayerKey(PLAYER_ID)
+  handle.ensurePlayer(playerNum, false)
+  handle.clearPlayerRegen(playerNum)
+  handle.spawnShipAt(
+    playerNum,
+    up.x,
+    up.y,
+    up.z,
+    shipOrientation.x,
+    shipOrientation.y,
+    shipOrientation.z,
+    shipOrientation.w,
+    shipAngVel.x,
+    shipAngVel.y,
+    shipAngVel.z
+  )
 
   const bearing = spec.bearingDeg * DEG_TO_RAD
   const dist = spec.distanceDeg * DEG_TO_RAD
@@ -376,43 +370,36 @@ function buildTrialGame(spec: TimeTrialSpec) {
 
   if (spec.kind === 'rock') {
     const rockSize = spec.rockSize ?? 1
-    const rockId = `trial-rock-${spec.id}`
-    const value = rockSize === 0 ? 200 : rockSize === 1 ? 100 : 50
-    state.rocks.set(rockId, {
-      id: rockId,
-      orientation: targetOrientation,
-      x: targetPos.x,
-      y: targetPos.y,
-      z: targetPos.z,
-      angularVelocity: targetAngVel,
-      size: rockSize,
-      value,
-    })
+    handle.spawnRockAt(
+      targetPos.x,
+      targetPos.y,
+      targetPos.z,
+      targetAngVel.x,
+      targetAngVel.y,
+      targetAngVel.z,
+      rockSize
+    )
   } else {
-    const targetShipId = `trial-ship-${spec.id}`
-    state.ships.set(targetShipId, {
-      id: targetShipId,
-      playerId: TARGET_PLAYER_ID,
-      orientation: targetOrientation,
-      x: targetPos.x,
-      y: targetPos.y,
-      z: targetPos.z,
-      angularVelocity: targetAngVel,
-      yaw: 0,
-      alive: true,
-      firedAt: null,
-    })
-    state.players.set(TARGET_PLAYER_ID, {
-      ...defaultPlayerState,
-      id: TARGET_PLAYER_ID,
-      alive: true,
-      score: 0,
-      roundPoints: 0,
-      lives: 0,
-      shipId: targetShipId,
-      opponent: true,
-    })
+    const targetPlayerNum = sim.registerPlayerKey(TARGET_PLAYER_ID)
+    handle.ensurePlayer(targetPlayerNum, true)
+    handle.setPlayerLives(targetPlayerNum, 0)
+    handle.clearPlayerRegen(targetPlayerNum)
+    handle.spawnShipAt(
+      targetPlayerNum,
+      targetPos.x,
+      targetPos.y,
+      targetPos.z,
+      targetOrientation.x,
+      targetOrientation.y,
+      targetOrientation.z,
+      targetOrientation.w,
+      targetAngVel.x,
+      targetAngVel.y,
+      targetAngVel.z
+    )
   }
+
+  sim.syncState()
 
   const intercept = solveIntercept(
     up,
@@ -423,7 +410,7 @@ function buildTrialGame(spec: TimeTrialSpec) {
     HOME.radius
   )
 
-  return { game, intercept }
+  return { sim, intercept }
 }
 
 export interface TimeTrialResult {
@@ -465,58 +452,66 @@ export function runTimeTrialExam(
   const trials: TimeTrialResult[] = []
 
   for (const spec of TIME_TRIAL_SPECS) {
-    const { game, intercept } = buildTrialGame(spec)
-    const pilot = createPilot(game)
-    const player = game.state.players.get(PLAYER_ID)
-    const initialShip = game.state.ships.get(player?.shipId ?? '')
-    let lastFiredAt = initialShip?.firedAt
-    let shotsFired = 0
-    let hit = false
-    let tActual: number | null = null
+    const { sim, intercept } = buildTrialGame(spec)
+    try {
+      const pilot = createPilot(sim)
+      const player = sim.state.players.get(PLAYER_ID)
+      const initialShip = sim.state.ships.get(player?.shipId ?? '')
+      let lastFiredAt = initialShip?.firedAt
+      let shotsFired = 0
+      let hit = false
+      let tActual: number | null = null
 
-    const hooks: EngineHooks = {
-      onScoreChanged: (id, _score, points) => {
-        if (id !== PLAYER_ID) return
-        if (spec.kind === 'ship' && points !== ARENA_KILL_VALUE) return
-        if (!hit) {
-          hit = true
-          tActual = game.state.now / 1000
-        }
-      },
-    }
-
-    for (let time = 0; time < TRIAL_MAX_MS && player?.alive && !hit;) {
-      const pressed = pilot.fly(game.state, PLAYER_ID)
-      game.tick({ [PLAYER_ID]: pressed }, dtMs, hooks)
-      time += dtMs
-      const ship = game.state.ships.get(player.shipId ?? '')
-      if (ship?.firedAt !== undefined && ship.firedAt !== lastFiredAt) {
-        shotsFired++
-        lastFiredAt = ship.firedAt
+      const hooks: EngineHooks = {
+        onScoreChanged: (id, _score, points) => {
+          if (id !== PLAYER_ID) return
+          if (spec.kind === 'ship' && points !== ARENA_KILL_VALUE) return
+          if (!hit) {
+            hit = true
+            tActual = sim.state.now / 1000
+          }
+        },
       }
+
+      for (let time = 0; time < TRIAL_MAX_MS && !hit;) {
+        const curPlayer = sim.state.players.get(PLAYER_ID)
+        if (!curPlayer?.alive) break
+        const pressed = pilot.fly(sim.state, PLAYER_ID)
+        sim.tick({ [PLAYER_ID]: pressed }, dtMs, hooks)
+        time += dtMs
+        const ship = sim.state.ships.get(
+          sim.state.players.get(PLAYER_ID)?.shipId ?? ''
+        )
+        if (ship?.firedAt !== undefined && ship.firedAt !== lastFiredAt) {
+          shotsFired++
+          lastFiredAt = ship.firedAt
+        }
+      }
+
+      const efficiency =
+        hit &&
+        tActual !== null &&
+        tActual > 0 &&
+        Number.isFinite(intercept.minTime)
+          ? Math.min(1, intercept.minTime / tActual)
+          : 0
+      const shotEfficiency = hit ? 1 / Math.max(1, shotsFired) : 0
+
+      trials.push({
+        id: spec.id,
+        label: spec.label,
+        hit,
+        possible: intercept.possible,
+        tPerfect: intercept.minTime,
+        tActual,
+        shotsFired,
+        efficiency,
+        shotEfficiency,
+        leadAngle: intercept.leadAngle,
+      })
+    } finally {
+      sim.dispose()
     }
-
-    const efficiency =
-      hit &&
-      tActual !== null &&
-      tActual > 0 &&
-      Number.isFinite(intercept.minTime)
-        ? Math.min(1, intercept.minTime / tActual)
-        : 0
-    const shotEfficiency = hit ? 1 / Math.max(1, shotsFired) : 0
-
-    trials.push({
-      id: spec.id,
-      label: spec.label,
-      hit,
-      possible: intercept.possible,
-      tPerfect: intercept.minTime,
-      tActual,
-      shotsFired,
-      efficiency,
-      shotEfficiency,
-      leadAngle: intercept.leadAngle,
-    })
   }
 
   const count = Math.max(1, trials.length)

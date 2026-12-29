@@ -2,14 +2,11 @@ import {
   ARENA_KILL_VALUE,
   BULLET_LIFETIME,
   type BurstFuel,
-  createGame,
   createRulePilot,
-  HOME,
   type EngineHooks,
-  killPlayer,
+  HOME,
   type Pilot,
   type PlayerInputs,
-  startArena,
   type World,
 } from '@heygrady/hexagonoids-engine'
 
@@ -23,6 +20,7 @@ import {
   type PackedPhenotype,
 } from '../native/packedPhenotype.js'
 import { getAcceleratedRunner } from '../native/registry.js'
+import { WasmSimulation } from '../native/wasmSimulation.js'
 import {
   type AimMode,
   type CloseCall,
@@ -137,15 +135,18 @@ export function flyTogether(
     ...(config.world !== undefined && { seats: seatsOn(config.world) }),
     ...config,
   }
-  const game = createGame({ seed, world, useFastThrust: true })
-  const { state, rng } = game
-  startArena(state, PERSON_ID, seats, rng, globeRocks)
+  const sim = WasmSimulation.create({
+    seed,
+    world,
+    personId: PERSON_ID,
+  })
+  const { state, rng } = sim
+  sim.startArena(seats, globeRocks)
   for (const p of state.players.values()) {
-    if (p.opponent) p.burstFuel = burstFuel
+    if (p.opponent) sim.setPlayerBurstFuel(p.id, burstFuel)
   }
-  const person = state.players.get(PERSON_ID)
   // The arena is over when the person has no ship left. This one never runs out.
-  if (person != null) person.lives = Number.MAX_SAFE_INTEGER
+  sim.setPlayerLives(PERSON_ID, Number.MAX_SAFE_INTEGER)
   const personPilot = createRulePilot(rng)
 
   const results: GameMetrics[][] = pilots.map(() => [])
@@ -159,7 +160,7 @@ export function flyTogether(
   const inputs: PlayerInputs = {}
   const lookBack =
     onCloseCall !== undefined || (onAimMoment !== undefined && aimMode > 0)
-      ? createLookBack(state)
+      ? createLookBack(sim)
       : undefined
 
   const hooks: EngineHooks = {
@@ -170,15 +171,21 @@ export function flyTogether(
       landed.delete(id)
       const next = line.shift()
       if (next === undefined) {
-        killPlayer(state, id)
-        state.players.delete(id)
+        sim.killPlayer(id)
+        sim.removePlayer(id)
         return
       }
       push(ship, world, startSpeed, rng)
+      sim.setShipVelocity(
+        ship.id,
+        ship.angularVelocity.x,
+        ship.angularVelocity.y,
+        ship.angularVelocity.z
+      )
       const recorder = createFlightRecorder(state, player, dtMs)
       results[next.i]?.push(recorder.metrics)
       flying.set(id, {
-        pilot: next.create(game),
+        pilot: next.create(sim),
         recorder,
       })
     },
@@ -215,32 +222,37 @@ export function flyTogether(
     landed.set(id, recorder)
     delete inputs[id]
     // Its time was over.
-    if (recorder.metrics.deaths === 0) killPlayer(state, id)
+    if (recorder.metrics.deaths === 0) sim.killPlayer(id)
   }
 
-  while (line.length > 0 || flying.size > 0) {
-    inputs[PERSON_ID] = personPilot.fly(state, PERSON_ID)
-    // A ship that comes in during this step flies from the next one on.
-    const inTheAir = [...flying]
-    for (const [id, { pilot, recorder }] of inTheAir) {
-      const pressed = pilot.fly(state, id)
-      recorder.beforeStep(pressed)
-      inputs[id] = pressed
+  try {
+    while (line.length > 0 || flying.size > 0) {
+      inputs[PERSON_ID] = personPilot.fly(state, PERSON_ID)
+      // A ship that comes in during this step flies from the next one on.
+      const inTheAir = [...flying]
+      for (const [id, { pilot, recorder }] of inTheAir) {
+        const pressed = pilot.fly(state, id)
+        recorder.beforeStep(pressed)
+        inputs[id] = pressed
+      }
+      lookBack?.look()
+      sim.tick(inputs, dtMs, hooks)
+      for (const [id, flight] of inTheAir) {
+        const { recorder } = flight
+        recorder.afterStep()
+        const { deaths, elapsedTicks } = recorder.metrics
+        if (deaths > 0 || elapsedTicks >= maxTicks) land(id, flight)
+      }
     }
-    lookBack?.look()
-    game.tick(inputs, dtMs, hooks)
-    for (const [id, flight] of inTheAir) {
-      const { recorder } = flight
-      recorder.afterStep()
-      const { deaths, elapsedTicks } = recorder.metrics
-      if (deaths > 0 || elapsedTicks >= maxTicks) land(id, flight)
+    // A shot that is still in the air counts, although nobody flies any more.
+    for (let time = 0; time <= BULLET_LIFETIME; time += dtMs) {
+      sim.tick({}, dtMs, hooks)
     }
+    return results
+  } finally {
+    lookBack?.dispose()
+    sim.dispose()
   }
-  // A shot that is still in the air counts, although nobody flies any more.
-  for (let time = 0; time <= BULLET_LIFETIME; time += dtMs) {
-    game.tick({}, dtMs, hooks)
-  }
-  return results
 }
 
 /** How many close calls each network has in a world. */

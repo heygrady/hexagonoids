@@ -4,22 +4,17 @@
  * the buttons say which way is right.
  */
 import {
-  createGame,
   HOME,
-  type EngineInstance,
   type PlayerInputState,
   ROCK_LARGE_SIZE,
   type ShipState,
   type SpatialPoint,
-  spawnRock,
-  startPlayer,
-  TURN_RATE,
-  turnShip,
   Vector3,
 } from '@heygrady/hexagonoids-engine'
 
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
 import { DIRECTION_COUNT, INPUTS } from '../../src/encoding/layout.js'
+import { WasmSimulation } from '../../src/native/wasmSimulation.js'
 
 export const PLAYER_ID = 'player-1'
 export const DT_MS = 33
@@ -37,7 +32,7 @@ const NO_BUTTONS: PlayerInputState = {
 }
 
 export function press(
-  engine: EngineInstance,
+  engine: WasmSimulation,
   buttons: Partial<PlayerInputState>,
   ticks = 1
 ): void {
@@ -46,22 +41,22 @@ export function press(
   }
 }
 
-export function getShip(engine: EngineInstance): ShipState {
+export function getShip(engine: WasmSimulation): ShipState {
   const ship = engine.state.ships.values().next().value
   if (ship == null) throw new Error('Expected a ship')
   return ship
 }
 
 /** A game with one ship, and no rocks unless a test adds them. */
-export function startFlight(seed: string, world = HOME): EngineInstance {
-  const engine = createGame({ seed, world })
-  startPlayer(engine.state, PLAYER_ID, engine.rng)
-  engine.state.rockSupply = false
-  return engine
+export function startFlight(seed: string, world = HOME): WasmSimulation {
+  const sim = WasmSimulation.create({ seed, world, personId: PLAYER_ID })
+  sim.handle.setRockSupply(false)
+  sim.startPlayer(PLAYER_ID)
+  return sim
 }
 
 /** A flight of 16 seconds with turns both ways. It ends with the ship drifting. */
-export function flyFar(engine: EngineInstance): void {
+export function flyFar(engine: WasmSimulation): void {
   for (let leg = 0; leg < 6; leg++) {
     press(engine, { thrust: true }, 60)
     press(
@@ -73,33 +68,29 @@ export function flyFar(engine: EngineInstance): void {
   press(engine, {})
 }
 
-export function stop(engine: EngineInstance): void {
-  getShip(engine).angularVelocity = Vector3.Zero()
+export function stop(engine: WasmSimulation): void {
+  const ship = getShip(engine)
+  engine.setShipVelocity(ship.id, 0, 0, 0)
 }
 
 /** What the right button does when it is held for exactly this turn, in half turns. Below 0 it is the left one. */
-export function turnBy(engine: EngineInstance, halfTurns: number): void {
-  const ms = ((Math.abs(halfTurns) * Math.PI) / TURN_RATE) * 1000
-  turnShip(
-    getShip(engine),
-    halfTurns < 0 ? -1 : 1,
-    ms,
-    Number.POSITIVE_INFINITY
-  )
+export function turnBy(engine: WasmSimulation, halfTurns: number): void {
+  const ship = getShip(engine)
+  engine.setShipYaw(ship.id, ship.yaw + halfTurns * Math.PI)
 }
 
-export function quarterTurnRight(engine: EngineInstance): void {
+export function quarterTurnRight(engine: WasmSimulation): void {
   turnBy(engine, 0.5)
 }
 
 /** Fires from a still ship. Returns a place that the bullet passes. */
-export function shoot(engine: EngineInstance): SpatialPoint {
+export function shoot(engine: WasmSimulation): SpatialPoint {
   press(engine, { fire: true })
   press(engine, {}, BULLET_TICKS)
   const bullet = [...engine.state.bullets.values()].at(-1)
   if (bullet == null) throw new Error('Expected a bullet')
   const point = { x: bullet.x, y: bullet.y, z: bullet.z }
-  engine.mutate((state) => state.bullets.clear())
+  engine.clearBullets()
   return point
 }
 
@@ -113,17 +104,18 @@ export function along(from: SpatialPoint, to: SpatialPoint, angle: number) {
 }
 
 export function putRock(
-  engine: EngineInstance,
+  engine: WasmSimulation,
   point: SpatialPoint,
   angularVelocity = Vector3.Zero()
 ) {
-  const rock = spawnRock(engine.state, point, ROCK_LARGE_SIZE, engine.rng)
-  rock.angularVelocity = angularVelocity
+  const id = engine.spawnRockAt(point, ROCK_LARGE_SIZE, angularVelocity)
+  const rock = engine.state.rocks.get(id)
+  if (rock === undefined) throw new Error('Expected spawned rock')
   return rock
 }
 
 /** What the agent sees now, by kind. The arrays have a number for each direction. */
-export function look(engine: EngineInstance) {
+export function look(engine: WasmSimulation) {
   const inputs = encodeGameState(engine.state, PLAYER_ID)
   const at = (index: number) => inputs[index] ?? Number.NaN
   const directions = (start: number) =>
@@ -148,7 +140,7 @@ export const entriesOf = (directions: readonly number[]) =>
 
 /** The movement of a thing that crosses to the right in front of a still ship. `share` is its speed, where 1 is a bullet's. */
 export function crossingToTheRight(
-  engine: EngineInstance,
+  engine: WasmSimulation,
   share: number
 ): Vector3 {
   // A bullet fired to the right shows which way that is.
@@ -159,12 +151,12 @@ export function crossingToTheRight(
 }
 
 /** The movement of a thing that flies ahead of a still ship, or at it when `share` is below 0. */
-export function movementAhead(engine: EngineInstance, share: number): Vector3 {
+export function movementAhead(engine: WasmSimulation, share: number): Vector3 {
   press(engine, { fire: true })
   const bullet = [...engine.state.bullets.values()].at(-1)
   if (bullet == null) throw new Error('Expected a bullet')
   const movement = bullet.angularVelocity.scale(share)
-  engine.mutate((state) => state.bullets.clear())
+  engine.clearBullets()
   // Until the gun is ready again.
   press(engine, {}, BULLET_TICKS)
   return movement

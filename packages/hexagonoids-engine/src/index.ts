@@ -1,34 +1,14 @@
-// Collision detection & handling
-
-// Arena — a game on the whole globe, with other ships or without
-export { startArena, startOverseer } from './features/engine/arena/arenaGame.js'
+// Pure read-only arena helpers
 export { findFreePlace } from './features/engine/arena/findFreePlace.js'
-export { findRoom, type RoomRules } from './features/engine/arena/findRoom.js'
 export {
   hasNextRound,
   pointsOf,
-  startNextGame,
-  startNextRound,
-  startWithCountdown,
   winnerOf,
 } from './features/engine/arena/rounds.js'
-// Bullet — actions & setters
-export {
-  destroyBullet,
-  expireBullets,
-  spawnBullet,
-} from './features/engine/bullet/bulletActions.js'
-export {
-  setAngularVelocity as setBulletAngularVelocity,
-  setLocation as setBulletLocation,
-} from './features/engine/bullet/bulletSetters.js'
-export type { CollisionPair } from './features/engine/collision/index.js'
-export {
-  canBeHit,
-  detectCollisions,
-  greatCircleDistance,
-  handleCollisions,
-} from './features/engine/collision/index.js'
+// Pure read-only burst profile helpers
+export { burstPauseMs, burstShotLimit } from './features/engine/burst.js'
+// Pure read-only collision helpers
+export { canBeHit, greatCircleDistance } from './features/engine/canBeHit.js'
 // Constants
 export {
   ACCELERATION_RATE,
@@ -95,12 +75,6 @@ export {
   SPLIT_SPEED_MIN_FACTOR,
   TURN_RATE,
 } from './features/engine/constants.js'
-export type { EngineInstance } from './features/engine/createGame.js'
-// Factory
-export { createGame } from './features/engine/createGame.js'
-// Copies — keep a game, or start one from there
-export type { GameCopy } from './features/engine/copyGame.js'
-export { copyGame, startFromCopy } from './features/engine/copyGame.js'
 // Defaults
 export {
   defaultBulletState,
@@ -109,20 +83,14 @@ export {
   defaultShipState,
 } from './features/engine/defaults.js'
 // Game time
-export { advanceGameTime, elapsed } from './features/engine/gameTime.js'
-// ID generation
-export { generateId, resetIdCounter } from './features/engine/generateId.js'
+export { elapsed } from './features/engine/gameTime.js'
 export type { EngineHooks } from './features/engine/hooks.js'
 // Maths — the places, vectors and rotations in the state
 export type { SpatialPoint } from './features/engine/maths/points.js'
 export { pointAround } from './features/engine/maths/points.js'
 export { Quaternion, Vector3 } from './features/engine/maths/vectors.js'
-// Physics — quaternion spherical movement
-export { accelerateShip } from './features/engine/physics/accelerateShip.js'
+// Pure geometry & quaternion helpers
 export { unitPointToQuaternion } from './features/engine/physics/latLng.js'
-export { moveBullet } from './features/engine/physics/moveBullet.js'
-export { moveRock } from './features/engine/physics/moveRock.js'
-export { moveShip } from './features/engine/physics/moveShip.js'
 export {
   applyAngularFriction,
   clampAngularVelocity,
@@ -133,61 +101,16 @@ export {
 } from './features/engine/physics/quaternionPhysics.js'
 export type { ShipAxes } from './features/engine/physics/shipAxes.js'
 export { getShipAxes } from './features/engine/physics/shipAxes.js'
-export { easeCircleOut, turnShip } from './features/engine/physics/turnShip.js'
-// Player — actions & setters
-export { setOpponents } from './features/engine/player/addOpponents.js'
+// Pure read-only player helpers
 export { isOpponent } from './features/engine/player/isOpponent.js'
-export {
-  canRegenerate,
-  killPlayer,
-  regeneratePlayer,
-  scorePlayer,
-  startPlayer,
-} from './features/engine/player/playerActions.js'
-export {
-  decrementLives,
-  incrementScore,
-  setLives,
-  setScore,
-} from './features/engine/player/playerSetters.js'
-export { reseedGame } from './features/engine/player/reseedGame.js'
-// Rock — actions & setters
-export {
-  destroyRock,
-  headingTowardPoint,
-  spawnRock,
-  splitRock,
-} from './features/engine/rock/rockActions.js'
-export {
-  setAngularVelocity as setRockAngularVelocity,
-  setLocation as setRockLocation,
-  setSize as setRockSize,
-} from './features/engine/rock/rockSetters.js'
-export {
-  fillGlobe,
-  rockAmount,
-  rockSurface,
-} from './features/engine/rock/globeRocks.js'
-// Ship — actions & setters
-export {
-  burstPauseMs,
-  burstShotLimit,
-  destroyShip,
-  fireBullet,
-  spawnShip,
-} from './features/engine/ship/shipActions.js'
-export {
-  setAngularVelocity as setShipAngularVelocity,
-  setFiredAt as setShipFiredAt,
-  setLocation as setShipLocation,
-  setYaw as setShipYaw,
-} from './features/engine/ship/shipSetters.js'
-// Step function — core game loop
-export { landShots, step } from './features/engine/step.js'
+// Pure read-only rock helpers
+export { rockAmount, rockSurface } from './features/engine/rock/globeRocks.js'
+// Types
 export type {
   BulletState,
   BurstFuel,
   CollisionType,
+  EngineInstance,
   EngineOptions,
   EntityRef,
   EntityType,

@@ -232,6 +232,16 @@ export interface WasmEngineInstance extends EngineInstance {
   setMeteredFire(enabled: boolean): void
   setOpponentLives(lives: number): void
   setRockSupply(enabled: boolean): void
+  setGlobeRocks(rocks: number): void
+  spawnRockAt(
+    point: SpatialPoint,
+    size: 0 | 1 | 2,
+    angularVelocity?: SpatialPoint
+  ): string
+  clearRocks(): void
+  setPlayerScore(playerId: string, score: number): void
+  setPlayerLives(playerId: string, lives: number): void
+  killPlayer(playerId: string): void
   setWorld(world: World): void
   saveWorldCopy(worldId: WorldId): void
   restoreWorldCopy(worldId: WorldId): boolean
@@ -836,9 +846,10 @@ export function createWasmEngine(
         }
         case 'scoreChanged': {
           const playerKey = toPlayerKey(ev.playerId)
-          const prev = lastScores.get(playerKey) ?? 0
-          lastScores.set(playerKey, ev.points)
-          hooks.onScoreChanged?.(playerKey, ev.points, ev.points - prev)
+          const gained = ev.points
+          const total = (lastScores.get(playerKey) ?? 0) + gained
+          lastScores.set(playerKey, total)
+          hooks.onScoreChanged?.(playerKey, total, gained)
           break
         }
         case 'playerDied': {
@@ -891,6 +902,10 @@ export function createWasmEngine(
     pressTimes = new Map()
     playerVisibility = new Map()
     lastScores = new Map()
+    state.players.clear()
+    state.ships.clear()
+    state.rocks.clear()
+    state.bullets.clear()
     state.rounds = []
     state.rockGrowth = 0
   }
@@ -1049,6 +1064,45 @@ export function createWasmEngine(
       state.rockSupply = enabled
       handle.setRockSupply(enabled)
     },
+    setGlobeRocks(rocks): void {
+      state.globeRocks = rocks
+      handle.setGlobeRocks(rocks)
+    },
+    spawnRockAt(point, size, angularVelocity): string {
+      const id = handle.spawnRockAt(
+        point.x,
+        point.y,
+        point.z,
+        angularVelocity?.x ?? 0,
+        angularVelocity?.y ?? 0,
+        angularVelocity?.z ?? 0,
+        size
+      )
+      syncState()
+      return String(id)
+    },
+    clearRocks(): void {
+      handle.clearRocks()
+      syncState()
+    },
+    setPlayerScore(playerId, score): void {
+      const pid = toPlayerNum(playerId)
+      if (pid === undefined) return
+      handle.setPlayerScore(pid, score)
+      syncState()
+    },
+    setPlayerLives(playerId, lives): void {
+      const pid = toPlayerNum(playerId)
+      if (pid === undefined) return
+      handle.setPlayerLives(pid, lives)
+      syncState()
+    },
+    killPlayer(playerId): void {
+      const pid = toPlayerNum(playerId)
+      if (pid === undefined) return
+      handle.killPlayer(pid)
+      syncState()
+    },
     setWorld(world): void {
       if (world.id === currentWorld.id) return
       handle.dispose()
@@ -1097,6 +1151,10 @@ export function createWasmEngine(
       state.rounds = [...saved.rounds]
       lastScores = new Map(saved.lastScores)
       state.rockGrowth = saved.rockGrowth
+      state.players.clear()
+      state.ships.clear()
+      state.rocks.clear()
+      state.bullets.clear()
       syncState()
       return true
     },

@@ -1,14 +1,14 @@
 import {
   ARENA_ENTRY_PERIOD,
-  type EngineInstance,
-  killPlayer,
   ROUND_COUNTDOWN,
 } from '@heygrady/hexagonoids-engine'
 import { fireEvent, screen } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
+import type { WasmEngineInstance } from '../../src/components/hexagonoids/engine/wasmEngine'
+
 const mocks = vi.hoisted(() => ({
-  engine: undefined as EngineInstance | undefined,
+  engine: undefined as WasmEngineInstance | undefined,
 }))
 
 vi.mock(
@@ -18,11 +18,10 @@ vi.mock(
       await importOriginal<
         typeof import('../../src/components/hexagonoids/engine/wasmEngine')
       >()
-    const { createTestEngine } = await import('../helpers/testEngine')
     const createWasmEngine = (
-      options?: Parameters<typeof createTestEngine>[0]
+      options?: Parameters<typeof original.createWasmEngine>[0]
     ) => {
-      mocks.engine = createTestEngine({ ...options, seed: 'campaign' })
+      mocks.engine = original.createWasmEngine({ ...options, seed: 'campaign' })
       return mocks.engine
     }
     return { ...original, createWasmEngine }
@@ -96,12 +95,13 @@ async function openCampaign() {
   }
   /** Lose the last ship, with these points for the player and for every pilot. */
   const loseRound = (mine: number, theirs: number) => {
+    const wasmEngine = mocks.engine
+    if (wasmEngine === undefined) throw new Error('No engine')
     for (const each of state.players.values()) {
-      each.score = each.opponent ? theirs : mine
-      each.roundPoints = each.score
+      wasmEngine.setPlayerScore(each.id, each.opponent ? theirs : mine)
     }
-    player().lives = 0
-    act(() => killPlayer(state, DEFAULT_PLAYER_ID))
+    wasmEngine.setPlayerLives(DEFAULT_PLAYER_ID, 0)
+    act(() => wasmEngine.killPlayer(DEFAULT_PLAYER_ID))
     frames()
   }
   /** Three rounds. The last board is still there at the end. */

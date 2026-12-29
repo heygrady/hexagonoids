@@ -74,6 +74,7 @@ interface WasmGameExports {
   game_set_metered_fire(h: number, enabled: number): void
   game_set_opponent_lives(h: number, lives: number): void
   game_set_rock_supply(h: number, enabled: number): void
+  game_set_globe_rocks(h: number, rocks: number): void
   game_reseed(h: number, seedPtr: number, seedLen: number): void
   game_has_next_round(h: number): number
   game_points_of(h: number, playerId: number): number
@@ -84,6 +85,71 @@ interface WasmGameExports {
   game_bullets_ptr(h: number): number
   game_players_ptr(h: number): number
   game_events_ptr(h: number): number
+  game_clone(h: number): number
+  game_spawn_rock_at(
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+    avx: number,
+    avy: number,
+    avz: number,
+    size: number
+  ): number
+  game_spawn_ship_at(
+    h: number,
+    playerId: number,
+    x: number,
+    y: number,
+    z: number,
+    qx: number,
+    qy: number,
+    qz: number,
+    qw: number,
+    avx: number,
+    avy: number,
+    avz: number
+  ): number
+  game_spawn_bullet_at(
+    h: number,
+    playerId: number,
+    x: number,
+    y: number,
+    z: number,
+    qx: number,
+    qy: number,
+    qz: number,
+    qw: number,
+    avx: number,
+    avy: number,
+    avz: number
+  ): number
+  game_clear_rocks(h: number): void
+  game_clear_entities(h: number): void
+  game_ensure_player(h: number, playerId: number, isOpponent: number): void
+  game_remove_player(h: number, playerId: number): void
+  game_set_player_score(h: number, playerId: number, score: number): void
+  game_set_player_lives(h: number, playerId: number, lives: number): void
+  game_set_player_burst_fuel(h: number, playerId: number, fuel: number): void
+  game_clear_player_regen(h: number, playerId: number): void
+  game_set_ship_velocity(
+    h: number,
+    shipId: number,
+    avx: number,
+    avy: number,
+    avz: number
+  ): void
+  game_set_ship_yaw(h: number, shipId: number, yaw: number): void
+  game_clear_bullets(h: number): void
+  game_kill_player(h: number, playerId: number): void
+  game_filter_rocks_near(
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+    minDot: number
+  ): void
+  game_set_mode(h: number, mode: number): void
 }
 
 export const WASM_GAME_FLAG_ROCK_ON_SCREEN = 1 << 0
@@ -451,6 +517,10 @@ export class WasmGameHandle {
     this.wasm.game_set_rock_supply(this.handle, enabled ? 1 : 0)
   }
 
+  setGlobeRocks(rocks: number): void {
+    this.wasm.game_set_globe_rocks(this.handle, rocks)
+  }
+
   reseed(seed: string): void {
     const seedBytes = textEncoder.encode(seed)
     const seedPtr = this.wasm.wasm_alloc(Math.max(1, seedBytes.length), 1)
@@ -472,6 +542,149 @@ export class WasmGameHandle {
 
   pointsOf(playerId: number): number {
     return this.wasm.game_points_of(this.handle, playerId)
+  }
+
+  clone(): WasmGameHandle {
+    const clonedHandle = this.wasm.game_clone(this.handle)
+    if (clonedHandle === 0xffffffff) {
+      throw new Error('WasmGameHandle.clone: invalid source handle')
+    }
+    return new WasmGameHandle(this.wasm, clonedHandle, () => {})
+  }
+
+  spawnRockAt(
+    x: number,
+    y: number,
+    z: number,
+    avx: number,
+    avy: number,
+    avz: number,
+    size: 0 | 1 | 2
+  ): number {
+    return this.wasm.game_spawn_rock_at(
+      this.handle,
+      x,
+      y,
+      z,
+      avx,
+      avy,
+      avz,
+      size
+    )
+  }
+
+  spawnShipAt(
+    playerId: number,
+    x: number,
+    y: number,
+    z: number,
+    qx: number,
+    qy: number,
+    qz: number,
+    qw: number,
+    avx: number,
+    avy: number,
+    avz: number
+  ): number {
+    return this.wasm.game_spawn_ship_at(
+      this.handle,
+      playerId,
+      x,
+      y,
+      z,
+      qx,
+      qy,
+      qz,
+      qw,
+      avx,
+      avy,
+      avz
+    )
+  }
+
+  spawnBulletAt(
+    playerId: number,
+    x: number,
+    y: number,
+    z: number,
+    qx: number,
+    qy: number,
+    qz: number,
+    qw: number,
+    avx: number,
+    avy: number,
+    avz: number
+  ): number {
+    return this.wasm.game_spawn_bullet_at(
+      this.handle,
+      playerId,
+      x,
+      y,
+      z,
+      qx,
+      qy,
+      qz,
+      qw,
+      avx,
+      avy,
+      avz
+    )
+  }
+
+  clearRocks(): void {
+    this.wasm.game_clear_rocks(this.handle)
+  }
+
+  clearEntities(): void {
+    this.wasm.game_clear_entities(this.handle)
+  }
+
+  ensurePlayer(playerId: number, isOpponent: boolean): void {
+    this.wasm.game_ensure_player(this.handle, playerId, isOpponent ? 1 : 0)
+  }
+
+  removePlayer(playerId: number): void {
+    this.wasm.game_remove_player(this.handle, playerId)
+  }
+
+  setPlayerScore(playerId: number, score: number): void {
+    this.wasm.game_set_player_score(this.handle, playerId, score)
+  }
+
+  setPlayerLives(playerId: number, lives: number): void {
+    this.wasm.game_set_player_lives(this.handle, playerId, lives)
+  }
+
+  setPlayerBurstFuel(playerId: number, fuel: number): void {
+    this.wasm.game_set_player_burst_fuel(this.handle, playerId, fuel)
+  }
+
+  clearPlayerRegen(playerId: number): void {
+    this.wasm.game_clear_player_regen(this.handle, playerId)
+  }
+
+  setShipVelocity(shipId: number, avx: number, avy: number, avz: number): void {
+    this.wasm.game_set_ship_velocity(this.handle, shipId, avx, avy, avz)
+  }
+
+  setShipYaw(shipId: number, yaw: number): void {
+    this.wasm.game_set_ship_yaw(this.handle, shipId, yaw)
+  }
+
+  clearBullets(): void {
+    this.wasm.game_clear_bullets(this.handle)
+  }
+
+  killPlayer(playerId: number): void {
+    this.wasm.game_kill_player(this.handle, playerId)
+  }
+
+  filterRocksNear(x: number, y: number, z: number, minDot: number): void {
+    this.wasm.game_filter_rocks_near(this.handle, x, y, z, minDot)
+  }
+
+  setMode(mode: 'arena' | 'overseer'): void {
+    this.wasm.game_set_mode(this.handle, mode === 'overseer' ? 1 : 0)
   }
 
   step(inputs: readonly WasmGameInput[], dtMs: number): void {

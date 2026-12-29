@@ -99,3 +99,10 @@ export {
   type WasmGameOptions,
   WasmGameRuntime,
 } from './native/wasmGame.js'
+export {
+  getWasmSimulationRuntime,
+  setWasmSimulationRuntime,
+  WasmSimulation,
+  type WasmSimulationOptions,
+  type WasmSimulationSnapshot,
+} from './native/wasmSimulation.js'
