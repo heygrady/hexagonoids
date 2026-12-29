@@ -76,7 +76,11 @@ export function useArenaPilots(): (
     const now = resetting() ? null : gameWithPilots(screen())
     return now === 'arena' && settings().opponents === 0 ? null : now
   })
-  createEffect(game, (now) => {
+  /** Only start live training workers when flying the evolving populations (not Heroes). */
+  const workerGame = createMemo(() =>
+    settings().pilots === 'heroes' ? null : game()
+  )
+  createEffect(workerGame, (now) => {
     if (now === null) return undefined
     const own = createArenaPilots(setFleetProgress)
     pilots = own
@@ -88,10 +92,16 @@ export function useArenaPilots(): (
   })
   /** The player can fly to another world, and the workers go along. */
   const crews = createMemo(() => {
-    const now = game()
+    const now = workerGame()
     return now === null ? [] : crewsOf(now, worldOfGame(now))
   })
   createEffect(crews, (all) => pilots?.enter(all))
+
+  let evolutionNow = true
+  const evolutionOn = createMemo(() => settings().evolution)
+  createEffect(evolutionOn, (on) => {
+    evolutionNow = on
+  })
 
   let isAliveNow = false
   const isAlive = createMemo(() => screen().phase !== 'title' && !paused())
@@ -100,22 +110,25 @@ export function useArenaPilots(): (
     if (!isIt) return undefined
     return () => {
       isAliveNow = false
-      pilots?.rest()
+      if (evolutionNow) pilots?.rest()
     }
   })
   onTick(() => {
-    if (isAliveNow) pilots?.look(engine.state)
+    if (isAliveNow && evolutionNow) pilots?.look(engine.state)
   })
 
-  // On the title screen, pre-baked CPPN heroes fly the background arena with zero worker or storage overhead.
-  let onTitleScreen = false
-  const isTitle = createMemo(
-    () => !resetting() && screen().phase === 'title' && game() === null
-  )
-  createEffect(isTitle, (onTitle) => {
-    onTitleScreen = onTitle
+  // Pre-baked CPPN heroes fly on the title screen, and in live games when Pilots is set to Heroes.
+  let useHeroesNow = false
+  const useHeroes = createMemo(() => {
+    if (resetting()) return false
+    const now = game()
+    if (settings().pilots === 'heroes') return now !== null
+    return screen().phase === 'title' && now === null
+  })
+  createEffect(useHeroes, (heroes) => {
+    useHeroesNow = heroes
     return () => {
-      onTitleScreen = false
+      useHeroesNow = false
     }
   })
 
@@ -124,9 +137,9 @@ export function useArenaPilots(): (
     if (player === undefined) return undefined
     const id = populationOf(player)
     player.burstFuel = id ? burstFuelOf(id) : 'both'
+    if (useHeroesNow) return id && getMenuHeroForPopulation(id)
     if (pilots !== undefined) return pilots.pick(player)
-    if (!onTitleScreen) return undefined
-    return id && getMenuHeroForPopulation(id)
+    return undefined
   }
 }
 

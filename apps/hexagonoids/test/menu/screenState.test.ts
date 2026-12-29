@@ -202,6 +202,7 @@ it('is never more than two steps from the main menu', () => {
     openOverseer,
     { type: 'open', sub: 'high-scores' },
     { type: 'open', sub: 'settings' },
+    { type: 'open', sub: 'population' },
     end(0),
     end(),
     leave(0),
@@ -223,6 +224,7 @@ it('is never more than two steps from the main menu', () => {
     'over null',
     'paused high-scores',
     'paused null',
+    'paused population',
     'paused settings',
     'playing null',
     'title arena',
@@ -230,6 +232,7 @@ it('is never more than two steps from the main menu', () => {
     'title initials',
     'title null',
     'title overseer',
+    'title population',
     'title settings',
   ])
   for (const state of screens.values()) {
@@ -239,6 +242,11 @@ it('is never more than two steps from the main menu', () => {
     const isThere = saved.sub === null && saved.phase !== 'over'
     const back = isThere ? saved : escape(saved)
     const phase = state.phase === 'over' ? 'title' : state.phase
+    if (back.sub === 'settings') {
+      expect(escape(back).sub).toBeNull()
+      expect(back.phase).toBe(phase)
+      continue
+    }
     expect(back.phase).toBe(phase)
     expect(escape(back).sub).toBeNull()
   }

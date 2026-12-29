@@ -5,6 +5,7 @@ import {
   BOT_BURST_PAUSE_Q1,
   BOT_BURST_PAUSE_Q2,
   BOT_BURST_PAUSE_Q3,
+  BOT_BURST_PAUSE_Q4,
   BURST_PAUSE_EMPTY,
   BURST_PAUSE_Q1,
   BURST_PAUSE_Q2,
@@ -60,13 +61,13 @@ export function destroyShip(game: GameState, shipId: string): void {
 
 /**
  * Number of rapid `FIRE_COOLDOWN` shots allowed per burst before a pause.
- * `0` means unlimited spray (human > 60%, bot > 90%).
+ * `0` means unlimited spray (human > 60%). Bots are capped at 5 shots and never spray freely.
  */
 export function burstShotLimit(burst: number, opponent = false): number {
   if (opponent) {
-    if (burst > 0.9) return 0
-    if (burst > 0.7) return 3
-    if (burst > 0.5) return 2
+    if (burst > 0.7) return 5
+    if (burst > 0.45) return 3
+    if (burst > 0.2) return 2
     return 1
   }
   if (burst > 0.6) return 0
@@ -80,9 +81,9 @@ export function burstShotLimit(burst: number, opponent = false): number {
  */
 export function burstPauseMs(burst: number, opponent = false): number {
   if (opponent) {
-    if (burst > 0.9) return FIRE_COOLDOWN
-    if (burst > 0.7) return BOT_BURST_PAUSE_Q3
-    if (burst > 0.5) return BOT_BURST_PAUSE_Q2
+    if (burst > 0.7) return BOT_BURST_PAUSE_Q4
+    if (burst > 0.45) return BOT_BURST_PAUSE_Q3
+    if (burst > 0.2) return BOT_BURST_PAUSE_Q2
     if (burst > 0) return BOT_BURST_PAUSE_Q1
     return BOT_BURST_PAUSE_EMPTY
   }
@@ -114,8 +115,7 @@ export function fireBullet(
   ship.firedAt = game.now
   if (isMetered) {
     const opp = player.opponent
-    const resetGap = opp ? BOT_BURST_PAUSE_Q3 : BURST_PAUSE_Q3
-    const sprayAt = opp ? 0.9 : 0.6
+    const resetGap = opp ? BOT_BURST_PAUSE_Q4 : BURST_PAUSE_Q3
     const emptyPause = opp ? BOT_BURST_PAUSE_EMPTY : BURST_PAUSE_EMPTY
     if (gap >= resetGap) {
       player.burstShots = 0
@@ -125,7 +125,7 @@ export function fireBullet(
       player.burst = remaining < 1e-9 ? 0 : remaining
     }
     const burst = player.burst
-    if (burst > sprayAt) {
+    if (!opp && burst > 0.6) {
       player.burstShots = 0
       player.fireWait = FIRE_COOLDOWN
     } else if (burst <= 0) {

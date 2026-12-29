@@ -13,6 +13,7 @@ import { HighScoresScreen } from './HighScoresScreen'
 import { MainMenu } from './MainMenu'
 import { focusFirstRow, pressRowKey } from './menuFocus'
 import { OverseerScreen } from './OverseerScreen'
+import { PopulationScreen } from './PopulationScreen'
 import type { MenuKey } from './routeKey'
 import { isFlying } from './screenState'
 import { useSettings } from './SettingsProvider'
@@ -103,6 +104,9 @@ export const GameMenu: Component = () => {
           </Show>
           <Show when={shows('settings')}>
             <SettingsScreen />
+          </Show>
+          <Show when={shows('population')}>
+            <PopulationScreen />
           </Show>
           <Show when={isResult()}>
             <GameResult onKeys={takeInitials} />

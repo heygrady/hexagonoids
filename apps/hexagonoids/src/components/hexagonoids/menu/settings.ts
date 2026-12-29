@@ -17,6 +17,10 @@ export const MOST_OPPONENTS = 10
 export const SHIP_LEVELS = ['low', 'med', 'high', 'max'] as const
 export type ShipLevel = (typeof SHIP_LEVELS)[number]
 
+/** Which pilot networks fly opponent ships in live games. */
+export const PILOT_SOURCES = ['current', 'heroes'] as const
+export type PilotSource = (typeof PILOT_SOURCES)[number]
+
 /** AI turn length before score resets in Arena and Campaign. */
 export const DIFFICULTY_LEVELS = ['normal', 'med', 'hard', 'max'] as const
 export type Difficulty = (typeof DIFFICULTY_LEVELS)[number]
@@ -130,6 +134,10 @@ export interface GameSettings {
   meteredFire: boolean
   /** AI lives per turn before score resets in Arena and Campaign. */
   difficulty: Difficulty
+  /** Whether AI populations continue evolving in the background during play. */
+  evolution: boolean
+  /** Which pilot networks fly opponent ships in live games. */
+  pilots: PilotSource
   /** The game that was played last. The main menu starts there. */
   lastGame: GameType
 }
@@ -148,6 +156,8 @@ const DEFAULT_SETTINGS: GameSettings = {
   campaignShips: 'med',
   meteredFire: false,
   difficulty: 'normal',
+  evolution: true,
+  pilots: 'current',
   lastGame: 'arena',
 }
 
@@ -184,6 +194,9 @@ const readShipLevel = (value: unknown): ShipLevel | undefined => {
 const isDifficulty = (value: unknown): value is Difficulty =>
   DIFFICULTY_LEVELS.some((level) => level === value)
 
+const isPilotSource = (value: unknown): value is PilotSource =>
+  PILOT_SOURCES.some((source) => source === value)
+
 const isGame = (value: unknown): value is GameType =>
   value === 'arena' || value === 'campaign' || value === 'overseer'
 
@@ -207,6 +220,8 @@ export function loadSettings(): GameSettings {
     campaignShips,
     meteredFire,
     difficulty,
+    evolution,
+    pilots,
     lastGame,
   } = saved
   const other = DEFAULT_SETTINGS
@@ -229,6 +244,8 @@ export function loadSettings(): GameSettings {
     meteredFire:
       typeof meteredFire === 'boolean' ? meteredFire : other.meteredFire,
     difficulty: isDifficulty(difficulty) ? difficulty : other.difficulty,
+    evolution: typeof evolution === 'boolean' ? evolution : other.evolution,
+    pilots: isPilotSource(pilots) ? pilots : other.pilots,
     lastGame: isGame(lastGame) ? lastGame : other.lastGame,
   }
 }

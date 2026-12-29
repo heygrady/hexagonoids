@@ -1,13 +1,14 @@
-import { type Component, createSignal } from 'solid-js'
+import type { Component } from 'solid-js'
 
-import { resetPilots } from '../training/useArenaPilots'
 import { BackRow } from './BackRow'
+import { useGameScreen } from './GameScreenProvider'
 import { MenuNumber, MenuRow, MenuSwitch } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
 import { FEWEST_VOLUME, MOST_VOLUME } from './settings'
 import { useSettings } from './SettingsProvider'
 
 export const SettingsScreen: Component = () => {
+  const { screen, send } = useGameScreen()
   const { settings, change } = useSettings()
 
   return (
@@ -42,33 +43,13 @@ export const SettingsScreen: Component = () => {
           on={settings().meteredFire}
           onChange={(meteredFire) => change({ meteredFire })}
         />
-        <ResetRow />
+        <MenuRow
+          label="Population"
+          focusFirst={screen().from === 'population'}
+          onChoose={() => send({ type: 'open', sub: 'population' })}
+        />
         <BackRow />
       </div>
     </MenuScreen>
-  )
-}
-
-const RESET_LABELS = {
-  ready: 'Reset population',
-  sure: 'Press again to reset',
-  done: 'Population reset',
-}
-
-/** All pilots start from nothing. They may have evolved for hours, so one key alone does not do that. */
-const ResetRow: Component = () => {
-  const [step, setStep] = createSignal<keyof typeof RESET_LABELS>('ready')
-  const choose = () => {
-    if (step() === 'sure') void resetPilots()
-    setStep(step() === 'ready' ? 'sure' : 'done')
-  }
-
-  return (
-    <MenuRow
-      label={RESET_LABELS[step()]}
-      onChoose={choose}
-      // Somewhere else and back again, it asks again.
-      onFocus={() => setStep('ready')}
-    />
   )
 }

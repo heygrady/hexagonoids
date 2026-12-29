@@ -6,6 +6,7 @@ import {
   BOT_BURST_PAUSE_Q1,
   BOT_BURST_PAUSE_Q2,
   BOT_BURST_PAUSE_Q3,
+  BOT_BURST_PAUSE_Q4,
   BURST_PAUSE_EMPTY,
   BURST_PAUSE_Q1,
   BURST_PAUSE_Q2,
@@ -67,7 +68,7 @@ describe('burst reserve', () => {
     expect(player.fireWait).toBe(FIRE_COOLDOWN)
   })
 
-  it('returns the expected human (60/40/20%) and bot (90/70/50%) shot limits and pauses', () => {
+  it('returns the expected human (60/40/20%) and bot (70/45/20%, max 5-shot) shot limits and pauses', () => {
     // Human profile
     expect(burstShotLimit(1, false)).toBe(0)
     expect(burstShotLimit(0.61, false)).toBe(0)
@@ -88,23 +89,23 @@ describe('burst reserve', () => {
     expect(burstPauseMs(0.01, false)).toBe(BURST_PAUSE_Q1)
     expect(burstPauseMs(0, false)).toBe(BURST_PAUSE_EMPTY)
 
-    // Bot profile
-    expect(burstShotLimit(1, true)).toBe(0)
-    expect(burstShotLimit(0.91, true)).toBe(0)
-    expect(burstShotLimit(0.9, true)).toBe(3)
-    expect(burstShotLimit(0.71, true)).toBe(3)
-    expect(burstShotLimit(0.7, true)).toBe(2)
-    expect(burstShotLimit(0.51, true)).toBe(2)
-    expect(burstShotLimit(0.5, true)).toBe(1)
+    // Bot profile (capped at 5-shot burst, never unlimited spray)
+    expect(burstShotLimit(1, true)).toBe(5)
+    expect(burstShotLimit(0.71, true)).toBe(5)
+    expect(burstShotLimit(0.7, true)).toBe(3)
+    expect(burstShotLimit(0.46, true)).toBe(3)
+    expect(burstShotLimit(0.45, true)).toBe(2)
+    expect(burstShotLimit(0.21, true)).toBe(2)
+    expect(burstShotLimit(0.2, true)).toBe(1)
     expect(burstShotLimit(0, true)).toBe(1)
 
-    expect(burstPauseMs(1, true)).toBe(FIRE_COOLDOWN)
-    expect(burstPauseMs(0.91, true)).toBe(FIRE_COOLDOWN)
-    expect(burstPauseMs(0.9, true)).toBe(BOT_BURST_PAUSE_Q3)
-    expect(burstPauseMs(0.71, true)).toBe(BOT_BURST_PAUSE_Q3)
-    expect(burstPauseMs(0.7, true)).toBe(BOT_BURST_PAUSE_Q2)
-    expect(burstPauseMs(0.51, true)).toBe(BOT_BURST_PAUSE_Q2)
-    expect(burstPauseMs(0.5, true)).toBe(BOT_BURST_PAUSE_Q1)
+    expect(burstPauseMs(1, true)).toBe(BOT_BURST_PAUSE_Q4)
+    expect(burstPauseMs(0.71, true)).toBe(BOT_BURST_PAUSE_Q4)
+    expect(burstPauseMs(0.7, true)).toBe(BOT_BURST_PAUSE_Q3)
+    expect(burstPauseMs(0.46, true)).toBe(BOT_BURST_PAUSE_Q3)
+    expect(burstPauseMs(0.45, true)).toBe(BOT_BURST_PAUSE_Q2)
+    expect(burstPauseMs(0.21, true)).toBe(BOT_BURST_PAUSE_Q2)
+    expect(burstPauseMs(0.2, true)).toBe(BOT_BURST_PAUSE_Q1)
     expect(burstPauseMs(0.01, true)).toBe(BOT_BURST_PAUSE_Q1)
     expect(burstPauseMs(0, true)).toBe(BOT_BURST_PAUSE_EMPTY)
   })
@@ -174,7 +175,7 @@ describe('burst reserve', () => {
     expect(player.fireWait).toBe(BURST_PAUSE_EMPTY)
   })
 
-  it('applies the tighter bot burst profile (10% spray, 3/2/1 bursts with 350/450/550/700ms pauses)', () => {
+  it('applies the capped bot burst profile (5/3/2/1 bursts with 450/500/550/650/750ms pauses)', () => {
     const engine = createGame({ seed: 'burst-bot' })
     const rng = createTestRng()
     startPlayer(engine.state, 'opp-1', rng)
@@ -183,21 +184,71 @@ describe('burst reserve', () => {
     if (!bot || !ship) return
     bot.opponent = true
 
-    // At 0.85, human would spray freely, bot is capped to 3-shot burst + 350ms pause
-    bot.burst = 0.89
+    // At 100%, bot is capped to 5-shot burst then 450ms pause (never unlimited spray)
+    bot.burst = 1
+    for (let i = 0; i < 4; i++) {
+      expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
+      expect(bot.fireWait).toBe(FIRE_COOLDOWN)
+      advanceGameTime(engine.state, FIRE_COOLDOWN)
+    }
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
-    advanceGameTime(engine.state, FIRE_COOLDOWN)
-    expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
-    advanceGameTime(engine.state, FIRE_COOLDOWN)
+    expect(bot.fireWait).toBe(BOT_BURST_PAUSE_Q4)
+    advanceGameTime(engine.state, BOT_BURST_PAUSE_Q4 - 1)
+    expect(fireBullet(engine.state, ship, rng)).toBeNull()
+    advanceGameTime(engine.state, 1)
+
+    // After 450ms pause completes, burst > 0.45..0.70 allows 3-shot burst then 500ms pause
+    bot.burst = 0.7
+    for (let i = 0; i < 2; i++) {
+      expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
+      expect(bot.fireWait).toBe(FIRE_COOLDOWN)
+      advanceGameTime(engine.state, FIRE_COOLDOWN)
+    }
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
     expect(bot.fireWait).toBe(BOT_BURST_PAUSE_Q3)
     advanceGameTime(engine.state, BOT_BURST_PAUSE_Q3)
 
-    // Empty bot waits 700ms
+    // Empty bot waits 750ms
     bot.burst = 0
     bot.fireWait = FIRE_COOLDOWN
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
     expect(bot.fireWait).toBe(BOT_BURST_PAUSE_EMPTY)
+  })
+
+  it('keeps refill unlocking fireWait for humans while bots keep their active burst pause', () => {
+    const engine = createGame({ seed: 'burst-bot-no-unlock' })
+    const rng = createTestRng()
+    startArena(engine.state, 'p1', 1, rng, 0)
+    const opp = [...engine.state.players.values()].find((p) => p.opponent)
+    if (!opp) return
+    const oppShip = spawnShip(engine.state, opp.id, pointFromLatLng(0, 0), rng)
+    opp.shipId = oppShip.id
+    opp.alive = true
+    opp.burst = 0.5
+    opp.burstShots = 1
+    opp.fireWait = BOT_BURST_PAUSE_Q2
+
+    const small = spawnRock(
+      engine.state,
+      pointFromLatLng(0, 0),
+      ROCK_SMALL_SIZE,
+      rng
+    )
+    const b = spawnBullet(engine.state, oppShip, rng)
+    handleCollisions(
+      engine.state,
+      [
+        {
+          a: { id: b.id, type: 'bullet' },
+          b: { id: small.id, type: 'rock' },
+          type: 'bullet-rock',
+        },
+      ],
+      rng
+    )
+    expect(opp.burst).toBeCloseTo(0.5 + BURST_SMALL_ROCK_GAIN, 6)
+    expect(opp.burstShots).toBe(1)
+    expect(opp.fireWait).toBe(BOT_BURST_PAUSE_Q2)
   })
 
   it('immediately unlocks fireWait and resets burstShots when a small rock or ship kill refills burst', () => {
