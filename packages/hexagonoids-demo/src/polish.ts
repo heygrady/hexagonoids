@@ -579,6 +579,35 @@ export function polishChampion(
   }
 }
 
+export interface HofPolishResult extends PolishResult {
+  /** Whether the polished clone strictly beat the unpolished champion. */
+  accepted: boolean
+  /** The genome to add to the Hall-of-Fame sparring pool (always the stronger of the two). */
+  winner: Champion
+}
+
+/**
+ * Clones a champion, runs a short gated SNES polish for the Rolling Hall-of-Fame sparring pool,
+ * and returns the polished clone as `winner` only when it strictly improves over `champion.fitness`.
+ * The original `champion` and NEAT population are never mutated.
+ */
+export function polishChampionForHof(
+  champion: Champion,
+  options: PolishOptions = {}
+): HofPolishResult {
+  const result = polishChampion(structuredClone(champion), {
+    steps: 4,
+    sigma: 0.1,
+    ...options,
+  })
+  const accepted = result.champion.fitness > champion.fitness
+  return {
+    ...result,
+    accepted,
+    winner: accepted ? result.champion : champion,
+  }
+}
+
 /**
  * Asynchronous version of `polishChampion` that evaluates all worlds in each step
  * concurrently via `Promise.all` (or via a caller-supplied `evaluateWorld` callback).

@@ -80,6 +80,8 @@ function substrateOptions(method: AlgorithmName) {
       inputConfig: HEXAGONOIDS_INPUTS,
       outputConfig: HEXAGONOIDS_OUTPUTS,
       hiddenLayers: [HEXAGONOIDS_HIDDEN_POLAR_16],
+      weightThreshold: 0.05,
+      useLeo: true,
     }
   }
   if (method === 'ES-HyperNEAT') {
@@ -102,8 +104,10 @@ export const algorithmSettings = (method: AlgorithmName) => ({
   algorithm: algorithms[method],
   genomeOptions: {
     ...(method === 'CPPN'
-      ? { standaloneOutputActivation: buttons }
-      : { outputActivation: buttons }),
+      ? { standaloneOutputActivation: buttons, allowRecurrentLinks: true }
+      : method === 'NEAT'
+        ? { outputActivation: buttons, allowRecurrentLinks: true }
+        : { outputActivation: buttons }),
     ...substrateOptions(method),
   },
 })

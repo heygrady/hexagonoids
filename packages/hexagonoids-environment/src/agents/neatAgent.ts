@@ -105,7 +105,8 @@ export function createNeatAgent({
     const memory = getMemory(context.memory)
     const shipId = state.players.get(playerId)?.shipId ?? null
     if (shipId !== memory.shipId) {
-      // A new ship: let go of all keys, cool the gun, and look at once.
+      // A new ship: reset recurrent memory, let go of all keys, cool the gun, and look at once.
+      executor.reset?.()
       memory.shipId = shipId
       memory.decidesAt = state.now
       memory.gunHeat = 0

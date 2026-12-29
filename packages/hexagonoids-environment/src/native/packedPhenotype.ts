@@ -1,16 +1,8 @@
-import type { PackedPhenotype as BasePackedPhenotype } from '@neat-evolution/executor'
+import type { PackedPhenotype } from '@neat-evolution/executor'
 
 import type { GameMetrics } from '../evaluation/flightRecorder.js'
 
-/**
- * Extends `@neat-evolution/executor`'s `PackedPhenotype` with optional 1-tick recurrent edge arrays.
- * When omitted or empty, execution is strictly feedforward with zero overhead.
- */
-export interface PackedPhenotype extends BasePackedPhenotype {
-  readonly recurrentFrom?: Int32Array | undefined
-  readonly recurrentTo?: Int32Array | undefined
-  readonly recurrentWeights?: Float64Array | undefined
-}
+export type { PackedPhenotype }
 
 export interface FlyTogetherAcceleratedResult {
   metrics: GameMetrics[][]
