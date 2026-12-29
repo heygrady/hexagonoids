@@ -7,6 +7,40 @@ const mocks = vi.hoisted(() => ({
   connectedToDestination: 0,
 }))
 
+const fakeRawContext = {
+  get state() {
+    return mocks.state
+  },
+  currentTime: 0,
+  destination: {},
+  createOscillator: () => {
+    mocks.createdOsc++
+    return {
+      type: 'sine',
+      frequency: {
+        cancelScheduledValues: vi.fn(),
+        setValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+      },
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+      onended: null,
+    }
+  },
+  createGain: () => ({
+    gain: {
+      cancelScheduledValues: vi.fn(),
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      exponentialRampToValueAtTime: vi.fn(),
+    },
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+  }),
+}
+
 vi.mock('tone', () => ({
   connect: () => {
     mocks.connectedToDestination++
@@ -17,41 +51,12 @@ vi.mock('tone', () => ({
     },
   }),
   getContext: () => ({
-    rawContext: {
-      get state() {
-        return mocks.state
-      },
-      currentTime: 0,
-      destination: {},
-      createOscillator: () => {
-        mocks.createdOsc++
-        return {
-          type: 'sine',
-          frequency: {
-            setValueAtTime: vi.fn(),
-            exponentialRampToValueAtTime: vi.fn(),
-          },
-          connect: vi.fn(),
-          disconnect: vi.fn(),
-          start: vi.fn(),
-          stop: vi.fn(),
-          onended: null,
-        }
-      },
-      createGain: () => ({
-        gain: {
-          setValueAtTime: vi.fn(),
-          linearRampToValueAtTime: vi.fn(),
-          exponentialRampToValueAtTime: vi.fn(),
-        },
-        connect: vi.fn(),
-        disconnect: vi.fn(),
-      }),
-    },
+    rawContext: fakeRawContext,
   }),
 }))
 
 import {
+  playMapHover,
   playMenuBack,
   playMenuSelect,
   playMenuTick,
@@ -62,33 +67,42 @@ beforeEach(() => {
   mocks.state = 'running'
   mocks.muted = false
   mocks.createdOsc = 0
+  mocks.connectedToDestination = 0
   resetMenuSoundCooldown()
 })
 
 describe('menuSounds', () => {
-  it('rate-limits rapid navigation ticks', () => {
+  it('rate-limits rapid navigation ticks, select, back, and map hover', () => {
     expect(playMenuTick(8)).toBe(true)
     expect(playMenuTick(8)).toBe(false)
+
+    expect(playMenuSelect(8)).toBe(true)
+    expect(playMenuSelect(8)).toBe(false)
+
+    expect(playMenuBack(8)).toBe(true)
+    expect(playMenuBack(8)).toBe(false)
+
+    expect(playMapHover(8, 0.7)).toBe(true)
+    expect(playMapHover(8, 0.7)).toBe(false)
+
+    // Zero per-call oscillator churn: single persistent pooled voice reused across all 4 cues!
     expect(mocks.createdOsc).toBe(1)
+    expect(mocks.connectedToDestination).toBe(1)
   })
 
   it('respects mute (soundVolume <= 0) and non-running AudioContext', () => {
     expect(playMenuTick(0)).toBe(false)
     expect(playMenuSelect(0)).toBe(false)
     expect(playMenuBack(0)).toBe(false)
+    expect(playMapHover(0, 0.5)).toBe(false)
     expect(mocks.createdOsc).toBe(0)
 
     mocks.state = 'suspended'
     expect(playMenuTick(8)).toBe(false)
     expect(playMenuSelect(8)).toBe(false)
     expect(playMenuBack(8)).toBe(false)
+    expect(playMapHover(8, 0.5)).toBe(false)
     expect(mocks.createdOsc).toBe(0)
-  })
-
-  it('plays confirm and back cues when running and unmuted', () => {
-    expect(playMenuSelect(6)).toBe(true)
-    expect(playMenuBack(6)).toBe(true)
-    expect(mocks.createdOsc).toBe(2)
   })
 
   it('silences menu sounds when global Tone destination is muted', () => {
@@ -96,6 +110,7 @@ describe('menuSounds', () => {
     expect(playMenuTick(8)).toBe(false)
     expect(playMenuSelect(8)).toBe(false)
     expect(playMenuBack(8)).toBe(false)
+    expect(playMapHover(8, 0.5)).toBe(false)
     expect(mocks.createdOsc).toBe(0)
   })
 })

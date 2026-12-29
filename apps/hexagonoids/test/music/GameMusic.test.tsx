@@ -204,19 +204,19 @@ it('loads only when the player wants it', async () => {
   expect((await song()).playing).toBe(true)
 })
 
-it('mounts StingerPlayer outside MusicRoom with beatQuantize and tempo, and forwards transitionStyle', async () => {
+it('mounts StingerPlayer inside MusicRoom with beatQuantize and tempo, and forwards transitionStyle', async () => {
   renderMusic()
   const activeSong = await song()
   expect(activeSong.transitionStyle).toBe('riser-drop')
   expect(mocks.stinger).toBeDefined()
   expect(mocks.stinger?.beatQuantize).toBe(true)
   expect(mocks.stinger?.tempo).toBe(120)
-  expect(mocks.stinger?.inMusicRoom).toBe(false)
+  expect(mocks.stinger?.inMusicRoom).toBe(true)
   // Zero stinger spam on initial load
   expect(mocks.firedStingers).toEqual([])
 })
 
-it('fires stingers on round start, tension/peak danger, planet warp, death, and victory without spam', async () => {
+it('fires stingers on round start, tension/peak danger, death, and victory without overloading pickup on planet warp', async () => {
   renderMusic()
   await song()
   expect(mocks.firedStingers).toEqual([])
@@ -233,26 +233,20 @@ it('fires stingers on round start, tension/peak danger, planet warp, death, and 
   flush()
   expect(mocks.firedStingers).toEqual(['levelUp', 'danger'])
 
-  // Planet warp -> pickup
+  // Planet warp uses dedicated world-warp sound (does NOT overload pickup stinger)
   mocks.setWorldId('cinder')
   flush()
-  expect(mocks.firedStingers).toEqual(['levelUp', 'danger', 'pickup'])
+  expect(mocks.firedStingers).toEqual(['levelUp', 'danger'])
 
   // Game over -> death
   mocks.setScreen({ phase: 'over', sub: null })
   flush()
-  expect(mocks.firedStingers).toEqual(['levelUp', 'danger', 'pickup', 'death'])
+  expect(mocks.firedStingers).toEqual(['levelUp', 'danger', 'death'])
 
   // High-score initials -> victory
   mocks.setScreen({ phase: 'over', sub: 'initials' })
   flush()
-  expect(mocks.firedStingers).toEqual([
-    'levelUp',
-    'danger',
-    'pickup',
-    'death',
-    'victory',
-  ])
+  expect(mocks.firedStingers).toEqual(['levelUp', 'danger', 'death', 'victory'])
 })
 
 it('says so when it cannot play, and breaks nothing', async () => {

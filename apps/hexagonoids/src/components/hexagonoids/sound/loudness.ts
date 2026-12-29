@@ -9,11 +9,68 @@ const LOUDEST = 0.4
  */
 const EARSHOT = (28 * Math.PI) / 180
 
+/** Maximum stereo pan deflection so off-center arena cues stay natural on headphones. */
+const MAX_PAN = 0.7
+
+/** Distance lowpass cutoff bounds (Hz) from close to edge of earshot. */
+const CLOSE_CUTOFF_HZ = 12_000
+const FAR_CUTOFF_HZ = 1_800
+
+export interface SpatialAudio {
+  /** Scalar loudness in `[0, LOUDEST]`. */
+  readonly gain: number
+  /** Stereo pan in `[-0.7, +0.7]` (`-` left, `+` right). */
+  readonly pan: number
+  /** Distance-attenuated lowpass cutoff frequency in Hz. */
+  readonly cutoffHz: number
+}
+
 /** How loud something is that another ship does, at a distance from the player's ship. */
 export function loudnessAt(ear: SpatialPoint, place: SpatialPoint): number {
-  const dot = ear.x * place.x + ear.y * place.y + ear.z * place.z
-  const distance = Math.acos(Math.min(1, dot))
+  const dot = Math.max(
+    -1,
+    Math.min(1, ear.x * place.x + ear.y * place.y + ear.z * place.z)
+  )
+  const distance = Math.acos(dot)
   return LOUDEST * Math.max(0, 1 - distance / EARSHOT)
+}
+
+/**
+ * Spherical spatialization for an off-center sound relative to `ear` and the
+ * camera's `rightAxis` unit vector. Returns gain, stereo pan (`-0.7..+0.7`),
+ * and distance lowpass cutoff.
+ */
+export function spatialAt(
+  ear: SpatialPoint,
+  rightAxis: SpatialPoint,
+  place: SpatialPoint
+): SpatialAudio {
+  const dot = Math.max(
+    -1,
+    Math.min(1, ear.x * place.x + ear.y * place.y + ear.z * place.z)
+  )
+  const distance = Math.acos(dot)
+  const proximity = Math.max(0, 1 - distance / EARSHOT)
+  const gain = LOUDEST * proximity
+
+  // Project place onto the tangent plane at `ear` to get left/right bearing.
+  const tx = place.x - ear.x * dot
+  const ty = place.y - ear.y * dot
+  const tz = place.z - ear.z * dot
+  const tangentLen = Math.hypot(tx, ty, tz)
+  let pan = 0
+  if (tangentLen > 1e-6) {
+    const lateral =
+      (tx * rightAxis.x + ty * rightAxis.y + tz * rightAxis.z) / tangentLen
+    const spread = Math.min(1, distance / (EARSHOT * 0.6))
+    pan = Math.max(-MAX_PAN, Math.min(MAX_PAN, lateral * spread * MAX_PAN))
+  }
+
+  const cutoffHz = Math.round(
+    FAR_CUTOFF_HZ + (CLOSE_CUTOFF_HZ - FAR_CUTOFF_HZ) * proximity
+  )
+
+  return { gain, pan, cutoffHz }
 }
 
 /** Whether another ship's engine is heard. All of them share one quiet sound. */

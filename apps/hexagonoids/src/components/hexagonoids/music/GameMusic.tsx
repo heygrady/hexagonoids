@@ -23,6 +23,8 @@ import { useGameScreen } from '../menu/GameScreenProvider'
 import type { Phase, SubScreen } from '../menu/screenState'
 import { musicVolumeDb } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
+import { play } from '../sound/gameAudio'
+import { respawnNoteForKey, setActiveMusicKey } from '../sound/soundUtils'
 import { MusicRoom } from './MusicRoom'
 import { useMusicDirector } from './useMoods'
 
@@ -125,7 +127,13 @@ const GameStingers: Component<{
       const before = prevWorld
       prevWorld = worldId
       if (before === undefined || before === worldId) return
-      fire('pickup')
+      const canPlay = untrack(
+        () => props.playing && Number.isFinite(props.volume)
+      )
+      if (!canPlay) return
+      play('world-warp', {
+        note: respawnNoteForKey(untrack(() => props.activeKey)),
+      })
     }
   )
 
@@ -165,6 +173,8 @@ export const GameMusic: Component = () => {
   const [activeKey, setActiveKey] = createSignal('A minor')
   const [activeTempo, setActiveTempo] = createSignal(120)
 
+  createEffect(() => activeKey(), setActiveMusicKey)
+
   return (
     <Errored fallback={(error) => <Failed error={error()} />}>
       <Show when={isLoaded()}>
@@ -183,15 +193,15 @@ export const GameMusic: Component = () => {
                 onTempoChange={setActiveTempo}
               />
             </Loading>
+            <GameStingers
+              playing={isPlaying()}
+              activeKey={activeKey()}
+              cue={director.cue()}
+              worldId={director.worldId()}
+              tempo={activeTempo()}
+              volume={musicVolumeDb(settings().musicVolume)}
+            />
           </MusicRoom>
-          <GameStingers
-            playing={isPlaying()}
-            activeKey={activeKey()}
-            cue={director.cue()}
-            worldId={director.worldId()}
-            tempo={activeTempo()}
-            volume={musicVolumeDb(settings().musicVolume)}
-          />
         </Destination>
       </Show>
     </Errored>
