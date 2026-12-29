@@ -21,7 +21,7 @@ export const GOALS = {
   hunter: {
     rock: 1,
     ship: 2,
-    burstFuel: 'ships',
+    burstFuel: 'both',
     closeCalls: true,
     aimMoments: false,
   },
@@ -29,7 +29,7 @@ export const GOALS = {
   miner: {
     rock: 1,
     ship: 0.5,
-    burstFuel: 'rocks',
+    burstFuel: 'both',
     closeCalls: true,
     aimMoments: false,
   },
