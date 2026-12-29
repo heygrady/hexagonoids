@@ -42,6 +42,17 @@ export {
   scoreFlight,
 } from './evaluation/goals.js'
 export {
+  type InterceptSolution,
+  runTimeTrialExam,
+  solveIntercept,
+  TIME_TRIAL_SPECS,
+  type TimeTrialExamResult,
+  type TimeTrialResult,
+  type TimeTrialSpec,
+  type Vec3Like,
+} from './evaluation/timeTrialExam.js'
+export { type PilotRating, ratePilot } from './evaluation/pilotRating.js'
+export {
   DEFAULT_SIMULATION,
   flyForGoal,
   type SimulationConfig,
