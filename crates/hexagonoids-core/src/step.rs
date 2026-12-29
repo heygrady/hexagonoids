@@ -885,6 +885,8 @@ fn detect_and_handle_collisions(
                         p.round_points += rock.value;
                         if rock.size == ROCK_SMALL_SIZE {
                             p.burst = (p.burst + BURST_SMALL_ROCK_GAIN).min(1.0);
+                            p.burst_shots = 0;
+                            p.fire_wait = FIRE_COOLDOWN;
                         }
                         events.push(StepEvent::ScoreChanged {
                             player_id: bullet.player_id,
@@ -927,6 +929,8 @@ fn detect_and_handle_collisions(
                         p.score += ARENA_KILL_VALUE;
                         p.round_points += ARENA_KILL_VALUE;
                         p.burst = (p.burst + BURST_SHIP_KILL_GAIN).min(1.0);
+                        p.burst_shots = 0;
+                        p.fire_wait = FIRE_COOLDOWN;
                         events.push(StepEvent::ScoreChanged {
                             player_id: bullet.player_id,
                             points: ARENA_KILL_VALUE,
@@ -1065,7 +1069,18 @@ pub fn step_with_scratch_and_regen<F>(
                 spawn_bullet(state, s_idx, afar);
                 state.ships[s_idx].fired_at = Some(state.now);
                 let player = &mut state.players[p_idx];
-                if gap >= BURST_PAUSE_Q3 {
+                let reset_gap = if is_opp {
+                    BOT_BURST_PAUSE_Q3
+                } else {
+                    BURST_PAUSE_Q3
+                };
+                let spray_at = if is_opp { 0.9 } else { 0.6 };
+                let empty_pause = if is_opp {
+                    BOT_BURST_PAUSE_EMPTY
+                } else {
+                    BURST_PAUSE_EMPTY
+                };
+                if gap >= reset_gap {
                     player.burst_shots = 0;
                 }
                 if player.burst > 0.0 {
@@ -1073,18 +1088,18 @@ pub fn step_with_scratch_and_regen<F>(
                     player.burst = if remaining < 1e-9 { 0.0 } else { remaining };
                 }
                 let burst = player.burst;
-                if burst > 0.75 {
+                if burst > spray_at {
                     player.burst_shots = 0;
                     player.fire_wait = FIRE_COOLDOWN;
                 } else if burst <= 0.0 {
                     player.burst_shots = 0;
-                    player.fire_wait = BURST_PAUSE_EMPTY;
+                    player.fire_wait = empty_pause;
                 } else {
                     player.burst_shots += 1;
-                    let limit = burst_shot_limit(burst);
+                    let limit = burst_shot_limit(burst, is_opp);
                     if player.burst_shots >= limit {
                         player.burst_shots = 0;
-                        player.fire_wait = burst_pause_ms(burst);
+                        player.fire_wait = burst_pause_ms(burst, is_opp);
                     } else {
                         player.fire_wait = FIRE_COOLDOWN;
                     }

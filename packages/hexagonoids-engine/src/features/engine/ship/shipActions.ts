@@ -1,6 +1,10 @@
 import type { RNG } from '@neat-evolution/utils'
 import { spawnBullet } from '../bullet/bulletActions.js'
 import {
+  BOT_BURST_PAUSE_EMPTY,
+  BOT_BURST_PAUSE_Q1,
+  BOT_BURST_PAUSE_Q2,
+  BOT_BURST_PAUSE_Q3,
   BURST_PAUSE_EMPTY,
   BURST_PAUSE_Q1,
   BURST_PAUSE_Q2,
@@ -56,22 +60,35 @@ export function destroyShip(game: GameState, shipId: string): void {
 
 /**
  * Number of rapid `FIRE_COOLDOWN` shots allowed per burst before a pause.
- * `0` means unlimited spray (> 75% burst reserve).
+ * `0` means unlimited spray (human > 60%, bot > 90%).
  */
-export function burstShotLimit(burst: number): number {
-  if (burst > 0.75) return 0
-  if (burst > 0.5) return 3
-  if (burst > 0.25) return 2
+export function burstShotLimit(burst: number, opponent = false): number {
+  if (opponent) {
+    if (burst > 0.9) return 0
+    if (burst > 0.7) return 3
+    if (burst > 0.5) return 2
+    return 1
+  }
+  if (burst > 0.6) return 0
+  if (burst > 0.4) return 3
+  if (burst > 0.2) return 2
   return 1
 }
 
 /**
  * Pause duration (ms) after a burst completes at the given burst reserve (0..1).
  */
-export function burstPauseMs(burst: number): number {
-  if (burst > 0.75) return FIRE_COOLDOWN
-  if (burst > 0.5) return BURST_PAUSE_Q3
-  if (burst > 0.25) return BURST_PAUSE_Q2
+export function burstPauseMs(burst: number, opponent = false): number {
+  if (opponent) {
+    if (burst > 0.9) return FIRE_COOLDOWN
+    if (burst > 0.7) return BOT_BURST_PAUSE_Q3
+    if (burst > 0.5) return BOT_BURST_PAUSE_Q2
+    if (burst > 0) return BOT_BURST_PAUSE_Q1
+    return BOT_BURST_PAUSE_EMPTY
+  }
+  if (burst > 0.6) return FIRE_COOLDOWN
+  if (burst > 0.4) return BURST_PAUSE_Q3
+  if (burst > 0.2) return BURST_PAUSE_Q2
   if (burst > 0) return BURST_PAUSE_Q1
   return BURST_PAUSE_EMPTY
 }
@@ -95,7 +112,11 @@ export function fireBullet(
   const bullet = spawnBullet(game, ship, rng)
   ship.firedAt = game.now
   if (player != null) {
-    if (gap >= BURST_PAUSE_Q3) {
+    const opp = player.opponent
+    const resetGap = opp ? BOT_BURST_PAUSE_Q3 : BURST_PAUSE_Q3
+    const sprayAt = opp ? 0.9 : 0.6
+    const emptyPause = opp ? BOT_BURST_PAUSE_EMPTY : BURST_PAUSE_EMPTY
+    if (gap >= resetGap) {
       player.burstShots = 0
     }
     if (player.burst > 0) {
@@ -103,18 +124,18 @@ export function fireBullet(
       player.burst = remaining < 1e-9 ? 0 : remaining
     }
     const burst = player.burst
-    if (burst > 0.75) {
+    if (burst > sprayAt) {
       player.burstShots = 0
       player.fireWait = FIRE_COOLDOWN
     } else if (burst <= 0) {
       player.burstShots = 0
-      player.fireWait = BURST_PAUSE_EMPTY
+      player.fireWait = emptyPause
     } else {
       player.burstShots += 1
-      const limit = burstShotLimit(burst)
+      const limit = burstShotLimit(burst, opp)
       if (player.burstShots >= limit) {
         player.burstShots = 0
-        player.fireWait = burstPauseMs(burst)
+        player.fireWait = burstPauseMs(burst, opp)
       } else {
         player.fireWait = FIRE_COOLDOWN
       }

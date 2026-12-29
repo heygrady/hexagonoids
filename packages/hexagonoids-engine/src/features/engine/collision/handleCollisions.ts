@@ -5,6 +5,7 @@ import {
   ARENA_KILL_VALUE,
   BURST_SHIP_KILL_GAIN,
   BURST_SMALL_ROCK_GAIN,
+  FIRE_COOLDOWN,
   ROCK_SMALL_SIZE,
 } from '../constants.js'
 import type { EngineHooks } from '../hooks.js'
@@ -80,6 +81,8 @@ export function handleCollisions(
           const player = state.players.get(bullet.playerId)
           if (player != null) {
             player.burst = Math.min(1, player.burst + BURST_SMALL_ROCK_GAIN)
+            player.burstShots = 0
+            player.fireWait = FIRE_COOLDOWN
           }
         }
         hooks?.onCollision?.(pair.a, pair.b, pair.type)
@@ -119,6 +122,8 @@ export function handleCollisions(
           const shooter = state.players.get(bullet.playerId)
           if (shooter != null) {
             shooter.burst = Math.min(1, shooter.burst + BURST_SHIP_KILL_GAIN)
+            shooter.burstShots = 0
+            shooter.fireWait = FIRE_COOLDOWN
           }
         }
         hooks?.onCollision?.(pair.a, pair.b, pair.type)

@@ -50,11 +50,17 @@ export const BURST_SMALL_ROCK_GAIN = 0.25
 /** Burst reserve replenished when destroying an enemy ship (40% = big reward in the food chain). */
 export const BURST_SHIP_KILL_GAIN = 0.4
 
-/** Pause (ms) after a burst completes at each burst reserve tier. */
-export const BURST_PAUSE_EMPTY = 750
-export const BURST_PAUSE_Q1 = 650
-export const BURST_PAUSE_Q2 = 550
-export const BURST_PAUSE_Q3 = 500
+/** Human burst pause (ms) after a burst completes at each burst reserve tier. */
+export const BURST_PAUSE_EMPTY = 550
+export const BURST_PAUSE_Q1 = 420
+export const BURST_PAUSE_Q2 = 320
+export const BURST_PAUSE_Q3 = 260
+
+/** Bot/opponent burst pause (ms) after a burst completes at each burst reserve tier. */
+export const BOT_BURST_PAUSE_EMPTY = 700
+export const BOT_BURST_PAUSE_Q1 = 550
+export const BOT_BURST_PAUSE_Q2 = 450
+export const BOT_BURST_PAUSE_Q3 = 350
 
 /** Bullet speed in radians per second. The ship's own velocity comes on top. */
 export const BULLET_SPEED = MAX_SPEED

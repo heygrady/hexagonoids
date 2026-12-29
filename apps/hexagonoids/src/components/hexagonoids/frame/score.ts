@@ -26,7 +26,7 @@ export const BURST_BAR = {
   pad: 0.0025,
 }
 
-const BURST_TIERS = [0.25, 0.5, 0.75] as const
+const BURST_TIERS = [0.2, 0.4, 0.6] as const
 
 /** The ships below it are half as large as in flight. */
 const LIFE_SCALE = SHIP_SCALE * 0.5

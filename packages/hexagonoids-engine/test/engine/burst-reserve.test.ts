@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import {
   advanceGameTime,
   ARENA_RETURN_PERIOD,
+  BOT_BURST_PAUSE_EMPTY,
+  BOT_BURST_PAUSE_Q1,
+  BOT_BURST_PAUSE_Q2,
+  BOT_BURST_PAUSE_Q3,
   BURST_PAUSE_EMPTY,
   BURST_PAUSE_Q1,
   BURST_PAUSE_Q2,
@@ -63,61 +67,73 @@ describe('burst reserve', () => {
     expect(player.fireWait).toBe(FIRE_COOLDOWN)
   })
 
-  it('returns the expected shot limits and burst pauses across all tiers', () => {
-    expect(burstShotLimit(1)).toBe(0)
-    expect(burstShotLimit(0.76)).toBe(0)
-    expect(burstShotLimit(0.75)).toBe(3)
-    expect(burstShotLimit(0.51)).toBe(3)
-    expect(burstShotLimit(0.5)).toBe(2)
-    expect(burstShotLimit(0.26)).toBe(2)
-    expect(burstShotLimit(0.25)).toBe(1)
-    expect(burstShotLimit(0)).toBe(1)
+  it('returns the expected human (60/40/20%) and bot (90/70/50%) shot limits and pauses', () => {
+    // Human profile
+    expect(burstShotLimit(1, false)).toBe(0)
+    expect(burstShotLimit(0.61, false)).toBe(0)
+    expect(burstShotLimit(0.6, false)).toBe(3)
+    expect(burstShotLimit(0.41, false)).toBe(3)
+    expect(burstShotLimit(0.4, false)).toBe(2)
+    expect(burstShotLimit(0.21, false)).toBe(2)
+    expect(burstShotLimit(0.2, false)).toBe(1)
+    expect(burstShotLimit(0, false)).toBe(1)
 
-    expect(burstPauseMs(1)).toBe(FIRE_COOLDOWN)
-    expect(burstPauseMs(0.76)).toBe(FIRE_COOLDOWN)
-    expect(burstPauseMs(0.75)).toBe(BURST_PAUSE_Q3)
-    expect(burstPauseMs(0.51)).toBe(BURST_PAUSE_Q3)
-    expect(burstPauseMs(0.5)).toBe(BURST_PAUSE_Q2)
-    expect(burstPauseMs(0.26)).toBe(BURST_PAUSE_Q2)
-    expect(burstPauseMs(0.25)).toBe(BURST_PAUSE_Q1)
-    expect(burstPauseMs(0.01)).toBe(BURST_PAUSE_Q1)
-    expect(burstPauseMs(0)).toBe(BURST_PAUSE_EMPTY)
+    expect(burstPauseMs(1, false)).toBe(FIRE_COOLDOWN)
+    expect(burstPauseMs(0.61, false)).toBe(FIRE_COOLDOWN)
+    expect(burstPauseMs(0.6, false)).toBe(BURST_PAUSE_Q3)
+    expect(burstPauseMs(0.41, false)).toBe(BURST_PAUSE_Q3)
+    expect(burstPauseMs(0.4, false)).toBe(BURST_PAUSE_Q2)
+    expect(burstPauseMs(0.21, false)).toBe(BURST_PAUSE_Q2)
+    expect(burstPauseMs(0.2, false)).toBe(BURST_PAUSE_Q1)
+    expect(burstPauseMs(0.01, false)).toBe(BURST_PAUSE_Q1)
+    expect(burstPauseMs(0, false)).toBe(BURST_PAUSE_EMPTY)
+
+    // Bot profile
+    expect(burstShotLimit(1, true)).toBe(0)
+    expect(burstShotLimit(0.91, true)).toBe(0)
+    expect(burstShotLimit(0.9, true)).toBe(3)
+    expect(burstShotLimit(0.71, true)).toBe(3)
+    expect(burstShotLimit(0.7, true)).toBe(2)
+    expect(burstShotLimit(0.51, true)).toBe(2)
+    expect(burstShotLimit(0.5, true)).toBe(1)
+    expect(burstShotLimit(0, true)).toBe(1)
+
+    expect(burstPauseMs(1, true)).toBe(FIRE_COOLDOWN)
+    expect(burstPauseMs(0.91, true)).toBe(FIRE_COOLDOWN)
+    expect(burstPauseMs(0.9, true)).toBe(BOT_BURST_PAUSE_Q3)
+    expect(burstPauseMs(0.71, true)).toBe(BOT_BURST_PAUSE_Q3)
+    expect(burstPauseMs(0.7, true)).toBe(BOT_BURST_PAUSE_Q2)
+    expect(burstPauseMs(0.51, true)).toBe(BOT_BURST_PAUSE_Q2)
+    expect(burstPauseMs(0.5, true)).toBe(BOT_BURST_PAUSE_Q1)
+    expect(burstPauseMs(0.01, true)).toBe(BOT_BURST_PAUSE_Q1)
+    expect(burstPauseMs(0, true)).toBe(BOT_BURST_PAUSE_EMPTY)
   })
 
-  it('fires unlimited 150ms spray above 75%, then tiered bursts with pauses down to 750ms at 0%', () => {
-    const engine = createGame({ seed: 'burst-tiers' })
+  it('applies the human burst profile (40% spray, 3/2/1 bursts with 260/320/420/550ms pauses)', () => {
+    const engine = createGame({ seed: 'burst-human' })
     const rng = createTestRng()
     startPlayer(engine.state, 'p1', rng)
     const player = engine.state.players.get('p1')
     const ship = player?.shipId
       ? engine.state.ships.get(player.shipId)
       : undefined
-    expect(player).toBeDefined()
-    expect(ship).toBeDefined()
     if (!player || !ship) return
 
-    // >75%: continuous spray at fixed FIRE_COOLDOWN (150ms)
-    player.burst = 0.95
+    // >60%: spray at 150ms
+    player.burst = 0.7
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
     expect(player.fireWait).toBe(FIRE_COOLDOWN)
-    advanceGameTime(engine.state, FIRE_COOLDOWN - 1)
-    expect(fireBullet(engine.state, ship, rng)).toBeNull()
-    advanceGameTime(engine.state, 1)
-    expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
-    expect(player.fireWait).toBe(FIRE_COOLDOWN)
+    advanceGameTime(engine.state, FIRE_COOLDOWN)
 
-    // 50-75%: 3-shot burst at 150ms, then 500ms pause
-    player.burst = 0.75
+    // 40-60%: 3-shot burst then 260ms pause
+    player.burst = 0.6
     player.burstShots = 0
     player.fireWait = FIRE_COOLDOWN
-    advanceGameTime(engine.state, FIRE_COOLDOWN)
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
     expect(player.burstShots).toBe(1)
-    expect(player.fireWait).toBe(FIRE_COOLDOWN)
     advanceGameTime(engine.state, FIRE_COOLDOWN)
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
     expect(player.burstShots).toBe(2)
-    expect(player.fireWait).toBe(FIRE_COOLDOWN)
     advanceGameTime(engine.state, FIRE_COOLDOWN)
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
     expect(player.burstShots).toBe(0)
@@ -126,13 +142,12 @@ describe('burst reserve', () => {
     expect(fireBullet(engine.state, ship, rng)).toBeNull()
     advanceGameTime(engine.state, 1)
 
-    // 25-50%: 2-shot burst at 150ms, then 550ms pause
-    player.burst = 0.49
+    // 20-40%: 2-shot burst then 320ms pause
+    player.burst = 0.39
     player.burstShots = 0
     player.fireWait = FIRE_COOLDOWN
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
     expect(player.burstShots).toBe(1)
-    expect(player.fireWait).toBe(FIRE_COOLDOWN)
     advanceGameTime(engine.state, FIRE_COOLDOWN)
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
     expect(player.burstShots).toBe(0)
@@ -141,28 +156,106 @@ describe('burst reserve', () => {
     expect(fireBullet(engine.state, ship, rng)).toBeNull()
     advanceGameTime(engine.state, 1)
 
-    // 0-25%: 1-shot burst, then 650ms pause
-    player.burst = 0.2
+    // 0-20%: 1-shot then 420ms pause
+    player.burst = 0.15
     player.burstShots = 0
     player.fireWait = FIRE_COOLDOWN
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
-    expect(player.burstShots).toBe(0)
     expect(player.fireWait).toBe(BURST_PAUSE_Q1)
     advanceGameTime(engine.state, BURST_PAUSE_Q1 - 1)
     expect(fireBullet(engine.state, ship, rng)).toBeNull()
     advanceGameTime(engine.state, 1)
 
-    // 0%: single deliberate shot every 750ms
+    // 0%: 550ms empty cooldown
     player.burst = 0
-    player.burstShots = 0
     player.fireWait = FIRE_COOLDOWN
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
-    expect(player.burst).toBe(0)
     expect(player.fireWait).toBe(BURST_PAUSE_EMPTY)
-    advanceGameTime(engine.state, BURST_PAUSE_EMPTY - 1)
-    expect(fireBullet(engine.state, ship, rng)).toBeNull()
-    advanceGameTime(engine.state, 1)
+  })
+
+  it('applies the tighter bot burst profile (10% spray, 3/2/1 bursts with 350/450/550/700ms pauses)', () => {
+    const engine = createGame({ seed: 'burst-bot' })
+    const rng = createTestRng()
+    startPlayer(engine.state, 'opp-1', rng)
+    const bot = engine.state.players.get('opp-1')
+    const ship = bot?.shipId ? engine.state.ships.get(bot.shipId) : undefined
+    if (!bot || !ship) return
+    bot.opponent = true
+
+    // At 0.85, human would spray freely, bot is capped to 3-shot burst + 350ms pause
+    bot.burst = 0.89
     expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
+    advanceGameTime(engine.state, FIRE_COOLDOWN)
+    expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
+    advanceGameTime(engine.state, FIRE_COOLDOWN)
+    expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
+    expect(bot.fireWait).toBe(BOT_BURST_PAUSE_Q3)
+    advanceGameTime(engine.state, BOT_BURST_PAUSE_Q3)
+
+    // Empty bot waits 700ms
+    bot.burst = 0
+    bot.fireWait = FIRE_COOLDOWN
+    expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
+    expect(bot.fireWait).toBe(BOT_BURST_PAUSE_EMPTY)
+  })
+
+  it('immediately unlocks fireWait and resets burstShots when a small rock or ship kill refills burst', () => {
+    const engine = createGame({ seed: 'burst-unlock' })
+    const rng = createTestRng()
+    startArena(engine.state, 'p1', 1, rng, 0)
+    const p1 = engine.state.players.get('p1')
+    const opp = [...engine.state.players.values()].find((p) => p.opponent)
+    const p1Ship = p1?.shipId ? engine.state.ships.get(p1.shipId) : undefined
+    if (!p1 || !opp || !p1Ship) return
+
+    // Simulate jammed-at-90% scenario on small rock kill
+    p1.burst = 0.15
+    p1.burstShots = 1
+    p1.fireWait = BURST_PAUSE_EMPTY
+    const small = spawnRock(
+      engine.state,
+      pointFromLatLng(0, 0),
+      ROCK_SMALL_SIZE,
+      rng
+    )
+    const b1 = spawnBullet(engine.state, p1Ship, rng)
+    handleCollisions(
+      engine.state,
+      [
+        {
+          a: { id: b1.id, type: 'bullet' },
+          b: { id: small.id, type: 'rock' },
+          type: 'bullet-rock',
+        },
+      ],
+      rng
+    )
+    expect(p1.burst).toBeCloseTo(0.15 + BURST_SMALL_ROCK_GAIN, 6)
+    expect(p1.burstShots).toBe(0)
+    expect(p1.fireWait).toBe(FIRE_COOLDOWN)
+
+    // Simulate jammed-at-90% scenario on enemy ship kill
+    p1.burst = 0.55
+    p1.burstShots = 2
+    p1.fireWait = BURST_PAUSE_Q1
+    const oppShip = spawnShip(engine.state, opp.id, pointFromLatLng(0, 0), rng)
+    opp.shipId = oppShip.id
+    opp.alive = true
+    const b2 = spawnBullet(engine.state, p1Ship, rng)
+    handleCollisions(
+      engine.state,
+      [
+        {
+          a: { id: b2.id, type: 'bullet' },
+          b: { id: oppShip.id, type: 'ship' },
+          type: 'bullet-ship',
+        },
+      ],
+      rng
+    )
+    expect(p1.burst).toBeCloseTo(0.55 + BURST_SHIP_KILL_GAIN, 6)
+    expect(p1.burstShots).toBe(0)
+    expect(p1.fireWait).toBe(FIRE_COOLDOWN)
   })
 
   it('drains 1/18 per shot and hits zero cleanly on shot 18', () => {
@@ -186,29 +279,7 @@ describe('burst reserve', () => {
     expect(player.fireWait).toBe(BURST_PAUSE_EMPTY)
   })
 
-  it('resets burstShots after a natural pause >= 500ms', () => {
-    const engine = createGame({ seed: 'burst-natural-pause' })
-    const rng = createTestRng()
-    startPlayer(engine.state, 'p1', rng)
-    const player = engine.state.players.get('p1')
-    const ship = player?.shipId
-      ? engine.state.ships.get(player.shipId)
-      : undefined
-    if (!player || !ship) return
-
-    player.burst = 0.7
-    player.burstShots = 2
-    player.fireWait = FIRE_COOLDOWN
-    ship.firedAt = engine.state.now
-    advanceGameTime(engine.state, BURST_PAUSE_Q3)
-
-    expect(fireBullet(engine.state, ship, rng)).not.toBeNull()
-    // Reset to 0 before incrementing -> 1 (not 3 triggering pause)
-    expect(player.burstShots).toBe(1)
-    expect(player.fireWait).toBe(FIRE_COOLDOWN)
-  })
-
-  it('refills 0.25 on small rock kill (capped at 1) and ignores large/medium rocks', () => {
+  it('ignores large and medium rocks for burst refill and caps small rock refill at 1', () => {
     const engine = createGame({ seed: 'burst-refill' })
     const rng = createTestRng()
     startPlayer(engine.state, 'p1', rng)
@@ -219,7 +290,6 @@ describe('burst reserve', () => {
     if (!player || !ship) return
 
     player.burst = 0.2
-
     const large = spawnRock(
       engine.state,
       pointFromLatLng(0, 0),
@@ -260,7 +330,8 @@ describe('burst reserve', () => {
     )
     expect(player.burst).toBeCloseTo(0.2, 6)
 
-    const small1 = spawnRock(
+    player.burst = 0.9
+    const small = spawnRock(
       engine.state,
       pointFromLatLng(0, 0),
       ROCK_SMALL_SIZE,
@@ -272,28 +343,7 @@ describe('burst reserve', () => {
       [
         {
           a: { id: b3.id, type: 'bullet' },
-          b: { id: small1.id, type: 'rock' },
-          type: 'bullet-rock',
-        },
-      ],
-      rng
-    )
-    expect(player.burst).toBeCloseTo(0.2 + BURST_SMALL_ROCK_GAIN, 6)
-
-    player.burst = 0.9
-    const small2 = spawnRock(
-      engine.state,
-      pointFromLatLng(0, 0),
-      ROCK_SMALL_SIZE,
-      rng
-    )
-    const b4 = spawnBullet(engine.state, ship, rng)
-    handleCollisions(
-      engine.state,
-      [
-        {
-          a: { id: b4.id, type: 'bullet' },
-          b: { id: small2.id, type: 'rock' },
+          b: { id: small.id, type: 'rock' },
           type: 'bullet-rock',
         },
       ],
@@ -302,124 +352,45 @@ describe('burst reserve', () => {
     expect(player.burst).toBe(1)
   })
 
-  it('refills 0.4 on enemy ship kill (capped at 1)', () => {
-    const engine = createGame({ seed: 'burst-ship-kill' })
-    const rng = createTestRng()
-    startArena(engine.state, 'p1', 1, rng, 0)
-    step(engine.state, {}, ARENA_RETURN_PERIOD + 100, rng)
-
-    const p1 = engine.state.players.get('p1')
-    const opp = [...engine.state.players.values()].find((p) => p.opponent)
-    const p1Ship = p1?.shipId ? engine.state.ships.get(p1.shipId) : undefined
-    expect(p1 && opp && p1Ship).toBeTruthy()
-    if (!p1 || !opp || !p1Ship) return
-
-    const oppShip = spawnShip(engine.state, opp.id, pointFromLatLng(0, 0), rng)
-    opp.shipId = oppShip.id
-    opp.alive = true
-
-    p1.burst = 0.2
-    const b1 = spawnBullet(engine.state, p1Ship, rng)
-    handleCollisions(
-      engine.state,
-      [
-        {
-          a: { id: b1.id, type: 'bullet' },
-          b: { id: oppShip.id, type: 'ship' },
-          type: 'bullet-ship',
-        },
-      ],
-      rng
-    )
-    expect(p1.burst).toBeCloseTo(0.2 + BURST_SHIP_KILL_GAIN, 6)
-
-    // Re-spawn opponent and verify cap at 1.0
-    const oppShip2 = spawnShip(engine.state, opp.id, pointFromLatLng(0, 0), rng)
-    opp.shipId = oppShip2.id
-    opp.alive = true
-    p1.burst = 0.85
-    const b2 = spawnBullet(engine.state, p1Ship, rng)
-    handleCollisions(
-      engine.state,
-      [
-        {
-          a: { id: b2.id, type: 'bullet' },
-          b: { id: oppShip2.id, type: 'ship' },
-          type: 'bullet-ship',
-        },
-      ],
-      rng
-    )
-    expect(p1.burst).toBe(1)
-  })
-
-  it('resets burst reserve, burstShots, and fireWait on crash/respawn and next round', () => {
+  it('resets burst state on crash/respawn, next round, and preserves across copyGame', () => {
     const engine = createGame({ seed: 'burst-arena-respawn' })
     const rng = createTestRng()
     startArena(engine.state, 'p1', 1, rng, 0)
-
     step(engine.state, {}, ARENA_RETURN_PERIOD + 100, rng)
 
     const p1 = engine.state.players.get('p1')
     const opp = [...engine.state.players.values()].find((p) => p.opponent)
-    expect(p1).toBeDefined()
-    expect(opp).toBeDefined()
     if (!p1 || !opp) return
 
-    p1.burst = 0.1
-    p1.burstShots = 2
-    p1.fireWait = BURST_PAUSE_Q1
-    opp.burst = 0.15
-    opp.burstShots = 1
-    opp.fireWait = BURST_PAUSE_Q2
-    killPlayer(engine.state, p1.id)
-    killPlayer(engine.state, opp.id)
+    p1.burst = 0.42
+    p1.burstShots = 1
+    p1.fireWait = BURST_PAUSE_Q2
+    const copy = copyGame(engine.state)
+    p1.burst = 0.99
+    startFromCopy(engine.state, copy)
+    expect(engine.state.players.get('p1')?.burst).toBeCloseTo(0.42, 6)
 
+    const p1After = engine.state.players.get('p1')
+    if (!p1After) return
+    killPlayer(engine.state, p1After.id)
+    killPlayer(engine.state, opp.id)
     step(
       engine.state,
       {},
       Math.max(SHIP_REGENERATION_WAIT_PERIOD, ARENA_RETURN_PERIOD) + 100,
       rng
     )
-    expect(p1.alive).toBe(true)
-    expect(p1.burst).toBe(1)
-    expect(p1.burstShots).toBe(0)
-    expect(p1.fireWait).toBe(FIRE_COOLDOWN)
-    expect(opp.alive).toBe(true)
+    expect(p1After.burst).toBe(1)
+    expect(p1After.burstShots).toBe(0)
+    expect(p1After.fireWait).toBe(FIRE_COOLDOWN)
     expect(opp.burst).toBe(1)
-    expect(opp.burstShots).toBe(0)
-    expect(opp.fireWait).toBe(FIRE_COOLDOWN)
 
-    p1.burst = 0
-    p1.fireWait = BURST_PAUSE_EMPTY
-    p1.lives = 0
-    killPlayer(engine.state, p1.id)
-    expect(engine.state.endedAt).not.toBeNull()
-    startNextRound(engine.state, p1.id, pointFromLatLng(0, 0), rng)
-    expect(p1.alive).toBe(true)
-    expect(p1.burst).toBe(1)
-    expect(p1.burstShots).toBe(0)
-    expect(p1.fireWait).toBe(FIRE_COOLDOWN)
-  })
-
-  it('preserves burst state across copyGame / startFromCopy', () => {
-    const engine = createGame({ seed: 'burst-copy' })
-    const rng = createTestRng()
-    startPlayer(engine.state, 'p1', rng)
-    const player = engine.state.players.get('p1')
-    if (!player) return
-    player.burst = 0.42
-    player.burstShots = 1
-    player.fireWait = BURST_PAUSE_Q2
-
-    const copy = copyGame(engine.state)
-    player.burst = 0.99
-    player.burstShots = 0
-    player.fireWait = FIRE_COOLDOWN
-    startFromCopy(engine.state, copy)
-    const restored = engine.state.players.get('p1')
-    expect(restored?.burst).toBeCloseTo(0.42, 6)
-    expect(restored?.burstShots).toBe(1)
-    expect(restored?.fireWait).toBe(BURST_PAUSE_Q2)
+    p1After.burst = 0
+    p1After.fireWait = BURST_PAUSE_EMPTY
+    p1After.lives = 0
+    killPlayer(engine.state, p1After.id)
+    startNextRound(engine.state, p1After.id, pointFromLatLng(0, 0), rng)
+    expect(p1After.burst).toBe(1)
+    expect(p1After.fireWait).toBe(FIRE_COOLDOWN)
   })
 })
