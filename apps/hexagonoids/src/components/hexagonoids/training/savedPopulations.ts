@@ -15,7 +15,7 @@ import { networkOf } from './trial'
  * Raise this when a saved population should not go on, because the pilots now see, press or score something else.
  * The arena then starts with a new one. A new neat-js needs nothing here: it refuses what it cannot read.
  */
-const VERSION = 3
+const VERSION = 4
 
 /** Made at the first use, because a browser can block it. */
 let store: ReturnType<typeof createStore> | undefined
