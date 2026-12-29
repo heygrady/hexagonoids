@@ -5,10 +5,10 @@ import { encodeGameState } from '../encoding/encodeGameState.js'
 import type { AgentFn } from './types.js'
 
 /**
- * Milliseconds between two decisions: ten a second. It is a little less than 100, so that three steps of 33 ms
- * and six frames of a 60 Hz screen both make one.
+ * Milliseconds between two decisions: 30 ms runs every 33 ms engine tick and every 2nd 16.7 ms
+ * 60 Hz frame, matching per-tick steering responsiveness with zero key-hold lag.
  */
-export const DECISION_PERIOD = 95
+export const DECISION_PERIOD = 30
 
 /** Fighter-plane gun heat curve: allows short bursts, then cools down after overheating. */
 export interface GunHeat {
@@ -26,22 +26,19 @@ export interface Hands {
   shotPause: number
   /** How far off its aim at a ship can be, to either side, in radians. Rocks are easier. */
   aimError: number
+  /** Milliseconds between two network decisions. Defaults to `DECISION_PERIOD` (30 ms). */
+  decisionPeriod?: number
   /** Optional gun heat curve for controlled bursts (`pew-pew-pew … cool … pew-pew`). */
   gunHeat?: GunHeat
 }
 
 /**
- * The hands of every agent, in training and in the game. Controlled 3-shot bursts with a heat
- * cooldown keep firing intentional while still feeling lively in the arena.
+ * The hands of every agent, in training and in the game. The engine's Burst Reserve governs
+ * everyone's gun equally, and agents aim without an artificial blindfold.
  */
 export const PILOT_HANDS: Hands = {
-  shotPause: 200,
-  aimError: (6 / 180) * Math.PI,
-  gunHeat: {
-    heatPerShot: 0.34,
-    coolPerSec: 0.35,
-    overheatRelease: 0.4,
-  },
+  shotPause: 0,
+  aimError: 0,
 }
 
 /** Milliseconds that a pilot's aim is off in the same way. */
@@ -90,15 +87,16 @@ function getMemory(memory: Record<string, unknown>): NeatMemory {
 }
 
 /**
- * Lets a network fly, with hands about as slow as a person's. `context.executor` is the network.
+ * Lets a network fly. `context.executor` is the network.
  *
- * Ten times a second it looks at the game (30 numbers, see `docs/encoding.md`) and decides which keys should be
- * down. The keys follow one decision later, 100 to 165 ms after the look. Training, observe mode and the arena all
- * use this, so an agent flies with the hands that it learned with.
+ * Every decision tick (`DECISION_PERIOD` ms) it looks at the game (34 numbers, see `docs/encoding.md`) and
+ * applies the decoded keys immediately with no key-hold lag. Training, observe mode and the arena all use
+ * this, so an agent flies with the hands that it learned with.
  */
 export function createNeatAgent({
   shotPause,
   aimError,
+  decisionPeriod = DECISION_PERIOD,
   gunHeat,
 }: Hands = PILOT_HANDS): AgentFn {
   return (state, playerId, context) => {
@@ -110,7 +108,8 @@ export function createNeatAgent({
     const memory = getMemory(context.memory)
     const shipId = state.players.get(playerId)?.shipId ?? null
     if (shipId !== memory.shipId) {
-      // A new ship: let go of all keys, cool the gun, and look at once.
+      // A new ship: reset recurrent memory, let go of all keys, cool the gun, and look at once.
+      executor.reset?.()
       memory.shipId = shipId
       memory.decidesAt = state.now
       memory.gunHeat = 0
@@ -133,8 +132,7 @@ export function createNeatAgent({
       }
     }
 
-    memory.decidesAt = state.now + DECISION_PERIOD
-    memory.pressed = memory.next
+    memory.decidesAt = state.now + decisionPeriod
     if (aimError > 0 && state.now >= memory.aimsAgainAt) {
       memory.aimsOff = (context.rng.gen() - context.rng.gen()) * aimError
       memory.aimsAgainAt = state.now + AIM_PERIOD
@@ -145,10 +143,10 @@ export function createNeatAgent({
       memory.inputs,
       memory.aimsOff
     )
-    memory.next = decodeOutputs(executor.forward(memory.inputs))
-    if (memory.next.fire) {
+    const keys = decodeOutputs(executor.forward(memory.inputs))
+    if (keys.fire) {
       if (memory.overheated || state.now < memory.firesAt) {
-        memory.next.fire = false
+        keys.fire = false
       } else {
         memory.firesAt = state.now + shotPause
         if (gunHeat !== undefined) {
@@ -157,6 +155,8 @@ export function createNeatAgent({
         }
       }
     }
+    memory.pressed = keys
+    memory.next = keys
     return memory.pressed
   }
 }

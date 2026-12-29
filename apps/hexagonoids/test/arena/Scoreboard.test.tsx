@@ -75,11 +75,13 @@ it('shows the points of all opponents, in the same order for the whole game', as
   engine.mutate((draft) => {
     draft.rockSupply = false
     draft.rocks.clear()
+    draft.opponentLives = PLAYER_STARTING_LIVES + 1
   })
   const [, first, , third] = state.players.values()
   if (first === undefined || third === undefined) throw new Error('No opponent')
   for (const player of state.players.values()) player.score = 0
   third.score = 1200
+  third.lives = PLAYER_STARTING_LIVES
   first.score = 50
   frames()
   expect(points()).toEqual(pointsOf(50, 0, 1200, 0))
@@ -89,10 +91,14 @@ it('shows the points of all opponents, in the same order for the whole game', as
     const { colors, count } = lists.words
     return new Set(Array.from({ length: count }, (_, i) => colors[i * 4 + 3]))
   }
-  expect(opacities().size).toBe(1)
+  const before = opacities()
+  // All opponents are alive (only full opacity plus the burst reserve bar border/track).
+  expect(before.has(0.75)).toBe(false)
   act(() => killPlayer(state, third.id))
   frames()
-  expect(opacities().size).toBe(2)
+  const after = opacities()
+  expect(after.size).toBe(before.size + 1)
+  expect(after.has(0.75)).toBe(true)
   expect(points()).toEqual(pointsOf(50, 0, 1200, 0))
   for (let i = 0; i < PLAYER_STARTING_LIVES; i++) killPlayer(state, third.id)
   frames()

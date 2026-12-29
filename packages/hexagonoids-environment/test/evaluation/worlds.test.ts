@@ -97,8 +97,8 @@ describe.each(WORLDS)('a flight on $name', ({ world }) => {
         return keys
       },
     })
-    flyTogether(Array(20).fill(count), 2, 'seats', { world })
-    expect(most).toBe(Math.min(10, Math.round(2 * world.radius)))
+    flyTogether(Array(20).fill(count), 2, 'seats', { world, globeRocks: 32 })
+    expect(most).toBe(Math.min(14, Math.round((14 * world.radius) / 5)))
   })
 
   it('is worth as much for a pilot who can fly', () => {

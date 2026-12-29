@@ -15,6 +15,17 @@ pub const MAX_SPEED: f64 = 0.3141592653589793;
 pub const ACCELERATION_RATE: f64 = 0.48694686130641796;
 pub const FRICTION_COEFFICIENT: f64 = 0.35;
 pub const FIRE_COOLDOWN: f64 = 150.0;
+pub const BURST_SHOT_COST: f64 = 0.05555555555555555;
+pub const BURST_SMALL_ROCK_GAIN: f64 = 0.25;
+pub const BURST_SHIP_KILL_GAIN: f64 = 0.4;
+pub const BURST_PAUSE_EMPTY: f64 = 550.0;
+pub const BURST_PAUSE_Q1: f64 = 420.0;
+pub const BURST_PAUSE_Q2: f64 = 320.0;
+pub const BURST_PAUSE_Q3: f64 = 260.0;
+pub const BOT_BURST_PAUSE_EMPTY: f64 = 700.0;
+pub const BOT_BURST_PAUSE_Q1: f64 = 550.0;
+pub const BOT_BURST_PAUSE_Q2: f64 = 450.0;
+pub const BOT_BURST_PAUSE_Q3: f64 = 350.0;
 pub const BULLET_SPEED: f64 = 0.3141592653589793;
 pub const BULLET_LIFETIME: f64 = 900.0;
 pub const GUN_DISTANCE: f64 = 0.017453292519943295;
@@ -39,6 +50,9 @@ pub const SHIP_REGENERATION_WAIT_PERIOD: f64 = 1000.0;
 pub const ARENA_RETURN_PERIOD: f64 = 4000.0;
 pub const ARENA_ENTRY_PERIOD: f64 = 5000.0;
 pub const ARENA_COMPANY_RANGE: f64 = 1.0471975511965976;
+pub const SMALL_WORLD_RADIUS: f64 = 4.5;
+pub const SMALL_WORLD_COMPANY_ANGLE: f64 = 1.3962634015954636;
+pub const SAFE_SPAWN_ROOM: f64 = 0.17453292519943295;
 pub const ARENA_GUN_RANGE: f64 = 0.19198621771937624;
 pub const ROUND_COUNTDOWN: f64 = 3000.0;
 pub const GLOBE_ROCKS: f64 = 32.0;
@@ -66,11 +80,64 @@ pub const INPUT_SHIPS: usize = 2 + DIRECTION_COUNT;
 pub const INPUT_DANGER: usize = 2 + 2 * DIRECTION_COUNT;
 pub const INPUT_ROCK_SIGHT: usize = 2 + 3 * DIRECTION_COUNT;
 pub const INPUT_SHIP_SIGHT: usize = 4 + 3 * DIRECTION_COUNT;
-pub const INPUT_COUNT: usize = 6 + 3 * DIRECTION_COUNT; // 30
+pub const INPUT_BURST: usize = 6 + 3 * DIRECTION_COUNT;
+pub const INPUT_SMALL_ROCK_SIGHT: usize = 7 + 3 * DIRECTION_COUNT;
+pub const INPUT_THREAT_AIM: usize = 9 + 3 * DIRECTION_COUNT;
+pub const INPUT_COUNT: usize = 10 + 3 * DIRECTION_COUNT; // 34
 pub const OUTPUT_COUNT: usize = 4;
 pub const ACTIVATION_THRESHOLD: f64 = 0.5;
 pub const MOVING_SPEED: f64 = 0.2;
 pub const LEARNING_SPEED: f64 = 0.5;
+
+#[inline]
+pub fn burst_shot_limit(burst: f64, is_opponent: bool) -> u32 {
+    if is_opponent {
+        if burst > 0.9 {
+            0
+        } else if burst > 0.7 {
+            3
+        } else if burst > 0.5 {
+            2
+        } else {
+            1
+        }
+    } else if burst > 0.6 {
+        0
+    } else if burst > 0.4 {
+        3
+    } else if burst > 0.2 {
+        2
+    } else {
+        1
+    }
+}
+
+#[inline]
+pub fn burst_pause_ms(burst: f64, is_opponent: bool) -> f64 {
+    if is_opponent {
+        if burst > 0.9 {
+            FIRE_COOLDOWN
+        } else if burst > 0.7 {
+            BOT_BURST_PAUSE_Q3
+        } else if burst > 0.5 {
+            BOT_BURST_PAUSE_Q2
+        } else if burst > 0.0 {
+            BOT_BURST_PAUSE_Q1
+        } else {
+            BOT_BURST_PAUSE_EMPTY
+        }
+    } else if burst > 0.6 {
+        FIRE_COOLDOWN
+    } else if burst > 0.4 {
+        BURST_PAUSE_Q3
+    } else if burst > 0.2 {
+        BURST_PAUSE_Q2
+    } else if burst > 0.0 {
+        BURST_PAUSE_Q1
+    } else {
+        BURST_PAUSE_EMPTY
+    }
+}
 
 #[inline]
 pub fn rock_speed_for_size(size: u8) -> f64 {

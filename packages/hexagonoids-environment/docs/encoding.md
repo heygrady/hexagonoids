@@ -1,8 +1,8 @@
 # What an agent sees and does
 
-An agent is a small neural network. Ten times a second it gets 30 numbers about the game and answers with
-four. The code is in `src/encoding/`, and `layout.ts` says where each number is. Agents are trained
-and scored at a fixed 33 ms per tick (`dtMs`), close to the engine's longest allowed step.
+An agent is a small neural network. Every decision tick (30 ms, running every 33 ms engine tick) it gets 34
+numbers about the game and answers with four. The code is in `src/encoding/`, and `layout.ts` says where each
+number is. Agents are trained and scored at a fixed 33 ms per tick (`dtMs`), close to the engine's longest allowed step.
 
 For a network that knows places, such as HyperNEAT, there is a map that gives each number one:
 [`layout.mjs`](../../../.devnotes/projects/03-hexagonoids-training/layout.mjs).
@@ -50,6 +50,9 @@ let a ship fly, and check that the numbers agree with what happened.
 | `18`–`25`  | **danger:** how soon something hits the ship, for each of 8 directions    | 0 to 1  |
 | `26`, `27` | **sights for rocks:** how far to turn, and whether a shot fired now hits  | −1 to 1 |
 | `28`, `29` | **sights for ships:** the same                                            | −1 to 1 |
+| `30`       | **burst:** remaining burst reserve for the player's gun                   | 0 to 1  |
+| `31`, `32` | **sights for small rocks (fuel):** turn and whether a shot fired now hits | −1 to 1 |
+| `33`       | **threat aim:** max alignment of an enemy ship's nose toward us in range  | 0 to 1  |
 
 In a game alone the numbers for other ships are all 0. So one network fits every mode.
 
@@ -59,8 +62,11 @@ In a game alone the numbers for other ships are all 0. So one network fits every
   thing that passes close by counts too, but less. Rocks, ships and incoming shots of other ships share these numbers.
 - **How far to turn** is in half turns: 0 is ahead, 0.5 right, −0.5 left. It is for the nearest rock or ship, and it leads:
   it is where to shoot to hit something that flies on.
-- **Whether a shot hits** is 1 for a hit, and falls to 0 for a shot that misses by 15° or cannot reach. It is for
+- **Whether a shot hits** is 1 for a hit, and falls to 0 for a shot that misses by 4° or cannot reach. It is for
   whichever one is best to hit.
+- **Sights for small rocks** track only `ROCK_SMALL_SIZE` rocks, giving agents direct Burst Reserve refueling sights.
+- **Threat aim** is the maximum alignment across visible enemy ships within `ARENA_GUN_RANGE` of how directly the
+  enemy's nose points at our ship (1 when aimed straight at us, falling to 0 at 15° off).
 - An agent sees rocks up to about 29° away. Rocks [come in](../../hexagonoids-engine/docs/rocks.md) from a little
   further out, at 32°. The far ones count for danger and for the sights.
 - A ship that has just come back is left out while it blinks, because nothing can hit it. Shots of other ships
@@ -78,10 +84,10 @@ An agent's hands are about as slow as a person's. `createNeatAgent` holds them, 
 the exam, observe mode, and the arena through `createNetworkPilot`. So an agent flies with the hands that it
 learned with.
 
-- It looks and decides ten times a second (`DECISION_PERIOD`), and the keys follow one decision later, 100 to
-  165 ms after the look.
-- It shoots at most once in 1.2 seconds, and its aim at a ship is up to 12° off, in the same way for 0.6 seconds
-  (`PILOT_HANDS`). With the ship's own trigger, four agents shoot down a person every few seconds.
+- It looks and decides every `DECISION_PERIOD` (30 ms, so every 33 ms engine tick and every 2nd 60 Hz frame) and
+  applies the keys immediately with no key-hold lag.
+- It shoots using the engine's Burst Reserve directly (`shotPause: 0`, no `gunHeat`), and aims without an artificial
+  blindfold (`aimError: 0`, `PILOT_HANDS`). Every pilot and human shares the same gun rules.
 - When it gets a new ship, it lets go of all keys.
 
 ## Outputs
@@ -98,9 +104,10 @@ pressed, the stronger one wins. See `decodeOutputs.ts`.
   now the numbers say it.
 - **Few numbers.** Each input adds four links, and evolution has to find a weight for every one. With 30
   numbers, agents make more than twice the points for each ship in the same time
-  ([the study](../../../.devnotes/projects/03-hexagonoids-training/README.md)).
+  ([the study](../../../.devnotes/projects/03-hexagonoids-training/README.md)). Input `30` adds the gun's burst reserve
+  so pilots can pace shots with the same meter players see.
 - **Nothing depends on the last tick.**
-- **Left out on purpose:** the gun's cooldown and the lives left.
+- **Left out on purpose:** the lives left.
 
 ## Score
 

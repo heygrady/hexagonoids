@@ -4,7 +4,7 @@ import {
   createRulePilot,
   MAX_DELTA,
 } from '@heygrady/hexagonoids-engine'
-import { createHeroPilot } from '@heygrady/hexagonoids-environment'
+import { createHeroPilot, type Hands } from '@heygrady/hexagonoids-environment'
 import type { StaticExecutor } from '@neat-evolution/executor'
 
 import { useEngine } from './EngineProvider'
@@ -20,11 +20,17 @@ export function useGameLoop(
   inputs: PlayerInputState,
   playerId: string,
   pickNetwork: (playerId: string) => StaticExecutor | undefined = () =>
-    undefined
+    undefined,
+  pilotHands?: () => Hands | undefined
 ): void {
   const engine = useEngine()
   const flyOpponents = createOpponentPilots((id) =>
-    createHeroPilot(() => pickNetwork(id), createRulePilot(engine.rng), engine)
+    createHeroPilot(
+      () => pickNetwork(id),
+      createRulePilot(engine.rng),
+      engine,
+      pilotHands
+    )
   )
 
   const { map } = useFrame()

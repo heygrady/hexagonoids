@@ -4,6 +4,7 @@ import {
   hasNextRound,
   HOME,
   isOpponent,
+  PLAYER_STARTING_LIVES,
   pointsOf,
   ROUND_COUNTDOWN,
   startArena,
@@ -32,7 +33,6 @@ import {
   loadCampaign,
   newCampaign,
   nextWorld,
-  pilotsOn,
   roundsWon,
   ROUNDS_TO_WIN,
   saveCampaign,
@@ -49,6 +49,7 @@ import { pointUnderCamera } from '../frame/view'
 import { rowOf, sendEnvoys } from '../league/league'
 import { createLivingWorlds } from '../overseer/livingWorld'
 import { recordCampaignGame } from '../telemetry/recordCampaignGame'
+import { applyBurstFuel } from '../training/populations'
 import { isColony } from '../worlds/colonies'
 import { createHighScores, type HighScores, type ScoreList } from './highScores'
 import {
@@ -59,7 +60,7 @@ import {
   type ScreenState,
   screenAt,
 } from './screenState'
-import { ROCKS, rocksOfWorld, shipsOn } from './settings'
+import { DIFFICULTY_LIVES, ROCKS, rocksOfWorld, shipsOn } from './settings'
 import { useSettings } from './SettingsProvider'
 
 /** Put the game on a world, if it is not there already. */
@@ -149,12 +150,22 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
 
   const [away, setAway] = createSignal(false)
 
+  createEffect(
+    () => settings().meteredFire,
+    (meteredFire) => {
+      engine.state.meteredFire = meteredFire
+    }
+  )
+
   const enterArena = (state: GameState, world: WorldId) => {
-    const { opponents, rocks } = settings()
+    const { opponents, rocks, meteredFire, difficulty } = settings()
     goTo(state, world)
     const amount = ROCKS[rocks]
+    state.meteredFire = meteredFire
+    state.opponentLives = DIFFICULTY_LIVES[difficulty]
     startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
     sendEnvoys(state)
+    applyBurstFuel(state)
   }
 
   /** The watched world. On Home, envoys of all colonies compete in a never-ending tournament. */
@@ -162,6 +173,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     const { ships: chosen, overseerRocks } = settings()
     const ships = shipsOn(state.world, chosen)
     const rocks = rocksOfWorld(chosen, overseerRocks)
+    state.opponentLives = PLAYER_STARTING_LIVES + 1
     worlds.enter(state, { ships, rocks }, engine.rng)
     if (
       state.world.id === HOME.id &&
@@ -171,6 +183,7 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
     ) {
       sendEnvoys(state)
     }
+    applyBurstFuel(state)
     setOverseen(state.world.id)
   }
 
@@ -198,10 +211,15 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   /** The camera is above the next world, and comes down with the countdown. */
   const land = (world: World) => {
     forgetOutcome()
-    const rocks = ROCKS[settings().campaignRocks]
+    const { campaignRocks, campaignShips, meteredFire, difficulty } = settings()
+    const rocks = ROCKS[campaignRocks]
+    const opponents = shipsOn(world, campaignShips)
     engine.mutate((state) => {
       state.world = world
-      startArena(state, DEFAULT_PLAYER_ID, pilotsOn(world), engine.rng, rocks)
+      state.meteredFire = meteredFire
+      state.opponentLives = DIFFICULTY_LIVES[difficulty]
+      startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, rocks)
+      applyBurstFuel(state)
       startWithCountdown(state, DEFAULT_PLAYER_ID)
     })
     frame.startGame()

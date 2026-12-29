@@ -13,6 +13,9 @@ export type CollisionType =
   | 'ship-rock'
   | 'ship-ship'
 
+/** Which kills replenish a player's burst reserve. */
+export type BurstFuel = 'both' | 'rocks' | 'ships'
+
 /** The arena is for people, with opponents or alone. An overseer looks after a world of pilots. */
 export type GameMode = 'arena' | 'overseer'
 
@@ -129,6 +132,18 @@ export interface PlayerState {
   /** How many ships are left after the one that flies, or after the next one while an opponent is away. */
   lives: number
 
+  /** Burst reserve fuel in [0, 1], drained by firing and refilled by destroying small rocks. */
+  burst: number
+
+  /** Shots fired in the current burst since the last pause or tier reset. */
+  burstShots: number
+
+  /** Required wait (ms) after `ship.firedAt` before the next shot can fire. */
+  fireWait: number
+
+  /** Which kills replenish burst reserve ('both' | 'rocks' | 'ships'). */
+  burstFuel: BurstFuel
+
   /** ID of the player's ship */
   shipId: string | null
 
@@ -199,6 +214,12 @@ export interface GameState {
 
   /** Whether rocks come in by themselves. An exercise that places its own rocks turns this off. */
   rockSupply: boolean
+
+  /** Whether human players use the metered burst reserve gun. Opponents are always metered. */
+  meteredFire: boolean
+
+  /** Total ships per opponent turn before its score resets (default 4: 1 active + 3 spare). */
+  opponentLives: number
 
   /**
    * How full of rock the globe is when a round begins: so much would be on Home, counted in large ones. A smaller world has

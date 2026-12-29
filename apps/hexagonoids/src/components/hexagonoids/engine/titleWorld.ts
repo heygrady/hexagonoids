@@ -1,28 +1,50 @@
 import {
+  destroyShip,
   type EngineInstance,
-  fillGlobe,
   type GameState,
+  startOverseer,
 } from '@heygrady/hexagonoids-engine'
+
+import { DEFAULT_PLAYER_ID } from '../constants'
+import { COLONY_IDS } from '../worlds/colonies'
 
 /** How much rock drifts over the globe behind the title, counted in large ones. */
 const TITLE_ROCKS = 64
 
+/** How many pre-baked hero ships fly in the live arena behind the title and menus. */
+export const TITLE_OPPONENTS = 8
+
 /**
- * The world without a game, behind the title and the menus. Nobody flies there. The rocks of the last game stay, and as many
- * come in or go as there should be, off screen. A page that has just opened has none, so it gets them at once.
+ * The live background arena behind the title and the menus. No player ship sits there; `TITLE_OPPONENTS` AI ships fly an
+ * endless overseer tournament among the rocks. Pre-baked heroes pilot them on first load until the player has saved
+ * populations of their own. Colony origins are assigned directly without advancing the player's league queue.
  */
 export function showTitleWorld(
   state: GameState,
   rng: EngineInstance['rng']
 ): void {
-  for (const things of [state.players, state.ships, state.bullets]) {
-    things.clear()
+  const existingRocks =
+    state.rocks.size > 0 ? [...state.rocks.entries()] : undefined
+  startOverseer(state, DEFAULT_PLAYER_ID, TITLE_OPPONENTS, rng, TITLE_ROCKS)
+  // Remove the viewer player entirely so the background stays pure AI-vs-AI with no idle human ship.
+  const viewer = state.players.get(DEFAULT_PLAYER_ID)
+  if (viewer !== undefined) {
+    if (viewer.shipId !== null) destroyShip(state, viewer.shipId)
+    state.players.delete(DEFAULT_PLAYER_ID)
   }
-  state.mode = 'arena'
+  let index = 0
+  for (const player of state.players.values()) {
+    const colony = COLONY_IDS[index % COLONY_IDS.length]
+    if (colony !== undefined) player.from = colony
+    index++
+  }
   state.endedAt = null
   state.rounds = []
   state.nextRoundAt = null
   state.globeRocks = TITLE_ROCKS
   state.rockGrowth = 0
-  if (state.rocks.size === 0) fillGlobe(state, rng)
+  if (existingRocks !== undefined) {
+    state.rocks.clear()
+    for (const [id, rock] of existingRocks) state.rocks.set(id, rock)
+  }
 }

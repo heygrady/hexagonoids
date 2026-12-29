@@ -8,10 +8,10 @@ import { useGameSounds } from './useGameSounds'
 
 /** All that is heard: the sounds of the game, and the music behind them. Mount it once. */
 export const GameSound: Component = () => {
-  const { paused } = useGameScreen()
+  const { paused, screen } = useGameScreen()
   const { settings } = useSettings()
   const features = useFeatureFlags()
-  useGameSounds(paused, () => settings().sound)
+  useGameSounds(paused, () => settings().sound && screen().phase !== 'title')
 
   return (
     <LazyAudio

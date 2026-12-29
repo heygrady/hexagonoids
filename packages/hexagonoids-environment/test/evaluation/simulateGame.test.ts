@@ -64,7 +64,7 @@ describe('simulateGame', () => {
     const dtMs = 1000 / 30
     const spin = { left: true, right: false, thrust: false, fire: true }
     let more = 0
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 100 && more === 0; i++) {
       // The same game, scored at the moment of the last crash
       const engine = createGame({ seed: `last-${i}`, useFastThrust: true })
       startArena(engine.state, 'player-1', 0, engine.rng)

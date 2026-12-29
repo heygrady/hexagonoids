@@ -18,11 +18,12 @@ better at that.
 
 | Goal           | A rock     | A ship      | Its style                                     |
 | -------------- | ---------- | ----------- | --------------------------------------------- |
-| **hunter**     | a tenth    | 1000 points | goes for ships                                |
-| **miner**      | its points | nothing     | lives on rocks, and leaves ships alone        |
-| **generalist** | its points | 1000 points | plays for the scoreboard, whatever it takes   |
+| **hunter**     | its points | 2× points   | goes for ships, while still clearing rocks    |
+| **miner**      | its points | half points | lives on rocks, dodges them, and shoots back  |
+| **generalist** | its points | its points  | plays for the scoreboard, whatever it takes   |
 
-The hunter gets a little for rocks, because at first hardly any network ever hits a ship.
+All three goals use full rock points and close calls, giving early generations a steady gradient before they learn to lead ships
+and keeping crash rates down across the board.
 
 ## What we want, and what pays for it
 
@@ -32,11 +33,15 @@ after 200) and of the rule-based pilot, in the generalist's score.
 | We want pilots that…                 | What pays for it                                                                             | Without it                                                   | Hunter, miner, generalist; rule-based |
 | ------------------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------- |
 | score                                | the points of each hit                                                                       |                                                              |                                       |
-| stay alive                           | a crash ends the flight. All hits count in full from **30 seconds** on, half of that is half | they fly straight at everything, as a ship pays so much      | 45%, 28%, 35%; 15%                    |
-| shoot with purpose                   | all hits count in full when **three in ten** shots hit                                       | they never stop firing                                       | 11%, 6%, 7%; 1%                      |
-| shoot in flight                      | a hit counts in full from a **fifth of the top speed** on, and for nothing at rest           | a gun that turns on the spot is the best agent               | 6%, 10%, 7%; 18%                      |
-| keep moving                          | all hits count in full when the ship moves for **six tenths** of the flight                  | they wait for rocks, and move only to shoot                  | 1%, 1%, 1%; 1%                        |
-| get out of the way of rocks (not the miner) | in [close calls](#close-calls), a network keeps the **square of the share** that it gets away from | they see the rock and fly on: only 37% turned in the last second | 27%, none, 27%; 6% |
+| stay alive                           | a crash ends the flight. All hits count in full from **90 seconds** on, half of that is half | they fly straight at everything, as a ship pays so much      | 45%, 28%, 35%; 15%                    |
+| shoot in flight                      | a hit counts in full from a **tenth of the top speed** on, and for nothing at rest           | a gun that turns on the spot is the best agent               | 6%, 10%, 7%; 18%                      |
+| keep moving                          | all hits count in full when the ship moves for **four tenths** of the flight                 | they wait for rocks, and move only to shoot                  | 1%, 1%, 1%; 1%                        |
+| get out of the way of rocks          | in [close calls](#close-calls), a network keeps the **square of the share** that it gets away from | they see the rock and fly on: only 37% turned in the last second | 27%, 27%, 27%; 6% |
+
+`FULL_AIM` was removed from `scoreFlight` because Burst Reserve (`1/18` recharge and `0.25` threshold) now enforces firing
+discipline organically in the engine; dropping it boosted High arena points +24.5% and raised Hit % +2.9 pp. `FULL_TRAVEL`
+(`0.4`) and `FULL_SPEED` (`0.1`) keep anti-turret protection while giving early pilots a smoother gradient. Raising `FULL_TIME` from `30` to `90` seconds
+boosted High arena points +42.1% (to 13,187) and Medium +13.4% (to 8,318) with 92s / 73s 4-ship turns.
 
 Nothing here pays for being near a person or for being fun. What a person sees of them comes from the rules of
 [the arena](../../hexagonoids-engine/docs/arena.md), and has to be measured there.
@@ -50,14 +55,16 @@ to have four for one-sided use of the buttons, and it gave random buttons as muc
 
 ## How they fly
 
-A generation flies together, in the arena of the game (`src/evaluation/flyTogether.ts`). 20 networks share a world with ten seats, and
-a rule-based pilot has the place of the person. When a ship is lost, the next network in the line gets the seat. A flight is one ship: it
-ends at the first crash, or after two minutes. Each network flies ten times in each of four worlds (40 flights total), with other company.
+A generation flies together, in a high-density training arena (`src/evaluation/flyTogether.ts`). On Home (`r = 5.0`), 20 networks
+share a world with **14 seats** and **80 large-rock equivalents** (`globeRocks: 80`), and a rule-based pilot has the place of the
+person. When a ship is lost, the next network in the line gets the seat. A flight is one ship: it ends at the first crash, or after
+two minutes (`maxTicks = 3600`). Each network flies ten times in each of four worlds (40 flights total), with other company.
 
 - **They start in flight**, in any direction and with up to half of the top speed, so they have to fly from the first second.
 - **The company learns too.** Every ship that a pilot meets is one of its own generation, and that gets harder by itself.
-- **They can learn on any world of the game.** `createTraining({ world })` takes its radius and its amount of rock. A small one has fewer
-  seats (`seatsOn`), or the ships would do nothing but hit each other.
+- **They can learn on any world of the game.** `createTraining({ world, globeRocks })` takes its radius and optional rock density.
+  Rock counts scale by planet surface area (`rockSurface`), and smaller worlds have fewer seats (`seatsOn`), scaled cleanly from 14
+  on Home so small moons do not overcrowd.
 - **Every generation gets new worlds**, so there is nothing to learn by heart.
 - **It is cheap.** A step of a world is a step of ten flights. A network alone among nine rule-based pilots takes about 30 times as
   long, because these compute more than a network.
@@ -75,11 +82,10 @@ seconds. Its points are multiplied by the square of the share that it survives: 
   in 24 of 25 close calls, and a ship that nobody flies in every second one. A flight alone teaches it badly, because its
   score is mostly luck. A close call is the same for all, so it shows who is better.
 - **How a pilot could cheat:** it cannot live on it, because without points there is nothing to keep. It could stay away from
-  everything. **The miner did**: it lived three times as long, and broke 7 rocks a minute in place of 16. So it has no close calls.
-  Instead, the miner gets up to eight **aiming moments** per world (snapshots two seconds before a rock was shot down; a pilot passes
-  when it lands a rock hit within two shots while staying alive, keeping `min(1, 0.35 + share)` of its points), and its training flights
-  cap at 40 seconds (`maxTicks = 1200`) because survival already counts in full from 30 seconds.
-  For the others, look at the ships and rocks a minute.
+  everything. With clean point weights (`miner: { rock: 1, ship: 0.5 }`) in the high-density training arena (80 rocks, 14 seats),
+  all three goals enable close calls and disable aiming moments, and miners no longer use a separate 40 s `maxTicks` cap.
+  In Variant B ablations against the old weights and default density, this cut crashes by 30% to 81% while lifting scores
+  (+14–25% Hunter, +36–50% Miner, +7% Generalist High).
 - **What it costs:** about half more computing for a generation. A part of that is that pilots live longer.
 - Starting a flight in such a moment, without a score for it, taught nothing.
 

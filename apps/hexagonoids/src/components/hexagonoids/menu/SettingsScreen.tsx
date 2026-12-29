@@ -37,6 +37,11 @@ export const SettingsScreen: Component = () => {
           highest={MOST_VOLUME}
           onChange={(musicVolume) => change({ musicVolume })}
         />
+        <MenuSwitch
+          label="Metered fire"
+          on={settings().meteredFire}
+          onChange={(meteredFire) => change({ meteredFire })}
+        />
         <ResetRow />
         <BackRow />
       </div>

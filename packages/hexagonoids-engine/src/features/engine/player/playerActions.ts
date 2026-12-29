@@ -1,6 +1,7 @@
 import type { RNG } from '@neat-evolution/utils'
 import {
   ARENA_RETURN_PERIOD,
+  FIRE_COOLDOWN,
   PLAYER_STARTING_LIVES,
   SHIP_REGENERATION_WAIT_PERIOD,
 } from '../constants.js'
@@ -23,12 +24,16 @@ export function startPlayer(game: GameState, playerId: string, rng: RNG): void {
   if (game.players.has(playerId)) return
 
   const id = playerId
-  const player = {
+  const player: PlayerState = {
     ...defaultPlayerState,
     id,
     from: game.world.id,
     alive: true,
     lives: PLAYER_STARTING_LIVES,
+    burst: 1,
+    burstShots: 0,
+    fireWait: FIRE_COOLDOWN,
+    burstFuel: 'both',
     score: 0,
     roundPoints: 0,
     startedAt: game.now,
@@ -60,10 +65,10 @@ export function restartGame(game: GameState, playerId: string, rng: RNG): void {
 }
 
 /** An opponent never runs out of lives. After its last ship it starts again, with no points and all of its lives. */
-function takeLife(opponent: PlayerState): void {
+function takeLife(opponent: PlayerState, spareLives: number): void {
   if (decrementLives(opponent)) return
   opponent.score = 0
-  opponent.lives = PLAYER_STARTING_LIVES
+  opponent.lives = spareLives
 }
 
 /**
@@ -90,7 +95,7 @@ export function killPlayer(game: GameState, playerId: string): void {
 
   // Between two rounds, points and lives stay as they are.
   if (game.endedAt !== null) return
-  if (isOpponent(player)) takeLife(player)
+  if (isOpponent(player)) takeLife(player, Math.max(0, game.opponentLives - 1))
   else if (player.lives <= 0) endRound(game)
 }
 
@@ -112,6 +117,9 @@ export function regeneratePlayer(
 
   player.alive = true
   player.regeneratedAt = game.now
+  player.burst = 1
+  player.burstShots = 0
+  player.fireWait = FIRE_COOLDOWN
   decrementLives(player)
 
   // Spawn at provided position, or fall back to random

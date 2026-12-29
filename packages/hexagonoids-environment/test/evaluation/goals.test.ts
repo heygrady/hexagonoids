@@ -6,11 +6,11 @@ import { type Goal, scoreFlight } from '../../src/evaluation/goals.js'
 import { simulateGame } from '../../src/evaluation/simulateGame.js'
 
 const nothing = simulateGame(doNothingAgent, { maxTicks: 1 }, 'nothing')
-/** A flight of a minute, in motion all the time. */
+/** A flight of 90 seconds, in motion all the time. */
 const flight = (what: Partial<GameMetrics>): GameMetrics => ({
   ...nothing,
-  timeAlive: 60_000,
-  timeMoving: 60_000,
+  timeAlive: 90_000,
+  timeMoving: 90_000,
   ...what,
 })
 const goal: Goal = { rock: 1, ship: 2, closeCalls: false }
@@ -26,17 +26,17 @@ describe('scoreFlight', () => {
     const score = (speed: number) =>
       scoreFlight(goal, flight({ hits: [{ ...rock, speed }], shotsFired: 1 }))
     expect(score(0)).toBe(0)
-    expect(score(0.1)).toBe(25)
-    expect(score(0.2)).toBe(50)
+    expect(score(0.05)).toBe(25)
+    expect(score(0.1)).toBe(50)
     expect(score(1)).toBe(50)
   })
 
-  it('counts hits for less when most shots miss', () => {
+  it('does not penalize missed shots (Burst Reserve enforces firing discipline)', () => {
     const score = (shotsFired: number) =>
       scoreFlight(goal, flight({ hits: [rock, rock, rock], shotsFired }))
     expect(score(3)).toBe(150)
-    expect(score(10)).toBeCloseTo(150)
-    expect(score(20)).toBeCloseTo(75)
+    expect(score(10)).toBe(150)
+    expect(score(20)).toBe(150)
   })
 
   it('counts hits for less when the ship stands still most of the time', () => {
@@ -45,7 +45,7 @@ describe('scoreFlight', () => {
     expect(score(0)).toBe(0)
     expect(score(18_000)).toBeCloseTo(25)
     expect(score(36_000)).toBeCloseTo(50)
-    expect(score(60_000)).toBe(50)
+    expect(score(90_000)).toBe(50)
   })
 
   it('counts hits for less when the ship crashes early', () => {
@@ -59,8 +59,8 @@ describe('scoreFlight', () => {
           timeMoving: seconds * 1000,
         })
       )
-    expect(score(15)).toBe(25)
-    expect(score(30)).toBe(50)
+    expect(score(45)).toBe(25)
+    expect(score(90)).toBe(50)
     expect(score(300)).toBe(50)
   })
 

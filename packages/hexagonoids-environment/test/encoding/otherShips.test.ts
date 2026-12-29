@@ -11,6 +11,7 @@ import {
 import { describe, expect, it } from 'vite-plus/test'
 
 import { encodeGameState } from '../../src/encoding/encodeGameState.js'
+import { INPUTS } from '../../src/encoding/layout.js'
 import {
   along,
   crossingToTheRight,
@@ -150,5 +151,24 @@ describe('other ships', () => {
     // Anybody else in that place is seen.
     state.mode = 'arena'
     expect(encodeGameState(state, OTHER_ID)).not.toEqual(seen[0])
+  })
+
+  it('reports threatAim when a visible enemy ship aims its nose at us within gun range', () => {
+    const engine = startFlight('threat-aim')
+    flyFar(engine)
+    stop(engine)
+    const me = getShip(engine)
+    const place = along(me, shoot(engine), 0.12)
+    const enemy = putShip(engine, place)
+    // Turn enemy toward us (same orientation frame as me, opposite heading).
+    enemy.orientation = me.orientation
+    enemy.yaw = me.yaw + Math.PI
+    const aimed = encodeGameState(engine.state, PLAYER_ID)
+    expect(aimed[INPUTS.threatAim]).toBeGreaterThan(0.9)
+
+    // Turn enemy 90 degrees away: threatAim drops to 0.
+    enemy.yaw = me.yaw + Math.PI / 2
+    const away = encodeGameState(engine.state, PLAYER_ID)
+    expect(away[INPUTS.threatAim]).toBe(0)
   })
 })

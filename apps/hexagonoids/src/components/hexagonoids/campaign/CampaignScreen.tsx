@@ -5,7 +5,7 @@ import { useGameScreen } from '../menu/GameScreenProvider'
 import { LastScore } from '../menu/LastScore'
 import { MenuRow, MenuWord } from '../menu/MenuRow'
 import { MenuScreen } from '../menu/MenuScreen'
-import { ROCK_LEVELS } from '../menu/settings'
+import { DIFFICULTY_LEVELS, ROCK_LEVELS, SHIP_LEVELS } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { VectorText } from '../menu/VectorText'
 import { nextWorld } from './campaign'
@@ -33,10 +33,22 @@ export const CampaignScreen: Component = () => {
           onChoose={() => send({ type: 'start', game: 'campaign' })}
         />
         <MenuWord
+          label="Ships"
+          words={SHIP_LEVELS}
+          value={settings().campaignShips}
+          onChange={(campaignShips) => change({ campaignShips })}
+        />
+        <MenuWord
           label="Rocks"
           words={ROCK_LEVELS}
           value={settings().campaignRocks}
           onChange={(campaignRocks) => change({ campaignRocks })}
+        />
+        <MenuWord
+          label="Difficulty"
+          words={DIFFICULTY_LEVELS}
+          value={settings().difficulty}
+          onChange={(difficulty) => change({ difficulty })}
         />
         <Show when={canStartOver()}>
           <RestartRow onRestart={restartCampaign} />

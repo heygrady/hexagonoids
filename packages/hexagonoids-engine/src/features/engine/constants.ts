@@ -41,6 +41,27 @@ export const FRICTION_COEFFICIENT = 0.35
 /** Time in milliseconds to wait between shots */
 export const FIRE_COOLDOWN = 1000 * 0.15
 
+/** Burst reserve drained per fired shot (100% = 18 rapid shots, 4.5 shots per small rock). */
+export const BURST_SHOT_COST = 1 / 18
+
+/** Burst reserve replenished when destroying a small rock (25% = 1 HUD quarter-tick). */
+export const BURST_SMALL_ROCK_GAIN = 0.25
+
+/** Burst reserve replenished when destroying an enemy ship (40% = big reward in the food chain). */
+export const BURST_SHIP_KILL_GAIN = 0.4
+
+/** Human burst pause (ms) after a burst completes at each burst reserve tier. */
+export const BURST_PAUSE_EMPTY = 550
+export const BURST_PAUSE_Q1 = 420
+export const BURST_PAUSE_Q2 = 320
+export const BURST_PAUSE_Q3 = 260
+
+/** Bot/opponent burst pause (ms) after a burst completes at each burst reserve tier. */
+export const BOT_BURST_PAUSE_EMPTY = 700
+export const BOT_BURST_PAUSE_Q1 = 550
+export const BOT_BURST_PAUSE_Q2 = 450
+export const BOT_BURST_PAUSE_Q3 = 350
+
 /** Bullet speed in radians per second. The ship's own velocity comes on top. */
 export const BULLET_SPEED = MAX_SPEED
 

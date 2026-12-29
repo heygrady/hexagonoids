@@ -15,6 +15,7 @@ export function addOpponents(game: GameState, count: number): void {
       opponent: true,
       from: game.world.id,
       alive: false,
+      lives: Math.max(0, game.opponentLives - 1),
       startedAt: game.now,
       // As if it had crashed before the game, so that it comes in the way it comes back.
       diedAt: game.now + wait - ARENA_RETURN_PERIOD,

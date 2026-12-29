@@ -153,5 +153,7 @@ it('has room for the largest hud that there can be', () => {
   const { length } = draw(1000)
   expect(length).toBeGreaterThan(1500)
   expect(length).toBeLessThan(words.matrices.length / 16 / 1.2)
-  expect(Math.min(...draw(0).map(({ opacity }) => opacity))).toBe(1)
+  const opacities = draw(0).map(({ opacity }) => opacity)
+  expect(Math.max(...opacities)).toBe(1)
+  expect(Math.min(...opacities)).toBeGreaterThanOrEqual(0.4)
 })

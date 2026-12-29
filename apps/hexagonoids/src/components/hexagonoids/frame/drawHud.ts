@@ -30,6 +30,8 @@ export interface HudNotes {
   isCovered: boolean
   /** The result of the game is open, so all of the hud goes away. */
   isAway: boolean
+  /** The title/menu screen is open, so the background arena runs without a scoreboard. */
+  isTitle?: boolean
 }
 
 export interface HudDrawing {
@@ -67,6 +69,7 @@ export function createHudDrawing(): HudDrawing {
       awayFor = 0
     },
     fill(list, state, view, milliseconds, map) {
+      if (notes.isTitle) return
       const { corner, glides, isAway } = notes
       awayFor = isAway ? awayFor + milliseconds : 0
       const gone = glides ? after(awayFor, GLIDE_MS) : 1
@@ -80,7 +83,7 @@ export function createHudDrawing(): HudDrawing {
       const player = players.get(DEFAULT_PLAYER_ID)
       // The overseer plays for no points, and has endless lives.
       if (player?.startedAt != null && mode !== 'overseer') {
-        drawScore(pen, player)
+        drawScore(pen, player, state.meteredFire)
       }
       if (mode === 'arena' || mode === 'overseer') {
         board.fill(pen, state, { ...notes, height, milliseconds })

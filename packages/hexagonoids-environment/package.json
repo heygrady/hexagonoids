@@ -36,9 +36,9 @@
   },
   "dependencies": {
     "@heygrady/hexagonoids-engine": "workspace:^",
-    "@neat-evolution/environment": "^0.7.2",
-    "@neat-evolution/evaluation-runtime": "^0.2.7",
-    "@neat-evolution/executor": "^0.6.2",
+    "@neat-evolution/environment": "^0.7.3",
+    "@neat-evolution/evaluation-runtime": "^0.2.8",
+    "@neat-evolution/executor": "^0.7.0",
     "@neat-evolution/utils": "^0.7.2"
   },
   "devDependencies": {

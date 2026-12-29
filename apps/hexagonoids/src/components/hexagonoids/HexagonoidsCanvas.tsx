@@ -1,4 +1,5 @@
-import { type Component, omit } from 'solid-js'
+import { type Hands, PILOT_HANDS } from '@heygrady/hexagonoids-environment'
+import { type Component, createEffect, omit } from 'solid-js'
 
 import { resolveFeatureFlags } from '../../features'
 import { Scoreboard } from './arena/Scoreboard'
@@ -11,8 +12,9 @@ import { useGameLoop } from './engine/useGameLoop'
 import { FeatureFlagsProvider } from './FeatureFlagsProvider'
 import { useLeague } from './league/useLeague'
 import { GameMenu } from './menu/GameMenu'
-import { GameScreenProvider } from './menu/GameScreenProvider'
-import { SettingsProvider } from './menu/SettingsProvider'
+import { GameScreenProvider, useGameScreen } from './menu/GameScreenProvider'
+import { DIFFICULTY_DECISION_MS } from './menu/settings'
+import { SettingsProvider, useSettings } from './menu/SettingsProvider'
 import { MapName } from './overseer/MapName'
 import { GameSound } from './sound'
 import { GameTelemetry } from './telemetry/GameTelemetry'
@@ -29,7 +31,31 @@ export interface HexagonoidsCanvasProps extends Omit<
 
 /** The arena and the overseer's world, from the player's keys. */
 function PlayModeGameLoop() {
-  useGameLoop(useInputs(), DEFAULT_PLAYER_ID, useArenaPilots())
+  const { screen } = useGameScreen()
+  const { settings } = useSettings()
+  let activeHands: Hands | undefined
+  createEffect(
+    () => {
+      const s = screen()
+      const difficulty = settings().difficulty
+      return s.phase !== 'title' &&
+        (s.game === 'arena' || s.game === 'campaign')
+        ? DIFFICULTY_DECISION_MS[difficulty]
+        : undefined
+    },
+    (decisionPeriod) => {
+      activeHands =
+        decisionPeriod === undefined
+          ? undefined
+          : { ...PILOT_HANDS, decisionPeriod }
+    }
+  )
+  useGameLoop(
+    useInputs(),
+    DEFAULT_PLAYER_ID,
+    useArenaPilots(),
+    () => activeHands
+  )
   useLeague()
   return null
 }

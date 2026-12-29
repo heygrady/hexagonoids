@@ -13,8 +13,8 @@ import {
 import type { PilotGame } from '../agents/createNetworkPilot.js'
 
 /**
- * A ship that hits a rock two seconds later, with the rocks around it. The other ships are there too, because a pilot that
- * hunts one forgets the rocks.
+ * A ship that hits a rock or is shot down by an enemy bullet two seconds later, with the rocks and ships around it.
+ * The other ships are there too, because a pilot that hunts one forgets the rocks and incoming fire.
  */
 export interface CloseCall {
   playerId: string
@@ -57,7 +57,7 @@ export function createLookBack(state: GameState) {
       }
       copies.push(copyGame(state))
     },
-    /** The moment before this ship hit a rock. Undefined for one that had only just come in. */
+    /** The moment before this ship hit a rock or enemy bullet. Undefined for one that had only just come in. */
     beforeCrash: (shipId: string): CloseCall | undefined => {
       const [copy] = copies
       const ship = copy?.state.ships.get(shipId)

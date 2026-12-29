@@ -176,8 +176,11 @@ export const ALL_BODIES: readonly BodyId[] = [...WORLD_ORDER, ...BARE_BODIES]
 
 const RAD = Math.PI / 180
 
+/** Slows orbital and axial rotation to a stately half speed (Home = 4-min year, 40-s day). */
+const SOLAR_TIME_SCALE = 0.5
+
 const angleOf = ({ angle, round }: Orbit) =>
-  (angle + (360 * clock) / 1000 / round) * RAD
+  (angle + (360 * clock * SOLAR_TIME_SCALE) / 1000 / round) * RAD
 
 /** The planet that a moon belongs to. */
 export const aroundOf = (id: BodyId): WorldId | undefined => ORBITS[id].around
@@ -214,7 +217,8 @@ export const turnOf = (id: BodyId): Quaternion => {
   const { lean, spin, tidallyLocked } = ORBITS[id]
   const tilt = Quaternion.RotationAxis(new Vector3(0, 0, 1), lean * RAD)
   const direction = tidallyLocked ? -1 : 1
-  const spinAngle = (direction * (2 * Math.PI * clock)) / 1000 / spin
+  const spinAngle =
+    (direction * (2 * Math.PI * clock * SOLAR_TIME_SCALE)) / 1000 / spin
   if (spinAngle === 0) return tilt
   return tilt.multiply(Quaternion.RotationAxis(new Vector3(0, 1, 0), spinAngle))
 }

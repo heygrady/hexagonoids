@@ -142,6 +142,7 @@ export const GameCanvas: Component<GameCanvasProps> = (props) => {
       const makesRoom = isCovered && !frame.hud.isCovered
       frame.hud.isCovered = isCovered
       frame.hud.isAway = phase === 'over'
+      frame.hud.isTitle = phase === 'title'
       if (runs) return renderer?.start(play)
       renderer?.stop()
       // One more picture, with room for the menu.

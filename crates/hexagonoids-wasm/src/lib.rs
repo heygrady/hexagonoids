@@ -72,6 +72,7 @@ fn decode_phenotypes(bytes: &[u8]) -> Vec<OwnedPackedPhenotype> {
         let outputs_len = read_u32(bytes, &mut off) as usize;
         let action_count = read_u32(bytes, &mut off) as usize;
         let output_activation = read_i32(bytes, &mut off);
+        let recurrent_count = read_u32(bytes, &mut off) as usize;
 
         let mut inputs = Vec::with_capacity(inputs_len);
         for _ in 0..inputs_len {
@@ -101,6 +102,22 @@ fn decode_phenotypes(bytes: &[u8]) -> Vec<OwnedPackedPhenotype> {
             action_value.push(read_f64(bytes, &mut off));
         }
 
+        let mut recurrent_from = Vec::with_capacity(recurrent_count);
+        let mut recurrent_to = Vec::with_capacity(recurrent_count);
+        let mut recurrent_weight = Vec::with_capacity(recurrent_count);
+        if recurrent_count > 0 {
+            for _ in 0..recurrent_count {
+                recurrent_from.push(read_i32(bytes, &mut off));
+            }
+            for _ in 0..recurrent_count {
+                recurrent_to.push(read_i32(bytes, &mut off));
+            }
+            off = (off + 7) & !7;
+            for _ in 0..recurrent_count {
+                recurrent_weight.push(read_f64(bytes, &mut off));
+            }
+        }
+
         out.push(OwnedPackedPhenotype {
             node_count,
             inputs,
@@ -110,6 +127,9 @@ fn decode_phenotypes(bytes: &[u8]) -> Vec<OwnedPackedPhenotype> {
             action_to_or_activation,
             action_value,
             output_activation,
+            recurrent_from,
+            recurrent_to,
+            recurrent_weight,
         });
     }
     out
@@ -132,11 +152,18 @@ pub extern "C" fn fly_together_wasm(
     start_speed: f64,
     record_close_calls: u32,
     aim_mode: u32,
+    globe_rocks: f64,
+    burst_fuel: u32,
 ) {
     let net_bytes = unsafe { slice::from_raw_parts(networks_ptr, networks_len) };
     let seed_bytes = unsafe { slice::from_raw_parts(seed_ptr, seed_len) };
     let seed = std::str::from_utf8(seed_bytes).unwrap_or("default-seed");
     let phenotypes = decode_phenotypes(net_bytes);
+    let rocks = if globe_rocks.is_finite() && globe_rocks > 0.0 {
+        Some(globe_rocks)
+    } else {
+        None
+    };
 
     let output = fly_together_packed(
         &phenotypes,
@@ -149,6 +176,8 @@ pub extern "C" fn fly_together_wasm(
         start_speed,
         record_close_calls != 0,
         aim_mode as u8,
+        rocks,
+        burst_fuel as u8,
     );
 
     RESULT_BUF.with(|b| {

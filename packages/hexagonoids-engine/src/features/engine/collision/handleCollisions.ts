@@ -1,7 +1,13 @@
 import type { RNG } from '@neat-evolution/utils'
 
 import { destroyBullet } from '../bullet/bulletActions.js'
-import { ARENA_KILL_VALUE } from '../constants.js'
+import {
+  ARENA_KILL_VALUE,
+  BURST_SHIP_KILL_GAIN,
+  BURST_SMALL_ROCK_GAIN,
+  FIRE_COOLDOWN,
+  ROCK_SMALL_SIZE,
+} from '../constants.js'
 import type { EngineHooks } from '../hooks.js'
 import { killPlayer, scorePlayer } from '../player/playerActions.js'
 import { splitRock } from '../rock/rockActions.js'
@@ -71,6 +77,14 @@ export function handleCollisions(
         if (bullet == null || rock == null) break
 
         scoreForBullet(state, bullet, rock.value, hooks)
+        if (rock.size === ROCK_SMALL_SIZE && state.endedAt === null) {
+          const player = state.players.get(bullet.playerId)
+          if (player != null && player.burstFuel !== 'ships') {
+            player.burst = Math.min(1, player.burst + BURST_SMALL_ROCK_GAIN)
+            player.burstShots = 0
+            player.fireWait = FIRE_COOLDOWN
+          }
+        }
         hooks?.onCollision?.(pair.a, pair.b, pair.type)
 
         // Destroy bullet and split rock
@@ -104,6 +118,14 @@ export function handleCollisions(
         processedShips.add(shipId)
 
         scoreForBullet(state, bullet, ARENA_KILL_VALUE, hooks)
+        if (state.endedAt === null) {
+          const shooter = state.players.get(bullet.playerId)
+          if (shooter != null && shooter.burstFuel !== 'rocks') {
+            shooter.burst = Math.min(1, shooter.burst + BURST_SHIP_KILL_GAIN)
+            shooter.burstShots = 0
+            shooter.fireWait = FIRE_COOLDOWN
+          }
+        }
         hooks?.onCollision?.(pair.a, pair.b, pair.type)
         destroyBullet(state, bulletId)
         crash(state, ship, hooks)

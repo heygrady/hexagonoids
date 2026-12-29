@@ -7,6 +7,7 @@ use crate::vm::PlayerInputState;
 const TUNED_STEP_MS: f64 = 1000.0 / 60.0;
 const ROCK_MIX: [u8; 7] = [2, 1, 1, 0, 0, 0, 0];
 const FIND_ROOM_TRIES: usize = 12;
+const SMALL_WORLD_TRIES: usize = 24;
 
 #[derive(Clone, Copy, Debug)]
 pub enum StepEvent {
@@ -14,6 +15,7 @@ pub enum StepEvent {
     PlayerDied { player_id: u32 },
     PlayerRegenerated { player_id: u32 },
     ShipRockCollision { ship_id: u32 },
+    ShipBulletCollision { ship_id: u32 },
 }
 
 #[derive(Clone, Copy)]
@@ -149,6 +151,11 @@ pub fn spawn_ship(state: &mut GameState, player_id: u32, point: Vec3) -> u32 {
         alive: true,
         fired_at: None,
     });
+    if let Some(p) = state.find_player_mut(player_id) {
+        p.burst = 1.0;
+        p.burst_shots = 0;
+        p.fire_wait = FIRE_COOLDOWN;
+    }
     id
 }
 
@@ -330,6 +337,13 @@ fn find_room(
     near: Option<(Vec3, f64)>,
 ) -> Vec3 {
     let rock_room = state.thresh.rock_room;
+    let safe_spawn_room = state.thresh.safe_spawn_room;
+    let is_small_world = state.world.radius < SMALL_WORLD_RADIUS;
+    let max_tries = if is_small_world || clear_of_rocks {
+        SMALL_WORLD_TRIES
+    } else {
+        FIND_ROOM_TRIES
+    };
     let mut best = Vec3::UP;
     let mut has_best = false;
     let mut lowest = f64::INFINITY;
@@ -338,12 +352,13 @@ fn find_room(
     let rz = state.rock_z.as_slice();
     let rn = rx.len();
 
-    for _ in 0..FIND_ROOM_TRIES {
+    for _ in 0..max_tries {
         let pt = match near {
             None => random_unit_point(rng),
             Some((centre, dist)) => random_point_near(centre, dist, rng),
         };
-        let mut badness = -1.0_f64;
+        let mut badness = if is_small_world { 0.0_f64 } else { -1.0_f64 };
+        let mut too_close_to_ship = false;
         for s in &state.ships {
             if let Some(p) = state.find_player(s.player_id) {
                 if state.is_unseen(p) {
@@ -351,9 +366,15 @@ fn find_room(
                 }
             }
             let d = s.x * pt.x + s.y * pt.y + s.z * pt.z;
-            if d > badness {
+            if !is_small_world && d > badness {
                 badness = d;
             }
+            if d > safe_spawn_room {
+                too_close_to_ship = true;
+            }
+        }
+        if too_close_to_ship {
+            badness += 4.0;
         }
         if clear_of_rocks {
             for i in 0..rn {
@@ -367,6 +388,9 @@ fn find_room(
             lowest = badness;
             best = pt;
             has_best = true;
+            if is_small_world && lowest == 0.0 {
+                break;
+            }
         }
     }
     best
@@ -390,7 +414,13 @@ fn bring_in_opponent(state: &mut GameState, player_idx: usize, rng: &mut Rng) {
         }
         let pick_idx = (rng.gen() * (n as f64)).floor() as usize;
         if n > 0 && pick_idx < n {
-            Some((people_ships[pick_idx], state.world.angle_on(ARENA_COMPANY_RANGE)))
+            let base = state.world.angle_on(ARENA_COMPANY_RANGE);
+            let dist = if state.world.radius < SMALL_WORLD_RADIUS {
+                base.min(SMALL_WORLD_COMPANY_ANGLE)
+            } else {
+                base
+            };
+            Some((people_ships[pick_idx], dist))
         } else {
             None
         }
@@ -410,8 +440,17 @@ fn bring_in_opponent(state: &mut GameState, player_idx: usize, rng: &mut Rng) {
     state.players[player_idx].regenerated_at = Some(state.now);
 }
 
+#[inline]
+fn rock_surface(surface: f64) -> f64 {
+    if surface >= 1.0 {
+        surface
+    } else {
+        surface.powf(0.72)
+    }
+}
+
 pub fn fill_globe(state: &mut GameState, rng: &mut Rng) {
-    let target = state.globe_rocks * state.world.surface;
+    let target = state.globe_rocks * rock_surface(state.world.surface);
     let start_room = state.thresh.start_room;
     let mut sum = 0.0;
     let mut i = 0usize;
@@ -445,7 +484,7 @@ fn rock_amount(state: &GameState) -> f64 {
         let grown = state.globe_rocks + state.rock_growth * minutes;
         grown.min(ALONE_MOST_ROCKS).max(state.globe_rocks)
     };
-    on_earth * state.world.surface
+    on_earth * rock_surface(state.world.surface)
 }
 
 fn supply_globe(state: &mut GameState, rng: &mut Rng) {
@@ -844,6 +883,13 @@ fn detect_and_handle_collisions(
                     if let Some(p) = state.find_player_mut(bullet.player_id) {
                         p.score += rock.value;
                         p.round_points += rock.value;
+                        if rock.size == ROCK_SMALL_SIZE {
+                        if p.burst_fuel != BurstFuel::Ships {
+                            p.burst = (p.burst + BURST_SMALL_ROCK_GAIN).min(1.0);
+                            p.burst_shots = 0;
+                            p.fire_wait = FIRE_COOLDOWN;
+                        }
+                        }
                         events.push(StepEvent::ScoreChanged {
                             player_id: bullet.player_id,
                             points: rock.value,
@@ -884,12 +930,18 @@ fn detect_and_handle_collisions(
                     if let Some(p) = state.find_player_mut(bullet.player_id) {
                         p.score += ARENA_KILL_VALUE;
                         p.round_points += ARENA_KILL_VALUE;
+                        if p.burst_fuel != BurstFuel::Rocks {
+                            p.burst = (p.burst + BURST_SHIP_KILL_GAIN).min(1.0);
+                            p.burst_shots = 0;
+                            p.fire_wait = FIRE_COOLDOWN;
+                        }
                         events.push(StepEvent::ScoreChanged {
                             player_id: bullet.player_id,
                             points: ARENA_KILL_VALUE,
                         });
                     }
                 }
+                events.push(StepEvent::ShipBulletCollision { ship_id: sid });
                 kill_player(state, target_pid);
                 events.push(StepEvent::PlayerDied {
                     player_id: target_pid,
@@ -1013,11 +1065,49 @@ pub fn step_with_scratch_and_regen<F>(
 
         if input.fire {
             let fired_at = state.ships[s_idx].fired_at;
-            if state.elapsed(fired_at) >= FIRE_COOLDOWN {
+            let gap = state.elapsed(fired_at);
+            let wait = state.players[p_idx].fire_wait;
+            if gap >= wait {
                 let ship_copy = state.ships[s_idx];
                 let afar = is_afar(state, is_opp, &ship_copy);
                 spawn_bullet(state, s_idx, afar);
                 state.ships[s_idx].fired_at = Some(state.now);
+                let player = &mut state.players[p_idx];
+                let reset_gap = if is_opp {
+                    BOT_BURST_PAUSE_Q3
+                } else {
+                    BURST_PAUSE_Q3
+                };
+                let spray_at = if is_opp { 0.9 } else { 0.6 };
+                let empty_pause = if is_opp {
+                    BOT_BURST_PAUSE_EMPTY
+                } else {
+                    BURST_PAUSE_EMPTY
+                };
+                if gap >= reset_gap {
+                    player.burst_shots = 0;
+                }
+                if player.burst > 0.0 {
+                    let remaining = player.burst - BURST_SHOT_COST;
+                    player.burst = if remaining < 1e-9 { 0.0 } else { remaining };
+                }
+                let burst = player.burst;
+                if burst > spray_at {
+                    player.burst_shots = 0;
+                    player.fire_wait = FIRE_COOLDOWN;
+                } else if burst <= 0.0 {
+                    player.burst_shots = 0;
+                    player.fire_wait = empty_pause;
+                } else {
+                    player.burst_shots += 1;
+                    let limit = burst_shot_limit(burst, is_opp);
+                    if player.burst_shots >= limit {
+                        player.burst_shots = 0;
+                        player.fire_wait = burst_pause_ms(burst, is_opp);
+                    } else {
+                        player.fire_wait = FIRE_COOLDOWN;
+                    }
+                }
             }
         }
     }
@@ -1109,4 +1199,55 @@ pub fn step(
 ) {
     let mut scratch = StepScratch::new();
     step_with_scratch(state, inputs, dt_ms, rng, events, &mut scratch);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::world::World;
+
+    #[test]
+    fn emits_ship_bullet_collision_event() {
+        let mut state = GameState::new(World::new(5.0));
+        let mut rng = Rng::from_seed_str("bullet-event");
+        start_arena(&mut state, 2, &mut rng, 0.0);
+        // Ensure a second ship exists (opponents normally enter after the arena return period).
+        if state.ships.len() < 2 {
+            let opp_pid = state.players[1].id;
+            let pt = random_unit_point(&mut rng);
+            let sid = spawn_ship(&mut state, opp_pid, pt);
+            state.players[1].alive = true;
+            state.players[1].ship_id = Some(sid);
+        }
+        // Move a bullet directly onto the second player's ship and mark it as owned by player 0.
+        let target_ship = state.ships[1];
+        let target_pid = target_ship.player_id;
+        let attacker_pid = state.players[0].id;
+        assert_ne!(attacker_pid, target_pid);
+        // Clear any spawn invulnerability.
+        state.now = 10_000.0;
+        state.players[0].regenerated_at = Some(0.0);
+        state.players[1].regenerated_at = Some(0.0);
+        let bullet_id = state.alloc_id();
+        state.bullets.push(Bullet {
+            id: bullet_id,
+            player_id: attacker_pid,
+            orientation: target_ship.orientation,
+            angular_velocity: Vec3::ZERO,
+            cached_dt_s: 0.0,
+            cached_dq: Quat::IDENTITY,
+            x: target_ship.x,
+            y: target_ship.y,
+            z: target_ship.z,
+            fired_at: Some(state.now),
+            is_from_afar: false,
+        });
+        let mut events = Vec::new();
+        let mut scratch = StepScratch::new();
+        detect_and_handle_collisions(&mut state, &mut rng, &mut events, &mut scratch, false);
+        assert!(events.iter().any(|ev| matches!(
+            ev,
+            StepEvent::ShipBulletCollision { ship_id } if *ship_id == target_ship.id
+        )));
+    }
 }

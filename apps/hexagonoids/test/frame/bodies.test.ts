@@ -75,8 +75,8 @@ describe('an eclipse', () => {
     Number(rigAt(id, seconds).light)
 
   it.each([
-    ['brim', 75, 420],
-    ['amber', 105, 540],
+    ['brim', 150, 840],
+    ['amber', 210, 1080],
   ] as const)(
     'comes over %s once per synodic orbit (%d s sidereal)',
     (id, round, planetRound) => {
@@ -159,8 +159,8 @@ describe('the shadow of a moon', () => {
   }
 
   it.each([
-    ['magnus', 'brim', 75],
-    ['halo', 'amber', 105],
+    ['magnus', 'brim', 150],
+    ['halo', 'amber', 210],
   ] as const)(
     'wanders over %s when %s is before the sun',
     (planet, moon, round) => {

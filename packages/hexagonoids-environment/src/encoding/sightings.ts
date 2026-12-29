@@ -18,8 +18,8 @@ export const SHIP_ANGLE = SHIP_RADIUS / RADIUS
 const DANGER_SECONDS = 3
 /** Room to leave around the ship: 1.5 degrees. */
 const DANGER_MARGIN = Math.PI / 120
-/** A shot that misses by this much, 15 degrees, is not on target at all. */
-const AIM_WIDTH = Math.PI / 12
+/** A shot that misses by this much, 4 degrees, is not on target at all. */
+const AIM_WIDTH = Math.PI / 45
 const BULLET_SECONDS = BULLET_LIFETIME / 1000
 
 const clamp = (value: number, low: number, high: number): number =>
@@ -125,20 +125,26 @@ export interface Aim {
 export function aimAt(thing: Sighting, aimsOff = 0): Aim {
   const { right, ahead, speedRight, speedAhead, radius } = thing
   const distance2 = right * right + ahead * ahead
-  // When bullet and thing meet. A bullet is faster than anything else, so there is always an answer.
+  // When bullet and thing meet. Guard against unreachable or negative intercepts.
   const a =
     BULLET_SPEED * BULLET_SPEED -
     speedRight * speedRight -
     speedAhead * speedAhead
   const b = right * speedRight + ahead * speedAhead
-  const seconds = (b + Math.sqrt(Math.max(0, b * b + a * distance2))) / a
-  const lead = Math.min(seconds, BULLET_SECONDS)
+  const disc = b * b + a * distance2
+  const seconds = a > 1e-9 && disc >= 0 ? (b + Math.sqrt(disc)) / a : Number.NaN
+  if (!Number.isFinite(seconds) || seconds < 0 || seconds > BULLET_SECONDS) {
+    return {
+      turn: (Math.atan2(right, ahead) + aimsOff) / Math.PI,
+      onTarget: 0,
+    }
+  }
   const angle =
-    Math.atan2(right + speedRight * lead, ahead + speedAhead * lead) + aimsOff
+    Math.atan2(right + speedRight * seconds, ahead + speedAhead * seconds) +
+    aimsOff
   const misses = Math.abs(angle) - Math.atan2(radius, Math.sqrt(distance2))
   return {
     turn: angle / Math.PI,
-    onTarget:
-      seconds > BULLET_SECONDS ? 0 : clamp(1 - misses / AIM_WIDTH, 0, 1),
+    onTarget: clamp(1 - misses / AIM_WIDTH, 0, 1),
   }
 }

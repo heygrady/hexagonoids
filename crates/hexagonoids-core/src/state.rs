@@ -48,6 +48,25 @@ pub struct Bullet {
     pub is_from_afar: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum BurstFuel {
+    Both = 0,
+    Rocks = 1,
+    Ships = 2,
+}
+
+impl BurstFuel {
+    #[inline]
+    pub fn from_u8(v: u8) -> Self {
+        match v {
+            1 => Self::Rocks,
+            2 => Self::Ships,
+            _ => Self::Both,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Player {
     pub id: u32,
@@ -56,6 +75,10 @@ pub struct Player {
     pub score: u32,
     pub round_points: u32,
     pub lives: i64,
+    pub burst: f64,
+    pub burst_shots: u32,
+    pub fire_wait: f64,
+    pub burst_fuel: BurstFuel,
     pub ship_id: Option<u32>,
     pub started_at: Option<f64>,
     pub died_at: Option<f64>,
@@ -74,6 +97,10 @@ impl Player {
             score: 0,
             round_points: 0,
             lives: PLAYER_STARTING_LIVES as i64,
+            burst: 1.0,
+            burst_shots: 0,
+            fire_wait: FIRE_COOLDOWN,
+            burst_fuel: BurstFuel::Both,
             ship_id: None,
             started_at: None,
             died_at: None,

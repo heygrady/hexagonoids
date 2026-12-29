@@ -5,7 +5,12 @@ import { useGameScreen } from './GameScreenProvider'
 import { LastScore } from './LastScore'
 import { MenuNumber, MenuRow, MenuWord } from './MenuRow'
 import { MenuScreen } from './MenuScreen'
-import { FEWEST_OPPONENTS, MOST_OPPONENTS, ROCK_LEVELS } from './settings'
+import {
+  DIFFICULTY_LEVELS,
+  FEWEST_OPPONENTS,
+  MOST_OPPONENTS,
+  ROCK_LEVELS,
+} from './settings'
 import { useSettings } from './SettingsProvider'
 
 /**
@@ -32,7 +37,7 @@ export const ArenaScreen: Component = () => {
           onChange={chooseWorld}
         />
         <MenuNumber
-          label="Opponents"
+          label="Ships"
           value={settings().opponents}
           lowest={FEWEST_OPPONENTS}
           highest={MOST_OPPONENTS}
@@ -43,6 +48,12 @@ export const ArenaScreen: Component = () => {
           words={ROCK_LEVELS}
           value={settings().rocks}
           onChange={(rocks) => change({ rocks })}
+        />
+        <MenuWord
+          label="Difficulty"
+          words={DIFFICULTY_LEVELS}
+          value={settings().difficulty}
+          onChange={(difficulty) => change({ difficulty })}
         />
         <BackRow />
       </div>

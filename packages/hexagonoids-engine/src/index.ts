@@ -40,10 +40,21 @@ export {
   ARENA_KILL_VALUE,
   ARENA_RETURN_PERIOD,
   ARENA_ROUNDS,
+  BOT_BURST_PAUSE_EMPTY,
+  BOT_BURST_PAUSE_Q1,
+  BOT_BURST_PAUSE_Q2,
+  BOT_BURST_PAUSE_Q3,
   BULLET_LIFETIME,
   BULLET_RADIUS,
   BULLET_SPEED,
   BULLET_TRAVEL_DISTANCE,
+  BURST_PAUSE_EMPTY,
+  BURST_PAUSE_Q1,
+  BURST_PAUSE_Q2,
+  BURST_PAUSE_Q3,
+  BURST_SHIP_KILL_GAIN,
+  BURST_SHOT_COST,
+  BURST_SMALL_ROCK_GAIN,
   FIRE_COOLDOWN,
   FRICTION_COEFFICIENT,
   GLOBE_ROCKS,
@@ -158,6 +169,8 @@ export {
 } from './features/engine/rock/globeRocks.js'
 // Ship — actions & setters
 export {
+  burstPauseMs,
+  burstShotLimit,
   destroyShip,
   fireBullet,
   spawnShip,
@@ -172,6 +185,7 @@ export {
 export { landShots, step } from './features/engine/step.js'
 export type {
   BulletState,
+  BurstFuel,
   CollisionType,
   EngineOptions,
   EntityRef,

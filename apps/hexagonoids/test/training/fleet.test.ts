@@ -109,16 +109,24 @@ describe('how far several goals are', () => {
     expect(all?.generations).toBe(2010 + 5 + 2 + 7)
   })
 
-  it('has no average until each of them has one', () => {
+  it('averages whichever populations have an average', () => {
     const miner = { generations: 3, average: undefined }
     expect(together({ ...fleet, miner }, ['hunter', 'miner'])).toEqual({
       generations: 8,
+      average: 3000,
+    })
+    expect(together({ miner }, ['miner'])).toEqual({
+      generations: 3,
       average: undefined,
     })
   })
 
-  it('is unknown until there are pilots for each of them', () => {
-    expect(together(fleet, GOALS)).toBeUndefined()
+  it('reports progress as soon as any population has trained', () => {
+    expect(together(fleet, GOALS)).toEqual({
+      generations: 8,
+      average: 2500,
+    })
     expect(together({}, [])).toBeUndefined()
+    expect(together({}, GOALS)).toBeUndefined()
   })
 })

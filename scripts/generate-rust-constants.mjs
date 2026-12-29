@@ -26,6 +26,17 @@ const F64_CONSTANTS = [
   'ACCELERATION_RATE',
   'FRICTION_COEFFICIENT',
   'FIRE_COOLDOWN',
+  'BURST_SHOT_COST',
+  'BURST_SMALL_ROCK_GAIN',
+  'BURST_SHIP_KILL_GAIN',
+  'BURST_PAUSE_EMPTY',
+  'BURST_PAUSE_Q1',
+  'BURST_PAUSE_Q2',
+  'BURST_PAUSE_Q3',
+  'BOT_BURST_PAUSE_EMPTY',
+  'BOT_BURST_PAUSE_Q1',
+  'BOT_BURST_PAUSE_Q2',
+  'BOT_BURST_PAUSE_Q3',
   'BULLET_SPEED',
   'BULLET_LIFETIME',
   'GUN_DISTANCE',
@@ -50,6 +61,9 @@ const F64_CONSTANTS = [
   'ARENA_RETURN_PERIOD',
   'ARENA_ENTRY_PERIOD',
   'ARENA_COMPANY_RANGE',
+  'SMALL_WORLD_RADIUS',
+  'SMALL_WORLD_COMPANY_ANGLE',
+  'SAFE_SPAWN_ROOM',
   'ARENA_GUN_RANGE',
   'ROUND_COUNTDOWN',
   'GLOBE_ROCKS',
@@ -113,11 +127,64 @@ pub const INPUT_SHIPS: usize = 2 + DIRECTION_COUNT;
 pub const INPUT_DANGER: usize = 2 + 2 * DIRECTION_COUNT;
 pub const INPUT_ROCK_SIGHT: usize = 2 + 3 * DIRECTION_COUNT;
 pub const INPUT_SHIP_SIGHT: usize = 4 + 3 * DIRECTION_COUNT;
-pub const INPUT_COUNT: usize = 6 + 3 * DIRECTION_COUNT; // 30
+pub const INPUT_BURST: usize = 6 + 3 * DIRECTION_COUNT;
+pub const INPUT_SMALL_ROCK_SIGHT: usize = 7 + 3 * DIRECTION_COUNT;
+pub const INPUT_THREAT_AIM: usize = 9 + 3 * DIRECTION_COUNT;
+pub const INPUT_COUNT: usize = 10 + 3 * DIRECTION_COUNT; // 34
 pub const OUTPUT_COUNT: usize = 4;
 pub const ACTIVATION_THRESHOLD: f64 = 0.5;
 pub const MOVING_SPEED: f64 = 0.2;
 pub const LEARNING_SPEED: f64 = 0.5;
+
+#[inline]
+pub fn burst_shot_limit(burst: f64, is_opponent: bool) -> u32 {
+    if is_opponent {
+        if burst > 0.9 {
+            0
+        } else if burst > 0.7 {
+            3
+        } else if burst > 0.5 {
+            2
+        } else {
+            1
+        }
+    } else if burst > 0.6 {
+        0
+    } else if burst > 0.4 {
+        3
+    } else if burst > 0.2 {
+        2
+    } else {
+        1
+    }
+}
+
+#[inline]
+pub fn burst_pause_ms(burst: f64, is_opponent: bool) -> f64 {
+    if is_opponent {
+        if burst > 0.9 {
+            FIRE_COOLDOWN
+        } else if burst > 0.7 {
+            BOT_BURST_PAUSE_Q3
+        } else if burst > 0.5 {
+            BOT_BURST_PAUSE_Q2
+        } else if burst > 0.0 {
+            BOT_BURST_PAUSE_Q1
+        } else {
+            BOT_BURST_PAUSE_EMPTY
+        }
+    } else if burst > 0.6 {
+        FIRE_COOLDOWN
+    } else if burst > 0.4 {
+        BURST_PAUSE_Q3
+    } else if burst > 0.2 {
+        BURST_PAUSE_Q2
+    } else if burst > 0.0 {
+        BURST_PAUSE_Q1
+    } else {
+        BURST_PAUSE_EMPTY
+    }
+}
 
 #[inline]
 pub fn rock_speed_for_size(size: u8) -> f64 {

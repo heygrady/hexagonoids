@@ -157,6 +157,14 @@ export interface Pen {
     y: number,
     style: LineStyle & { isUpright?: boolean }
   ): void
+  /** A filled axis-aligned rectangle whose bottom-left corner is at (`x`, `y`). */
+  rect(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    opacity: number
+  ): void
 }
 
 /** From wing to wing of the widest ship, in the units that all of them are drawn in. */
@@ -250,6 +258,42 @@ export function createPen(
       const scale = style.size / SHIP_HEIGHT
       const left = right.scale(-1)
       add(ships[look], x, y, scale, style, isUpright ? [up, left] : undefined)
+    },
+    rect(x, y, width, height, opacity) {
+      if (width <= 0 || height <= 0 || opacity <= 0) return
+      const { matrices: m, colors } = list
+      if ((list.count + 2) * 16 > m.length) return
+      const emit = (
+        ax: number,
+        ay: number,
+        bx: number,
+        by: number,
+        cx: number,
+        cy: number
+      ) => {
+        const o = list.count * 16
+        m[o] = right.x * bx + up.x * by
+        m[o + 1] = right.y * bx + up.y * by
+        m[o + 2] = right.z * bx + up.z * by
+        m[o + 3] = 0
+        m[o + 4] = front.x
+        m[o + 5] = front.y
+        m[o + 6] = front.z
+        m[o + 7] = 0
+        m[o + 8] = right.x * cx + up.x * cy
+        m[o + 9] = right.y * cx + up.y * cy
+        m[o + 10] = right.z * cx + up.z * cy
+        m[o + 11] = 0
+        m[o + 12] = origin.x + right.x * ax + up.x * ay
+        m[o + 13] = origin.y + right.y * ax + up.y * ay
+        m[o + 14] = origin.z + right.z * ax + up.z * ay
+        m[o + 15] = 1
+        colors[list.count * 4 + 3] = opacity * strength
+        list.count++
+      }
+      // Two front-facing triangles covering [x, x+width] × [y, y+height]
+      emit(x, y, width, 0, width, height)
+      emit(x, y, width, height, 0, height)
     },
   }
 }

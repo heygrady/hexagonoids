@@ -11,7 +11,15 @@ import { shipsOn } from '../menu/settings'
 import { useSettings } from '../menu/SettingsProvider'
 import { type ArenaPilots, createArenaPilots } from './arenaPilots'
 import { type FleetProgress, type Progress, together } from './fleet'
-import { crewsIn, crewsOf, nextCrews, type PopulationId } from './populations'
+import { getMenuHeroForPopulation } from './menuHeroes'
+import {
+  burstFuelOf,
+  crewsIn,
+  crewsOf,
+  nextCrews,
+  type PopulationId,
+  populationOf,
+} from './populations'
 import { resetPopulations } from './savedPopulations'
 
 const [fleetProgress, setFleetProgress] = createSignal<FleetProgress>({})
@@ -85,13 +93,40 @@ export function useArenaPilots(): (
   })
   createEffect(crews, (all) => pilots?.enter(all))
 
+  let isAliveNow = false
   const isAlive = createMemo(() => screen().phase !== 'title' && !paused())
-  createEffect(isAlive, (isIt) => (isIt ? () => pilots?.rest() : undefined))
-  onTick(() => pilots?.look(engine.state))
+  createEffect(isAlive, (isIt) => {
+    isAliveNow = isIt
+    if (!isIt) return undefined
+    return () => {
+      isAliveNow = false
+      pilots?.rest()
+    }
+  })
+  onTick(() => {
+    if (isAliveNow) pilots?.look(engine.state)
+  })
+
+  // On the title screen, pre-baked CPPN heroes fly the background arena with zero worker or storage overhead.
+  let onTitleScreen = false
+  const isTitle = createMemo(
+    () => !resetting() && screen().phase === 'title' && game() === null
+  )
+  createEffect(isTitle, (onTitle) => {
+    onTitleScreen = onTitle
+    return () => {
+      onTitleScreen = false
+    }
+  })
 
   return (playerId) => {
     const player = engine.state.players.get(playerId)
-    return player && pilots?.pick(player)
+    if (player === undefined) return undefined
+    const id = populationOf(player)
+    player.burstFuel = id ? burstFuelOf(id) : 'both'
+    if (pilots !== undefined) return pilots.pick(player)
+    if (!onTitleScreen) return undefined
+    return id && getMenuHeroForPopulation(id)
   }
 }
 

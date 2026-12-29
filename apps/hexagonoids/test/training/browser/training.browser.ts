@@ -184,7 +184,9 @@ describe.each([
         constructor(...options: ConstructorParameters<typeof Worker>) {
           super(...options)
           this.addEventListener('message', ({ data }) => {
-            const { name, generation } = data.payload ?? {}
+            const payload =
+              data?.payload ?? data?.params ?? data?.args?.[0] ?? data ?? {}
+            const { name, generation } = payload
             if (generation !== undefined) {
               window.learning[name] ??= generation.number
               window.tried ||= generation.averages.length > 0

@@ -1,0 +1,88 @@
+import { createGame, HOME, startArena } from '@heygrady/hexagonoids-engine'
+import {
+  createNetworkPilot,
+  GOAL_NAMES,
+} from '@heygrady/hexagonoids-environment'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+
+import { DEFAULT_PLAYER_ID } from '../../src/components/hexagonoids/constants'
+
+import {
+  showTitleWorld,
+  TITLE_OPPONENTS,
+} from '../../src/components/hexagonoids/engine/titleWorld'
+import { createHudDrawing } from '../../src/components/hexagonoids/frame/drawHud'
+import { createMap } from '../../src/components/hexagonoids/frame/map'
+import { createView } from '../../src/components/hexagonoids/frame/view'
+import { createLists } from '../../src/components/hexagonoids/render/instances'
+import {
+  clearMenuHeroCache,
+  getMenuHero,
+  getMenuHeroForPopulation,
+} from '../../src/components/hexagonoids/training/menuHeroes'
+import menuHeroesData from '../../src/components/hexagonoids/training/menuHeroes.json'
+import { COLONY_IDS } from '../../src/components/hexagonoids/worlds/colonies'
+
+afterEach(() => {
+  clearMenuHeroCache()
+})
+
+describe('menuHeroes', () => {
+  it('bundles compact CPPN champions for all three goals', () => {
+    const serialized = JSON.stringify(menuHeroesData)
+    expect(serialized.length).toBeGreaterThan(0)
+    expect(serialized.length).toBeLessThan(64 * 1024)
+    for (const goal of GOAL_NAMES) {
+      expect(menuHeroesData).toHaveProperty(goal)
+    }
+  })
+
+  it('hydrates every goal and colony into a working StaticExecutor pilot', () => {
+    for (const goal of GOAL_NAMES) {
+      const executor = getMenuHero(goal)
+      expect(executor).toBeDefined()
+      expect(getMenuHero(goal)).toBe(executor)
+
+      const game = createGame({ seed: `menu-hero-test-${goal}`, world: HOME })
+      startArena(game.state, DEFAULT_PLAYER_ID, 2, game.rng, 40)
+      if (executor === undefined)
+        throw new Error(`Missing executor for ${goal}`)
+      const pilot = createNetworkPilot(executor, game)
+      const keys = pilot.fly(game.state, DEFAULT_PLAYER_ID)
+      expect(typeof keys.left).toBe('boolean')
+      expect(typeof keys.right).toBe('boolean')
+      expect(typeof keys.thrust).toBe('boolean')
+      expect(typeof keys.fire).toBe('boolean')
+    }
+
+    for (const colony of COLONY_IDS) {
+      expect(getMenuHeroForPopulation(colony)).toBeDefined()
+    }
+  })
+})
+
+describe('showTitleWorld and title HUD', () => {
+  it('spawns a live AI-only arena without an idle human player ship', () => {
+    const game = createGame({ seed: 'title-world-test', world: HOME })
+    game.mutate((state) => showTitleWorld(state, game.rng))
+    expect(game.state.mode).toBe('overseer')
+    expect(game.state.players.size).toBe(TITLE_OPPONENTS)
+    expect(game.state.players.has('player-1')).toBe(false)
+    expect(game.state.rocks.size).toBeGreaterThan(0)
+    // Opponents warp in over the initial ticks and fly live.
+    for (let i = 0; i < 60; i++) game.tick({}, 33)
+    expect(game.state.ships.size).toBeGreaterThan(0)
+  })
+
+  it('suppresses HUD scoreboard rendering on the title screen', () => {
+    const game = createGame({ seed: 'title-hud-test', world: HOME })
+    game.mutate((state) => showTitleWorld(state, game.rng))
+    const hud = createHudDrawing()
+    hud.notes.isTitle = true
+    hud.notes.corner = ['99 generations']
+    const view = createView(HOME, 1280, 720)
+    const { words } = createLists()
+    hud.fill(words, game.state, view, 16, createMap(view))
+    expect(words.count).toBe(0)
+  })
+})

@@ -1234,9 +1234,9 @@ __metadata:
     "@heygrady/tone-rack-wasm": "npm:^0.4.0"
     "@heygrady/tone-session": "npm:^1.4.0"
     "@heygrady/tone-song": "npm:^1.2.0"
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/evolution-session": "npm:^0.8.0"
-    "@neat-evolution/executor": "npm:^0.6.2"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/evolution-session": "npm:^0.9.0"
+    "@neat-evolution/executor": "npm:^0.7.0"
     "@neat-evolution/utils": "npm:^0.7.2"
     "@solidjs/diagnostics": "npm:^2.0.5"
     "@solidjs/vite-plugin": "npm:^3.0.1"
@@ -1273,11 +1273,11 @@ __metadata:
   dependencies:
     "@heygrady/hexagonoids-engine": "workspace:^"
     "@heygrady/hexagonoids-environment": "workspace:^"
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/evaluation-schedule": "npm:^0.2.7"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/evaluation-schedule": "npm:^0.3.0"
     "@neat-evolution/evolution-optimizer": "npm:^0.2.1"
-    "@neat-evolution/evolution-session": "npm:^0.8.0"
-    "@neat-evolution/executor": "npm:^0.6.2"
+    "@neat-evolution/evolution-session": "npm:^0.9.0"
+    "@neat-evolution/executor": "npm:^0.7.0"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
     zod: "npm:^4.6.7"
@@ -1301,9 +1301,9 @@ __metadata:
   resolution: "@heygrady/hexagonoids-environment@workspace:packages/hexagonoids-environment"
   dependencies:
     "@heygrady/hexagonoids-engine": "workspace:^"
-    "@neat-evolution/environment": "npm:^0.7.2"
-    "@neat-evolution/evaluation-runtime": "npm:^0.2.7"
-    "@neat-evolution/executor": "npm:^0.6.2"
+    "@neat-evolution/environment": "npm:^0.7.3"
+    "@neat-evolution/evaluation-runtime": "npm:^0.2.8"
+    "@neat-evolution/executor": "npm:^0.7.0"
     "@neat-evolution/utils": "npm:^0.7.2"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
@@ -1378,11 +1378,11 @@ __metadata:
     "@heygrady/tictactoe-environment": "workspace:^"
     "@heygrady/tictactoe-game": "workspace:^"
     "@heygrady/tournament-strategy": "workspace:^"
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/evolution-session": "npm:^0.8.0"
-    "@neat-evolution/executor": "npm:^0.6.2"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/evolution-session": "npm:^0.9.0"
+    "@neat-evolution/executor": "npm:^0.7.0"
     "@neat-evolution/utils": "npm:^0.7.2"
-    "@neat-evolution/worker-runtime": "npm:^0.4.0"
+    "@neat-evolution/worker-runtime": "npm:^0.4.1"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
   languageName: unknown
@@ -1393,10 +1393,10 @@ __metadata:
   resolution: "@heygrady/tictactoe-environment@workspace:packages/tictactoe-environment"
   dependencies:
     "@heygrady/tictactoe-game": "workspace:^"
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/environment": "npm:^0.7.2"
-    "@neat-evolution/executor": "npm:^0.6.2"
-    "@neat-evolution/neat": "npm:^0.9.4"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/environment": "npm:^0.7.3"
+    "@neat-evolution/executor": "npm:^0.7.0"
+    "@neat-evolution/neat": "npm:^0.10.0"
     "@neat-evolution/utils": "npm:^0.7.2"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
@@ -1407,7 +1407,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/tictactoe-game@workspace:packages/tictactoe-game"
   dependencies:
-    "@neat-evolution/executor": "npm:^0.6.2"
+    "@neat-evolution/executor": "npm:^0.7.0"
     "@neat-evolution/utils": "npm:^0.7.2"
     quick-lru: "npm:^8.0.0"
     typescript: "npm:~7.1.2"
@@ -1570,13 +1570,39 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/tournament-strategy@workspace:packages/tournament-strategy"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/evaluation-schedule": "npm:^0.2.7"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/evaluation-schedule": "npm:^0.3.0"
     "@neat-evolution/utils": "npm:^0.7.2"
     typescript: "npm:~7.1.2"
     vite-plus: "catalog:"
   languageName: unknown
   linkType: soft
+
+"@heygrady/worker-pool@npm:^0.1.1":
+  version: 0.1.1
+  resolution: "@heygrady/worker-pool@npm:0.1.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fworker-pool%2F0.1.1%2F19962b7ca2513a6798eb8a4e5f8ef38d1998b1df"
+  dependencies:
+    "@heygrady/worker-shim": "npm:^0.1.0"
+  checksum: 10/1a2ad2ddc758c10f5261a9dcb1dd144d67265b1f7391dcc020e61215a52e558580d930917ff319734a6c00da7667de642f3ca739d161b42e7923f68dc2c04ca1
+  languageName: node
+  linkType: hard
+
+"@heygrady/worker-rpc@npm:^0.1.1":
+  version: 0.1.1
+  resolution: "@heygrady/worker-rpc@npm:0.1.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fworker-rpc%2F0.1.1%2F7b8efc7f7d120510b17604ab7497256b75b770b7"
+  dependencies:
+    "@heygrady/worker-pool": "npm:^0.1.1"
+    "@heygrady/worker-shim": "npm:^0.1.0"
+  checksum: 10/c9abbbde61352dbe971b3be16634c8a8e912fb5b3e15e1aa88bd559eb45ba05fb90c81b8aec5e0be62f0d67be7c583e7d7291149a6fe90c57370cb4ce3250cb9
+  languageName: node
+  linkType: hard
+
+"@heygrady/worker-shim@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@heygrady/worker-shim@npm:0.1.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fworker-shim%2F0.1.0%2Fa5b81bcbe5a417a1b1c47c85358c4c3ffc50e7fa"
+  checksum: 10/4c050ea99757c8e7a6457b7ee2323784b36782f45bbf748351382868bbcf7f8f68f9c4f4814df43a0241872e7d358ab408b5e35976c10d106d5d4e6a8afa73d3
+  languageName: node
+  linkType: hard
 
 "@img/colour@npm:^1.1.0":
   version: 1.1.0
@@ -1975,115 +2001,106 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@neat-evolution/core@npm:^0.7.3":
+"@neat-evolution/core@npm:^0.10.0":
+  version: 0.10.0
+  resolution: "@neat-evolution/core@npm:0.10.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fcore%2F0.10.0%2F17d64dcfcc113e401e7d812355c231f0422a2826"
+  dependencies:
+    "@neat-evolution/utils": "npm:^0.7.2"
+  checksum: 10/9a455f3ec722ffe0a56e2fe7167efe303ae5cf49b84284da7653413bde8cc6d0db569486b4898951a1f74c8a9b2a5544d3c41b00ca32351704df44486f64fe5f
+  languageName: node
+  linkType: hard
+
+"@neat-evolution/cppn@npm:^0.11.0":
+  version: 0.11.0
+  resolution: "@neat-evolution/cppn@npm:0.11.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fcppn%2F0.11.0%2F965fee879e9bc8fa6ac184ae3660773fb7472d41"
+  dependencies:
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/evaluator": "npm:^0.7.5"
+    "@neat-evolution/evolution": "npm:^0.12.0"
+    "@neat-evolution/neat": "npm:^0.10.0"
+    "@neat-evolution/utils": "npm:^0.7.2"
+  checksum: 10/d1ec58b4aefe54c09720354c21e466b022131982e4a8dbd124238a3184909770bea26ea849910bb327474e53df6befded3508140c258bae9323a43e0700e3612
+  languageName: node
+  linkType: hard
+
+"@neat-evolution/des-hyperneat@npm:^0.10.0":
+  version: 0.10.0
+  resolution: "@neat-evolution/des-hyperneat@npm:0.10.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fdes-hyperneat%2F0.10.0%2Fe1bebd7033e5ced26bcdb9a9e346c2678a683029"
+  dependencies:
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/cppn": "npm:^0.11.0"
+    "@neat-evolution/es-hyperneat": "npm:^0.11.0"
+    "@neat-evolution/evaluator": "npm:^0.7.5"
+    "@neat-evolution/evolution": "npm:^0.12.0"
+    "@neat-evolution/executor": "npm:^0.7.0"
+    "@neat-evolution/hyperneat": "npm:^0.13.0"
+    "@neat-evolution/neat": "npm:^0.10.0"
+    "@neat-evolution/utils": "npm:^0.7.2"
+  checksum: 10/5f7ac5558e99450b6bf752f6a5ca200fd66fd4a9f1ca6371333941c92d47a49a6120bbb7f230663b8d3d94383b97cfdd7ae972c74bdd2b6fe2604fafec87c5e8
+  languageName: node
+  linkType: hard
+
+"@neat-evolution/environment@npm:^0.7.3":
   version: 0.7.3
-  resolution: "@neat-evolution/core@npm:0.7.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fcore%2F0.7.3%2F83c8b0cfae95e65252d0485eacf8c6361229bbb7"
+  resolution: "@neat-evolution/environment@npm:0.7.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fenvironment%2F0.7.3%2Fedde80d8323c37a18ec4e2240cac44901ede823e"
   dependencies:
-    "@neat-evolution/utils": "npm:^0.7.2"
-  checksum: 10/6f9f9cc41cc53270aab8ceb916db80b6618c37b6b0b6068dbe10be968c8c8d06331762883867542f202458136f7e3e0b0318940ed347e4c89a1152d79cd50eb1
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/evaluation-runtime": "npm:^0.2.8"
+    "@neat-evolution/executor": "npm:^0.7.0"
+  checksum: 10/937ff615aeacc76475a4d3ab32d4806f65af183e955550f7bd95ccf79bee125ef74f8ff8d940ea012a6f49ad6b6f1864c123ea4c2c9f8eb7cd36d0e5174c576e
   languageName: node
   linkType: hard
 
-"@neat-evolution/core@npm:^0.9.0":
-  version: 0.9.0
-  resolution: "@neat-evolution/core@npm:0.9.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fcore%2F0.9.0%2Fcddd4c0c4aff73a7837d61495e748e2c05519a96"
+"@neat-evolution/es-hyperneat@npm:^0.11.0":
+  version: 0.11.0
+  resolution: "@neat-evolution/es-hyperneat@npm:0.11.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fes-hyperneat%2F0.11.0%2F867766d02f1b8ea18f30168ad36053a413841045"
   dependencies:
-    "@neat-evolution/utils": "npm:^0.7.2"
-  checksum: 10/6c64ad5595de004c4fe1eb6b7c32eb1fecbd47f7ecef8e52424a0f28dbd6972423a90d5cf69168a5d2d4576277fba979a4082ef39ca62ef1aa7ce37bdd39e2a8
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/cppn": "npm:^0.11.0"
+    "@neat-evolution/evaluator": "npm:^0.7.5"
+    "@neat-evolution/evolution": "npm:^0.12.0"
+    "@neat-evolution/executor": "npm:^0.7.0"
+    "@neat-evolution/hyperneat": "npm:^0.13.0"
+    "@neat-evolution/neat": "npm:^0.10.0"
+  checksum: 10/64c9c6ef7e6c6f9616c7cf8035887640fbf27c2da32f5e6e5f6a11263f37d03db46292d46bac4c15bc3c3985a972eff408fd922cb7a8d73b33f3265d893eb888
   languageName: node
   linkType: hard
 
-"@neat-evolution/cppn@npm:^0.10.3":
-  version: 0.10.3
-  resolution: "@neat-evolution/cppn@npm:0.10.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fcppn%2F0.10.3%2F59a25c0b70964d29701382ba4e13a1ea78f1156a"
+"@neat-evolution/evaluation-runtime@npm:^0.2.8":
+  version: 0.2.8
+  resolution: "@neat-evolution/evaluation-runtime@npm:0.2.8::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevaluation-runtime%2F0.2.8%2Fa272be743527f771a12b174cf7861266cf6ec51d"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/evaluator": "npm:^0.7.4"
-    "@neat-evolution/evolution": "npm:^0.11.0"
-    "@neat-evolution/neat": "npm:^0.9.4"
-    "@neat-evolution/utils": "npm:^0.7.2"
-  checksum: 10/0be22dd0b8ee1eca0eb1e65277a1753abbf72a0aaad12130bc9d35aae85fe9a67de7dcb2835277403424baf54b9df3803edc95a2e87b493279e10f484bff7911
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/des-hyperneat@npm:^0.9.4":
-  version: 0.9.4
-  resolution: "@neat-evolution/des-hyperneat@npm:0.9.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fdes-hyperneat%2F0.9.4%2F2b037fa5596a8dc31bfaa1bc886ed3ebfbf0e866"
-  dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/cppn": "npm:^0.10.3"
-    "@neat-evolution/es-hyperneat": "npm:^0.10.4"
-    "@neat-evolution/evaluator": "npm:^0.7.4"
-    "@neat-evolution/evolution": "npm:^0.11.0"
-    "@neat-evolution/executor": "npm:^0.6.2"
-    "@neat-evolution/hyperneat": "npm:^0.12.2"
-    "@neat-evolution/neat": "npm:^0.9.4"
-    "@neat-evolution/utils": "npm:^0.7.2"
-  checksum: 10/55476554eba8b021d8d374222c41a197c6c1d0a4f0433b62b0e90b23e7ba2dd1fea3e5354e4cda6ae24fa6fffafd68cbbd988757cd76e4bbeed54c8d849f54ed
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/environment@npm:^0.7.2":
-  version: 0.7.2
-  resolution: "@neat-evolution/environment@npm:0.7.2::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fenvironment%2F0.7.2%2F562824cbb728b79e4a8b1000931bc5e5bc85472f"
-  dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/evaluation-runtime": "npm:^0.2.7"
-    "@neat-evolution/executor": "npm:^0.6.2"
-  checksum: 10/327d668aee53c897a491c479296128b41de693e43cf5eaef55ace9caaa7e75026debeb1f3d7c58d74cd6ef6cd426371aa2a71db80ba3b3b4d3afb75b1f0b045e
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/es-hyperneat@npm:^0.10.4":
-  version: 0.10.4
-  resolution: "@neat-evolution/es-hyperneat@npm:0.10.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fes-hyperneat%2F0.10.4%2F3aae84d858713bae3dc38980a615c935e23c276b"
-  dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/cppn": "npm:^0.10.3"
-    "@neat-evolution/evaluator": "npm:^0.7.4"
-    "@neat-evolution/evolution": "npm:^0.11.0"
-    "@neat-evolution/executor": "npm:^0.6.2"
-    "@neat-evolution/hyperneat": "npm:^0.12.2"
-    "@neat-evolution/neat": "npm:^0.9.4"
-  checksum: 10/f63256f22ce68ea643cc24b0f7a8685314750eef0d8368d9e6c0bfdf6ec8bbebffb62ecd15787e7223a7f64a4375899897feabdc4cd5dfa307530350af34ae92
-  languageName: node
-  linkType: hard
-
-"@neat-evolution/evaluation-runtime@npm:^0.2.7":
-  version: 0.2.7
-  resolution: "@neat-evolution/evaluation-runtime@npm:0.2.7::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevaluation-runtime%2F0.2.7%2Fd17bbfdf724b0db527cb4267a97592e1ba2b3005"
-  dependencies:
-    "@neat-evolution/executor": "npm:^0.6.2"
+    "@neat-evolution/executor": "npm:^0.7.0"
     "@neat-evolution/telemetry": "npm:^0.2.2"
     "@neat-evolution/utils": "npm:^0.7.2"
-  checksum: 10/d0f14f28b1f32cb76b07528125ff9e9c1b69878b311127313da9f1ef03929aa05590b4d2ff1c583577feee3596e504b3e786d2a2801ddec0dd8935d57c35e340
+  checksum: 10/97fc16e1e351dbe019af397b83ea5266c1d4aa40234e57124d2d282d7a993887aa22acf2a5b28ec1a3981754f5a9ebfc660bc5a8f575f8e7c42abc1e06656737
   languageName: node
   linkType: hard
 
-"@neat-evolution/evaluation-schedule@npm:^0.2.7":
-  version: 0.2.7
-  resolution: "@neat-evolution/evaluation-schedule@npm:0.2.7::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevaluation-schedule%2F0.2.7%2Fc35024282b612cd4780ac7f9d687229c9f2a992e"
+"@neat-evolution/evaluation-schedule@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "@neat-evolution/evaluation-schedule@npm:0.3.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevaluation-schedule%2F0.3.0%2Ff4961ae0c9869db16b462bb8dc659a0e35aa3b23"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
+    "@neat-evolution/core": "npm:^0.10.0"
     "@neat-evolution/telemetry": "npm:^0.2.2"
     "@neat-evolution/utils": "npm:^0.7.2"
-    "@neat-evolution/worker-runtime": "npm:^0.4.0"
-  checksum: 10/331cde8e5e7039a85ad75d2996fc8988bd8846db280d9362f2ca5d207795024c7e8d34986403ed38345ff45c4426cb2af4420ec0974a38d139f18449e2f5dd7b
+    "@neat-evolution/worker-runtime": "npm:^0.4.1"
+  checksum: 10/913bb611abc088771ec45f201767e6fcfa74351270ef8fd90510ce9bb9dd6541ceadaa7285aef4790c45ba5c8daffafcce3e39a69164f4c9ca17e0b5999c9b9c
   languageName: node
   linkType: hard
 
-"@neat-evolution/evaluator@npm:^0.7.4":
-  version: 0.7.4
-  resolution: "@neat-evolution/evaluator@npm:0.7.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevaluator%2F0.7.4%2Fd77061e4c6f1744ba8e5f8ef3fd09a6956d59709"
+"@neat-evolution/evaluator@npm:^0.7.5":
+  version: 0.7.5
+  resolution: "@neat-evolution/evaluator@npm:0.7.5::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevaluator%2F0.7.5%2Fa11890eaa1fe58a2f04dd7348409cf2df5490b7f"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/environment": "npm:^0.7.2"
-    "@neat-evolution/evaluation-runtime": "npm:^0.2.7"
-    "@neat-evolution/evaluation-schedule": "npm:^0.2.7"
-    "@neat-evolution/executor": "npm:^0.6.2"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/environment": "npm:^0.7.3"
+    "@neat-evolution/evaluation-runtime": "npm:^0.2.8"
+    "@neat-evolution/evaluation-schedule": "npm:^0.3.0"
+    "@neat-evolution/executor": "npm:^0.7.0"
     "@neat-evolution/telemetry": "npm:^0.2.2"
     "@neat-evolution/utils": "npm:^0.7.2"
-  checksum: 10/ca1e6701ab9e6f38e3f7a9ed13b4fe285e482c83afcbe1b60650fcd453e1e582e05c6182c77118991f4fc83cd7b75d3780fe406a4a706de51ae16a7671d65d98
+  checksum: 10/368e2dc8daca46f209c2065fe3b77ac3c8e6c049085d8ffb85a6494aabddc615e127f9b40a6b394c51e69e9f7db2ab6954aeb5d827c0e761f09989bb7c303921
   languageName: node
   linkType: hard
 
@@ -2094,63 +2111,63 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@neat-evolution/evolution-session@npm:^0.8.0":
-  version: 0.8.0
-  resolution: "@neat-evolution/evolution-session@npm:0.8.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevolution-session%2F0.8.0%2Fe89ed06266666040237c196927863ba8796de8ae"
+"@neat-evolution/evolution-session@npm:^0.9.0":
+  version: 0.9.0
+  resolution: "@neat-evolution/evolution-session@npm:0.9.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevolution-session%2F0.9.0%2F554782b03f17332426c796e4cf5c8decba6c72c0"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/cppn": "npm:^0.10.3"
-    "@neat-evolution/des-hyperneat": "npm:^0.9.4"
-    "@neat-evolution/environment": "npm:^0.7.2"
-    "@neat-evolution/es-hyperneat": "npm:^0.10.4"
-    "@neat-evolution/evaluation-schedule": "npm:^0.2.7"
-    "@neat-evolution/evolution": "npm:^0.11.0"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/cppn": "npm:^0.11.0"
+    "@neat-evolution/des-hyperneat": "npm:^0.10.0"
+    "@neat-evolution/environment": "npm:^0.7.3"
+    "@neat-evolution/es-hyperneat": "npm:^0.11.0"
+    "@neat-evolution/evaluation-schedule": "npm:^0.3.0"
+    "@neat-evolution/evolution": "npm:^0.12.0"
     "@neat-evolution/evolution-optimizer": "npm:^0.2.1"
-    "@neat-evolution/executor": "npm:^0.6.2"
-    "@neat-evolution/hyperneat": "npm:^0.12.2"
-    "@neat-evolution/neat": "npm:^0.9.4"
+    "@neat-evolution/executor": "npm:^0.7.0"
+    "@neat-evolution/hyperneat": "npm:^0.13.0"
+    "@neat-evolution/neat": "npm:^0.10.0"
     "@neat-evolution/telemetry": "npm:^0.2.2"
     "@neat-evolution/utils": "npm:^0.7.2"
-    "@neat-evolution/worker-evaluator": "npm:^0.10.8"
-    "@neat-evolution/worker-reproducer": "npm:^0.10.8"
-    "@neat-evolution/worker-runtime": "npm:^0.4.0"
-  checksum: 10/d4263b69257b5365b2fdc4b92ae0429b4217edef15923de01030feb3697749e322635177a64be9a11b962947510ed88eaa96ecb1bb8249f68df70738d5cbe325
+    "@neat-evolution/worker-evaluator": "npm:^0.10.9"
+    "@neat-evolution/worker-reproducer": "npm:^0.10.9"
+    "@neat-evolution/worker-runtime": "npm:^0.4.1"
+  checksum: 10/9fbe05cb2364623b908dbca7e8df245a4001b8e877a6f53a78c4a1665de7ee3a490c24136f8bd55bd776bef280eed1728c82844fe13eabfc0ed531530ebe6784
   languageName: node
   linkType: hard
 
-"@neat-evolution/evolution@npm:^0.11.0":
-  version: 0.11.0
-  resolution: "@neat-evolution/evolution@npm:0.11.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevolution%2F0.11.0%2Fff1a465c15060c00222c48bc38ad3f0f988ae35c"
+"@neat-evolution/evolution@npm:^0.12.0":
+  version: 0.12.0
+  resolution: "@neat-evolution/evolution@npm:0.12.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fevolution%2F0.12.0%2F1fe2d9e1011bdb938050e1720fd5f2a150442bbd"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/evaluator": "npm:^0.7.4"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/evaluator": "npm:^0.7.5"
     "@neat-evolution/utils": "npm:^0.7.2"
     quick-lru: "npm:^8.0.0"
-  checksum: 10/4d0d6c6e84cf4f162b6d9414109cad1b54805bbbc4386486c06ed30e881367818c17d5e2fd191c426edef7e98fcb7b8f19bebcf5c9f57054d65b391513ee69b2
+  checksum: 10/5303f6b74908248f61a03432d938ab3e6653d6581c417149912c3df3e03d2f0a9a5ee5a4b65df532dbf15f97dcf9286bb3cbc19c01e9701e53f21fb43a9bcd3d
   languageName: node
   linkType: hard
 
-"@neat-evolution/executor@npm:^0.6.0":
-  version: 0.6.0
-  resolution: "@neat-evolution/executor@npm:0.6.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fexecutor%2F0.6.0%2Fbae7085e7f95d7cf67c983c3aa289bd9d992ee2b"
+"@neat-evolution/executor@npm:^0.7.0":
+  version: 0.7.0
+  resolution: "@neat-evolution/executor@npm:0.7.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fexecutor%2F0.7.0%2F8ce4adb605bf74dc792deed1e02803f822154fe9"
   dependencies:
-    "@neat-evolution/core": "npm:^0.7.3"
+    "@neat-evolution/core": "npm:^0.10.0"
     "@neat-evolution/ml-core": "npm:^0.2.1"
-  checksum: 10/e72dcd1b9ca960a1801c1afebba93fdfae3274cf3a74cbcee5a2fe525ca668726d82fd01fed47cc7d915bffef26523fb2403848e839f02a7531d721708d6eca4
+  checksum: 10/e83d079357e913dc46ce71179da1e524926d1161bca14b576f85a77fceb624460184ec5267851bbd6b27484bf5cf3b42e937fc8a89130b0307d76a24bc90c447
   languageName: node
   linkType: hard
 
-"@neat-evolution/hyperneat@npm:^0.12.2":
-  version: 0.12.2
-  resolution: "@neat-evolution/hyperneat@npm:0.12.2::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fhyperneat%2F0.12.2%2Fed0ae2d2c806202a092f5478612233d15940bf00"
+"@neat-evolution/hyperneat@npm:^0.13.0":
+  version: 0.13.0
+  resolution: "@neat-evolution/hyperneat@npm:0.13.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fhyperneat%2F0.13.0%2F20ee43fce8484e6b6b5e66feb626196dc5924d7b"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/cppn": "npm:^0.10.3"
-    "@neat-evolution/evaluator": "npm:^0.7.4"
-    "@neat-evolution/evolution": "npm:^0.11.0"
-    "@neat-evolution/executor": "npm:^0.6.2"
-    "@neat-evolution/neat": "npm:^0.9.4"
-  checksum: 10/6584349faab0553a214ccde3889df34a5a2afb5b7c63c308a58781d3329430d186b4d94bba186c8213a2488ed85588db3dde3e1a6422bba8367529000aba67ab
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/cppn": "npm:^0.11.0"
+    "@neat-evolution/evaluator": "npm:^0.7.5"
+    "@neat-evolution/evolution": "npm:^0.12.0"
+    "@neat-evolution/executor": "npm:^0.7.0"
+    "@neat-evolution/neat": "npm:^0.10.0"
+  checksum: 10/7cd286053d5705af288d04734905d3ee066249c4bcfcce2a980c0a38cbf83708f753f46379f4def72f1c57bd0d9029217e709199c401a3c6aa9f32ef6392da3b
   languageName: node
   linkType: hard
 
@@ -2161,14 +2178,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@neat-evolution/neat@npm:^0.9.4":
-  version: 0.9.4
-  resolution: "@neat-evolution/neat@npm:0.9.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fneat%2F0.9.4%2F1538feb7bf29494881e65de8a01a802a6e85bd13"
+"@neat-evolution/neat@npm:^0.10.0":
+  version: 0.10.0
+  resolution: "@neat-evolution/neat@npm:0.10.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fneat%2F0.10.0%2F0ff43755777170114f843d7a24beb399cff29e6d"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/evaluator": "npm:^0.7.4"
-    "@neat-evolution/evolution": "npm:^0.11.0"
-  checksum: 10/3ea105f420d8fc9f7c5d499e2b0562d62398061f56983419a4d8362519987da02889cdaab5daeb64a0d165f25f8c120e0f177d75777c3e51ec37d41a6f1be227
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/evaluator": "npm:^0.7.5"
+    "@neat-evolution/evolution": "npm:^0.12.0"
+  checksum: 10/db4ced9db827ee669157c8a25b91dad0b0d8a97bb0a75d8cbc7ea6c6a0a7d8622df2339fbbbd4666cbbd4776477843d3a8584f4197f2a380cbdcfba2548f7af9
   languageName: node
   linkType: hard
 
@@ -2188,38 +2205,42 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@neat-evolution/worker-evaluator@npm:^0.10.8":
-  version: 0.10.8
-  resolution: "@neat-evolution/worker-evaluator@npm:0.10.8::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-evaluator%2F0.10.8%2Fcb5aff526b03232c7ab3e979f80badee95bafa88"
+"@neat-evolution/worker-evaluator@npm:^0.10.9":
+  version: 0.10.9
+  resolution: "@neat-evolution/worker-evaluator@npm:0.10.9::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-evaluator%2F0.10.9%2F3cf24577af80783534e8bc54d025805cdf7d4ecf"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/environment": "npm:^0.7.2"
-    "@neat-evolution/evaluation-schedule": "npm:^0.2.7"
-    "@neat-evolution/evaluator": "npm:^0.7.4"
-    "@neat-evolution/executor": "npm:^0.6.2"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/environment": "npm:^0.7.3"
+    "@neat-evolution/evaluation-schedule": "npm:^0.3.0"
+    "@neat-evolution/evaluator": "npm:^0.7.5"
+    "@neat-evolution/executor": "npm:^0.7.0"
     "@neat-evolution/telemetry": "npm:^0.2.2"
     "@neat-evolution/utils": "npm:^0.7.2"
-    "@neat-evolution/worker-runtime": "npm:^0.4.0"
-  checksum: 10/355559310088246f16a17c6cada2548fd3a627a58b83456a70accf9d78eca5a634109e3e8ef14b96af954c7cda2fcf97cb5b4d6a43c4cfdd184ff1d271704703
+    "@neat-evolution/worker-runtime": "npm:^0.4.1"
+  checksum: 10/53e43a606e390359ee4cba156ecde8a20b5ec8126445820765f8abd4434459895cbc55774d0cfb4ee214b76472e218532e74fe3a303bb1dbb1b5b7070a31015b
   languageName: node
   linkType: hard
 
-"@neat-evolution/worker-reproducer@npm:^0.10.8":
-  version: 0.10.8
-  resolution: "@neat-evolution/worker-reproducer@npm:0.10.8::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-reproducer%2F0.10.8%2F46daf8379c950a14358a6e2512df91041a0d55c7"
+"@neat-evolution/worker-reproducer@npm:^0.10.9":
+  version: 0.10.9
+  resolution: "@neat-evolution/worker-reproducer@npm:0.10.9::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-reproducer%2F0.10.9%2F1086cb8ba59c57f0d89bf3c34dee64e2139b1bea"
   dependencies:
-    "@neat-evolution/core": "npm:^0.9.0"
-    "@neat-evolution/evolution": "npm:^0.11.0"
+    "@neat-evolution/core": "npm:^0.10.0"
+    "@neat-evolution/evolution": "npm:^0.12.0"
     "@neat-evolution/utils": "npm:^0.7.2"
-    "@neat-evolution/worker-runtime": "npm:^0.4.0"
-  checksum: 10/3c4d6f84c965d3d13b55717d6b23657f42a3c0be3cdef5a723380083de68ce71e47995392a043a8b1e44c8419e6f5ebdbc0c84d1418318ca848229c1f497f834
+    "@neat-evolution/worker-runtime": "npm:^0.4.1"
+  checksum: 10/e81abf5081dcb1b0da0672687992ed9a2c05ea53280d093f51319cde4047f1644a56e52fcba82c11dd0c2938515a99cef57e9cda985607c2657c04edcccaa58f
   languageName: node
   linkType: hard
 
-"@neat-evolution/worker-runtime@npm:^0.4.0":
-  version: 0.4.0
-  resolution: "@neat-evolution/worker-runtime@npm:0.4.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-runtime%2F0.4.0%2F4b02bcc032baf7ecf8968dabffd2b87d723da023"
-  checksum: 10/70808f17a4297e7e526eb3b0dae18d04383180a7baf82db60e82361f8775c31e605fed191059b49822465415e25e75d7e019608d1dc7d98670eefcfbcbfffe59
+"@neat-evolution/worker-runtime@npm:^0.4.1":
+  version: 0.4.1
+  resolution: "@neat-evolution/worker-runtime@npm:0.4.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40neat-evolution%2Fworker-runtime%2F0.4.1%2F2230092738ce28ac9cf900d9456c9ac652a7f8f1"
+  dependencies:
+    "@heygrady/worker-pool": "npm:^0.1.1"
+    "@heygrady/worker-rpc": "npm:^0.1.1"
+    "@heygrady/worker-shim": "npm:^0.1.0"
+  checksum: 10/d3f6f023f883dcda008cc101e597bbea07782f8efb3dd3f0ea27d87d9086b144256210f97c20a469ae64b12e1bbb8bc8b210d9227ec16a66fcfa1aa92ec6f38c
   languageName: node
   linkType: hard
 
