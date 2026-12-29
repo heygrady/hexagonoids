@@ -21,7 +21,7 @@ import type { PlayerMove, PlayerOptions } from './types.js'
 export function simpleAI(
   board: Board,
   player: Player,
-  options?: PlayerOptions | undefined
+  options?: PlayerOptions
 ): PlayerMove {
   const { rng = createRNG(), verbose } = options ?? {}
   const validMoves = getValidMoves(board)

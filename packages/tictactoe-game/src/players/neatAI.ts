@@ -87,7 +87,7 @@ function calculateEntropy(probabilities: number[]): number {
 export function neatAI(
   board: Board,
   player: Player,
-  options?: PlayerOptions | undefined
+  options?: PlayerOptions
 ): PlayerMove {
   const { executor, rng = createRNG(), verbose } = options ?? {}
   if (executor == null) {

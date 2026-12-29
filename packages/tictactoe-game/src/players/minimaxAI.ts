@@ -103,7 +103,7 @@ function minimaxRecursive(
 export function minimaxAI(
   board: Board,
   player: Player,
-  options?: PlayerOptions | undefined
+  options?: PlayerOptions
 ): PlayerMove {
   const { rng = createRNG(), verbose } = options ?? {}
   const opponent: Player = player === 1 ? -1 : 1

@@ -26,10 +26,22 @@ describe('addCircle', () => {
       numbers.map((number) => expect.closeTo(number, 5))
     expect(matrix).toEqual(
       near([
-        ...[across.x, across.y, across.z, 0],
-        ...[0.2, 0.1, 0.01, 0.75],
-        ...[0, 0, 5, 0],
-        ...[1, 2, 3, 1],
+        across.x,
+        across.y,
+        across.z,
+        0,
+        0.2,
+        0.1,
+        0.01,
+        0.75,
+        0,
+        0,
+        5,
+        0,
+        1,
+        2,
+        3,
+        1,
       ])
     )
     expect(Array.from(circles.colors.subarray(0, 4))).toEqual(

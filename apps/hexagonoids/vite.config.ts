@@ -7,6 +7,9 @@ import { packTasks } from '../../pack.config.ts'
 // are in astro.config.js.
 export default defineConfig({
   plugins: [solid({ refresh: false })],
+  resolve: {
+    dedupe: ['tone', 'solid-js', '@solidjs/web', 'standardized-audio-context'],
+  },
   run: packTasks('apps/hexagonoids', {
     command: 'astro build',
     input: ['public/**', 'astro.config.js', 'tsconfig.json'],
@@ -21,6 +24,8 @@ export default defineConfig({
       './test/helpers/noDiagnostics.ts',
     ],
     // Its files import each other without `.js`, which Node does not accept.
-    server: { deps: { inline: ['quickhull3d'] } },
+    server: {
+      deps: { inline: ['quickhull3d', '@heygrady/solid-tone'] },
+    },
   },
 })

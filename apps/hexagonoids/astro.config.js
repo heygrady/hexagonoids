@@ -22,6 +22,14 @@ export default defineConfig({
   }),
   vite: {
     plugins: [tailwindcss()],
+    resolve: {
+      dedupe: [
+        'tone',
+        'solid-js',
+        '@solidjs/web',
+        'standardized-audio-context',
+      ],
+    },
     optimizeDeps: {
       // Imported only by population.worker.ts; pre-bundle up front so a cold dev server
       // does not re-optimize and reload the page when the player first opens Arena.

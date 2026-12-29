@@ -13,5 +13,5 @@ export type PlayerMove = [Board, move: number, fitness: number]
 export type PlayerFn = (
   board: Board,
   player: Player,
-  options?: PlayerOptions | undefined
+  options?: PlayerOptions
 ) => PlayerMove

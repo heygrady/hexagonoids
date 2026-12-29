@@ -1,202 +1,185 @@
+import { createHealthLogger } from '@heygrady/tone-core'
 import {
   prepareWasmSynthEngine,
   type WasmSynthFactory,
 } from '@heygrady/tone-rack-wasm'
 import wasmUrl from '@heygrady/tone-rack-wasm/wasm/tone_synth.wasm?url'
-import type { MusicCue, Rig } from '@heygrady/tone-session'
 import {
-  createDj,
-  type DjRigId,
-  type DjStationId,
-} from '@heygrady/tone-session/dj'
-import {
-  dreamwave,
-  grid,
-  nightdrive,
-  outrun,
-  tron,
-} from '@heygrady/tone-session/rigs'
-import {
-  Soundtrack,
-  type SoundtrackProps,
-  type SoundtrackStatus,
-} from '@heygrady/tone-session/soundtrack'
-import { nightdrivePack } from '@heygrady/tone-song/packs'
-import {
-  type Component,
-  createEffect,
-  createMemo,
-  createSignal,
-  untrack,
-} from 'solid-js'
+  type DjController,
+  DjSoundtrack,
+  type MusicCue,
+} from '@heygrady/tone-session'
+import type { DjTransitionStyle } from '@heygrady/tone-song'
+import { type Component, createEffect, createSignal, untrack } from 'solid-js'
 import workletUrl from './tone-synth.worklet.ts?worker&url'
 
 import {
   GLIDE_TEMPO_BARS,
   type Moods,
+  planetSeedSalt,
   stationForTrack,
   type TrackChoice,
 } from './moods'
+
+export type WasmBootStatus = 'idle' | 'loading' | 'ready' | 'unavailable'
 
 export interface SongProps {
   /** Without it, the music fades out and stands still. Then it goes on where it was. */
   playing: boolean
   moods: Moods
-  /** Semantic Music Director cue (menus calm, pauses breather, gameplay cruise/build/peak). */
+  /** Semantic Music Director cue (menus calm, pauses breather, gameplay cruise/build/tension/peak). */
   cue?: MusicCue
-  /** Active sheet, style preset, and tempo glide for `<Soundtrack>`. */
+  /** Active station, sheet, style preset, seed salt, and tempo glide for `<DjSoundtrack>`. */
   track?: TrackChoice
+  /** Optional DJ transition choreography override across game context switches. */
+  transitionStyle?: DjTransitionStyle | undefined
   /** Optional session seed (defaults to `performance.timeOrigin`). */
   seed?: number
   /** Volume in dB (0 dB default; -Infinity mutes). */
   volume?: number
   /** Notifies the host whenever the active generative song's key changes. */
   onKeyChange?: (key: string) => void
+  /** Notifies the host whenever the active DJ track's tempo (BPM) updates. */
+  onTempoChange?: (tempo: number) => void
 }
 
 const DEFAULT_TRACK: TrackChoice = {
+  station: 'synthwave-fm',
   sheet: 'nightdrive-1',
   style: 'nightdrive',
-  rig: 'nightdrive',
+  seedSalt: planetSeedSalt('home'),
   tempoBars: GLIDE_TEMPO_BARS,
 }
 
 const BARS_PER_TRACK = 48
 
-type AudioHealthHandler = NonNullable<SoundtrackProps['onHealthEvent']>
+const healthLogger = createHealthLogger({
+  prefix: '[audio-monitor]',
+  globalKey: '__hexagonoidsAudioHealth',
+  maxEvents: 50,
+})
 
-const MAX_HEALTH_LOG = 50
-
-const handleHealthEvent: AudioHealthHandler = (event) => {
-  if (typeof window !== 'undefined') {
-    const win = window as Window & {
-      __hexagonoidsAudioHealth?: unknown[]
-    }
-    const log = win.__hexagonoidsAudioHealth ?? []
-    log.unshift(event)
-    if (log.length > MAX_HEALTH_LOG) log.length = MAX_HEALTH_LOG
-    win.__hexagonoidsAudioHealth = log
-  }
-  if (
-    event.kind === 'nan-poison' ||
-    event.kind === 'silent-dropout' ||
-    event.kind === 'clock-frozen' ||
-    event.kind === 'audio-error'
-  ) {
-    console.error('[audio-monitor]', event.kind, event)
-  } else if (event.kind !== 'recovered') {
-    console.warn('[audio-monitor]', event.kind, event)
-  }
-}
-
-const RIG_BY_ID: Readonly<Record<DjRigId, Rig>> = {
-  nightdrive,
-  tron,
-  dreamwave,
-  grid,
-  outrun,
-}
+const canBootWasm = (): boolean =>
+  typeof window !== 'undefined' && typeof AudioWorkletNode !== 'undefined'
 
 /**
- * Live infinite evolving soundtrack powered by `@heygrady/tone-session/dj`.
- * Each menu and planet maps to a DJ station with a 6-step Journey Arc,
- * Camelot harmonic key transitions, varied studio rigs, and DJ transitions
- * (`riser-drop`, `bass-swap`, `filter-wash`, `ambient-bridge`).
+ * Live infinite evolving soundtrack powered by `<DjSoundtrack>`.
+ * Each menu and planet maps to a synthwave DJ station with a 6-step Journey Arc,
+ * Camelot harmonic key transitions, deterministic per-planet seed salt, continuous
+ * planet `AIRS` (`brightness`, `space`) layered over semantic `cue` energy/density/tension,
+ * and zero-flash WASM synth boot.
  */
 const Song: Component<SongProps> = (props) => {
-  const initialStation = untrack(() =>
-    stationForTrack(props.track ?? DEFAULT_TRACK)
-  )
+  const initialTrack = untrack(() => props.track ?? DEFAULT_TRACK)
   const initialSeed = untrack(
-    () => props.seed ?? Math.floor(performance.timeOrigin)
+    () =>
+      (props.seed ?? Math.floor(performance.timeOrigin)) + initialTrack.seedSalt
   )
 
-  const dj = createDj({
-    station: initialStation,
-    seed: initialSeed,
-    barsPerTrack: BARS_PER_TRACK,
-  })
-  const [djSnap, setDjSnap] = createSignal(dj.snapshot())
-  const [playingRigId, setPlayingRigId] = createSignal<DjRigId>(
-    dj.snapshot().current.rigId
-  )
   const [synthFactory, setSynthFactory] = createSignal<
     WasmSynthFactory | undefined
   >(undefined)
-  let wasmBooted = false
-  let activeStation: DjStationId = initialStation
-  let lastHandledBar = -1
+  const initialWasmStatus: WasmBootStatus = !canBootWasm()
+    ? 'unavailable'
+    : untrack(() => props.playing)
+      ? 'loading'
+      : 'idle'
+  const [wasmStatus, setWasmStatus] =
+    createSignal<WasmBootStatus>(initialWasmStatus)
+  let wasmBootPromise: Promise<void> | undefined
+  let djController: DjController | undefined
+
+  const ensureWasmEngine = () => {
+    if (
+      untrack(synthFactory) !== undefined ||
+      untrack(wasmStatus) === 'unavailable' ||
+      wasmBootPromise !== undefined
+    ) {
+      return
+    }
+    if (!canBootWasm()) {
+      setWasmStatus('unavailable')
+      return
+    }
+    if (untrack(wasmStatus) !== 'loading') {
+      setWasmStatus('loading')
+    }
+    wasmBootPromise = prepareWasmSynthEngine({ workletUrl, wasmUrl })
+      .then((factory) => {
+        if (factory === undefined) {
+          setWasmStatus('unavailable')
+          return
+        }
+        setSynthFactory(() => factory)
+        setWasmStatus('ready')
+      })
+      .catch((error: unknown) => {
+        console.warn('WASM synth unavailable, using Web Audio:', error)
+        setWasmStatus('unavailable')
+      })
+      .finally(() => {
+        wasmBootPromise = undefined
+      })
+  }
 
   createEffect(
     () => props.playing,
     (isPlaying) => {
-      if (!isPlaying || wasmBooted) return
-      if (
-        typeof window === 'undefined' ||
-        typeof AudioWorkletNode === 'undefined'
-      ) {
-        return
-      }
-      wasmBooted = true
-      void prepareWasmSynthEngine({ workletUrl, wasmUrl })
-        .then((factory) => {
-          if (factory !== undefined) setSynthFactory(() => factory)
-        })
-        .catch((error: unknown) => {
-          console.warn('WASM synth unavailable, using Web Audio:', error)
-        })
+      if (isPlaying) ensureWasmEngine()
     }
   )
 
+  // When switching between two worlds or contexts that share a station (e.g.
+  // map -> home, pale -> amber), advance the DJ deck so the transitionStyle
+  // ('riser-drop' or 'filter-wash') fires cleanly into a fresh track.
+  let prevStation = stationForTrack(initialTrack)
+  let prevSeedSalt = initialTrack.seedSalt
   createEffect(
-    () => stationForTrack(props.track ?? DEFAULT_TRACK),
-    (nextStation) => {
-      if (nextStation === activeStation) return
-      activeStation = nextStation
-      dj.setStation(nextStation)
-      setDjSnap(dj.skipNext())
+    () => {
+      const active = props.track ?? DEFAULT_TRACK
+      return {
+        station: stationForTrack(active),
+        seedSalt: active.seedSalt,
+      }
+    },
+    ({ station, seedSalt }) => {
+      const sameStation = station === prevStation
+      const saltChanged = seedSalt !== prevSeedSalt
+      prevStation = station
+      prevSeedSalt = seedSalt
+      if (sameStation && saltChanged) {
+        djController?.skipNext()
+      }
     }
   )
 
-  const activeRig = createMemo<Rig>(
-    () => RIG_BY_ID[playingRigId()] ?? nightdrive
-  )
-  const playlist = createMemo(() => [
-    djSnap().current.sheet,
-    djSnap().next.sheet,
-  ])
-
-  const handleStatus = (status: SoundtrackStatus) => {
-    const snap = untrack(djSnap)
-    if (status.activeSheet === snap.current.sheet.name) {
-      setPlayingRigId((prev) =>
-        prev === snap.current.rigId ? prev : snap.current.rigId
-      )
-    }
-    if (status.bar === lastHandledBar) return
-    lastHandledBar = status.bar
-    if (dj.onBar(status.bar)) {
-      setDjSnap(dj.snapshot())
-    }
-  }
+  const activeMoods = () =>
+    props.cue === undefined
+      ? props.moods
+      : {
+          brightness: props.moods.brightness,
+          space: props.moods.space,
+        }
 
   return (
-    <Soundtrack
-      rig={activeRig()}
-      pack={nightdrivePack}
-      sheets={playlist()}
-      targetSheet={djSnap().current.sheet}
-      transitionStyle={djSnap().current.transitionStyle}
-      seed={djSnap().current.seed}
-      playing={props.playing}
+    <DjSoundtrack
+      station={stationForTrack(props.track ?? DEFAULT_TRACK)}
+      seed={initialSeed}
+      barsPerTrack={BARS_PER_TRACK}
+      variableTrackLength={true}
+      playing={props.playing && wasmStatus() !== 'loading'}
       fade={1.5}
       tempoBars={props.track?.tempoBars}
+      transitionStyle={props.transitionStyle}
       cue={props.cue}
-      moods={props.moods}
+      moods={activeMoods()}
       volume={props.volume ?? 0}
-      onStatus={handleStatus}
-      onHealthEvent={handleHealthEvent}
+      onController={(ctrl) => {
+        djController = ctrl
+      }}
+      onHealthEvent={healthLogger.handleEvent}
       onKeyChange={props.onKeyChange}
+      onSnapshot={(snap) => props.onTempoChange?.(snap.current.tempo)}
       synthFactory={synthFactory()}
     />
   )

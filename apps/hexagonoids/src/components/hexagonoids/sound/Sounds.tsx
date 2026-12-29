@@ -83,19 +83,33 @@ const ShipDestroyed: Component<{ id: string }> = (props) => (
   </Sound>
 )
 
-/** Every sound in the game. Pitches are in Hz. Bigger rocks sound lower. */
-const Sounds: Component = () => (
+/** Transient combat SFX (shots, rock breaks, explosions) that duck the music bus. */
+export const TransientSounds: Component = () => (
   <>
     <Shot id="shot" voices={6} />
     <Shot id="other-shot" voices={3} />
-    <Thruster id="thruster" volume={2} />
-    {/* One quiet engine for all the other ships. */}
-    <Thruster id="other-thruster" volume={-12} />
     <RockBreak id="rock-break-large" from={440} to={27.5} />
     <RockBreak id="rock-break-medium" from={523} to={32.7} />
     <RockBreak id="rock-break-small" from={659} to={41.2} />
     <ShipDestroyed id="ship-destroyed" />
     <ShipDestroyed id="other-ship-destroyed" />
+  </>
+)
+
+/** Continuous engine loops routed outside the music-ducking sidechain. */
+export const ContinuousSounds: Component = () => (
+  <>
+    <Thruster id="thruster" volume={2} />
+    {/* One quiet engine for all the other ships. */}
+    <Thruster id="other-thruster" volume={-12} />
+  </>
+)
+
+/** Every sound in the game. Pitches are in Hz. Bigger rocks sound lower. */
+const Sounds: Component = () => (
+  <>
+    <TransientSounds />
+    <ContinuousSounds />
   </>
 )
 

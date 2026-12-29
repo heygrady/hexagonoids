@@ -2,10 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
   state: 'running' as AudioContextState,
+  muted: false,
   createdOsc: 0,
+  connectedToDestination: 0,
 }))
 
 vi.mock('tone', () => ({
+  connect: () => {
+    mocks.connectedToDestination++
+  },
+  getDestination: () => ({
+    get mute() {
+      return mocks.muted
+    },
+  }),
   getContext: () => ({
     rawContext: {
       get state() {
@@ -50,6 +60,7 @@ import {
 
 beforeEach(() => {
   mocks.state = 'running'
+  mocks.muted = false
   mocks.createdOsc = 0
   resetMenuSoundCooldown()
 })
@@ -78,5 +89,13 @@ describe('menuSounds', () => {
     expect(playMenuSelect(6)).toBe(true)
     expect(playMenuBack(6)).toBe(true)
     expect(mocks.createdOsc).toBe(2)
+  })
+
+  it('silences menu sounds when global Tone destination is muted', () => {
+    mocks.muted = true
+    expect(playMenuTick(8)).toBe(false)
+    expect(playMenuSelect(8)).toBe(false)
+    expect(playMenuBack(8)).toBe(false)
+    expect(mocks.createdOsc).toBe(0)
   })
 })

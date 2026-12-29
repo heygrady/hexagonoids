@@ -128,7 +128,7 @@ async function play(seed, always) {
     seen.busy += (pretend.running.size > 0) / steps
     seen.late += (pretend.running.size > 0 && !isAway) / steps
     pretend.pass(STEP)
-    await null
+    null
     if (t % Math.round(60_000 / STEP) === 0)
       seen.marks.push({ ...pretend.done })
   }
