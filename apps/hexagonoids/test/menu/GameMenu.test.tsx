@@ -42,9 +42,11 @@ vi.mock(
       await importOriginal<
         typeof import('../../src/components/hexagonoids/engine/wasmEngine')
       >()
-    const { createGame } = await import('@heygrady/hexagonoids-engine')
-    const createWasmEngine = (options?: Parameters<typeof createGame>[0]) => {
-      mocks.engine = createGame({ ...options, seed: 'menu' })
+    const { createTestEngine } = await import('../helpers/testEngine')
+    const createWasmEngine = (
+      options?: Parameters<typeof createTestEngine>[0]
+    ) => {
+      mocks.engine = createTestEngine({ ...options, seed: 'menu' })
       return mocks.engine
     }
     return { ...original, createWasmEngine }
