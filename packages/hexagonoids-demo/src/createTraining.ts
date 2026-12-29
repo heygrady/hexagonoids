@@ -58,6 +58,8 @@ export interface TrainingOptions extends Pick<
   maxTicks?: number | undefined
   /** They learn on this world. Home by default. */
   world?: WorldId | undefined
+  /** Rock density for arena training in Home-equivalent large rocks. Defaults to High density (80). */
+  globeRocks?: number | undefined
   /** Each network flies alone in an arena of its own, and not with the others of its generation. */
   alone?: boolean | undefined
 }
@@ -67,9 +69,6 @@ const WORLDS = { rounds: 4, networks: 20 }
 
 /** Default flights per network before adaptive ramping begins. */
 const DEFAULT_GAMES = 40
-
-/** Miners live ~50 s on average even though survival counts in full from 30 s; capping at 40 s speeds them up ~25–40%. */
-const MINER_MAX_TICKS = 1_200
 
 function checkpointGeneration(checkpoint: unknown): number {
   if (
@@ -114,8 +113,9 @@ export function createTraining({
   games,
   adaptiveGames,
   hallOfFame,
-  maxTicks = goal === 'miner' ? MINER_MAX_TICKS : undefined,
+  maxTicks,
   world,
+  globeRocks,
   alone = false,
   ...sessionOptions
 }: TrainingOptions = {}): EvolutionSession {
@@ -165,6 +165,7 @@ export function createTraining({
       games: flightsPerWorld,
       ...(maxTicks != null && { maxTicks }),
       ...(world != null && { world }),
+      ...(globeRocks != null && { globeRocks }),
     }),
     // Alone, all networks of a generation play the same games. The next generation plays others.
     schedule: alone

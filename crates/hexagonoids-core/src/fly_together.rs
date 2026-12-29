@@ -83,12 +83,18 @@ pub fn fly_together_packed(
     start_speed: f64,
     record_close_calls: bool,
     aim_mode: u8,
+    globe_rocks: Option<f64>,
 ) -> FlyTogetherOutput {
     let world = World::new(world_radius);
     let mut state = GameState::new(world);
     let mut rng = Rng::from_seed_str(seed);
 
-    start_arena(&mut state, seats, &mut rng, GLOBE_ROCKS);
+    start_arena(
+        &mut state,
+        seats,
+        &mut rng,
+        globe_rocks.unwrap_or(GLOBE_ROCKS),
+    );
     if let Some(person) = state.find_player_mut(PERSON_ID) {
         person.lives = i64::MAX / 2;
     }

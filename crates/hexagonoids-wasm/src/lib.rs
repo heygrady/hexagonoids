@@ -132,11 +132,17 @@ pub extern "C" fn fly_together_wasm(
     start_speed: f64,
     record_close_calls: u32,
     aim_mode: u32,
+    globe_rocks: f64,
 ) {
     let net_bytes = unsafe { slice::from_raw_parts(networks_ptr, networks_len) };
     let seed_bytes = unsafe { slice::from_raw_parts(seed_ptr, seed_len) };
     let seed = std::str::from_utf8(seed_bytes).unwrap_or("default-seed");
     let phenotypes = decode_phenotypes(net_bytes);
+    let rocks = if globe_rocks.is_finite() && globe_rocks > 0.0 {
+        Some(globe_rocks)
+    } else {
+        None
+    };
 
     let output = fly_together_packed(
         &phenotypes,
@@ -149,6 +155,7 @@ pub extern "C" fn fly_together_wasm(
         start_speed,
         record_close_calls != 0,
         aim_mode as u8,
+        rocks,
     );
 
     RESULT_BUF.with(|b| {

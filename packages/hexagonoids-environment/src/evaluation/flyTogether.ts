@@ -49,6 +49,8 @@ export interface WorldConfig {
   dtMs: number
   /** Ships come in at a speed up to this share of the top speed, in any direction. */
   startSpeed: number
+  /** Rock density for the globe, expressed in Home-equivalent large rocks. Defaults to High density (80). */
+  globeRocks?: number
   /** Hears of the moment two seconds before one of them hit a rock. */
   onCloseCall?: (moment: CloseCall) => void
   /** Hears of the moment two seconds before a pilot landed a goal-relevant shot. */
@@ -62,20 +64,31 @@ export interface WorldConfig {
   opponents?: readonly StaticExecutor[]
 }
 
+/** High-density training arena on Home (r = 5.0): 14 seats and 80 large-rock equivalents. */
+const TRAINING_SEATS = 14
+const TRAINING_GLOBE_ROCKS = 80
+
 export const DEFAULT_WORLD: WorldConfig = {
   world: HOME,
-  seats: 10,
+  seats: TRAINING_SEATS,
   maxTicks: 3_600,
   dtMs: 33,
   startSpeed: LEARNING_SPEED,
+  globeRocks: TRAINING_GLOBE_ROCKS,
 }
 
 /**
  * How many fly at once on a world. Opponents come in around the person, so a world with half the radius is as full with half
- * as many. A larger world has no more than Home: the arena of the game has no more, either.
+ * as many. A larger world has no more than Home's training arena.
  */
 const seatsOn = ({ radius }: World): number =>
-  Math.max(2, Math.min(10, Math.round((10 * radius) / HOME.radius)))
+  Math.max(
+    2,
+    Math.min(
+      TRAINING_SEATS,
+      Math.round((TRAINING_SEATS * radius) / HOME.radius)
+    )
+  )
 
 const PERSON_ID = 'player-1'
 
@@ -111,6 +124,7 @@ export function flyTogether(
     maxTicks,
     dtMs,
     startSpeed,
+    globeRocks,
     onCloseCall,
     onAimMoment,
     aimMode = 0,
@@ -121,7 +135,7 @@ export function flyTogether(
   }
   const game = createGame({ seed, world, useFastThrust: true })
   const { state, rng } = game
-  startArena(state, PERSON_ID, seats, rng)
+  startArena(state, PERSON_ID, seats, rng, globeRocks)
   const person = state.players.get(PERSON_ID)
   // The arena is over when the person has no ship left. This one never runs out.
   if (person != null) person.lives = Number.MAX_SAFE_INTEGER
@@ -289,7 +303,8 @@ export function scoreTogether(
       resolved.dtMs,
       resolved.startSpeed,
       goal.closeCalls,
-      aimMode
+      aimMode,
+      resolved.globeRocks
     )
     return finalizeAcceleratedScores(result, goal, networks.length)
   }
@@ -426,7 +441,8 @@ export function scoreTogetherBatch(
       resolved.dtMs,
       resolved.startSpeed,
       goal.closeCalls,
-      aimMode
+      aimMode,
+      resolved.globeRocks
     )
     return batchResults.map((res, gi) =>
       finalizeAcceleratedScores(res, goal, groups[gi]?.length ?? 0)

@@ -123,6 +123,7 @@ pub fn fly_together_native(
     start_speed: f64,
     record_close_calls: bool,
     aim_mode: Option<u32>,
+    globe_rocks: Option<f64>,
 ) -> JsFlyTogetherOutput {
     let owned: Vec<OwnedPackedPhenotype> = phenotypes.iter().map(to_owned).collect();
     fly_together_packed(
@@ -136,6 +137,7 @@ pub fn fly_together_native(
         start_speed,
         record_close_calls,
         aim_mode.unwrap_or(0) as u8,
+        globe_rocks,
     )
     .into()
 }
@@ -154,6 +156,7 @@ pub fn fly_together_batch_native(
     start_speed: f64,
     record_close_calls: bool,
     aim_mode: Option<u32>,
+    globe_rocks: Option<f64>,
 ) -> Vec<JsFlyTogetherOutput> {
     let owned_groups: Vec<Vec<OwnedPackedPhenotype>> = groups
         .iter()
@@ -175,6 +178,7 @@ pub fn fly_together_batch_native(
                 start_speed,
                 record_close_calls,
                 aim,
+                globe_rocks,
             )
             .into()
         })

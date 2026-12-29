@@ -72,7 +72,7 @@ export interface PolishOptions {
   rounds?: number | undefined
   /** Pilots per world (must be even so mirror pairs share the same world). Defaults to 20. */
   worldSize?: number | undefined
-  /** Flight tick cap. Defaults to 1200 for miner, 3600 otherwise. */
+  /** Flight tick cap. Defaults to 3600. */
   maxTicks?: number | undefined
   /** Initial perturbation scale. Defaults to 0.15. */
   sigma?: number | undefined
@@ -495,7 +495,7 @@ export function polishChampion(
     games = 40,
     rounds = 4,
     worldSize = 20,
-    maxTicks = goalName === 'miner' ? 1_200 : undefined,
+    maxTicks,
     sigma = 0.15,
     steps = 20,
     secondsLimit,
@@ -596,7 +596,7 @@ export async function polishChampionAsync(
     games = 40,
     rounds = 4,
     worldSize = 20,
-    maxTicks = goalName === 'miner' ? 1_200 : undefined,
+    maxTicks,
     sigma = 0.15,
     steps = 20,
     secondsLimit,

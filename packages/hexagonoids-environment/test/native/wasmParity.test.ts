@@ -164,16 +164,21 @@ describe.skipIf(!HAS_WASM)('Rust/WASM parity against TypeScript engine', () => {
     }
   })
 
-  it('matches scoreTogether (10 pilots, miner with aimMoments) on Home', () => {
+  it('matches scoreTogether (10 pilots, aimMoments enabled) on Home', () => {
     const networks = Array.from({ length: 10 }, (_, i) => makeTestExecutor(i))
+    const aimGoal = {
+      ...GOALS.miner,
+      closeCalls: false,
+      aimMoments: true,
+    }
 
     setAcceleratedRunner(null)
-    const jsScores = scoreTogether(networks, GOALS.miner, 2, 'aim-parity', {
+    const jsScores = scoreTogether(networks, aimGoal, 2, 'aim-parity', {
       maxTicks: 400,
     })
 
     setAcceleratedRunner(wasmRunner)
-    const wasmScores = scoreTogether(networks, GOALS.miner, 2, 'aim-parity', {
+    const wasmScores = scoreTogether(networks, aimGoal, 2, 'aim-parity', {
       maxTicks: 400,
     })
 

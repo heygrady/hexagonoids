@@ -16,7 +16,8 @@ interface NativeAddon {
     dtMs: number,
     startSpeed: number,
     recordCloseCalls: boolean,
-    aimMode?: number
+    aimMode?: number,
+    globeRocks?: number
   ): FlyTogetherAcceleratedResult
   flyTogetherBatchNative(
     groups: ReadonlyArray<readonly PackedPhenotype[]>,
@@ -28,7 +29,8 @@ interface NativeAddon {
     dtMs: number,
     startSpeed: number,
     recordCloseCalls: boolean,
-    aimMode?: number
+    aimMode?: number,
+    globeRocks?: number
   ): FlyTogetherAcceleratedResult[]
 }
 
@@ -128,7 +130,8 @@ export function tryAutoLoadNodeRunner(
               dtMs,
               startSpeed,
               recordCloseCalls,
-              aimMode = 0
+              aimMode = 0,
+              globeRocks
             ) =>
               addon.flyTogetherNative(
                 phenotypes,
@@ -140,7 +143,8 @@ export function tryAutoLoadNodeRunner(
                 dtMs,
                 startSpeed,
                 recordCloseCalls,
-                aimMode
+                aimMode,
+                globeRocks
               ),
             flyTogetherBatch: (
               groups,
@@ -152,7 +156,8 @@ export function tryAutoLoadNodeRunner(
               dtMs,
               startSpeed,
               recordCloseCalls,
-              aimMode = 0
+              aimMode = 0,
+              globeRocks
             ) =>
               addon.flyTogetherBatchNative(
                 groups,
@@ -164,7 +169,8 @@ export function tryAutoLoadNodeRunner(
                 dtMs,
                 startSpeed,
                 recordCloseCalls,
-                aimMode
+                aimMode,
+                globeRocks
               ),
           }
           return activeRunner

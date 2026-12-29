@@ -45,7 +45,8 @@ interface WasmExports {
     dtMs: number,
     startSpeed: number,
     recordCloseCalls: number,
-    aimMode: number
+    aimMode: number,
+    globeRocks: number
   ): void
   parity_probe_wasm(
     seedPtr: number,
@@ -199,7 +200,8 @@ function createWasmRunnerFromInstance(
       dtMs,
       startSpeed,
       recordCloseCalls,
-      aimMode = 0
+      aimMode = 0,
+      globeRocks
     ): FlyTogetherAcceleratedResult {
       const netBytes = encodePhenotypes(phenotypes)
       const seedBytes = textEncoder.encode(seed)
@@ -222,7 +224,8 @@ function createWasmRunnerFromInstance(
           dtMs,
           startSpeed,
           recordCloseCalls ? 1 : 0,
-          aimMode
+          aimMode,
+          globeRocks ?? -1
         )
 
         const ptr = wasm.result_buf_ptr()

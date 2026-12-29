@@ -13,10 +13,10 @@ export interface Goal {
 }
 
 export const GOALS = {
-  /** Shoots down ships. Rocks count a little, because at first an agent hardly ever hits a ship. */
-  hunter: { rock: 0.1, ship: 1, closeCalls: true, aimMoments: false },
-  /** Shoots rocks. With close calls it learns to keep away from them; aiming moments sharpen rock hits. */
-  miner: { rock: 1, ship: 0, closeCalls: false, aimMoments: true },
+  /** Shoots down ships. Full rock points give early generations a steady gradient before they learn to lead ships. */
+  hunter: { rock: 1, ship: 2, closeCalls: true, aimMoments: false },
+  /** Shoots rocks and dodges them, with half credit for ships to stay competitive in high-density arenas. */
+  miner: { rock: 1, ship: 0.5, closeCalls: true, aimMoments: false },
   /** Plays for the scoreboard of the arena, where a ship is worth as much as 20 large rocks. */
   generalist: { rock: 1, ship: 1, closeCalls: true, aimMoments: false },
 } as const satisfies Record<string, Goal>
