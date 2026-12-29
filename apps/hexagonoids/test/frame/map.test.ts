@@ -481,8 +481,8 @@ describe('from world to world', () => {
   )
 
   it('fades the name of a moon below it when that comes out from behind its planet', () => {
-    // At 31.5s on a 75s orbit, Brim is just behind Magnus (175.2 deg) and crosses to the left shortly after.
-    setClock(31_500)
+    // At 63s on a 150s orbit, Brim is just behind Magnus (175.2 deg) and crosses to the left shortly after.
+    setClock(63_000)
     const { map, fly, open, onScreen, fill } = start(worldOf('brim'))
     open()
     fly(5000)
@@ -496,7 +496,7 @@ describe('from world to world', () => {
     const first = look()
     expect(first.strength).toBeGreaterThan(0.9)
     const all: Array<ReturnType<typeof look>> = []
-    for (let i = 0; i < 8000 / FRAME; i++) {
+    for (let i = 0; i < 16000 / FRAME; i++) {
       passTime(FRAME)
       fly(FRAME)
       all.push(look())

@@ -109,6 +109,8 @@ export interface GameSettings {
   campaignRocks: RockLevel
   /** How many opponents fly on every world of the campaign. */
   campaignShips: ShipLevel
+  /** Whether human players use the metered burst reserve gun. AI opponents are always metered. */
+  meteredFire: boolean
   /** The game that was played last. The main menu starts there. */
   lastGame: GameType
 }
@@ -125,6 +127,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   overseerRocks: 'high',
   campaignRocks: 'high',
   campaignShips: 'med',
+  meteredFire: false,
   lastGame: 'arena',
 }
 
@@ -174,7 +177,14 @@ export function loadSettings(): GameSettings {
     opponents,
     rocks,
   } = saved
-  const { ships, overseerRocks, campaignRocks, campaignShips, lastGame } = saved
+  const {
+    ships,
+    overseerRocks,
+    campaignRocks,
+    campaignShips,
+    meteredFire,
+    lastGame,
+  } = saved
   const other = DEFAULT_SETTINGS
   return {
     sound: typeof sound === 'boolean' ? sound : other.sound,
@@ -192,6 +202,8 @@ export function loadSettings(): GameSettings {
       ? campaignRocks
       : other.campaignRocks,
     campaignShips: readShipLevel(campaignShips) ?? other.campaignShips,
+    meteredFire:
+      typeof meteredFire === 'boolean' ? meteredFire : other.meteredFire,
     lastGame: isGame(lastGame) ? lastGame : other.lastGame,
   }
 }

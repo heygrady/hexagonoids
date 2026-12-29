@@ -77,6 +77,7 @@ describe.skipIf(!HAS_WASM)('Rust/WASM parity against TypeScript engine', () => {
 
       // Run TS
       const game = createGame({ seed, world, useFastThrust: true })
+      game.state.meteredFire = true
       startArena(game.state, 'player-1', 0, game.rng)
       for (let t = 0; t < steps; t++) {
         const mask = keys[t] ?? 0

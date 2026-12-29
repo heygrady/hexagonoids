@@ -111,6 +111,7 @@ describe('burst reserve', () => {
 
   it('applies the human burst profile (40% spray, 3/2/1 bursts with 260/320/420/550ms pauses)', () => {
     const engine = createGame({ seed: 'burst-human' })
+    engine.state.meteredFire = true
     const rng = createTestRng()
     startPlayer(engine.state, 'p1', rng)
     const player = engine.state.players.get('p1')
@@ -258,8 +259,37 @@ describe('burst reserve', () => {
     expect(p1.fireWait).toBe(FIRE_COOLDOWN)
   })
 
+  it('keeps human firing unrestricted at 150ms when meteredFire is false while bots stay metered', () => {
+    const engine = createGame({ seed: 'burst-unmetered-human' })
+    expect(engine.state.meteredFire).toBe(false)
+    const rng = createTestRng()
+    startArena(engine.state, 'p1', 1, rng, 0)
+    const p1 = engine.state.players.get('p1')
+    const opp = [...engine.state.players.values()].find((p) => p.opponent)
+    const p1Ship = p1?.shipId ? engine.state.ships.get(p1.shipId) : undefined
+    if (!p1 || !opp || !p1Ship) return
+
+    p1.burst = 0
+    p1.fireWait = BURST_PAUSE_EMPTY
+    for (let i = 0; i < 4; i++) {
+      expect(fireBullet(engine.state, p1Ship, rng)).not.toBeNull()
+      expect(p1.burst).toBe(0)
+      advanceGameTime(engine.state, FIRE_COOLDOWN)
+    }
+
+    // Bot remains metered even when meteredFire is false
+    const oppShip = spawnShip(engine.state, opp.id, pointFromLatLng(0, 0), rng)
+    opp.shipId = oppShip.id
+    opp.alive = true
+    opp.burst = 0
+    opp.fireWait = FIRE_COOLDOWN
+    expect(fireBullet(engine.state, oppShip, rng)).not.toBeNull()
+    expect(opp.fireWait).toBe(BOT_BURST_PAUSE_EMPTY)
+  })
+
   it('drains 1/18 per shot and hits zero cleanly on shot 18', () => {
     const engine = createGame({ seed: 'burst-drain' })
+    engine.state.meteredFire = true
     const rng = createTestRng()
     startPlayer(engine.state, 'p1', rng)
     const player = engine.state.players.get('p1')

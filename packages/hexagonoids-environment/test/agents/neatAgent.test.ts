@@ -129,6 +129,7 @@ describe('neatAgent', () => {
 
   it('fires directly using the engine Burst Reserve without artificial gun heat', () => {
     const { state, engine } = setupGame('burst-reserve-hands')
+    state.meteredFire = true
     const forward = () => [0, 1, 0, 0]
     const agent = createNeatAgent()
     const context: AgentContext = {

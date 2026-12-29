@@ -149,10 +149,18 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
 
   const [away, setAway] = createSignal(false)
 
+  createEffect(
+    () => settings().meteredFire,
+    (meteredFire) => {
+      engine.state.meteredFire = meteredFire
+    }
+  )
+
   const enterArena = (state: GameState, world: WorldId) => {
-    const { opponents, rocks } = settings()
+    const { opponents, rocks, meteredFire } = settings()
     goTo(state, world)
     const amount = ROCKS[rocks]
+    state.meteredFire = meteredFire
     startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, amount)
     sendEnvoys(state)
     applyBurstFuel(state)
@@ -200,11 +208,12 @@ export function GameScreenProvider(props: { children: JSX.Element }) {
   /** The camera is above the next world, and comes down with the countdown. */
   const land = (world: World) => {
     forgetOutcome()
-    const { campaignRocks, campaignShips } = settings()
+    const { campaignRocks, campaignShips, meteredFire } = settings()
     const rocks = ROCKS[campaignRocks]
     const opponents = shipsOn(world, campaignShips)
     engine.mutate((state) => {
       state.world = world
+      state.meteredFire = meteredFire
       startArena(state, DEFAULT_PLAYER_ID, opponents, engine.rng, rocks)
       applyBurstFuel(state)
       startWithCountdown(state, DEFAULT_PLAYER_ID)

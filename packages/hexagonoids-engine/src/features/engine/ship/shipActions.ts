@@ -104,14 +104,15 @@ export function fireBullet(
   rng: RNG
 ): BulletState | null {
   const player = game.players.get(ship.playerId)
+  const isMetered = player != null && (player.opponent || game.meteredFire)
   const gap = elapsed(game, ship.firedAt)
-  const wait = player != null ? player.fireWait : FIRE_COOLDOWN
+  const wait = isMetered ? player.fireWait : FIRE_COOLDOWN
   if (gap < wait) {
     return null
   }
   const bullet = spawnBullet(game, ship, rng)
   ship.firedAt = game.now
-  if (player != null) {
+  if (isMetered) {
     const opp = player.opponent
     const resetGap = opp ? BOT_BURST_PAUSE_Q3 : BURST_PAUSE_Q3
     const sprayAt = opp ? 0.9 : 0.6

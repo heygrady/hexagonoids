@@ -215,6 +215,9 @@ export interface GameState {
   /** Whether rocks come in by themselves. An exercise that places its own rocks turns this off. */
   rockSupply: boolean
 
+  /** Whether human players use the metered burst reserve gun. Opponents are always metered. */
+  meteredFire: boolean
+
   /**
    * How full of rock the globe is when a round begins: so much would be on Home, counted in large ones. A smaller world has
    * less, and a larger one more. See `rockAmount`.

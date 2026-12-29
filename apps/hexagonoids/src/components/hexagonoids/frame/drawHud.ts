@@ -83,7 +83,7 @@ export function createHudDrawing(): HudDrawing {
       const player = players.get(DEFAULT_PLAYER_ID)
       // The overseer plays for no points, and has endless lives.
       if (player?.startedAt != null && mode !== 'overseer') {
-        drawScore(pen, player)
+        drawScore(pen, player, state.meteredFire)
       }
       if (mode === 'arena' || mode === 'overseer') {
         board.fill(pen, state, { ...notes, height, milliseconds })

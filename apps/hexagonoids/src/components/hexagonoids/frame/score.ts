@@ -33,7 +33,8 @@ const LIFE_SCALE = SHIP_SCALE * 0.5
 const WINGSPAN =
   Math.max(...SHIP_SHAPES.player.outline.map(([, y]) => y)) * 2 * LIFE_SCALE
 /** The middle of the first one, and how far it is to the next. */
-const LIVES = { x: -1.05 + WINGSPAN / 2, y: 0.33, pitch: WINGSPAN + 0.02 }
+const LIVES = { x: -1.05 + WINGSPAN / 2, y: 0.35, pitch: WINGSPAN + 0.02 }
+const LIVES_WITH_BURST_Y = 0.33
 
 /** The lines are not made thicker on a small screen. */
 const STYLE = { opacity: 1, bold: 0 }
@@ -72,13 +73,15 @@ function drawBurstBar(pen: Pen, burst: number): void {
 
 export function drawScore(
   pen: Pen,
-  { score, lives, burst }: Pick<PlayerState, 'score' | 'lives' | 'burst'>
+  { score, lives, burst }: Pick<PlayerState, 'score' | 'lives' | 'burst'>,
+  showBurst = true
 ): void {
   const { left, bottom, size } = SCORE
   pen.wordsFrom(String(score), left, bottom, { ...STYLE, size })
-  drawBurstBar(pen, burst)
+  if (showBurst) drawBurstBar(pen, burst)
+  const livesY = showBurst ? LIVES_WITH_BURST_Y : LIVES.y
   const ship = { ...STYLE, size: LIFE_SCALE * SHIP_HEIGHT, isUpright: true }
   for (let i = 0; i < Math.min(lives, PLAYER_STARTING_LIVES); i++) {
-    pen.ship('player', LIVES.x + LIVES.pitch * i, LIVES.y, ship)
+    pen.ship('player', LIVES.x + LIVES.pitch * i, livesY, ship)
   }
 }

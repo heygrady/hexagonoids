@@ -90,6 +90,7 @@ export const defaultGameState: GameState = {
   world: HOME,
   useFastThrust: true,
   rockSupply: true,
+  meteredFire: false,
   globeRocks: GLOBE_ROCKS,
   rockGrowth: 0,
   startedAt: null,

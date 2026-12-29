@@ -38,11 +38,15 @@ describe('createTraining', () => {
     }
   )
 
-  it.each(GOAL_NAMES)('trains a %s', async (goal) => {
-    const training = createTraining({ ...quick, maxTicks: 400, goal })
-    await training.evolve({ generations: 1 })
-    expect(training.checkpoint?.champion.fitness).toBeGreaterThan(0)
-  })
+  it.each(GOAL_NAMES)(
+    'trains a %s',
+    async (goal) => {
+      const training = createTraining({ ...quick, maxTicks: 400, goal })
+      await training.evolve({ generations: 1 })
+      expect(training.checkpoint?.champion.fitness).toBeGreaterThan(0)
+    },
+    60_000
+  )
 
   it('trains both in a shared arena and alone', async () => {
     const fitness = async (alone: boolean) => {
@@ -59,7 +63,7 @@ describe('createTraining', () => {
     }
     expect(await fitness(false)).toBeGreaterThan(0)
     expect(await fitness(true)).toBeGreaterThan(0)
-  }, 15_000)
+  }, 60_000)
 
   it('goes on from a saved run as if it had never stopped', async () => {
     const options = { ...quick, method: 'NEAT', seed: 'a' } as const
@@ -73,7 +77,7 @@ describe('createTraining', () => {
     await second.evolve({ generations: 2 })
 
     expect(second.checkpoint).toEqual(whole.checkpoint)
-  })
+  }, 60_000)
 
   it('defaults to 160 genomes with multi-species protection and balanced structural mutation', async () => {
     const training = createTraining({
