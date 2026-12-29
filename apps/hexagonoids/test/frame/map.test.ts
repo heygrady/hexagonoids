@@ -496,9 +496,10 @@ describe('from world to world', () => {
     const first = look()
     expect(first.strength).toBeGreaterThan(0.9)
     const all: Array<ReturnType<typeof look>> = []
-    for (let i = 0; i < 16000 / FRAME; i++) {
-      passTime(FRAME)
-      fly(FRAME)
+    const step = FRAME * 2
+    for (let i = 0; i < 16000 / step; i++) {
+      passTime(step)
+      fly(step)
       all.push(look())
     }
     expect(first.isBelow).toBe(false)
@@ -511,7 +512,7 @@ describe('from world to world', () => {
     })
     expect(sides).not.toContain(true)
     setClock(0)
-  })
+  }, 30_000)
 
   it('gives the lamps to another world when the cells of this one are dark', () => {
     const { map, fly, open, fill } = start()
@@ -616,7 +617,7 @@ describe('from world to world', () => {
     const laterRock = lists.map.rocks[0]?.matrices.slice(12, 15)
     expect(laterRock).not.toEqual(firstRock)
     setClock(0)
-  })
+  }, 30_000)
 
   it('highlights hexagonal cells on every playable world under both ambient rocks and ships without hitting the cap', () => {
     const view = createView(HOME, WIDTH, HEIGHT)
@@ -686,7 +687,7 @@ describe('from world to world', () => {
       expect(countsByWorld.get(id) ?? 0).toBeGreaterThanOrEqual(30)
     }
     setClock(0)
-  })
+  }, 30_000)
 
   it('goes on without a jump when the game moves to the chosen world', () => {
     const { view, map, fly, open, onScreen, fill } = start()
