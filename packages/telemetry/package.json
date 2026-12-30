@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/telemetry",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Records what happens in an app, as OpenTelemetry logs",
   "type": "module",
