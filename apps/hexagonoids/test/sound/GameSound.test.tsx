@@ -190,7 +190,10 @@ describe('events', () => {
     expect(play).not.toHaveBeenCalled()
     tick({}, 200)
     tick({ fire: true })
-    expect(play).toHaveBeenCalledExactlyOnceWith('shot')
+    expect(play).toHaveBeenCalledExactlyOnceWith('shot', {
+      note: expect.any(Number),
+      velocity: expect.any(Number),
+    })
   })
 
   it('is silent about old shots in another world', () => {
@@ -218,7 +221,10 @@ describe('events', () => {
     renderSound()
     tick({ fire: true })
     tick({ fire: true })
-    expect(play).toHaveBeenCalledExactlyOnceWith('shot')
+    expect(play).toHaveBeenCalledExactlyOnceWith('shot', {
+      note: expect.any(Number),
+      velocity: expect.any(Number),
+    })
 
     tick({ fire: true }, 200)
     expect(play).toHaveBeenCalledTimes(2)
@@ -239,14 +245,17 @@ describe('events', () => {
     s.syncState()
     tick()
 
-    expect(play).toHaveBeenCalledExactlyOnceWith(id)
+    expect(play).toHaveBeenCalledWith(id, {
+      note: expect.any(Number),
+      velocity: expect.any(Number),
+    })
   })
 
   it('plays the ship being destroyed', () => {
     renderSound()
     crash()
 
-    expect(play).toHaveBeenCalledExactlyOnceWith('ship-destroyed')
+    expect(play).toHaveBeenCalledExactlyOnceWith('ship-rock-crash')
   })
 })
 
@@ -286,6 +295,7 @@ describe('other ships', () => {
     addOpponent(7)
     tickOpponent()
     expect(play).toHaveBeenCalledExactlyOnceWith('other-shot', {
+      note: expect.any(Number),
       velocity: expect.closeTo(0.3, 2),
     })
     expect(hold).toHaveBeenCalledExactlyOnceWith('other-thruster')
@@ -336,6 +346,7 @@ describe('other ships', () => {
     s.syncState()
     tick()
     expect(play).toHaveBeenCalledExactlyOnceWith('rock-break-large', {
+      note: expect.any(Number),
       velocity: expect.any(Number),
     })
   })
@@ -374,7 +385,7 @@ describe('other ships', () => {
     )
     const expected =
       options === undefined
-        ? ['other-ship-destroyed']
+        ? ['bullet-ship-pop']
         : ['other-ship-destroyed', { velocity: expect.closeTo(0.3, 2) }]
     expect(play).toHaveBeenCalledExactlyOnceWith(...expected)
   })
@@ -439,6 +450,7 @@ describe('the switches', () => {
     tick({ thrust: true })
     expect(hold).toHaveBeenCalledWith('thruster')
 
+    play.mockClear()
     mocks.setSoundOn?.(false)
     flush()
     crash()
@@ -451,7 +463,7 @@ describe('the switches', () => {
     flush()
     expect(mocks.audio?.muted).toBe(false)
     crash()
-    expect(play).toHaveBeenCalledWith('ship-destroyed')
+    expect(play).toHaveBeenCalledWith('ship-rock-crash')
   })
 
   it('load nothing when both are off', () => {
