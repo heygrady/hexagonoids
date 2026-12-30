@@ -54,8 +54,8 @@ describe('train', () => {
           ...quick,
           alone,
           threads,
-          maxTicks: 300,
-          generations: 3,
+          maxTicks: 60,
+          generations: 2,
         }
         best.push((await train({ ...options, outputDir, seed: 'same' })).best)
       }

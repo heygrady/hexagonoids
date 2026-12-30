@@ -16,6 +16,15 @@ import { createFakeRenderer, type FakeRenderer } from './fakeRenderer'
 import { stubLayout } from './layout'
 
 let cleanUp = () => {}
+let activeFake: FakeRenderer | undefined
+let loadedGame:
+  | {
+      render: typeof import('@solidjs/web').render
+      HexagonoidsCanvas: typeof import('../../src/components/hexagonoids/HexagonoidsCanvas').HexagonoidsCanvas
+      clearLeague: () => void
+      setClock: (time: number) => void
+    }
+  | undefined
 
 /** Take the game off the page. Call it after each test. */
 export const cleanUpGame = () => {
@@ -33,7 +42,8 @@ export function act<Result>(action: () => Result): Result {
 /**
  * Put the whole game on a page without a graphics card. A stand-in takes the place of the renderer.
  *
- * Every game gets modules of its own, so that nothing is left from the last one.
+ * Modules are loaded once per test file to avoid re-importing Solid and the game tree on every test;
+ * mutable singletons are reset before each mount.
  */
 export async function mountGame(fake: FakeRenderer) {
   const layout = stubLayout()
@@ -41,15 +51,29 @@ export async function mountGame(fake: FakeRenderer) {
   const shapes = createRNG('shapes')
   vi.spyOn(Math, 'random').mockImplementation(() => shapes.gen())
   vi.spyOn(console, 'log').mockImplementation(() => {})
-  vi.resetModules()
-  vi.doMock('../../src/components/hexagonoids/render/renderer', () => ({
-    createRenderer: fake.createRenderer,
-    NoWebGpuError: fake.NoWebGpuError,
-  }))
-  const { render } = await import('@solidjs/web')
-  const { HexagonoidsCanvas } =
-    await import('../../src/components/hexagonoids/HexagonoidsCanvas')
+  activeFake = fake
+  if (loadedGame === undefined) {
+    const NoWebGpuError = fake.NoWebGpuError
+    vi.doMock('../../src/components/hexagonoids/render/renderer', () => ({
+      createRenderer: (...args: Parameters<FakeRenderer['createRenderer']>) => {
+        if (activeFake === undefined) throw new Error('No active fake renderer')
+        return activeFake.createRenderer(...args)
+      },
+      NoWebGpuError,
+    }))
+    const [{ render }, { HexagonoidsCanvas }, { clearLeague }, { setClock }] =
+      await Promise.all([
+        import('@solidjs/web'),
+        import('../../src/components/hexagonoids/HexagonoidsCanvas'),
+        import('../../src/components/hexagonoids/league/league'),
+        import('../../src/components/hexagonoids/worlds/solarSystem'),
+      ])
+    loadedGame = { render, HexagonoidsCanvas, clearLeague, setClock }
+  }
+  loadedGame.clearLeague()
+  loadedGame.setClock(0)
   const container = document.body.appendChild(document.createElement('div'))
+  const { render, HexagonoidsCanvas } = loadedGame
   const dispose = render(() => <HexagonoidsCanvas />, container)
   cleanUp = () => {
     dispose()

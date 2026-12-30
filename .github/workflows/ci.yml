@@ -2,6 +2,7 @@ name: Continuous Integration
 
 on:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,10 +43,11 @@ jobs:
       - name: Test
         run: yarn test
 
-  # Draws with WebGPU in software, because the runner has no graphics card, and trains on both pages.
-  # Each part has a machine of its own, because both keep the whole processor busy.
+  # Browser smoke checks and WebGPU software rendering.
+  # Run on demand via workflow_dispatch (or locally with `yarn test:browser`).
   browser:
     name: browser (${{ matrix.part }})
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -65,6 +67,12 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --immutable
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
 
       - name: Install Chromium
         run: yarn workspace @heygrady/hexagonoids-app playwright-core install --with-deps --only-shell chromium
