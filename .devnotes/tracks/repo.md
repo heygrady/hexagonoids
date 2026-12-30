@@ -13,6 +13,10 @@ Code: everything at the root, `packages/template-ts`, `packages/telemetry`, `pac
 
 ## Now
 
+- Migrated publishing to `@heygrady/publish@0.16.0` (`ciMode: "auto"`) on `feat/adopt-vibes-publish`
+  ([project 06](../projects/06-publish-alignment/README.md),
+  [261227-repo-adopt-vibes-publish](../tickets/closed/261227-repo-adopt-vibes-publish.md)); retired
+  Changesets and `@commitlint/*` and fixed undeclared `@neat-evolution/utils` in `hexagonoids-demo`.
 - Play sessions on this computer leave a record, and `yarn telemetry` reads it
   ([261226-repo-telemetry](../tickets/closed/261226-repo-telemetry.md)).
 - The move to Vite+, one tool for formatting, linting, tests and builds, is in

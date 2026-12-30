@@ -21,8 +21,11 @@ hosting.
 - Work on a branch. `main` takes changes only by pull request, and a hook blocks commits to it.
 - Commits are conventional: `<type>(<scope>): <subject>`. The scope is a workspace name without
   `@heygrady/`, such as `hexagonoids-engine` or `hexagonoids-app`; leave it out for the repo itself.
-- A changed package needs a changeset (`yarn changeset`).
-- Merging to `main` deploys the site on Vercel and runs the release workflow.
+- A changed package is versioned automatically from conventional commits on merge to `main` via
+  `@heygrady/publish` (`vibes.json` `publish.ciMode: "auto"`). Hand-written `.changeset/*.md` files
+  are optional overrides for `1.0.0` promotions or custom release notes.
+- Merging to `main` deploys the site on Vercel (`apps/hexagonoids`, `git-integrated`) and runs the
+  release workflow (`vibes-publish ci`).
 
 ## Toolchain
 
@@ -32,7 +35,8 @@ hosting.
 - Vite+ is the one tool: oxfmt, oxlint, TypeScript 7, Vitest, tsdown (`vp pack`), the task runner
   and the Git hooks. The root `vite.config.ts` holds the format, lint and staged-file rules.
 - Astro 7 builds the app with its own Vite 8. `astro-check` covers the types in `.astro` files.
-- Changesets does releases, commitlint checks commit messages and manypkg checks the workspaces.
+- `@heygrady/publish` handles versioning, changelogs, packed-artifact verification, commit-message
+  linting, and publishing; `manypkg` checks the workspaces.
 
 ## Commands
 

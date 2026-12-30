@@ -48,8 +48,9 @@ what each package owns.
 4.  Commit with a conventional message, such as `fix(hexagonoids-engine): keep bullets on the sphere`.
     The hooks block commits to `main`, format and lint the staged files, type-check the repo and
     check the message.
-5.  If a package changed, run `yarn changeset` and commit the file it writes.
-6.  Push and open a pull request. CI builds, checks and tests it.
+5.  Push and open a pull request. CI builds, checks and tests it. (Versioning is computed
+    automatically from conventional commits on merge to `main`; optional `.changeset/*.md` files
+    override bumps or add release notes.)
 
 Vite+ runs all of this:
 
@@ -68,9 +69,8 @@ These tools do what Vite+ does not:
 | ---------------- | ------------------------------------------------------------------------------------- |
 | Astro            | builds the site, with its own Vite 8 (`apps/hexagonoids/astro.config.js`)             |
 | `astro-check`    | types in `.astro` files. It needs TypeScript 6, which `.yarnrc.yml` gives to it alone |
-| Changesets       | versions, changelogs and publishing                                                   |
-| commitlint       | commit messages                                                                       |
-| manypkg          | the same dependency versions in every workspace                                       |
+| `@heygrady/publish` | versions from conventional commits, commit-msg validation, packed-artifact verification (`yarn verify:packages`), changelogs and publishing |
+| manypkg             | the same dependency versions in every workspace                                                                                           |
 
 ## Add a package
 
@@ -89,9 +89,13 @@ Run `yarn` so that the workspace is known, and add a row to the package table in
 
 ## Release
 
-A push to `main` runs `.github/workflows/release.yml`. When there are changesets, it opens a pull
-request that raises the versions. Merging that pull request publishes the packages to GitHub
-Packages.
+A push to `main` runs `.github/workflows/release.yml` (`yarn vibes-publish ci`, configured with
+`publish.ciMode: "auto"` in `vibes.json`). When conventional commits (or optional `.changeset/*.md`
+overrides) bump any package, CI commits the version bumps and `CHANGELOG.md` updates in one
+`[skip ci]` commit, builds, verifies packed artifacts (`vibes-publish verify`), publishes in
+topological order to GitHub Packages, pushes the commit and `<folder>@<version>` tags, and creates
+GitHub Releases. Vercel deploys the merged commit automatically and skips the `[skip ci]` release
+commit.
 
 ## Hosting
 
