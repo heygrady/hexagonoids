@@ -20,6 +20,8 @@ jobs:
       YARN_NPM_AUTH_TOKEN: ${{ secrets.NEAT_EVOLUTION_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # Yarn comes from .yarn/releases (yarnPath), Vite+ from the lockfile
       - name: Set up Node.js
@@ -40,8 +42,14 @@ jobs:
       - name: Check lint, types and workspaces
         run: yarn check
 
+      - name: Verify packed packages
+        run: yarn verify:packages
+
       - name: Test
         run: yarn test
+
+      - name: Pending versions
+        run: yarn vibes-publish status --markdown >> "$GITHUB_STEP_SUMMARY"
 
   # Browser smoke checks and WebGPU software rendering.
   # Run on demand via workflow_dispatch (or locally with `yarn test:browser`).
@@ -58,6 +66,8 @@ jobs:
       YARN_NPM_AUTH_TOKEN: ${{ secrets.NEAT_EVOLUTION_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v7

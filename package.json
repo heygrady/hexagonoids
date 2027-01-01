@@ -36,13 +36,13 @@
     "play": "yarn workspace @heygrady/tictactoe-demo play",
     "postinstall": "vp config --no-agent",
     "preview": "yarn workspace @heygrady/hexagonoids-app preview",
-    "release": "yarn build && changeset publish",
     "playtest": "node packages/telemetry/dist/esm/node/serve.js",
+    "publish:status": "vibes-publish status",
     "telemetry": "node packages/hexagonoids-telemetry/dist/esm/cli.js",
     "test": "yarn build:packages && vp test",
     "test:browser": "yarn build && vp test --run --config apps/hexagonoids/test/browser.config.ts",
     "vercel-build": "vp run --no-cache --filter '!@heygrady/hexagonoids-repo' pack",
-    "version": "changeset version && yarn install"
+    "verify:packages": "yarn build:packages && vibes-publish verify"
   },
   "packageManager": "yarn@4.18.1",
   "resolutions": {
@@ -52,10 +52,11 @@
     "node": "24.x"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.2.0",
-    "@commitlint/cli": "^21.3.0",
-    "@commitlint/config-conventional": "^21.3.0",
-    "@commitlint/config-workspace-scopes": "^21.3.0",
+    "@heygrady/flow": "^0.27.15",
+    "@heygrady/publish": "^0.16.0",
+    "@heygrady/repo-doctor": "^0.36.0",
+    "@heygrady/vibes-config": "^0.8.0",
+    "@heygrady/vibes-repo-skills": "^0.33.0",
     "@manypkg/cli": "^0.25.1",
     "@types/node": "^24.19.5",
     "eslint-plugin-solid": "^0.20.1",

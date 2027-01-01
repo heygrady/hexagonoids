@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/@heygrady/vibes-config/vibes.schema.json",
+  "kind": "app",
+  "visibility": "public",
+  "publish": {
+    "strategy": "registry",
+    "ciMode": "pr-version",
+    "prs": true,
+    "destinations": ["tags", "github-packages"]
+  },
+  "apps": {
+    "apps/hexagonoids": {
+      "host": "vercel",
+      "deployMode": "git-integrated"
+    }
+  },
+  "environments": {
+    "local": {},
+    "ci": {
+      "runners": ["hooks", "github-actions"]
+    }
+  }
+}

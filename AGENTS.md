@@ -18,11 +18,25 @@ hosting.
   off, and update the board and the track in the same commit.
 - **How the code works** is not a ticket. It goes in the package's own `docs/`.
 - Files for an agent to look at go in `.operator/`, and scratch work in `.local/`. Git ignores both.
-- Work on a branch. `main` takes changes only by pull request, and a hook blocks commits to it.
-- Commits are conventional: `<type>(<scope>): <subject>`. The scope is a workspace name without
-  `@heygrady/`, such as `hexagonoids-engine` or `hexagonoids-app`; leave it out for the repo itself.
-- A changed package needs a changeset (`yarn changeset`).
-- Merging to `main` deploys the site on Vercel and runs the release workflow.
+- **GitHub mode, shared hot PR branch:** `main` only by merged PR (`work-loop`
+  `references/github-mode.md`). Everyone works on the one shared feature branch checked out in the
+  main tree—multiple streams of work ride together on this fat hot branch. Never switch, stash,
+  reset, or open worktrees for routine work. Check `yarn vibes-flow status` first; open a branch
+  from `main` with `yarn vibes-flow branch <type>/<slug> "<what>"`.
+- **Commit everything:** use the `commit-everything` skill (`yarn vibes-flow commit --plan` /
+  `--apply`) to commit the whole tree in atomic conventional commits by package. Commits are
+  conventional: `<type>(<scope>): <subject>`, where scope is a workspace name without `@heygrady/`
+  (such as `hexagonoids-engine` or `hexagonoids-app`), `devnotes`, or `repo` for repo-level files.
+  Use `yarn vibes-flow working <package> --for 2h "<ticket>: <why>"` only when holding a package
+  uncommitted on purpose.
+- **Fat branch & patient releasing:** accumulate changes across tickets and packages on the shared
+  hot branch instead of opening small per-task PRs or cutting frequent releases. When ready to land
+  on `main`, run `yarn vibes-flow ceremony` (`vibes.json` `publish.ciMode: "pr-version"`): it
+  versions changed packages on the PR branch (or pass `--skip-version` to merge without releasing),
+  lands the PR on green CI, and lets `.github/workflows/release.yml` (`vibes-publish ci`, triggered
+  only on `**/CHANGELOG.md` changes) tag and publish on merge. Hand-written `.changeset/*.md` files
+  are optional overrides for `1.0.0` promotions or custom release notes.
+- Merging to `main` deploys the site on Vercel (`apps/hexagonoids`, `git-integrated`).
 
 ## Toolchain
 
@@ -32,7 +46,11 @@ hosting.
 - Vite+ is the one tool: oxfmt, oxlint, TypeScript 7, Vitest, tsdown (`vp pack`), the task runner
   and the Git hooks. The root `vite.config.ts` holds the format, lint and staged-file rules.
 - Astro 7 builds the app with its own Vite 8. `astro-check` covers the types in `.astro` files.
-- Changesets does releases, commitlint checks commit messages and manypkg checks the workspaces.
+- `@heygrady/flow` runs the hot-branch workflow (`status`, `branch`, `commit`, `working`,
+  `ceremony`, `land`); `@heygrady/publish` handles versioning, changelogs, packed-artifact
+  verification, commit-message linting, and publishing; `@heygrady/repo-doctor` checks repo policy
+  and cross-repo links; `manypkg` checks the workspaces. Core skills from
+  `@heygrady/vibes-repo-skills` are linked in `.agents/skills/`.
 
 ## Commands
 
@@ -50,6 +68,9 @@ Run from the repo root. Do not `cd` into a package: the working folder carries o
 | `yarn test`                | every test; `yarn coverage` adds coverage                          |
 | `yarn test:browser`        | build, then the renderer and the training pages in Chromium        |
 | `yarn demo`                | the hexagonoids training runner; add `train`, `baseline`, `replay` |
+| `yarn vibes-flow status`   | hot-branch status, dirty files by package, PR state, next step     |
+| `yarn vibes-flow commit`   | `--plan` / `--apply` for atomic conventional commits by package    |
+| `yarn vibes-flow ceremony` | gate, version on PR (`--skip-version` to hold release), and land   |
 
 `check`, `lint` and `test` build the packages first, because packages import each other's `dist/`.
 While editing, run the test you are working on:

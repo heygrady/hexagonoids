@@ -13,6 +13,14 @@ Code: everything at the root, `packages/template-ts`, `packages/telemetry`, `pac
 
 ## Now
 
+- Adopted vibes-repo shared hot PR branch + fat-branch workflow on `feat/adopt-vibes-publish`:
+  added `@heygrady/flow`, `@heygrady/repo-doctor`, and `@heygrady/vibes-repo-skills` (linked into
+  `.agents/skills/`), switched `vibes.json` to `publish.ciMode: "pr-version"` with `release.yml`
+  gated on `**/CHANGELOG.md`, and cleaned up 6 stale worktrees + 84 merged local branches.
+- Migrated publishing to `@heygrady/publish@0.16.0` on `feat/adopt-vibes-publish`
+  ([project 06](../projects/06-publish-alignment/README.md),
+  [261227-repo-adopt-vibes-publish](../tickets/closed/261227-repo-adopt-vibes-publish.md)); retired
+  Changesets and `@commitlint/*` and fixed undeclared `@neat-evolution/utils` in `hexagonoids-demo`.
 - Play sessions on this computer leave a record, and `yarn telemetry` reads it
   ([261226-repo-telemetry](../tickets/closed/261226-repo-telemetry.md)).
 - The move to Vite+, one tool for formatting, linting, tests and builds, is in
