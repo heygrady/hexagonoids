@@ -42,15 +42,20 @@ what each package owns.
 
 ## Make a change
 
-1.  Create a branch: `git checkout -b my-branch`.
+This repo uses **GitHub mode with a shared hot PR branch** (see `.agents/skills/work-loop/`):
+
+1.  Check `yarn vibes-flow status`. If a feature branch is already checked out, join it and work
+    there—multiple streams of work share one fat branch. If on `main`, open one with
+    `yarn vibes-flow branch <type>/<slug> "<what>"`.
 2.  Run the site with `yarn dev`. The packages rebuild as you edit them.
 3.  Run `yarn check` and `yarn test`. `yarn fmt` fixes formatting and lint.
-4.  Commit with a conventional message, such as `fix(hexagonoids-engine): keep bullets on the sphere`.
-    The hooks block commits to `main`, format and lint the staged files, type-check the repo and
-    check the message.
-5.  Push and open a pull request. CI builds, checks and tests it. (Versioning is computed
-    automatically from conventional commits on merge to `main`; optional `.changeset/*.md` files
-    override bumps or add release notes.)
+4.  Commit everything atomically by package with `yarn vibes-flow commit --plan` and
+    `yarn vibes-flow commit --apply` (the `commit-everything` skill). The hooks block commits to
+    `main`, format and lint staged files, type-check the repo, and validate conventional commit
+    messages.
+5.  Accumulate work on the hot branch until ready to land on `main`. Then run
+    `yarn vibes-flow ceremony` (or `yarn vibes-flow ceremony --skip-version` to merge without
+    cutting a release). Optional `.changeset/*.md` files override bumps or add release notes.
 
 Vite+ runs all of this:
 
@@ -89,13 +94,17 @@ Run `yarn` so that the workspace is known, and add a row to the package table in
 
 ## Release
 
-A push to `main` runs `.github/workflows/release.yml` (`yarn vibes-publish ci`, configured with
-`publish.ciMode: "auto"` in `vibes.json`). When conventional commits (or optional `.changeset/*.md`
-overrides) bump any package, CI commits the version bumps and `CHANGELOG.md` updates in one
-`[skip ci]` commit, builds, verifies packed artifacts (`vibes-publish verify`), publishes in
-topological order to GitHub Packages, pushes the commit and `<folder>@<version>` tags, and creates
-GitHub Releases. Vercel deploys the merged commit automatically and skips the `[skip ci]` release
-commit.
+Releases use `publish.ciMode: "pr-version"` in `vibes.json` so we can be patient about releasing
+and land fat branches without cutting unnecessary versions:
+
+- `yarn vibes-flow ceremony` gates the branch, runs `vibes-publish version` on the PR branch (writing
+  package bumps and `CHANGELOG.md` entries without tags), opens/updates the PR, waits for CI, and
+  merges it. Pass `--skip-version` to merge a PR without releasing.
+- On merge to `main`, `.github/workflows/release.yml` runs `yarn vibes-publish ci` **only when a
+  `CHANGELOG.md` changed** (or on `workflow_dispatch`). It tags each version on the merge commit,
+  builds, verifies packed artifacts (`vibes-publish verify`), publishes in topological order to
+  GitHub Packages, pushes `<folder>@<version>` tags, and creates GitHub Releases.
+- Vercel deploys every merge to `main` automatically (`git-integrated`).
 
 ## Hosting
 

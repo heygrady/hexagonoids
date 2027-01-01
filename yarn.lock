@@ -812,6 +812,34 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@heygrady/flow@npm:^0.27.15":
+  version: 0.27.15
+  resolution: "@heygrady/flow@npm:0.27.15::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fflow%2F0.27.15%2Fa536fd9c21516e50ebd0254ae6e671a6556246df"
+  dependencies:
+    "@heygrady/git-hooks": "npm:0.14.2"
+    "@heygrady/publish": "npm:0.16.0"
+    "@heygrady/repo-doctor": "npm:0.36.0"
+    "@heygrady/vibes-config": "npm:0.8.0"
+    gunshi: "npm:^0.37.3"
+  bin:
+    vibes-flow: ./dist/cli.js
+  checksum: 10/669bb3b6b3008f244bbd56d5aab18059013047848e985ef5940c044e4d8d39a689ec345e5232e1db6a3ef88871f2e492d740fdda56cfc55bb0a02e8e7df50ccc
+  languageName: node
+  linkType: hard
+
+"@heygrady/git-hooks@npm:0.14.2":
+  version: 0.14.2
+  resolution: "@heygrady/git-hooks@npm:0.14.2::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fgit-hooks%2F0.14.2%2F6f9192c9fde5e7670f89e94b58a90c1bb6b0dd73"
+  dependencies:
+    "@heygrady/publish": "npm:0.16.0"
+    "@heygrady/repo-doctor": "npm:0.36.0"
+    gunshi: "npm:^0.37.3"
+  bin:
+    vibes-hooks: ./dist/cli.js
+  checksum: 10/55d5c5fac0f2f6d9ee65e4a12b25c5dbf12fc4d107b81c1bf7dbde8e52bd67f39071ef25b831d775777c7c2965d727314345164ed04f5e88966f8075d9a0e850
+  languageName: node
+  linkType: hard
+
 "@heygrady/hexagonoids-app@workspace:apps/hexagonoids":
   version: 0.0.0-use.local
   resolution: "@heygrady/hexagonoids-app@workspace:apps/hexagonoids"
@@ -915,8 +943,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/hexagonoids-repo@workspace:."
   dependencies:
+    "@heygrady/flow": "npm:^0.27.15"
     "@heygrady/publish": "npm:^0.16.0"
+    "@heygrady/repo-doctor": "npm:^0.36.0"
     "@heygrady/vibes-config": "npm:^0.8.0"
+    "@heygrady/vibes-repo-skills": "npm:^0.33.0"
     "@manypkg/cli": "npm:^0.25.1"
     "@types/node": "npm:^24.19.5"
     eslint-plugin-solid: "npm:^0.20.1"
@@ -935,7 +966,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@heygrady/publish@npm:^0.16.0":
+"@heygrady/publish@npm:0.16.0, @heygrady/publish@npm:^0.16.0":
   version: 0.16.0
   resolution: "@heygrady/publish@npm:0.16.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fpublish%2F0.16.0%2Fd72b674c005f6939bd89ac227864d3a52224a262"
   dependencies:
@@ -948,7 +979,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heygrady/repo-doctor@npm:0.36.0":
+"@heygrady/repo-doctor@npm:0.36.0, @heygrady/repo-doctor@npm:^0.36.0":
   version: 0.36.0
   resolution: "@heygrady/repo-doctor@npm:0.36.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Frepo-doctor%2F0.36.0%2Fca450b28e4d0a2bd012880f7cc7a69d42df9cec2"
   dependencies:
@@ -1197,6 +1228,13 @@ __metadata:
   version: 0.8.0
   resolution: "@heygrady/vibes-config@npm:0.8.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fvibes-config%2F0.8.0%2Ffbdd68fb2013c0026afdcdb1c826755bd44a2787"
   checksum: 10/bebfa60e99de14cbee4ff25394f6d0237cd2a71277000dc18ea161b403279248ba71ecb28ba31bee89bacf15fc83a0b29f15bb415e5a0b54f890db6311566cb6
+  languageName: node
+  linkType: hard
+
+"@heygrady/vibes-repo-skills@npm:^0.33.0":
+  version: 0.33.0
+  resolution: "@heygrady/vibes-repo-skills@npm:0.33.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40heygrady%2Fvibes-repo-skills%2F0.33.0%2F59dd938818b85d8e5b7f2cb0cef65eaaf1c02bde"
+  checksum: 10/38c630c3ede7fd3c7ff69675f73d51566ce33df1a7ecaf66bde4b6794093986c14104b862194ebe942c718afcb84d250dca8c62b10c1ff38dfbb5a5cd198a348
   languageName: node
   linkType: hard
 

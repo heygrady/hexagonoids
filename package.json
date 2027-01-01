@@ -52,8 +52,11 @@
     "node": "24.x"
   },
   "devDependencies": {
+    "@heygrady/flow": "^0.27.15",
     "@heygrady/publish": "^0.16.0",
+    "@heygrady/repo-doctor": "^0.36.0",
     "@heygrady/vibes-config": "^0.8.0",
+    "@heygrady/vibes-repo-skills": "^0.33.0",
     "@manypkg/cli": "^0.25.1",
     "@types/node": "^24.19.5",
     "eslint-plugin-solid": "^0.20.1",

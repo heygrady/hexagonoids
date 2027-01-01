@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     branches: [main]
+    paths:
+      - "**/CHANGELOG.md"
   workflow_dispatch:
 
 concurrency:
@@ -12,6 +14,7 @@ concurrency:
 permissions:
   contents: write
   packages: write
+  pull-requests: write
 
 env:
   VP_GIT_HOOKS: "0"

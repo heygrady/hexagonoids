@@ -168,3 +168,4 @@ GEMINI.md
 
 # Vercel project link and local builds
 .vercel/
+.turbo/
